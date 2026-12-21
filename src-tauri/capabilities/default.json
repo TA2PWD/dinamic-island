@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "What the island's window may do",
+  "windows": ["island"],
+  "permissions": ["core:event:allow-listen", "core:event:allow-unlisten"]
+}

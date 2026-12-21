@@ -1,0 +1,112 @@
+//! How the island shows on a monitor, worked out from the windows open on it.
+//! No Windows calls here; `win32.rs` gathers the windows.
+//!
+//! - A window filling the whole monitor without being maximised (a game, a video,
+//!   a slideshow, a browser in full screen): the island hides.
+//! - A maximised window on the monitor: the island shrinks to a thin line, so it
+//!   does not cover that window's title bar.
+//! - Otherwise it shows as usual.
+
+use serde::Serialize;
+
+use crate::geometry::Rect;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Presence {
+    Normal,
+    Slim,
+    Hidden,
+}
+
+/// What the rules need to know about one window that someone can see.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Seen {
+    pub area: Rect,
+    pub maximised: bool,
+}
+
+impl Seen {
+    fn fills(&self, monitor: Rect) -> bool {
+        // A maximised window also covers the monitor when the taskbar hides itself.
+        !self.maximised && self.area.covers(&monitor)
+    }
+
+    fn is_on(&self, monitor: Rect) -> bool {
+        let (x, y) = ((self.area.left + self.area.right) / 2, (self.area.top + self.area.bottom) / 2);
+        monitor.contains(x, y)
+    }
+}
+
+pub fn presence_on(monitor: Rect, windows: &[Seen]) -> Presence {
+    if windows.iter().any(|w| w.fills(monitor)) {
+        Presence::Hidden
+    } else if windows.iter().any(|w| w.maximised && w.is_on(monitor)) {
+        Presence::Slim
+    } else {
+        Presence::Normal
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const MONITOR: Rect = Rect { left: 0, top: 0, right: 1920, bottom: 1080 };
+    const OTHER: Rect = Rect { left: 1920, top: 0, right: 3840, bottom: 1080 };
+
+    fn window(area: Rect) -> Seen {
+        Seen { area, maximised: false }
+    }
+
+    #[test]
+    fn shows_as_usual_with_nothing_open() {
+        assert_eq!(presence_on(MONITOR, &[]), Presence::Normal);
+    }
+
+    #[test]
+    fn shows_as_usual_beside_an_ordinary_window() {
+        let w = window(Rect { left: 100, top: 0, right: 900, bottom: 700 });
+        assert_eq!(presence_on(MONITOR, &[w]), Presence::Normal);
+    }
+
+    #[test]
+    fn is_a_thin_line_over_a_maximised_window() {
+        // Windows puts the sizing border of a maximised window off the screen.
+        let w = Seen { maximised: true, ..window(Rect { left: -8, top: -8, right: 1928, bottom: 1040 }) };
+        assert_eq!(presence_on(MONITOR, &[w]), Presence::Slim);
+    }
+
+    #[test]
+    fn hides_for_a_window_filling_the_monitor() {
+        let w = window(MONITOR);
+        assert_eq!(presence_on(MONITOR, &[w]), Presence::Hidden);
+    }
+
+    #[test]
+    fn hiding_wins_over_the_thin_line() {
+        let full = window(MONITOR);
+        let max = Seen { maximised: true, ..window(MONITOR) };
+        assert_eq!(presence_on(MONITOR, &[max, full]), Presence::Hidden);
+    }
+
+    #[test]
+    fn a_maximised_window_as_big_as_the_monitor_is_only_maximised() {
+        // With the taskbar set to hide itself, a maximised window covers the monitor.
+        let w = Seen { maximised: true, ..window(Rect { left: -8, top: -8, right: 1928, bottom: 1088 }) };
+        assert_eq!(presence_on(MONITOR, &[w]), Presence::Slim);
+    }
+
+    #[test]
+    fn a_window_smaller_than_the_monitor_does_not_hide_it() {
+        let w = window(Rect { left: 0, top: 0, right: 1920, bottom: 1000 });
+        assert_eq!(presence_on(MONITOR, &[w]), Presence::Normal);
+    }
+
+    #[test]
+    fn windows_on_another_monitor_do_not_count() {
+        let full = window(OTHER);
+        let max = Seen { maximised: true, ..window(OTHER) };
+        assert_eq!(presence_on(MONITOR, &[full, max]), Presence::Normal);
+    }
+}
