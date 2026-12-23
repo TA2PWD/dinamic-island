@@ -15,6 +15,36 @@ taken on, so that the next one can be compared with it. How the measuring works 
 - Opening and closing wait on purpose: `openDelayMs` in the settings before opening, `CLOSE_DELAY_MS` in
   [`island.ts`](../../src/assets/theme/island.ts) before closing. Only what comes on top of them is delay.
 
+## 2026-12-23: the window events
+
+**Taken on:** two release builds of the same code, plugged in, 1920×1200 at scale 1.0, with
+`python scripts/measure_windows.py` and its defaults: 3 runs of each build in turns, 12 rounds and 10 s of
+each CPU state in a run. `before` has no window events ([decision 019](decisions.md#019-windows-tells-the-loop-when-windows-change))
+and lists the windows every 8 rounds (0.32 s); the 8 is worked out from the numbers of the loop's review below.
+
+A test window grows to the whole monitor and shrinks back, which sends only "location changed". From the
+resize until the island is hidden or shown:
+
+| Change | Before, median | Before, p90 | After, median | After, p90 | After, max |
+|---|---|---|---|---|---|
+| Full screen: the island hides | 138.8 | 280.9 | 26.4 | 36.1 | 38.7 |
+| Leaving it: the island shows | 185.0 | 291.3 | 18.1 | 39.5 | 40.6 |
+
+The Rust process's CPU, in millions of cycles per second, the median of 3 runs (the runs differ by 4 % at
+the most). Windows's own count in milliseconds is too coarse for 10 s:
+
+| State | Before | After |
+|---|---|---|
+| At rest | 8.65 | 6.19 |
+| The pointer moving, about every 8 ms | 9.15 | 21.72 |
+
+- The island follows a full-screen window within one `POINTER_EVERY` instead of up to 0.3 s.
+- At rest the process uses 28 % less.
+- While the pointer moves it uses 2.4 times as much: the pointer sends "location changed" at every move,
+  and each one wakes the hook's thread, only to be dropped. From these numbers the events cost more CPU than
+  they save once the pointer moves more than about 16 % of the time.
+- Not measured: a mouse that reports more often (up to 1000 times a second), where this may cost more.
+
 ## 2026-12-23: the first frame
 
 **Taken on:** the release build (20 rounds, plugged in), then the debug build with the Vite server for

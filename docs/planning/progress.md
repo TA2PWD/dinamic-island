@@ -82,7 +82,9 @@ Done after the first commit; the exact day of each is not recorded.
   frame marks in `trace.ts` and `scripts/measure.py`.
 - The window loop learns of window changes from Windows (`win32::follow_windows`, `SetWinEventHook`) and
   lists the windows only then, or every 2 s; see [decision 019](decisions.md#019-windows-tells-the-loop-when-windows-change).
-  Not measured end to end yet.
+- The window events measured against the build before them with the new `scripts/measure_windows.py`
+  ([performance.md](performance.md)): the island hides for a full-screen window in 26 ms instead of 139, and
+  the Rust process uses 28 % less CPU at rest, but 2.4 times as much while the pointer moves.
 
 ## 2026-12-22
 

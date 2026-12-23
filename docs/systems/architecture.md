@@ -183,6 +183,11 @@ marks use the system clock, so the script can compare them with the moment it se
 - The script records whether the computer runs on battery: Windows then slows the processor, and every
   step takes about twice as long.
 
+`python scripts/measure_windows.py NAME=EXE [NAME=EXE ...]` compares builds by how they follow other
+windows: how soon the island hides for a full-screen window and shows again, and the Rust process's CPU at
+rest and while the pointer moves. It opens its own test window, and refuses to start while another
+full-screen window hides the island.
+
 ## Known gaps
 
 - The island follows only the main monitor; see [window.md](window.md).

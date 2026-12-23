@@ -14,6 +14,7 @@ cargo test --manifest-path src-tauri/Cargo.toml
 npm run check        # everything: types, all tests, clippy
 npm run app:build    # installer: src-tauri/target/release/bundle/nsis
 python scripts/measure.py   # how fast the island answers, on the release build
+python scripts/measure_windows.py before=OLD.exe after=NEW.exe   # how builds follow other windows
 ```
 
 To quit while it runs, right-click the tray icon and choose **Quit**.
