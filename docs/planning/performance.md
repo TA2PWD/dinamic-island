@@ -15,6 +15,23 @@ taken on, so that the next one can be compared with it. How the measuring works 
 - Opening and closing wait on purpose: `openDelayMs` in the settings before opening, `CLOSE_DELAY_MS` in
   [`island.ts`](../../src/assets/theme/island.ts) before closing. Only what comes on top of them is delay.
 
+## 2026-12-23: the window waits for the first drawing
+
+**Taken on:** two release builds, plugged in, 144 Hz, over a maximised window (the thin line). The builds
+started in turns, 8 times each, after one start of each that is not counted. Medians, from launching the
+process. `after` shows the window only once the web side has sent its first boxes (`set_regions`).
+
+| Step | Before | After |
+|---|---|---|
+| The page's script runs | 417.2 | 392.1 |
+| First frame | 456.6 | 426.5 |
+| The window shows | 347.9 | 428.0 |
+
+- The window shows 0.7 to 2.2 ms after the first frame, instead of 94 to 115 ms before it.
+- The page draws its first frames while the window is still hidden.
+- The page also starts about 25 ms sooner. The likely reason is that showing the window no longer competes
+  with loading the page; this was not looked into.
+
 ## 2026-12-23: start-up
 
 **Taken on:** release builds with a few extra marks, plugged in, 144 Hz, over a maximised window (the thin

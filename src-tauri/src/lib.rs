@@ -44,6 +44,8 @@ struct Status {
 struct Island {
     /// The drawn parts that take the pointer.
     regions: Mutex<Vec<Region>>,
+    /// The web side has drawn the island once; the window stays hidden until then.
+    drawn: AtomicBool,
     status: Mutex<Status>,
     settings: Mutex<Settings>,
     /// Wakes the window loop; an ask for the keyboard is taken up at once.
@@ -54,11 +56,16 @@ struct Island {
     windows_changed: AtomicBool,
 }
 
-/// The areas the web side draws now, for telling when the pointer is on one.
+/// The areas the web side draws now, for telling when the pointer is on one. The first ones also tell
+/// that the island is drawn, so the window can show.
 #[tauri::command]
 fn set_regions(regions: Vec<Region>, island: State<Island>) {
     trace::mark("regions", "");
     *island.regions.lock().unwrap() = regions;
+    if !island.drawn.swap(true, Ordering::Relaxed) {
+        // At once instead of at the next pointer check. Fails only once the window loop has ended.
+        let _ = island.wake.send(Wake::Tick);
+    }
 }
 
 /// For the web side's start: events sent before it listened are lost.
@@ -122,6 +129,7 @@ pub fn run() {
             let (wake, wakes) = mpsc::channel();
             app.manage(Island {
                 regions: Mutex::new(Vec::new()),
+                drawn: AtomicBool::new(false),
                 status: Mutex::new(Status { presence: Presence::Normal, pointer: None, keyboard: false }),
                 settings: Mutex::new(settings),
                 wake,

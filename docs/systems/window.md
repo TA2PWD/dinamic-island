@@ -35,7 +35,7 @@ into a thin line. Clicks, focus and the keyboard are in [input.md](input.md).
 | `resizable: false` | Its size never changes |
 | `alwaysOnTop: true`, `skipTaskbar: true` | Above other windows, and not in the taskbar |
 | `focusable: false`, `focus: false` | Clicking it leaves the keyboard where it was; see [input.md](input.md) |
-| `visible: false` | Shown only once it is placed |
+| `visible: false` | Shown only once it is placed and the web side has drawn |
 
 ### Placing it
 
@@ -71,9 +71,15 @@ so it happens only when the loop looks at the windows:
 
 | Presence | When | The island |
 |---|---|---|
-| `Hidden` | A window fills the whole monitor: a game, a video, a slideshow, a browser in full screen | The window is hidden |
+| `Hidden` | The front window fills the whole monitor: a game, a video, a slideshow, a browser in full screen | The window is hidden |
 | `Slim` | A maximised window's centre is on the monitor | A thin line (`slim` in `shape.ts`), so it does not cover that window's title bar |
 | `Normal` | Otherwise | As usual |
+
+The front window is the one with the focus. When that is not among the windows on this monitor (it is on
+another monitor, or it is the desktop or the taskbar), the top one on the monitor stands in for it. While
+the island has the keyboard, the window it came from still counts as the front one. A full-screen window
+behind the front one changes nothing; see
+[decision 021](../planning/decisions.md#021-only-the-front-window-hides-the-island).
 
 `Hidden` wins over `Slim`. Then, at every round, `as_wanted` applies what the user wants to the last
 presence the windows gave:
@@ -83,7 +89,9 @@ presence the windows gave:
 - While the island has the keyboard (opened with the shortcut), `Hidden` becomes `Normal`, so the
   shortcut works over a full-screen app too.
 
-The window shows when it is placed and the presence is not `Hidden`. When it becomes visible,
+The window shows when it is placed, the web side has drawn once and the presence is not `Hidden`. The first
+`set_regions` tells that the island is drawn (`Island.drawn`) and wakes the loop; an ask for the keyboard
+that comes before it waits for it. When it becomes visible,
 `keep_on_top` puts it above other always-on-top windows again, without taking focus. The presence
 reaches the web side in `Status` (`island://status`); see [architecture.md](architecture.md).
 
@@ -117,6 +125,8 @@ or a sizing border).
 - **A maximised window is on the monitor where its centre is.** Windows puts its sizing border a few
   pixels off the screen, so its area is slightly larger than the monitor.
 - **Windows on another monitor do not count.**
+- **Only the front window hides the island.** An always-on-top window above a full-screen one does not
+  bring the island back while the full-screen one has the focus.
 - **Show and hide through Tauri.** Tauri keeps its own record of whether the window shows and applies it
   again whenever anything else changes; hiding it behind Tauri's back does not last.
 
@@ -138,7 +148,7 @@ The rules have tests in the files that hold them:
 - `geometry.rs`: the window hangs from the middle of the top edge, grows with the scale, follows a
   monitor with negative coordinates; nothing outside the window counts as the island.
 - `visibility.rs`: every case in the table above, the taskbar that hides itself, the browser gone full
-  screen, windows on another monitor, the `overMaximised` setting, and the shortcut over a full screen.
+  screen, windows on another monitor, a full-screen window behind another, the `overMaximised` setting, and the shortcut over a full screen.
 
 Only the real app (`npm run app:dev`) can show:
 
@@ -150,5 +160,7 @@ Only the real app (`npm run app:dev`) can show:
 ## Known gaps
 
 - Only the main monitor: the island does not follow the pointer or the active window to another monitor.
+- While another monitor has the focus, an always-on-top window above a full-screen one on the main monitor
+  counts as the front one, and the island shows.
 - `keep_on_top` runs only when the window becomes visible. Another always-on-top window that comes later
   can cover the island until it hides and shows again.

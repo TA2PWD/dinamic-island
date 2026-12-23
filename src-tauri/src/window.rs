@@ -93,8 +93,12 @@ pub fn follow(app: AppHandle, window: WebviewWindow, hwnd: isize, wakes: Receive
     // Pointer checks since the windows were last looked at, and whether anything changed since.
     let mut since = WINDOWS_EVERY;
     let mut changed = false;
-    let mut ask = None;
+    let mut asked = None;
     loop {
+        // Until the web side has drawn once the window stays hidden, and an ask for the keyboard waits:
+        // Windows gives a hidden window no focus.
+        let drawn = island.drawn.load(Ordering::Relaxed);
+        let ask = if drawn { asked.take() } else { None };
         if let Some(ask) = ask {
             trace::mark("ask", format_args!("{ask:?}"));
         }
@@ -118,14 +122,16 @@ pub fn follow(app: AppHandle, window: WebviewWindow, hwnd: isize, wakes: Receive
                 placed = place(&window, at.0, at.1).is_ok().then_some(at);
             }
             if let Some((monitor, _)) = placed {
-                by_windows = presence_on(monitor, &win32::visible_windows(hwnd));
+                // While the island has the keyboard, the window it came from still counts as the front one.
+                let front = if focused == hwnd { previous } else { focused };
+                by_windows = presence_on(monitor, &win32::visible_windows(hwnd), front);
             }
         }
         // At every turn: the shortcut brings the island over a full screen at once, without looking at
         // the windows again first, and giving the keyboard back hides it again at once.
         let over_maximised = island.settings.lock().unwrap().over_maximised;
         now.presence = as_wanted(by_windows, over_maximised, now.keyboard);
-        let show = placed.is_some() && now.presence != Presence::Hidden;
+        let show = drawn && placed.is_some() && now.presence != Presence::Hidden;
         if show != shown {
             // Always through Tauri: it keeps its own record of whether the window
             // shows, and applies that again whenever anything else changes.
@@ -178,7 +184,7 @@ pub fn follow(app: AppHandle, window: WebviewWindow, hwnd: isize, wakes: Receive
             }
         }
         since = since.saturating_add(1);
-        ask = wait(&wakes);
+        asked = wait(&wakes).or(asked);
     }
 }
 

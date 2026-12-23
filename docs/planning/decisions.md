@@ -222,3 +222,17 @@ Decisions taken before this file existed carry the date it was written, 2026-12-
   The price: a window behind the front one that changes size is noticed only at the next look, up to about
   2 s later.
 - **See:** [window.md](../systems/window.md#placing-it), [performance.md](performance.md)
+
+## 021: Only the front window hides the island
+
+- **Date:** 2026-12-23
+- **Situation:** Any window filling the monitor hid the island, also one behind the window in use, such as a
+  video left in full screen behind an editor.
+- **Decision:** Only the front window counts. It is the window with the focus; when that is not an app window
+  on the main monitor, the top window on that monitor stands in for it. While the island has the keyboard, the
+  window it came from still counts as the front one.
+- **Reason:** The user's choice: the island hides so as not to cover what the user looks at, and a window
+  behind is not that. The stand-in keeps the island off a video on the main monitor while the user works on
+  another one.
+- **So:** A dialog in front of a full-screen app brings the island back until it closes.
+- **See:** [window.md](../systems/window.md#showing-hiding-and-the-thin-line)

@@ -92,6 +92,10 @@ Done after the first commit; the exact day of each is not recorded.
 - Start-up looked into ([performance.md](performance.md)): about 70 % of it is WebView2 making itself ready. The
   page asks for the status together with the settings, so the first drawing has the right shape: 448 ms
   instead of 476 over a maximised window. The first frame itself did not get faster.
+- Only the front window hides the island in full screen, no longer one behind it
+  ([decision 021](decisions.md#021-only-the-front-window-hides-the-island)).
+- The window stays hidden until the web side has drawn once: it shows about 1 ms after the first frame
+  instead of 105 ms before it ([performance.md](performance.md)).
 
 ## 2026-12-22
 

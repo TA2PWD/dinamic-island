@@ -71,7 +71,7 @@ The web side calls Rust through commands; Rust tells the web side through events
 | Web → Rust | `settings` | The settings | Once, at start-up |
 | Web → Rust | `status` | The current `Status` | Before the first drawing (`loadStatus`), and again after listening to `island://status` |
 | Web → Rust | `announce` | Nothing | Once, after listening to `island://event` |
-| Web → Rust | `set_regions` | The boxes of the drawn parts that take the pointer | Whenever the shape or a width changes |
+| Web → Rust | `set_regions` | The boxes of the drawn parts that take the pointer | Whenever the shape or a width changes; the first ones also let the window show |
 | Web → Rust | `take_keyboard` | Take or give back the keyboard | A text field is pressed, or Esc |
 | Web → Rust | `trace_on` | Whether timing marks are wanted | Once, at start-up |
 | Web → Rust | `trace` | One timing mark, with the time it was made | At each mark, only while tracing is on |

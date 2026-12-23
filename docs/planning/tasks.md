@@ -18,7 +18,6 @@ can be, before the tabs are started. Each change is measured before and after.
 ### The window loop
 
 - [ ] Learn of the foreground window from Windows (`SetWinEventHook` with `EVENT_SYSTEM_FOREGROUND`) instead of asking at every pointer check. Asking costs about 3 µs a turn, and the loop now also reads the front window's size at every turn ([decision 020](decisions.md#020-the-loop-looks-at-the-front-window-itself)), so this is probably not worth it.
-- [ ] A full-screen window behind other windows still hides the island: `presence_on` does not look at which window is in front. Decide whether only the front window should count.
 - [ ] Learn of display and scale changes from Windows (`WM_DISPLAYCHANGE`, `WM_DPICHANGED`) instead of reading the monitor in the loop.
 - [ ] Pointer checks: compare a shorter `POINTER_EVERY` near the island and a longer one far from it with other ways to learn of the pointer. A low-level mouse hook slows every app's mouse and is a last resort.
 - [ ] `keep_on_top`: put the island back on top when another always-on-top window comes, not only when the island shows.
@@ -38,7 +37,6 @@ can be, before the tabs are started. Each change is measured before and after.
 
 - [ ] Review what crosses at each change (`island://status`, `island://event`, `set_regions`, `take_keyboard`): send only what changed, and nothing twice.
 - [ ] Start-up: [`main.tsx`](../../src/main.tsx) waits about 11 ms for the settings and the status before the first drawing. Handing them over with the page would save at most that.
-- [ ] The window shows about 110 ms before the page's first frame: keep it hidden until the web side has drawn once.
 
 ### The web side
 

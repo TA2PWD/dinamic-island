@@ -202,7 +202,7 @@ pub fn keep_on_top(hwnd: isize) {
     let _ = unsafe { SetWindowPos(HWND(hwnd as *mut c_void), Some(HWND_TOPMOST), 0, 0, 0, 0, flags) };
 }
 
-/// Every app window someone can see, except the island itself.
+/// Every app window someone can see, except the island itself, from the top one down.
 pub fn visible_windows(island: isize) -> Vec<Seen> {
     let mut found: Vec<Seen> = Vec::new();
     let mut search = (island, &mut found);
@@ -237,15 +237,15 @@ unsafe fn look_at(hwnd: HWND) -> Option<Seen> {
 
 /// One window's area, and whether it is maximised and framed; `None` if there is no such window.
 /// Cheap enough to ask at every turn of the window loop.
-pub fn outline(hwnd: isize) -> Option<Seen> {
-    let hwnd = HWND(hwnd as *mut c_void);
+pub fn outline(id: isize) -> Option<Seen> {
+    let hwnd = HWND(id as *mut c_void);
     let mut r = RECT::default();
     unsafe { GetWindowRect(hwnd, &mut r) }.ok()?;
     let area = Rect { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
     let style = unsafe { GetWindowLongW(hwnd, GWL_STYLE) } as u32;
     // The title bar is two bits, one of which a plain border has too.
     let framed = style & WS_CAPTION.0 == WS_CAPTION.0 || style & WS_THICKFRAME.0 != 0;
-    Some(Seen { area, maximised: unsafe { IsZoomed(hwnd) }.as_bool(), framed })
+    Some(Seen { hwnd: id, area, maximised: unsafe { IsZoomed(hwnd) }.as_bool(), framed })
 }
 
 /// Store apps keep windows that count as visible but that Windows does not draw.
