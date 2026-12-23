@@ -5,9 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc && vite build",
     "app:dev": "tauri dev",
     "app:build": "tauri build",
+    "check": "tsc && tsc -p tsconfig.test.json && npm test && cargo test --lib --manifest-path src-tauri/Cargo.toml && cargo clippy --manifest-path src-tauri/Cargo.toml -- -D warnings",
     "test": "node --test \"src/**/*.test.ts\""
   },
   "dependencies": {
@@ -17,10 +18,12 @@
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2.13.1",
+    "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
     "typescript": "^7.1.2",
-    "vite": "^8.4.5"
+    "vite": "^8.4.5",
+    "vite-plugin-svgr": "^5.2.0"
   }
 }
