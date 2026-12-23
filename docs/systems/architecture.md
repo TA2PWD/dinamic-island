@@ -69,7 +69,7 @@ The web side calls Rust through commands; Rust tells the web side through events
 | Direction | Name | Carries | When |
 |---|---|---|---|
 | Web → Rust | `settings` | The settings | Once, at start-up |
-| Web → Rust | `status` | The current `Status` | Once, after listening to `island://status` |
+| Web → Rust | `status` | The current `Status` | Before the first drawing (`loadStatus`), and again after listening to `island://status` |
 | Web → Rust | `announce` | Nothing | Once, after listening to `island://event` |
 | Web → Rust | `set_regions` | The boxes of the drawn parts that take the pointer | Whenever the shape or a width changes |
 | Web → Rust | `take_keyboard` | Take or give back the keyboard | A text field is pressed, or Esc |

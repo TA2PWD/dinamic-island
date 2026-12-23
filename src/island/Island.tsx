@@ -10,17 +10,18 @@ import { OpenIsland } from "./OpenIsland.tsx";
 import { SIZES, sizeOf } from "./shape.ts";
 import { useIsland } from "./useIsland.ts";
 import { useNow } from "./useNow.ts";
+import type { Status } from "./useStatus.ts";
 import { useWidth } from "./useWidth.ts";
 
 /** Where a press means that typing should follow. */
 const TEXT_FIELDS = "input, textarea, [contenteditable]";
 
-export function Island({ settings }: { settings: Settings }) {
+export function Island({ settings, start }: { settings: Settings; start: Status }) {
   const now = useNow();
   const [closed, idle] = useWidth<HTMLDivElement>(SIZES.idle.width);
   const [capsule, capsuleWidth] = useWidth<HTMLDivElement>(SIZES.capsule.width);
   const widths = { idle, capsule: capsuleWidth };
-  const { shape, events, clearMissed, openNow, onPointer, keyboard, takeKeyboard } = useIsland(settings, now, widths);
+  const { shape, events, clearMissed, openNow, onPointer, keyboard, takeKeyboard } = useIsland(settings, start, now, widths);
   const { width, height, radius } = sizeOf(shape, widths);
 
   useLayoutEffect(() => {

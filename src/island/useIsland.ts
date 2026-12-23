@@ -5,7 +5,7 @@ import type { EventState, Mode } from "../events/queue.ts";
 import { useEvents } from "../events/useEvents.ts";
 import { isQuiet, type Settings } from "../settings.ts";
 import { regionsFor, shapeFor, type Part, type Shape, type Widths } from "./shape.ts";
-import { useStatus } from "./useStatus.ts";
+import { useStatus, type Status } from "./useStatus.ts";
 
 interface IslandState {
   shape: Shape;
@@ -19,8 +19,8 @@ interface IslandState {
   takeKeyboard: (take: boolean) => void;
 }
 
-export function useIsland(settings: Settings, now: Date, widths: Widths): IslandState {
-  const [status, setStatus] = useStatus();
+export function useIsland(settings: Settings, start: Status, now: Date, widths: Widths): IslandState {
+  const [status, setStatus] = useStatus(start);
   const { presence, pointer } = status;
   /**
    * The keyboard is being given back. The island closes at once, without waiting for the Rust side:

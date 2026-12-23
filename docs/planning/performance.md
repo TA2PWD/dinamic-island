@@ -15,6 +15,47 @@ taken on, so that the next one can be compared with it. How the measuring works 
 - Opening and closing wait on purpose: `openDelayMs` in the settings before opening, `CLOSE_DELAY_MS` in
   [`island.ts`](../../src/assets/theme/island.ts) before closing. Only what comes on top of them is delay.
 
+## 2026-12-23: start-up
+
+**Taken on:** release builds with a few extra marks, plugged in, 144 Hz, over a maximised window (the thin
+line). The builds started in turns, 12 times each, after one start of each that is not counted. Medians, from
+launching the process. In a shorter run of 8 starts the medians of one and the same build differed by about
+25 ms, so differences of a few milliseconds here prove little.
+
+Where the time goes:
+
+| Step | Reached at | Took |
+|---|---|---|
+| Rust's `run` begins | 11 | 11 |
+| The window and its WebView are made (`setup` begins) | 325 | 314 |
+| `setup`: settings, tray icon, threads | 337 | 12 |
+| The page's script runs | 405 | 68 |
+| The settings and the status are read | 416 | 11 |
+| First frame | 445 | 29 |
+
+What changed: the page now asks for the status together with the settings, before its first drawing.
+
+| | Before | After |
+|---|---|---|
+| First frame | 448.0 | 448.1 |
+| First frame with the right shape | 475.6 | 448.1 |
+
+- Before, the page drew the notch first, then shrank it to the thin line. Now the line is drawn at once.
+- About 70 % of the start is WebView2 making itself ready, which the app does not control.
+
+Tried and not kept:
+
+| Try | First frame | Without it |
+|---|---|---|
+| Reading the settings on another thread while the WebView is made; the file takes 0.3 ms to read | 448.1 | 448.0 |
+| Browser flags: no background networking, component updates, sync, extensions or first run | 448.5 | 448.1 |
+| No tray icon at all | 434.8 | 445.0 |
+| Following the windows only once the page begins to load | 438.3 | 445.0 |
+| Both of these, and no computer signals | 426.9 | 445.0 |
+
+The last three are the most that moving that work later could save: 18 ms together. The tray icon is the
+only way to quit, so it does not wait for a page that may fail to load.
+
 ## 2026-12-23: the front window looked at by the loop
 
 **Taken on:** two release builds, plugged in, 1920×1200 at scale 1.0, with

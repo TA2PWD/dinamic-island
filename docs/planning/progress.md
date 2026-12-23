@@ -89,6 +89,9 @@ Done after the first commit; the exact day of each is not recorded.
   the front window's size itself ([decision 020](decisions.md#020-the-loop-looks-at-the-front-window-itself)).
   While the pointer moves the Rust process uses 73 % less CPU, no more than at rest, and the island follows
   a full-screen window as fast as before.
+- Start-up looked into ([performance.md](performance.md)): about 70 % of it is WebView2 making itself ready. The
+  page asks for the status together with the settings, so the first drawing has the right shape: 448 ms
+  instead of 476 over a maximised window. The first frame itself did not get faster.
 
 ## 2026-12-22
 

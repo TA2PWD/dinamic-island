@@ -37,9 +37,8 @@ can be, before the tabs are started. Each change is measured before and after.
 ### Between Rust and the web side
 
 - [ ] Review what crosses at each change (`island://status`, `island://event`, `set_regions`, `take_keyboard`): send only what changed, and nothing twice.
-- [ ] Start-up: [`main.tsx`](../../src/main.tsx) waits for `loadSettings` before the first drawing. Draw at once, or hand the settings over with the page, and measure.
+- [ ] Start-up: [`main.tsx`](../../src/main.tsx) waits about 11 ms for the settings and the status before the first drawing. Handing them over with the page would save at most that.
 - [ ] The window shows about 110 ms before the page's first frame: keep it hidden until the web side has drawn once.
-- [ ] Find what fills the 425 ms between Rust's `run` and the window showing, and what of it can be cut.
 
 ### The web side
 

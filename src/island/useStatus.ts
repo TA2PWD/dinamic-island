@@ -5,16 +5,29 @@ import { mark } from "../trace.ts";
 import type { Part, Presence } from "./shape.ts";
 
 /** The same as `Status` in src-tauri/src/lib.rs. */
-interface Status {
+export interface Status {
   presence: Presence;
   pointer: Part | null;
   /** Typing goes to the island. */
   keyboard: boolean;
 }
 
+const AT_REST: Status = { presence: "normal", pointer: null, keyboard: false };
+
+/** How the island shows at the start, so that its first drawing already has the right shape. */
+export async function loadStatus(): Promise<Status> {
+  if (!isTauri()) return AT_REST;
+  try {
+    return await invoke<Status>("status");
+  } catch (error) {
+    console.error(error);
+    return AT_REST;
+  }
+}
+
 /** Follows the Rust side; in a plain browser (`npm run dev`) the page itself stands in for it. */
-export function useStatus(): [Status, (part: Partial<Status>) => void] {
-  const [status, setStatus] = useState<Status>({ presence: "normal", pointer: null, keyboard: false });
+export function useStatus(start: Status): [Status, (part: Partial<Status>) => void] {
+  const [status, setStatus] = useState(start);
 
   useEffect(() => {
     if (!isTauri()) return;
@@ -23,7 +36,7 @@ export function useStatus(): [Status, (part: Partial<Status>) => void] {
       mark("status", `${event.payload.pointer} ${event.payload.keyboard}`);
       setStatus(event.payload);
     });
-    // Asked for once listening, so no change falls in between.
+    // Asked for again once listening, so no change since the start is missed.
     listening
       .then(() => invoke<Status>("status"))
       .then((first) => !ended && setStatus(first))
