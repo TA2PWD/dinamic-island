@@ -190,8 +190,8 @@ This tab is where the island's settings are changed. It has no separate Settings
 
 ## Open questions
 
-- How the tab writes `settings.json`, and whether a change takes effect without restarting the app;
-  today the settings are read only at start-up.
+- How the tab writes `settings.json`. A change to the file already takes effect at once, except for the shortcut;
+  see [settings.md](../systems/settings.md#while-the-app-runs).
 - The opening delay is drawn as None, but the default in `settings.rs` is 200 ms. Which is the default.
 - What "14 / 23 on" counts: there are 21 tiles, and Home and Settings are always on.
 - What the × on a hovered tile does: turn the tab off, like clicking it.

@@ -51,7 +51,7 @@ with CSS. Rust does not know the island's shapes; it only knows the boxes the we
 
 1. `run()` in `lib.rs` loads `settings.json`, keeps the shared state (`Island`) and adds the tray icon,
    whose only item is Quit.
-2. It starts four threads, each running until the app ends; the window thread starts one more that only
+2. It starts five threads, each running until the app ends; the window thread starts one more that only
    keeps its pace, and the signals thread one for the lock keys:
 
    | Thread | Function | Pace |
@@ -59,10 +59,12 @@ with CSS. Rust does not know the island's shapes; it only knows the boxes the we
    | Window | `window::follow` | Wakes on a `Wake` from its channel: a `Tick` from `window::tick` every `POINTER_EVERY` (40 ms), or every `POINTER_NEAR` (15 ms) while the pointer moves near the island, or an ask for the keyboard at once; the open windows when Windows tells of a change, or every `WINDOWS_EVERY` (2 s) |
    | Window events | `win32::follow_windows` | Waits for Windows to tell of a change to another app's window or to the display |
    | Shortcut | `win32::follow_shortcut` | Waits for Windows to report the shortcut |
+   | Settings | `win32::follow_folder` | Waits for Windows to tell of a change in the settings' folder |
    | Signals | `signals::follow` | Waits for `News`: Windows tells of the battery and the connection, on threads of its own |
    | Lock keys | `signals::follow_keys` | Looks every `KEYS_EVERY` (100 ms) |
 
-3. The web side starts in `main.tsx`: it asks for the settings, then draws `Island`.
+3. The web side starts in `main.tsx`: it asks for the settings, the status and the language of Windows, then draws
+   `App`, which draws `Island`.
 
 Only one copy of the app runs (`tauri-plugin-single-instance`). Starting it again opens the island and
 gives it the keyboard.

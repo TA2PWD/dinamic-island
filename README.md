@@ -91,9 +91,11 @@ python scripts/measure_windows.py before=OLD.exe after=NEW.exe   # how builds fo
 | `src-tauri/src/shortcuts.rs` | Reads the shortcuts in the settings |
 | `src-tauri/src/signals.rs` | Produces events when the battery, internet, Caps Lock or Num Lock change |
 | `src-tauri/src/settings.rs` | Reads, writes and backs up the settings file |
+| `src-tauri/src/texts.rs` | The tray's text in the chosen language |
 | `src/island/` | The island's sizes, opening and closing, drawing |
 | `src/events/` | Events: their rules, order, the capsule, the trace in the notch, missed events |
 | `src/tabs/` | Tabs, each in its own folder |
+| `src/i18n/` | The interface texts, one file per language |
 | `src/ui/` | Parts shared by the tabs: icon, button, list row |
 | `src/assets/` | The theme and every style sheet: colours, sizes, text, motion, fonts, icons |
 | `assets/` | Images for this page and exports from Figma; not used by the app |
@@ -107,7 +109,7 @@ The window takes focus only on the shortcut or when a text field is pressed, and
 ### Adding an event
 
 1. In `src/events/catalogue.ts`, add its kind, duration and order.
-2. In `src/events/describe.ts`, add its icon and text.
+2. In `src/events/describe.ts`, add its icon and text. The text itself goes into every file in `src/i18n/`.
 3. Send it from Rust with `island://event`.
 
 To try one while developing, in the console:
@@ -116,4 +118,5 @@ To try one while developing, in the console:
 ### Adding a tab
 
 1. Copy the `src/tabs/example` folder.
-2. Add a line to the `TABS` list in `src/tabs/index.ts`.
+2. Add its title and texts to every file in `src/i18n/`.
+3. Add a line to the `TABS` list in `src/tabs/index.ts`.
