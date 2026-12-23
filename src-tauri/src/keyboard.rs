@@ -40,10 +40,33 @@ impl Keyboard {
     }
 }
 
+/// The window that typing goes to when the island gives the keyboard back: the one that had it, if it is
+/// `ready` for it. If it has been closed or minimised since, the top one of `windows`, given from the top
+/// down with whether each is always on top. Those come last: a small video above an editor is not where the
+/// user was typing.
+pub fn heir(previous: isize, ready: bool, windows: &[(isize, bool)]) -> Option<isize> {
+    if ready {
+        return Some(previous);
+    }
+    windows.iter().find(|(_, on_top)| !on_top).or(windows.first()).map(|(hwnd, _)| *hwnd)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use Keyboard::*;
+
+    #[test]
+    fn goes_back_to_the_window_that_had_it() {
+        assert_eq!(heir(7, true, &[(1, false), (7, false)]), Some(7));
+    }
+
+    #[test]
+    fn goes_to_the_next_window_when_that_one_is_gone() {
+        assert_eq!(heir(7, false, &[(1, true), (2, false), (3, false)]), Some(2));
+        assert_eq!(heir(7, false, &[(1, true)]), Some(1));
+        assert_eq!(heir(7, false, &[]), None);
+    }
 
     #[test]
     fn comes_when_asked_and_leaves_with_another_window() {

@@ -249,3 +249,16 @@ Decisions taken before this file existed carry the date it was written, 2026-12-
   CPU for nothing.
 - **So:** Menus and tooltips stay above the island: tool windows and windows that never take focus do not count.
 - **See:** [window.md](../systems/window.md#staying-on-top)
+
+## 023: The keyboard never stays on a closed island
+
+- **Date:** 2026-12-23
+- **Situation:** The island gave the keyboard back to the window that had it, even when that had been closed or
+  minimised since: typing then went nowhere. And once the island had been used, Windows gave it the focus when
+  the user closed the window they had returned to, although the island is not focusable then.
+- **Decision:** A window that is gone, minimised or cloaked does not get the keyboard back. The top app window
+  that is not always on top gets it, then any app window, then the desktop. When the loop finds the
+  focus on the island without anybody having asked, it gives it away in the same manner.
+- **Reason:** Typing must go to something the user can see. Windows's own events leave out the island's own
+  process, so the loop looks for it at every turn, within one `POINTER_EVERY`.
+- **See:** [input.md](../systems/input.md#the-keyboard)

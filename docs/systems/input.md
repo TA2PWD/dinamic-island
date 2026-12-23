@@ -80,7 +80,11 @@ of the shortcut and Esc (see [performance.md](../planning/performance.md) and
   rounds, the state goes back to `Elsewhere`.
 - `Here` lasts until a release, the shortcut again, or another window taking the focus.
 - On leaving, the window stops being focusable. If it still has the focus, it gives it back to the
-  window that had it before.
+  window that had it before. If that one has been closed or minimised since, `heir` picks the top app window
+  that is not always on top, then any app window, then the desktop.
+- In `Elsewhere` the island may still find itself with the focus: when a window closes, Windows gives its focus
+  to the one that had it before, and that may be the island. The loop then gives it to the next window at once.
+  See [decision 023](../planning/decisions.md#023-the-keyboard-never-stays-on-a-closed-island).
 
 `Status.keyboard` is true in `Coming` and `Here`. On the web side it opens the island and moves the focus
 to the selected tab's button, unless a text field inside the island already has it. Giving the
@@ -132,7 +136,7 @@ set `pointer`, and `Ctrl+Alt+Space` toggles `keyboard`. `takeKeyboard` sets `key
 - **The island never takes the keyboard by itself.** The window is not focusable, so a click on the
   island leaves the keyboard in the user's app. It becomes focusable only while it takes the keyboard.
 - **The keyboard always goes back where it came from.** Giving it back focuses the window that had it
-  before, not whatever Windows picks.
+  before, not whatever Windows picks. Only when nobody can type there any more does another window get it.
 - **A pointer that arrives with a button held does not count.** It is dragging something, perhaps a
   window to the snap bar Windows shows at the same place; the island stays out of the way. A press that
   began on the island stays on it.
@@ -155,13 +159,14 @@ set `pointer`, and `Ctrl+Alt+Space` toggles `keyboard`. `takeKeyboard` sets `key
 - `window.rs`: something dragged onto the island does not open it; a press that began on it stays.
 - `geometry.rs`: which part is under the pointer, at different scales, and the gap before the side island.
 - `keyboard.rs`: the keyboard comes when asked, leaves with another window, toggles with the shortcut,
-  and does not wait forever.
+  and does not wait forever; which window gets it back.
 - `shortcuts.rs`: reading shortcuts, refusing what is no shortcut, and AltGr.
 
 Only the real app (`npm run app:dev`) can show:
 
 - clicks reaching the app below,
-- the focus going back to the previous window,
+- the focus going back to the previous window, also when it was closed or minimised meanwhile, and the focus
+  after closing the window the island gave it back to,
 - the shortcut from other apps, and AltGr typing on a Turkish keyboard,
 - dragging a window to the snap bar under the island.
 

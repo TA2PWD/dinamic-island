@@ -10,7 +10,7 @@ use std::time::{Duration, Instant};
 use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize, WebviewWindow};
 
 use crate::geometry::{FRAME_CSS, Part, Rect, part_at, top_centre};
-use crate::keyboard::{Ask, Keyboard};
+use crate::keyboard::{Ask, Keyboard, heir};
 use crate::on_top::{Climb, covered};
 use crate::visibility::{Presence, as_wanted, presence_on};
 use crate::{Island, trace, win32};
@@ -39,6 +39,14 @@ fn place(window: &WebviewWindow, monitor: Rect, scale: f64) -> tauri::Result<()>
     let r = top_centre(monitor, scale, FRAME_CSS);
     window.set_position(PhysicalPosition::new(r.left, r.top))?;
     window.set_size(PhysicalSize::new(r.width() as u32, r.height() as u32))
+}
+
+fn give_keyboard_back(previous: isize, island: isize) {
+    let ready = win32::takes_keyboard(previous);
+    // Listing the windows takes about 0.35 ms: only when they are needed.
+    let windows = if ready { Vec::new() } else { win32::visible_windows(island).all };
+    let windows: Vec<_> = windows.iter().map(|w| (w.hwnd, win32::always_on_top(w.hwnd))).collect();
+    win32::focus_window(heir(previous, ready, &windows).unwrap_or_else(win32::desktop));
 }
 
 /// What wakes the window loop: the time for the next pointer check, or an ask for the keyboard.
@@ -187,9 +195,14 @@ pub fn follow(app: AppHandle, window: WebviewWindow, hwnd: isize, wakes: Receive
             // From now on a click on the island leaves the keyboard where it is.
             let _ = window.set_focusable(false);
             if focused == hwnd {
-                win32::focus_window(previous);
+                give_keyboard_back(previous, hwnd);
                 trace::mark("focus-returned", "");
             }
+        } else if !now.keyboard && focused == hwnd {
+            // Nobody asked: when a window closes, Windows gives its focus to the one that had it before,
+            // and that may be the island, although it is not focusable. The window that had it is gone.
+            give_keyboard_back(0, hwnd);
+            trace::mark("focus-refused", "");
         }
         since = since.saturating_add(1);
         asked = wait(&wakes).or(asked);

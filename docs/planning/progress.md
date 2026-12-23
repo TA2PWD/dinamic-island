@@ -98,6 +98,10 @@ Done after the first commit; the exact day of each is not recorded.
   instead of 105 ms before it ([performance.md](performance.md)).
 - The island goes back on top when another always-on-top window covers it, 14 and 31 ms after one appeared in two
   tries (`on_top.rs`, [decision 022](decisions.md#022-the-island-goes-back-on-top-but-does-not-fight-for-it)).
+- Giving the keyboard back checked on the real app: after Esc, the shortcut, Alt+F4 and a second start the
+  previous window has it in 10 to 25 ms, and the next key typed arrives there. Three cases corrected: that window
+  closed or minimised meanwhile, and Windows giving the focus to the island when a window closes
+  ([decision 023](decisions.md#023-the-keyboard-never-stays-on-a-closed-island)).
 
 ## 2026-12-22
 

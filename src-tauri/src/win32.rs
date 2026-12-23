@@ -23,9 +23,9 @@ use windows::Win32::UI::WindowsAndMessaging::{
     WINEVENT_OUTOFCONTEXT, WINEVENT_SKIPOWNPROCESS,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
-    EnumWindows, GWL_EXSTYLE, GWL_STYLE, GetClassNameW, GetCursorPos, GetForegroundWindow, GetMessageW, GetWindowLongW, GetWindowRect,
-    HWND_TOPMOST, IsIconic, IsWindowVisible, IsZoomed, MSG, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SetForegroundWindow, SetWindowPos,
-    WM_HOTKEY, WS_CAPTION, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_THICKFRAME,
+    EnumWindows, GWL_EXSTYLE, GWL_STYLE, GetClassNameW, GetCursorPos, GetForegroundWindow, GetMessageW, GetShellWindow, GetWindowLongW,
+    GetWindowRect, HWND_TOPMOST, IsIconic, IsWindowVisible, IsZoomed, MSG, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SetForegroundWindow,
+    SetWindowPos, WM_HOTKEY, WS_CAPTION, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_THICKFRAME,
 };
 use windows::core::BOOL;
 
@@ -68,6 +68,22 @@ pub fn button_down() -> bool {
 /// The window that typing goes to; 0 while Windows moves between two.
 pub fn focused_window() -> isize {
     unsafe { GetForegroundWindow() }.0 as isize
+}
+
+/// Whether typing can go to this window: it is still there, and someone can see it. A closed Start menu, for
+/// example, stays as a cloaked window.
+pub fn takes_keyboard(hwnd: isize) -> bool {
+    let hwnd = HWND(hwnd as *mut c_void);
+    unsafe { IsWindowVisible(hwnd).as_bool() && !IsIconic(hwnd).as_bool() && !cloaked(hwnd) }
+}
+
+pub fn always_on_top(hwnd: isize) -> bool {
+    unsafe { GetWindowLongW(HWND(hwnd as *mut c_void), GWL_EXSTYLE) as u32 & WS_EX_TOPMOST.0 != 0 }
+}
+
+/// The desktop, for when no app window is left to type in.
+pub fn desktop() -> isize {
+    unsafe { GetShellWindow() }.0 as isize
 }
 
 /// Nothing happens if the window is gone by now.

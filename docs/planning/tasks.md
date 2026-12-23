@@ -23,7 +23,6 @@ can be, before the tabs are started. Each change is measured before and after.
 
 ### Keyboard and shortcut
 
-- [ ] Giving the keyboard back: check that the previous window gets it at once, also after Esc, Alt+F4 and a second start of the app.
 - [ ] Review the AltGr path in `follow_shortcut` (`type_space`) for any delay while typing.
 
 ### Computer signals
