@@ -1,0 +1,12 @@
+/*
+ * Every style sheet of the app. main.tsx imports this file once, after the theme.
+ * The values they use come from ../theme/. The island comes last, so its rules win
+ * over the shared components' where they meet, such as an icon in the closed island.
+ */
+
+@import "./base.css";
+@import "./ui.css";
+@import "./events.css";
+@import "./tabs/example.css";
+@import "./tabs/today.css";
+@import "./island.css";

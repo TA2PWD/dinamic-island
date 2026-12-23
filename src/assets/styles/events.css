@@ -1,0 +1,96 @@
+/* As wide as its contents; the island takes this width. */
+.capsule {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  display: flex;
+  width: max-content;
+  height: var(--size-capsule-height);
+  align-items: center;
+  gap: var(--size-space-sm);
+  padding-inline: var(--size-capsule-padding-start) var(--size-capsule-padding-end);
+  opacity: 0;
+  pointer-events: none;
+  translate: -50% 0;
+  transition: opacity var(--motion-capsule-out);
+
+  &:has(button) {
+    padding-inline-end: var(--size-capsule-padding-end-action);
+  }
+
+  [data-shape="capsule"] & {
+    opacity: 1;
+    pointer-events: auto;
+    transition: opacity var(--motion-capsule-in);
+  }
+
+  > * {
+    animation: capsule-in var(--motion-capsule-parts-in) backwards;
+  }
+
+  .medallion {
+    display: grid;
+    width: var(--size-capsule-medallion);
+    height: var(--size-capsule-medallion);
+    flex: none;
+    place-items: center;
+    border-radius: var(--size-radius-full);
+    background: var(--tone-soft);
+    color: var(--tone);
+  }
+
+  strong {
+    font: var(--text-label-small);
+  }
+
+  .words > span {
+    color: var(--color-text-secondary);
+    font: var(--text-caption-small);
+  }
+
+  button {
+    height: var(--size-capsule-button-height);
+    padding-inline: var(--size-capsule-button-padding);
+    border: 0;
+    border-radius: var(--size-radius-full);
+    background: var(--tone);
+    color: var(--color-background-surface);
+    font: var(--text-label-small);
+  }
+}
+
+@keyframes capsule-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.missed {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  gap: var(--size-space-sm);
+
+  header {
+    display: flex;
+    height: var(--size-row-header-height);
+    flex: none;
+    align-items: center;
+    justify-content: space-between;
+    padding-inline-start: var(--size-space-sm);
+  }
+
+  h2 {
+    font: var(--text-body-medium-strong);
+  }
+
+  ul {
+    display: grid;
+    align-content: start;
+    gap: var(--size-space-2xs);
+    padding: 0;
+    overflow-y: auto;
+    list-style: none;
+    scrollbar-width: none;
+  }
+}

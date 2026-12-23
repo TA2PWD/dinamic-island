@@ -1,55 +1,86 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
-import { listen } from "@tauri-apps/api/event";
 import { useEffect, useState } from "react";
-import { CLOSE_DELAY_MS, OPEN_DELAY_MS, SIZES, shapeFor, type Presence, type Shape } from "./shape.ts";
+import { CLOSE_DELAY_MS } from "../assets/theme/island.ts";
+import type { EventState, Mode } from "../events/queue.ts";
+import { useEvents } from "../events/useEvents.ts";
+import { isQuiet, type Settings } from "../settings.ts";
+import { regionsFor, shapeFor, type Part, type Shape, type Widths } from "./shape.ts";
+import { useStatus } from "./useStatus.ts";
 
-interface Status {
-  presence: Presence;
-  pointer: boolean;
+interface IslandState {
+  shape: Shape;
+  events: EventState;
+  clearMissed: () => void;
+  /** Opens the island at once, from a press on a capsule. */
+  openNow: () => void;
+  onPointer: (part: Part | null) => void;
+  keyboard: boolean;
+  /** For text fields; giving it back closes the island. */
+  takeKeyboard: (take: boolean) => void;
 }
 
-/** Follows the Rust side; in a plain browser (`npm run dev`) the page's own pointer stands in for it. */
-function useStatus(): [Status, (pointer: boolean) => void] {
-  const [status, setStatus] = useState<Status>({ presence: "normal", pointer: false });
+export function useIsland(settings: Settings, now: Date, widths: Widths): IslandState {
+  const [status, setStatus] = useStatus();
+  const { presence, pointer } = status;
+  /**
+   * The keyboard is being given back. The island closes at once, without waiting for the Rust side:
+   * giving the focus back delays its status by about 8 ms (docs/planning/performance.md).
+   */
+  const [releasing, setReleasing] = useState(false);
+  if (releasing && !status.keyboard) setReleasing(false);
+  const keyboard = status.keyboard && !releasing;
+  const onIsland = pointer === "island";
+  /** Opened by the pointer: it rested on the island, or pressed a capsule. */
+  const [byPointer, setByPointer] = useState(false);
+  /** Closed with the keyboard under a resting pointer: stays closed until the pointer has left. */
+  const [dismissed, setDismissed] = useState(false);
+  const open = presence !== "hidden" && (keyboard || byPointer);
 
+  // Whatever the pointer did before, giving the keyboard back closes the island at once.
+  useEffect(() => {
+    if (keyboard || presence === "hidden") setByPointer(false);
+    if (keyboard) setDismissed(true);
+    else if (!onIsland) setDismissed(false);
+  }, [keyboard, presence, onIsland]);
+
+  let mode: Mode = isQuiet(settings.quiet, now) ? "quiet" : "show";
+  if (open) mode = "open";
+  if (presence === "hidden") mode = "hidden";
+  const [events, clearMissed] = useEvents(mode, onIsland, settings.eventsOff);
+
+  const shape = shapeFor(presence, open, events.current !== null);
+  // Resting on a capsule holds it, so that its button can be pressed; only a press opens the island.
+  const opening = onIsland && shape !== "capsule" && !dismissed;
+
+  useEffect(() => {
+    if (keyboard || presence === "hidden") return;
+    const timer = setTimeout(() => setByPointer(opening), opening ? settings.openDelayMs : CLOSE_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [presence, opening, keyboard, settings.openDelayMs]);
+
+  const { idle, capsule } = widths;
   useEffect(() => {
     if (!isTauri()) return;
-    let ended = false;
-    const listening = listen<Status>("island://status", (event) => setStatus(event.payload));
-    // Asked for once listening, so no change falls in between.
-    listening
-      .then(() => invoke<Status>("status"))
-      .then((first) => !ended && setStatus(first))
-      .catch(console.error);
-    return () => {
-      ended = true;
-      listening.then((stop) => stop()).catch(console.error);
-    };
-  }, []);
+    // No side island yet: nothing tells when the microphone or camera is on.
+    invoke("set_regions", { regions: regionsFor(shape, { idle, capsule }, null) }).catch(console.error);
+  }, [shape, idle, capsule]);
 
-  return [status, (pointer) => !isTauri() && setStatus((s) => ({ ...s, pointer }))];
-}
-
-export function useIsland(): { shape: Shape; onPointer: (inside: boolean) => void } {
-  const [{ presence, pointer }, onPointer] = useStatus();
-  const [open, setOpen] = useState(false);
-
-  useEffect(() => {
-    if (presence === "hidden") {
-      setOpen(false);
+  const takeKeyboard = (take: boolean) => {
+    if (!isTauri()) {
+      setStatus({ keyboard: take });
       return;
     }
-    const timer = setTimeout(() => setOpen(pointer), pointer ? OPEN_DELAY_MS : CLOSE_DELAY_MS);
-    return () => clearTimeout(timer);
-  }, [presence, pointer]);
+    setReleasing(!take);
+    invoke("take_keyboard", { take }).catch(console.error);
+  };
 
-  const shape = shapeFor(presence, open);
-
-  useEffect(() => {
-    if (!isTauri()) return;
-    const { width, height } = SIZES[shape];
-    invoke("set_shape", { width, height }).catch(console.error);
-  }, [shape]);
-
-  return { shape, onPointer };
+  return {
+    shape,
+    events,
+    clearMissed,
+    openNow: () => setByPointer(true),
+    onPointer: (part) => setStatus({ pointer: part }),
+    keyboard,
+    takeKeyboard,
+  };
 }

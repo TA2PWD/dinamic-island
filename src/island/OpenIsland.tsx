@@ -1,0 +1,89 @@
+import { Activity, useEffect, useEffectEvent, useId, useState } from "react";
+import { MissedPanel } from "../events/MissedPanel.tsx";
+import type { Entry } from "../events/queue.ts";
+import { TabBoundary } from "../tabs/TabBoundary.tsx";
+import { TABS, neighbour } from "../tabs/index.ts";
+import { mark } from "../trace.ts";
+import { TabBar } from "./TabBar.tsx";
+
+interface Props {
+  open: boolean;
+  /** Typing goes to the island. */
+  keyboard: boolean;
+  now: Date;
+  missed: Entry[];
+  onClearMissed: () => void;
+  onEscape: () => void;
+}
+
+/** The tab bar and the selected tab. Stays mounted while the island is closed. */
+export function OpenIsland({ open, keyboard, now, missed, onClearMissed, onEscape }: Props) {
+  const id = useId();
+  const idOf = (tabId: string) => `${id}-${tabId}`;
+
+  const [selected, setSelected] = useState(TABS[0].id);
+  // The missed list comes first whenever the island opens, until a tab is picked.
+  const [picked, setPicked] = useState(false);
+  useEffect(() => {
+    if (!open) setPicked(false);
+  }, [open]);
+  const showMissed = missed.length > 0 && !picked;
+
+  // A tab once seen stays mounted, so that a half-written text outlives the island closing.
+  const [seen, setSeen] = useState<string[]>([]);
+  if (open && !showMissed && !seen.includes(selected)) setSeen([...seen, selected]);
+
+  const select = (tabId: string) => {
+    setSelected(tabId);
+    setPicked(true);
+  };
+
+  // Opened with the shortcut, the arrow keys work right away. A pressed text field keeps the focus.
+  const focusTab = useEffectEvent(() => {
+    if (!document.activeElement?.closest(".open")) document.getElementById(idOf(selected))?.focus();
+    mark("tab-focused");
+  });
+  useEffect(() => {
+    if (keyboard && open) focusTab();
+  }, [keyboard, open]);
+
+  const onKey = useEffectEvent((event: KeyboardEvent) => {
+    if (event.key === "Escape" && !event.isComposing) {
+      mark("escape");
+      onEscape();
+    }
+    if (event.key === "Tab" && event.ctrlKey) {
+      event.preventDefault();
+      const next = neighbour(selected, event.shiftKey ? -1 : 1).id;
+      select(next);
+      document.getElementById(idOf(next))?.focus();
+    }
+  });
+  useEffect(() => {
+    const listener = (event: KeyboardEvent) => onKey(event);
+    window.addEventListener("keydown", listener);
+    return () => window.removeEventListener("keydown", listener);
+  }, []);
+
+  return (
+    <div className="open" inert={!open}>
+      <TabBar selected={selected} onSelect={select} idOf={idOf} panelId={`${id}-panel`} />
+      <section role="tabpanel" id={`${id}-panel`} aria-labelledby={idOf(selected)}>
+        {open && showMissed && (
+          <div className="panel">
+            <MissedPanel entries={missed} now={now} onClear={onClearMissed} />
+          </div>
+        )}
+        {TABS.filter((tab) => seen.includes(tab.id)).map((tab) => (
+          <Activity key={tab.id} mode={open && !showMissed && tab.id === selected ? "visible" : "hidden"}>
+            <div className="panel">
+              <TabBoundary>
+                <tab.Panel />
+              </TabBoundary>
+            </div>
+          </Activity>
+        ))}
+      </section>
+    </div>
+  );
+}

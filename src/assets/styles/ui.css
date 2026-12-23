@@ -1,0 +1,83 @@
+[data-tone] {
+  --tone: var(--color-text-primary);
+  --tone-soft: var(--color-fill-selected);
+}
+
+[data-tone="success"] {
+  --tone: var(--color-status-success);
+  --tone-soft: var(--color-status-success-soft);
+}
+
+[data-tone="warning"] {
+  --tone: var(--color-status-warning);
+  --tone-soft: var(--color-status-warning-soft);
+}
+
+[data-tone="notification"] {
+  --tone: var(--color-accent-notification);
+  --tone-soft: var(--color-accent-notification-soft);
+}
+
+.icon {
+  display: block;
+  flex: none;
+  overflow: visible;
+}
+
+.words {
+  display: grid;
+  white-space: nowrap;
+}
+
+.button {
+  height: var(--size-button-height);
+  padding-inline: var(--size-space-md);
+  border: 0;
+  border-radius: var(--size-radius-full);
+  background: var(--color-fill-selected);
+  color: var(--color-text-primary);
+  font: var(--text-label-medium);
+
+  &:hover {
+    background-image: linear-gradient(var(--color-state-hover), var(--color-state-hover));
+  }
+
+  &:focus-visible {
+    outline: var(--size-border-focus) solid var(--color-border-focus);
+    outline-offset: var(--size-border-focus);
+  }
+}
+
+/* `List Row` in Figma. */
+.row {
+  display: flex;
+  height: var(--size-row-height);
+  align-items: center;
+  gap: var(--size-space-md);
+  padding-inline: var(--size-space-sm) var(--size-space-md);
+
+  .tile {
+    display: grid;
+    width: var(--size-icon-tile-size);
+    height: var(--size-icon-tile-size);
+    flex: none;
+    place-items: center;
+    border-radius: var(--size-radius-sm);
+    background: var(--tone-soft);
+    color: var(--tone);
+  }
+
+  strong {
+    font: var(--text-label-medium);
+  }
+
+  .words > span,
+  > time {
+    color: var(--color-text-secondary);
+    font: var(--text-caption-medium);
+  }
+
+  > time {
+    margin-inline-start: auto;
+  }
+}

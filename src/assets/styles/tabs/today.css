@@ -1,0 +1,18 @@
+.today {
+  display: grid;
+  height: 100%;
+  place-content: center;
+  text-align: center;
+
+  time {
+    font: var(--text-display-large);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: var(--text-display-large-spacing);
+  }
+
+  p {
+    margin-top: var(--size-space-md);
+    color: var(--color-text-secondary);
+    font: var(--text-body-medium);
+  }
+}

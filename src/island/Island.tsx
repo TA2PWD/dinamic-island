@@ -1,54 +1,72 @@
-import { useId, useState, type CSSProperties } from "react";
-import { TABS } from "../tabs/index.ts";
-import { SIZES } from "./shape.ts";
+import { useLayoutEffect, useState, type CSSProperties } from "react";
+import { Capsule } from "../events/Capsule.tsx";
+import { describeTrace } from "../events/describe.ts";
+import { traceOf } from "../events/queue.ts";
+import type { Settings } from "../settings.ts";
+import { mark as traceMark, markFrame, markFrames } from "../trace.ts";
+import { Icon } from "../ui/Icon.tsx";
+import { clockDay, clockTime } from "./clock.ts";
+import { OpenIsland } from "./OpenIsland.tsx";
+import { SIZES, sizeOf } from "./shape.ts";
 import { useIsland } from "./useIsland.ts";
 import { useNow } from "./useNow.ts";
+import { useWidth } from "./useWidth.ts";
 
-const clock = new Intl.DateTimeFormat("tr-TR", { hour: "2-digit", minute: "2-digit" });
-const day = new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "short" });
+/** Where a press means that typing should follow. */
+const TEXT_FIELDS = "input, textarea, [contenteditable]";
 
-export function Island() {
-  const { shape, onPointer } = useIsland();
-  const [selected, setSelected] = useState(TABS[0].id);
+export function Island({ settings }: { settings: Settings }) {
   const now = useNow();
-  const id = useId();
-  const { width, height, radius } = SIZES[shape];
-  const tab = TABS.find((t) => t.id === selected) ?? TABS[0];
-  const open = shape === "open";
+  const [closed, idle] = useWidth<HTMLDivElement>(SIZES.idle.width);
+  const [capsule, capsuleWidth] = useWidth<HTMLDivElement>(SIZES.capsule.width);
+  const widths = { idle, capsule: capsuleWidth };
+  const { shape, events, clearMissed, openNow, onPointer, keyboard, takeKeyboard } = useIsland(settings, now, widths);
+  const { width, height, radius } = sizeOf(shape, widths);
+
+  useLayoutEffect(() => {
+    traceMark("shape", shape);
+    markFrame("frame", shape);
+    markFrames("frames", shape, 800);
+  }, [shape]);
+
+  // The last capsule stays drawn while it fades out.
+  const [last, setLast] = useState(events.current);
+  if (events.current && events.current !== last) setLast(events.current);
+
+  const trace = traceOf(events);
+  const mark = trace && describeTrace(trace);
 
   return (
     <main
       className="island"
       data-shape={shape}
       style={{ "--w": `${width}px`, "--h": `${height}px`, "--r": `${radius}px` } as CSSProperties}
-      onPointerEnter={() => onPointer(true)}
-      onPointerLeave={() => onPointer(false)}
+      onPointerEnter={() => onPointer("island")}
+      onPointerLeave={() => onPointer(null)}
+      onTransitionEnd={(event) => {
+        if (event.target === event.currentTarget) traceMark("grown", `${shape} ${event.propertyName}`);
+      }}
+      onPointerDown={(event) => {
+        if ((event.target as Element).closest(TEXT_FIELDS)) takeKeyboard(true);
+      }}
     >
       <div className="body">
-        <div className="closed" aria-hidden={open}>
-          <time dateTime={now.toISOString()}>{clock.format(now)}</time>
-          <span>{day.format(now)}</span>
+        <div className="closed" ref={closed} data-tone={mark?.tone} aria-hidden={shape !== "idle"}>
+          {mark && <Icon name={mark.icon} />}
+          <time dateTime={now.toISOString()}>{clockTime(now)}</time>
+          {mark ? mark.label && <strong>{mark.label}</strong> : settings.showDate && <span>{clockDay(now)}</span>}
         </div>
-        <div className="open" inert={!open}>
-          <div className="tabs" role="tablist" aria-label="Sekmeler">
-            {TABS.map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                role="tab"
-                id={`${id}-${t.id}`}
-                aria-selected={t.id === tab.id}
-                onClick={() => setSelected(t.id)}
-              >
-                {t.title}
-              </button>
-            ))}
-          </div>
-          <section className="panel" role="tabpanel" aria-labelledby={`${id}-${tab.id}`} key={tab.id}>
-            {/* A closed island runs no tab. */}
-            {open && <tab.Panel />}
-          </section>
+        <div className="capsule" ref={capsule} role="status" onClick={openNow}>
+          {last && <Capsule key={last.id} event={last.event} />}
         </div>
+        <OpenIsland
+          open={shape === "open"}
+          keyboard={keyboard}
+          now={now}
+          missed={events.missed}
+          onClearMissed={clearMissed}
+          onEscape={() => takeKeyboard(false)}
+        />
       </div>
     </main>
   );

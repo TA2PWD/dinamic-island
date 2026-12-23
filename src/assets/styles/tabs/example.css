@@ -1,0 +1,25 @@
+.example {
+  display: grid;
+  height: 100%;
+  grid-template-rows: auto 1fr;
+  gap: var(--size-space-md);
+
+  p {
+    color: var(--color-text-secondary);
+  }
+
+  textarea {
+    padding: var(--size-space-md);
+    border: 0;
+    border-radius: var(--size-radius-md);
+    background: var(--color-fill-hover);
+    color: inherit;
+    font: var(--text-body-medium);
+    resize: none;
+
+    &:focus-visible {
+      outline: var(--size-border-focus) solid var(--color-border-focus);
+      outline-offset: calc(-1 * var(--size-border-focus));
+    }
+  }
+}

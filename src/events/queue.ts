@@ -1,0 +1,166 @@
+/**
+ * Which event the closed island shows. Pure: the time comes in with every call.
+ *
+ * - The highest rank is shown, the rest wait. An event that waits too long goes
+ *   to the missed list.
+ * - An instant event covers the one on show, which comes back afterwards.
+ * - A trace is what stays in the notch once the capsule has gone.
+ */
+
+import { CRITICAL_BATTERY, RULES, isImportant, rank, type Incoming, type IslandEvent, type Kind } from "./catalogue.ts";
+
+/**
+ * - `show`: capsules appear.
+ * - `quiet`: only important ones do.
+ * - `open`: the island is open, so capsules wait.
+ * - `hidden`: there is no island on the screen.
+ */
+export type Mode = "show" | "quiet" | "open" | "hidden";
+
+export interface Entry {
+  id: number;
+  event: IslandEvent;
+  at: number;
+}
+
+export type Trace = { kind: "offline" } | { kind: "battery"; percent: number } | { kind: "missed"; count: number };
+
+export interface EventState {
+  mode: Mode;
+  current: (Entry & { until: number }) | null;
+  waiting: Entry[];
+  missed: Entry[];
+  offline: boolean;
+  /** The charge, while it is critically low. */
+  battery: number | null;
+  nextId: number;
+}
+
+export const EMPTY: EventState = {
+  mode: "show",
+  current: null,
+  waiting: [],
+  missed: [],
+  offline: false,
+  battery: null,
+  nextId: 1,
+};
+
+export const MAX_WAIT_MS = 120_000;
+/** How long a capsule stays once the pointer has left it. */
+export const AFTER_HOVER_MS = 1_000;
+const MAX_MISSED = 50;
+
+const isKept = (entry: Entry) => RULES[entry.event.kind].kept === true;
+
+function miss(state: EventState, entries: Entry[]): EventState {
+  const kept = entries.filter(isKept);
+  return kept.length ? { ...state, missed: [...state.missed, ...kept].slice(-MAX_MISSED) } : state;
+}
+
+function show(state: EventState, entry: Entry, now: number): EventState {
+  return { ...state, current: { ...entry, until: now + RULES[entry.event.kind].seconds * 1000 } };
+}
+
+/** Shows the next waiting event if nothing is on show. */
+function next(state: EventState, now: number): EventState {
+  if (state.current || state.mode === "open" || state.mode === "hidden") return state;
+  const late = state.waiting.filter((e) => now - e.at > MAX_WAIT_MS);
+  const ready = state.waiting.filter((e) => now - e.at <= MAX_WAIT_MS).toSorted((a, b) => rank(a.event) - rank(b.event) || a.at - b.at);
+  const [first, ...rest] = ready;
+  const after = miss({ ...state, waiting: rest }, late);
+  return first ? show(after, first, now) : after;
+}
+
+function withoutKind(state: EventState, kind: Kind): EventState {
+  return {
+    ...state,
+    current: state.current?.event.kind === kind ? null : state.current,
+    waiting: state.waiting.filter((e) => e.event.kind !== kind),
+  };
+}
+
+/** The lasting facts behind the traces; they change even when no capsule is shown. */
+function withFacts(state: EventState, event: IslandEvent): EventState {
+  switch (event.kind) {
+    case "offline":
+      return { ...state, offline: true };
+    case "online":
+      return { ...state, offline: false };
+    case "battery-low":
+      return { ...state, battery: event.percent <= CRITICAL_BATTERY ? event.percent : null };
+    case "charging":
+      return { ...state, battery: null };
+    default:
+      return state;
+  }
+}
+
+export function receive(before: EventState, event: Incoming, now: number, off: readonly string[]): EventState {
+  if (event.kind === "battery-level") return before.battery === null ? before : { ...before, battery: event.percent };
+  const { instant, ends } = RULES[event.kind];
+  let state = ends ? withoutKind(before, ends) : before;
+  // Turning an event off hides its trace as well, but what it ends still ends.
+  if (off.includes(event.kind)) return next(ends ? withFacts(state, event) : state, now);
+
+  state = withoutKind(withFacts(state, event), event.kind);
+  const entry: Entry = { id: state.nextId, event, at: now };
+  state = { ...state, nextId: state.nextId + 1 };
+
+  if (state.mode === "hidden" || (state.mode === "quiet" && !isImportant(event))) return next(miss(state, [entry]), now);
+  if (state.mode === "open") return instant ? state : { ...state, waiting: [...state.waiting, entry] };
+
+  const { current } = state;
+  if (!current) return instant ? show(state, entry, now) : next({ ...state, waiting: [...state.waiting, entry] }, now);
+  const covers = instant || (!RULES[current.event.kind].instant && rank(event) < rank(current.event));
+  if (!covers) return { ...state, waiting: [...state.waiting, entry] };
+  const back = RULES[current.event.kind].instant ? [] : [{ id: current.id, event: current.event, at: current.at }];
+  return show({ ...state, waiting: [...state.waiting, ...back] }, entry, now);
+}
+
+/** The time of the capsule on show may be up. */
+export function tick(state: EventState, now: number): EventState {
+  if (state.current && state.current.until > now) return state;
+  return next({ ...state, current: null }, now);
+}
+
+/** The pointer left the capsule: it does not vanish at once. */
+export function release(state: EventState, now: number): EventState {
+  const { current } = state;
+  return current ? { ...state, current: { ...current, until: Math.max(current.until, now + AFTER_HOVER_MS) } } : state;
+}
+
+export function changeMode(before: EventState, mode: Mode, now: number): EventState {
+  if (before.mode === mode) return before;
+  const state: EventState = { ...before, mode };
+  switch (mode) {
+    case "open":
+      // Opening the island from a capsule means it was seen.
+      return { ...state, current: null };
+    case "hidden":
+      return miss({ ...state, current: null, waiting: [] }, state.waiting);
+    case "quiet": {
+      // What waited behind the open island follows the quiet hours too.
+      const waiting = state.waiting.filter((e) => isImportant(e.event));
+      const dropped = state.waiting.filter((e) => !isImportant(e.event));
+      return next(miss({ ...state, waiting }, dropped), now);
+    }
+    case "show": {
+      const back = before.mode === "hidden" || before.mode === "quiet";
+      if (!back || !state.missed.length) return next(state, now);
+      return receive(state, { kind: "missed", count: state.missed.length }, now, []);
+    }
+  }
+}
+
+export function clearMissed(state: EventState): EventState {
+  return { ...withoutKind(state, "missed"), missed: [] };
+}
+
+/** The one trace the notch has room for. */
+export function traceOf(state: EventState): Trace | null {
+  if (state.offline) return { kind: "offline" };
+  if (state.battery !== null) return { kind: "battery", percent: state.battery };
+  if (state.missed.length) return { kind: "missed", count: state.missed.length };
+  return null;
+}
