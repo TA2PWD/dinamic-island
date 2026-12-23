@@ -1,25 +1,84 @@
-# Dinamic Island
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/figma/opening-dark.svg"><img src="assets/figma/opening-light.svg" width="100%" alt="Dinamic Island: a bar at the top of Windows 11 that opens when you point at it"></picture>
 
-A bar for Windows 11 that sits at the top centre of the screen and opens when the pointer hovers over it.
-The interface is React, window management is Rust (Tauri 2).
+Dinamic Island sits at the top centre of the screen. At rest it is a small notch with the time and the date. Point at it and it opens; move away and it closes. The interface is React, and Rust (Tauri 2) manages the window.
 
-## Commands
+<p><a href="docs/README.md"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/brand/docs-dark.svg"><img src="assets/brand/docs-light.svg" height="44" alt="Documentation"></picture></a><a href="docs/planning/tasks.md"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/brand/tasks-dark.svg"><img src="assets/brand/tasks-light.svg" height="44" alt="Open work"></picture></a><a href="docs/design/design-language.md"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/brand/design-dark.svg"><img src="assets/brand/design-light.svg" height="44" alt="Design"></picture></a></p>
+
+> [!NOTE]
+> This is early work. The island itself runs today, and there is no release to download yet. The tabs in the pictures are designed but not built.
+
+## What works today
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/figma/events-dark.svg"><img src="assets/figma/events-light.svg" width="100%" alt="The closed island: time and date at rest, a low battery, Caps Lock, and a count of missed events"></picture>
+
+- **The island.** It opens on hover or with `Ctrl+Alt+Space`. Clicks beside it go to the app below.
+- **Events.** Battery low, charging, internet lost and back, Caps Lock and Num Lock show for a moment.
+- **Missed events.** What came while the island was hidden waits in a list.
+- **Out of the way.** It hides when an app is full screen, and becomes a thin line over a maximised window.
+- **Quiet hours.** Only important events show between the hours you choose.
+- **Turkish and English.** It follows the language of Windows.
+
+## What comes next
+
+Every tab is drawn in Figma before it is built. These are four of the 25; the pictures are the designs, in Turkish.
+
+<p><a href="docs/tabs/music.md"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/figma/tab-music-dark.svg"><img src="assets/figma/tab-music-light.svg" width="50%" alt="Music: player, lyrics, queue and playlists"></picture></a><a href="docs/tabs/github.md"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/figma/tab-github-dark.svg"><img src="assets/figma/tab-github-light.svg" width="50%" alt="GitHub: reviews, issues and runs waiting for you"></picture></a></p>
+<p><a href="docs/tabs/ssh.md"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/figma/tab-ssh-dark.svg"><img src="assets/figma/tab-ssh-light.svg" width="50%" alt="SSH: your servers, through ssh-control"></picture></a><a href="docs/tabs/claude-code.md"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/figma/tab-claude-dark.svg"><img src="assets/figma/tab-claude-light.svg" width="50%" alt="Claude Code: answer a permission request in place"></picture></a></p>
+
+The rest are in [`docs/tabs/`](docs/tabs/), one document for each.
+
+## Run it
+
+You need Windows 11, Node.js, and Rust with the C++ build tools of Visual Studio.
 
 ```powershell
 npm install
 npm run app:dev      # the app; interface changes show at once
-npm run dev          # interface only, in the browser: http://localhost:1430
-npm test             # interface tests
-cargo test --manifest-path src-tauri/Cargo.toml
-npm run check        # everything: types, all tests, clippy
 npm run app:build    # installer: src-tauri/target/release/bundle/nsis
-python scripts/measure.py   # how fast the island answers, on the release build
-python scripts/measure_windows.py before=OLD.exe after=NEW.exe   # how builds follow other windows
 ```
 
 To quit while it runs, right-click the tray icon and choose **Quit**.
 
-## Structure
+## Keyboard
+
+| Key | What it does |
+|---|---|
+| `Ctrl+Alt+Space` | Opens and closes the island. Works from any app |
+| `←` `→` `Home` `End` | Switch tabs in the tab bar |
+| `Tab` | Moves into the content |
+| `Ctrl+Tab`, `Ctrl+Shift+Tab` | Next or previous tab, from anywhere |
+| `Esc` | Closes and returns to the previous window |
+
+While the keyboard is on the island, it stays open even if the pointer leaves. Unfinished text is not cleared when the island closes.
+
+## Settings
+
+Until the settings screen arrives, settings are changed in `%APPDATA%\com.dinamicisland.desktop\settings.json`. The app reads the file at start-up. If the file cannot be read, it is kept as `settings.broken.json` and the default settings are used.
+
+| Setting | Values |
+|---|---|
+| `language` | `system` follows Windows; `tr` or `en` chooses one |
+| `openDelayMs` | How long the pointer must rest before the island opens, in milliseconds |
+| `overMaximised` | Over a maximised window: `line` thin line, `notch` notch, `hidden` hidden |
+| `showDate` | Date on the closed island: `true` or `false` |
+| `hour12` | A clock of 12 hours instead of 24: `true` or `false` |
+| `quiet` | Quiet hours: `on`, `from`, `to`. Only important events show |
+| `shortcuts` | `open`: the shortcut that opens the island, for example `Ctrl+Alt+Space`. Left empty, there is no shortcut. Does not work if another app uses it |
+| `eventsOff` | Events turned off: `offline`, `online`, `battery-low`, `charging`, `caps-lock`, `num-lock` |
+
+## Development
+
+```powershell
+npm run dev          # interface only, in the browser: http://localhost:1430
+npm test             # interface tests
+cargo test --manifest-path src-tauri/Cargo.toml
+npm run check        # everything: types, all tests, clippy
+python scripts/measure.py   # how fast the island answers, on the release build
+python scripts/measure_windows.py before=OLD.exe after=NEW.exe   # how builds follow other windows
+```
+
+<details>
+<summary>Where things are</summary>
 
 | Place | Role |
 |---|---|
@@ -43,34 +102,9 @@ The window has a fixed size (840×340); the open island, its shadow and the side
 Rust follows the pointer and lets clicks outside the island through to the app below.
 The window takes focus only on the shortcut or when a text field is pressed, and gives it back to the previous window when it closes.
 
-## Keyboard
+</details>
 
-| Key | What it does |
-|---|---|
-| `Ctrl+Alt+Space` | Opens and closes the island. Works from any app |
-| `←` `→` `Home` `End` | Switch tabs in the tab bar |
-| `Tab` | Moves into the content |
-| `Ctrl+Tab`, `Ctrl+Shift+Tab` | Next or previous tab, from anywhere |
-| `Esc` | Closes and returns to the previous window |
-
-While the keyboard is on the island, it stays open even if the pointer leaves. Unfinished text is not cleared when the island closes.
-
-## Settings
-
-Until the settings screen arrives, settings are changed in
-`%APPDATA%\com.dinamicisland.desktop\settings.json`. The app reads the file at start-up. A file that
-cannot be read is kept as `settings.broken.json` and the default settings are used.
-
-| Setting | Values |
-|---|---|
-| `openDelayMs` | How long the pointer must rest before the island opens, in milliseconds |
-| `overMaximised` | Over a maximised window: `line` thin line, `notch` notch, `hidden` hidden |
-| `showDate` | Date on the closed island: `true` or `false` |
-| `quiet` | Quiet hours: `on`, `from`, `to`. Only important events show |
-| `shortcuts` | `open`: the shortcut that opens the island, for example `Ctrl+Alt+Space`. Left empty, there is no shortcut. Does not work if another app uses it |
-| `eventsOff` | Events turned off: `offline`, `online`, `battery-low`, `charging`, `caps-lock`, `num-lock` |
-
-## Adding an event
+### Adding an event
 
 1. In `src/events/catalogue.ts`, add its kind, duration and order.
 2. In `src/events/describe.ts`, add its icon and text.
@@ -79,7 +113,7 @@ cannot be read is kept as `settings.broken.json` and the default settings are us
 To try one while developing, in the console:
 `dispatchEvent(new CustomEvent("island", { detail: { kind: "offline" } }))`
 
-## Adding a tab
+### Adding a tab
 
 1. Copy the `src/tabs/example` folder.
 2. Add a line to the `TABS` list in `src/tabs/index.ts`.
