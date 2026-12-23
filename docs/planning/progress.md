@@ -102,6 +102,9 @@ Done after the first commit; the exact day of each is not recorded.
   previous window has it in 10 to 25 ms, and the next key typed arrives there. Three cases corrected: that window
   closed or minimised meanwhile, and Windows giving the focus to the island when a window closes
   ([decision 023](decisions.md#023-the-keyboard-never-stays-on-a-closed-island)).
+- Windows tells of the battery and the connection instead of the island asking every 2 s
+  ([decision 024](decisions.md#024-windows-tells-of-the-battery-and-the-connection)). Tried by unplugging and
+  plugging in the charger twice and turning Wi-Fi off and on: every change was told.
 
 ## 2026-12-22
 

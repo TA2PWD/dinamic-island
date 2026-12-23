@@ -262,3 +262,17 @@ Decisions taken before this file existed carry the date it was written, 2026-12-
 - **Reason:** Typing must go to something the user can see. Windows's own events leave out the island's own
   process, so the loop looks for it at every turn, within one `POINTER_EVERY`.
 - **See:** [input.md](../systems/input.md#the-keyboard)
+
+## 024: Windows tells of the battery and the connection
+
+- **Date:** 2026-12-23
+- **Situation:** The signals thread woke ten times a second for the lock keys, and read the battery and the
+  connection every 2 s, though they change a few times a day. A change was told up to 2 s late.
+- **Decision:** The thread rests on a channel of `News`. Windows tells of the charger and the charge
+  (`PowerSettingRegisterNotification`, the kind that needs no window) and of the connection
+  (`INetworkListManagerEvents`). Only the lock keys are still looked at, on a small thread of their own that
+  wakes the other only when one changed.
+- **Reason:** The user's choice: no constant checking for what Windows can tell.
+- **So:** Nothing is read again later. If Windows does not tell of a change, the island learns of it
+  only at the next one, or when the app starts again.
+- **See:** [events.md](../systems/events.md#1-noticing-rust)

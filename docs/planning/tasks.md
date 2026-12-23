@@ -27,8 +27,7 @@ can be, before the tabs are started. Each change is measured before and after.
 
 ### Computer signals
 
-- [ ] Learn of battery and power changes from Windows (`RegisterPowerSettingNotification`) instead of reading them every `POWER_EVERY` checks in [`signals.rs`](../../src-tauri/src/signals.rs).
-- [ ] Learn of connection changes from `INetworkListManagerEvents` instead of asking.
+- [ ] Plugging in the charger: the screen stands still for about 0.8 s just as the capsule opens, so its animation jumps. Find out whether Windows does it (a change of refresh rate or power mode), and whether the capsule should wait.
 - [ ] Caps Lock and Num Lock: find a way that does not wake every `KEYS_EVERY`, or keep the check and record why.
 
 ### Between Rust and the web side

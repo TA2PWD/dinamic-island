@@ -28,6 +28,7 @@ use tauri::{AppHandle, Manager, State, WindowEvent};
 use geometry::{Part, Region};
 use keyboard::Ask;
 use settings::Settings;
+use signals::News;
 use visibility::Presence;
 use window::Wake;
 
@@ -51,8 +52,8 @@ struct Island {
     settings: Mutex<Settings>,
     /// Wakes the window loop; an ask for the keyboard is taken up at once.
     wake: Sender<Wake>,
-    /// The web side has begun to listen and wants to hear what is wrong already.
-    announce: AtomicBool,
+    /// Wakes the signals thread.
+    news: Sender<News>,
     /// A window of another app has changed since the window loop last looked at them.
     windows_changed: AtomicBool,
 }
@@ -106,9 +107,11 @@ fn trace(at: f64, name: String, detail: String) {
     trace::mark_at((at * 1000.0) as u64, "web", &name, &format!("{detail}\tarrived={arrived}"));
 }
 
+/// The web side has begun to listen and wants to hear what is wrong already.
 #[tauri::command]
 fn announce(island: State<Island>) {
-    island.announce.store(true, Ordering::Relaxed);
+    // Fails only once the signals thread has ended, and then there is nothing to tell.
+    let _ = island.news.send(News::Announce);
 }
 
 pub fn run() {
@@ -128,13 +131,14 @@ pub fn run() {
             let settings = settings::load(&folder);
             let open = shortcuts::parse(&settings.shortcuts.open);
             let (wake, wakes) = mpsc::channel();
+            let (news, arriving) = mpsc::channel();
             app.manage(Island {
                 regions: Mutex::new(Vec::new()),
                 drawn: AtomicBool::new(false),
                 status: Mutex::new(Status { presence: Presence::Normal, pointer: None, keyboard: false }),
                 settings: Mutex::new(settings),
                 wake,
-                announce: AtomicBool::new(false),
+                news: news.clone(),
                 windows_changed: AtomicBool::new(true),
             });
 
@@ -169,7 +173,7 @@ pub fn run() {
             thread::spawn(move || {
                 win32::follow_windows(move || changes.state::<Island>().windows_changed.store(true, Ordering::Relaxed));
             });
-            thread::spawn(move || signals::follow(app));
+            thread::spawn(move || signals::follow(app, news, arriving));
             Ok(())
         })
         .run(tauri::generate_context!())

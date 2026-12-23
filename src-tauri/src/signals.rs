@@ -1,18 +1,19 @@
 //! What the computer itself has to tell: the battery, the connection and the lock
 //! keys. `win32.rs` reads them; `events` decides what is worth telling.
+//!
+//! Windows tells when the battery or the connection changes. The lock keys it tells to nobody but the
+//! window being typed in, so those are looked at.
 
-use std::sync::atomic::Ordering;
+use std::sync::mpsc::{Receiver, Sender};
 use std::thread;
 use std::time::Duration;
 
 use serde::Serialize;
-use tauri::{AppHandle, Emitter, Manager};
+use tauri::{AppHandle, Emitter};
 
-use crate::{Island, win32};
+use crate::{trace, win32};
 
 const KEYS_EVERY: Duration = Duration::from_millis(100);
-/// The battery and the connection are looked at every this many key checks (2 s).
-const POWER_EVERY: u32 = 20;
 /// At or below this charge the battery is critical. The same as `CRITICAL_BATTERY` in
 /// src/events/catalogue.ts.
 pub const CRITICAL_BATTERY: u8 = 10;
@@ -42,6 +43,18 @@ pub struct Signals {
     pub online: bool,
     pub caps_lock: bool,
     pub num_lock: bool,
+}
+
+/// What wakes the signals thread.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum News {
+    /// The web side has begun to listen: everything is read, and what is wrong already is told.
+    Announce,
+    /// The charge has changed, or the charger was plugged in or out.
+    Power,
+    Network,
+    /// Caps Lock and Num Lock.
+    Keys(bool, bool),
 }
 
 /// Sent to the web side as `island://event`; see `Incoming` in src/events/catalogue.ts.
@@ -99,32 +112,55 @@ pub fn events(before: Option<Signals>, now: Signals) -> Vec<Event> {
     found
 }
 
-/// Tells the web side what happens to the computer, until the app ends.
-pub fn follow(app: AppHandle) {
-    let island = app.state::<Island>();
-    let network = win32::Network::new();
-    let mut before: Option<Signals> = None;
-    let mut started = false;
-    let (mut battery, mut online) = (None, true);
-    let mut tick = 0u32;
+/// Looks at the lock keys and tells when one changed, until nobody listens.
+fn follow_keys(news: Sender<News>) {
+    let mut before = win32::lock_keys();
     loop {
-        if island.announce.swap(false, Ordering::Relaxed) {
-            (before, started, tick) = (None, true, 0);
-        }
-        if started {
-            if tick.is_multiple_of(POWER_EVERY) {
-                // A reading that fails now and then does not count as a battery taken out.
-                (battery, online) = (win32::battery().or(battery), network.online());
-            }
-            tick = tick.wrapping_add(1);
-            let (caps_lock, num_lock) = win32::lock_keys();
-            let now = Signals { battery, online, caps_lock, num_lock };
-            for event in events(before, now) {
-                let _ = app.emit("island://event", event);
-            }
-            before = Some(now);
-        }
         thread::sleep(KEYS_EVERY);
+        let now = win32::lock_keys();
+        if now != before && news.send(News::Keys(now.0, now.1)).is_err() {
+            return;
+        }
+        before = now;
+    }
+}
+
+/// Tells the web side what happens to the computer, until the app ends. Rests until there is news.
+pub fn follow(app: AppHandle, news: Sender<News>, arriving: Receiver<News>) {
+    let network = win32::Network::new({
+        let news = news.clone();
+        move || {
+            let _ = news.send(News::Network);
+        }
+    });
+    win32::follow_power({
+        let news = news.clone();
+        move || {
+            let _ = news.send(News::Power);
+        }
+    });
+    thread::spawn(move || follow_keys(news));
+    let read = || {
+        let (caps_lock, num_lock) = win32::lock_keys();
+        Signals { battery: win32::battery(), online: network.online(), caps_lock, num_lock }
+    };
+    // Nothing is told until the web side listens; it is read again then.
+    let mut before: Option<Signals> = None;
+    for news in arriving {
+        let (old, now) = match (news, before) {
+            (News::Announce, _) => (None, read()),
+            (_, None) => continue,
+            // A reading that fails now and then does not count as a battery taken out.
+            (News::Power, Some(old)) => (Some(old), Signals { battery: win32::battery().or(old.battery), ..old }),
+            (News::Network, Some(old)) => (Some(old), Signals { online: network.online(), ..old }),
+            (News::Keys(caps_lock, num_lock), Some(old)) => (Some(old), Signals { caps_lock, num_lock, ..old }),
+        };
+        trace::mark("news", format_args!("{news:?} {now:?}"));
+        for event in events(old, now) {
+            let _ = app.emit("island://event", event);
+            trace::mark("event", format_args!("{event:?}"));
+        }
+        before = Some(now);
     }
 }
 

@@ -48,15 +48,16 @@ with CSS. Rust does not know the island's shapes; it only knows the boxes the we
 
 1. `run()` in `lib.rs` loads `settings.json`, keeps the shared state (`Island`) and adds the tray icon,
    whose only item is Quit.
-2. It starts four threads, each running until the app ends; the window thread starts a fifth that only
-   keeps its pace:
+2. It starts four threads, each running until the app ends; the window thread starts one more that only
+   keeps its pace, and the signals thread one for the lock keys:
 
    | Thread | Function | Pace |
    |---|---|---|
    | Window | `window::follow` | Wakes on a `Wake` from its channel: a `Tick` every `POINTER_EVERY` (40 ms) from `window::tick`, or an ask for the keyboard at once; the open windows when Windows tells of a change, or every `WINDOWS_EVERY` rounds |
    | Window events | `win32::follow_windows` | Waits for Windows to tell of a change to another app's window |
    | Shortcut | `win32::follow_shortcut` | Waits for Windows to report the shortcut |
-   | Signals | `signals::follow` | Lock keys every `KEYS_EVERY` (100 ms); battery and internet every `POWER_EVERY` rounds |
+   | Signals | `signals::follow` | Waits for `News`: Windows tells of the battery and the connection, on threads of its own |
+   | Lock keys | `signals::follow_keys` | Looks every `KEYS_EVERY` (100 ms) |
 
 3. The web side starts in `main.tsx`: it asks for the settings, then draws `Island`.
 
@@ -80,7 +81,7 @@ The web side calls Rust through commands; Rust tells the web side through events
 | Rust → Web | `island://event` | One event from the computer | When something changes |
 
 Events sent before the web side listens are lost. So the web side first listens, then asks:
-`status` returns what is true now, and `announce` makes the signals thread start over and tell the
+`status` returns what is true now, and `announce` makes the signals thread read everything again and tell the
 trouble that already exists, such as being offline.
 
 ### Who decides what

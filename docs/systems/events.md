@@ -20,7 +20,7 @@ When they disagree about what the user sees, Figma is right; see [figma.md](../d
 | File | Role |
 |---|---|
 | [`src-tauri/src/signals.rs`](../../src-tauri/src/signals.rs) | Reads the computer's state and turns changes into events (`events`, `follow`) |
-| [`src-tauri/src/win32.rs`](../../src-tauri/src/win32.rs) | `battery`, `Network::online`, `lock_keys` |
+| [`src-tauri/src/win32.rs`](../../src-tauri/src/win32.rs) | `battery`, `follow_power`, `Network`, `lock_keys` |
 | [`src/events/catalogue.ts`](../../src/events/catalogue.ts) | Every kind of event and its rules (`RULES`), `rank`, `isImportant` |
 | [`src/events/queue.ts`](../../src/events/queue.ts) | Which event shows, which waits, which is missed; the notch's trace. Pure |
 | [`src/events/useEvents.ts`](../../src/events/useEvents.ts) | Receives events, runs the queue with the time, keeps the timer |
@@ -33,9 +33,17 @@ When they disagree about what the user sees, Figma is right; see [figma.md](../d
 
 ### 1. Noticing (Rust)
 
-`signals::follow` runs on its own thread. Every `KEYS_EVERY` it reads the lock keys; every `POWER_EVERY`
-rounds it also reads the battery and the connection. Each round, `events(before, now)` compares the new
-readings with the last ones and returns what changed:
+`signals::follow` runs on its own thread and rests until `News` comes through its channel:
+
+- `Power`: Windows tells that the charger was plugged in or out, or that the charge changed
+  (`win32::follow_power`).
+- `Network`: Windows tells that the connection changed (`win32::Network`).
+- `Keys`: Caps Lock or Num Lock changed. Windows does not tell of these, so `follow_keys` looks at them every
+  `KEYS_EVERY`, on a thread of its own.
+- `Announce`: the web side has begun to listen.
+
+It then reads what the news is about, and `events(before, now)` compares it with the last readings and returns
+what changed. See [decision 024](../planning/decisions.md#024-windows-tells-of-the-battery-and-the-connection):
 
 | Event | Payload | When |
 |---|---|---|
@@ -49,8 +57,8 @@ readings with the last ones and returns what changed:
 Each event goes to the web side as `island://event`, as JSON with a `kind` in kebab case:
 `{"kind":"battery-low","percent":9}`.
 
-The thread waits until the web side calls `announce`, which it does once it listens. `announce` makes the
-thread start over with no previous readings. At the start, only trouble is told: being offline, and a
+News is dropped until the web side calls `announce`, which it does once it listens. `announce` makes the
+thread read everything, with no previous readings. At the start, only trouble is told: being offline, and a
 low battery. A lock key that is already on is not news.
 
 Two readings are forgiving on purpose:

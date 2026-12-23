@@ -4,12 +4,19 @@
 
 use std::ffi::c_void;
 
-use windows::Win32::Foundation::{HWND, LPARAM, POINT, RECT};
+use windows::Win32::Foundation::{HANDLE, HWND, LPARAM, POINT, RECT};
 use windows::Win32::Graphics::Dwm::{DWMWA_CLOAKED, DwmGetWindowAttribute};
 use windows::Win32::Graphics::Gdi::{GetMonitorInfoW, MONITOR_DEFAULTTOPRIMARY, MONITORINFO, MonitorFromPoint};
-use windows::Win32::Networking::NetworkListManager::{INetworkListManager, NetworkListManager};
-use windows::Win32::System::Com::{CLSCTX_ALL, COINIT_MULTITHREADED, CoCreateInstance, CoInitializeEx};
-use windows::Win32::System::Power::{GetSystemPowerStatus, SYSTEM_POWER_STATUS};
+use windows::Win32::Networking::NetworkListManager::{
+    INetworkListManager, INetworkListManagerEvents, INetworkListManagerEvents_Impl, NLM_CONNECTIVITY, NetworkListManager,
+};
+use windows::Win32::System::Com::{
+    CLSCTX_ALL, COINIT_MULTITHREADED, CoCreateInstance, CoInitializeEx, IConnectionPoint, IConnectionPointContainer,
+};
+use windows::Win32::System::Power::{
+    DEVICE_NOTIFY_SUBSCRIBE_PARAMETERS, GetSystemPowerStatus, PowerSettingRegisterNotification, SYSTEM_POWER_STATUS,
+};
+use windows::Win32::System::SystemServices::{GUID_ACDC_POWER_SOURCE, GUID_BATTERY_PERCENTAGE_REMAINING};
 use windows::Win32::UI::Accessibility::{HWINEVENTHOOK, SetWinEventHook};
 use windows::Win32::UI::HiDpi::{GetDpiForMonitor, MDT_EFFECTIVE_DPI};
 use windows::Win32::UI::Input::KeyboardAndMouse::{
@@ -18,16 +25,16 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{
     VK_LBUTTON, VK_NUMLOCK, VK_RBUTTON, VK_RMENU,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
-    CHILDID_SELF, DispatchMessageW, EVENT_OBJECT_CLOAKED, EVENT_OBJECT_HIDE, EVENT_OBJECT_SHOW, EVENT_OBJECT_UNCLOAKED,
-    EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_MINIMIZEEND, EVENT_SYSTEM_MINIMIZESTART, GA_ROOT, GetAncestor, OBJID_WINDOW,
-    WINEVENT_OUTOFCONTEXT, WINEVENT_SKIPOWNPROCESS,
+    CHILDID_SELF, DEVICE_NOTIFY_CALLBACK, DispatchMessageW, EVENT_OBJECT_CLOAKED, EVENT_OBJECT_HIDE, EVENT_OBJECT_SHOW,
+    EVENT_OBJECT_UNCLOAKED, EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_MINIMIZEEND, EVENT_SYSTEM_MINIMIZESTART, GA_ROOT, GetAncestor,
+    OBJID_WINDOW, WINEVENT_OUTOFCONTEXT, WINEVENT_SKIPOWNPROCESS,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     EnumWindows, GWL_EXSTYLE, GWL_STYLE, GetClassNameW, GetCursorPos, GetForegroundWindow, GetMessageW, GetShellWindow, GetWindowLongW,
     GetWindowRect, HWND_TOPMOST, IsIconic, IsWindowVisible, IsZoomed, MSG, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SetForegroundWindow,
     SetWindowPos, WM_HOTKEY, WS_CAPTION, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_THICKFRAME,
 };
-use windows::core::BOOL;
+use windows::core::{BOOL, Interface, implement};
 
 use crate::geometry::Rect;
 use crate::shortcuts::{self, Press, Shortcut};
@@ -145,20 +152,75 @@ pub fn battery() -> Option<Battery> {
         .then_some(Battery { percent: status.BatteryLifePercent, plugged_in: status.ACLineStatus == 1 })
 }
 
+/// Calls `changed` when the charger is plugged in or out and when the charge changes, on a thread of
+/// Windows's own, until the app ends. Also once at the start for each.
+pub fn follow_power(changed: impl Fn() + Send + Sync + 'static) {
+    // Kept until the app ends, as Windows keeps calling it.
+    let changed: PowerChanged = Box::new(changed);
+    let changed: &'static PowerChanged = Box::leak(Box::new(changed));
+    let ask =
+        DEVICE_NOTIFY_SUBSCRIBE_PARAMETERS { Callback: Some(on_power_change), Context: changed as *const PowerChanged as *mut c_void };
+    for setting in [GUID_ACDC_POWER_SOURCE, GUID_BATTERY_PERCENTAGE_REMAINING] {
+        let mut registration = std::ptr::null_mut();
+        let recipient = HANDLE(&ask as *const _ as *mut c_void);
+        let done = unsafe { PowerSettingRegisterNotification(&setting, DEVICE_NOTIFY_CALLBACK, recipient, &mut registration) };
+        if done.is_err() {
+            eprintln!("Windows does not tell of the battery: {done:?}");
+        }
+    }
+}
+
+type PowerChanged = Box<dyn Fn() + Send + Sync>;
+
+unsafe extern "system" fn on_power_change(context: *const c_void, _: u32, _: *const c_void) -> u32 {
+    // SAFETY: `follow_power` passes this pointer and never frees it.
+    let changed = unsafe { &*(context as *const PowerChanged) };
+    changed();
+    0
+}
+
 /// Windows's own view of the internet connection. Belongs to the thread that made it.
-pub struct Network(Option<INetworkListManager>);
+pub struct Network {
+    manager: Option<INetworkListManager>,
+    /// Where Windows tells of changes; it stops when this goes.
+    _told: Option<IConnectionPoint>,
+}
+
+#[implement(INetworkListManagerEvents)]
+struct NetworkChanged(Box<dyn Fn() + Send + Sync>);
+
+impl INetworkListManagerEvents_Impl for NetworkChanged_Impl {
+    fn ConnectivityChanged(&self, _: NLM_CONNECTIVITY) -> windows::core::Result<()> {
+        (self.0)();
+        Ok(())
+    }
+}
 
 impl Network {
-    pub fn new() -> Self {
-        unsafe {
+    /// Calls `changed` whenever the connection changes, on a thread of Windows's own.
+    pub fn new(changed: impl Fn() + Send + Sync + 'static) -> Self {
+        let manager: Option<INetworkListManager> = unsafe {
             let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
-            Self(CoCreateInstance(&NetworkListManager, None, CLSCTX_ALL).ok())
+            CoCreateInstance(&NetworkListManager, None, CLSCTX_ALL).ok()
+        };
+        let told = manager.as_ref().and_then(|manager| {
+            Self::listen(manager, changed).inspect_err(|e| eprintln!("Windows does not tell of the connection: {e}")).ok()
+        });
+        Self { manager, _told: told }
+    }
+
+    fn listen(manager: &INetworkListManager, changed: impl Fn() + Send + Sync + 'static) -> windows::core::Result<IConnectionPoint> {
+        let listener: INetworkListManagerEvents = NetworkChanged(Box::new(changed)).into();
+        unsafe {
+            let point = manager.cast::<IConnectionPointContainer>()?.FindConnectionPoint(&INetworkListManagerEvents::IID)?;
+            point.Advise(&listener)?;
+            Ok(point)
         }
     }
 
     /// Without an answer it counts as connected, so that nobody is alarmed for nothing.
     pub fn online(&self) -> bool {
-        self.0.as_ref().and_then(|n| unsafe { n.IsConnectedToInternet() }.ok()).is_none_or(|v| v.as_bool())
+        self.manager.as_ref().and_then(|n| unsafe { n.IsConnectedToInternet() }.ok()).is_none_or(|v| v.as_bool())
     }
 }
 
