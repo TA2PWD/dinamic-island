@@ -18,6 +18,7 @@ into a thin line. Clicks, focus and the keyboard are in [input.md](input.md).
 | [`src-tauri/tauri.conf.json`](../../src-tauri/tauri.conf.json) | How the window is created: size, transparency, no frame, always on top |
 | [`src-tauri/src/geometry.rs`](../../src-tauri/src/geometry.rs) | `FRAME_CSS`, the window's size; `top_centre`, where it sits; `Rect` |
 | [`src-tauri/src/visibility.rs`](../../src-tauri/src/visibility.rs) | `presence_on` and `as_wanted`: normal, thin line or hidden |
+| [`src-tauri/src/on_top.rs`](../../src-tauri/src/on_top.rs) | `covered` and `Climb`: when the island goes back on top |
 | [`src-tauri/src/window.rs`](../../src-tauri/src/window.rs) | `follow`, the loop that applies the rules; `place` |
 | [`src-tauri/src/win32.rs`](../../src-tauri/src/win32.rs) | `primary_monitor`, the main monitor and its scale; `visible_windows`, the windows someone can see; `follow_windows`, Windows's events about them; `outline`, one window's size and frame; `keep_on_top` |
 | [`src/island/shape.ts`](../../src/island/shape.ts) | `Presence` on the web side, and the `slim` shape it draws |
@@ -100,6 +101,15 @@ for the keyboard, and hides again as soon as it gives it back, without listing t
 
 While the window is hidden, the loop does not read the pointer.
 
+### Staying on top
+
+At each look at the windows, `visible_windows` also tells which of them are above the island. If one is over
+any part of the island's window (`covered`), `keep_on_top` puts the island back above it, without taking focus.
+
+Another app may keep putting itself on top. So `Climb` makes the island wait after going up: 0.25 s at first,
+and twice as long each time it has to go up again soon after, up to a minute. After a calm while it is quick
+again. See [decision 022](../planning/decisions.md#022-the-island-goes-back-on-top-but-does-not-fight-for-it).
+
 ### Which windows count
 
 `visible_windows` lists every window except the island, and leaves out:
@@ -147,6 +157,7 @@ The rules have tests in the files that hold them:
 
 - `geometry.rs`: the window hangs from the middle of the top edge, grows with the scale, follows a
   monitor with negative coordinates; nothing outside the window counts as the island.
+- `on_top.rs`: which windows cover the island, and that it does not fight an app that keeps going on top.
 - `visibility.rs`: every case in the table above, the taskbar that hides itself, the browser gone full
   screen, windows on another monitor, a full-screen window behind another, the `overMaximised` setting, and the shortcut over a full screen.
 
@@ -162,5 +173,5 @@ Only the real app (`npm run app:dev`) can show:
 - Only the main monitor: the island does not follow the pointer or the active window to another monitor.
 - While another monitor has the focus, an always-on-top window above a full-screen one on the main monitor
   counts as the front one, and the island shows.
-- `keep_on_top` runs only when the window becomes visible. Another always-on-top window that comes later
-  can cover the island until it hides and shows again.
+- No event tells that a window already open became always-on-top, or put itself on top without taking the
+  focus: the island goes back above it only at the next look, up to about 2 s later.

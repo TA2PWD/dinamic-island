@@ -5,12 +5,13 @@
 use std::sync::atomic::Ordering;
 use std::sync::mpsc::{Receiver, Sender};
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize, WebviewWindow};
 
 use crate::geometry::{FRAME_CSS, Part, Rect, part_at, top_centre};
 use crate::keyboard::{Ask, Keyboard};
+use crate::on_top::{Climb, covered};
 use crate::visibility::{Presence, as_wanted, presence_on};
 use crate::{Island, trace, win32};
 
@@ -83,6 +84,7 @@ pub fn follow(app: AppHandle, window: WebviewWindow, hwnd: isize, wakes: Receive
     // How the island shows by the open windows alone, from the last time they were looked at.
     let mut by_windows = Presence::Normal;
     let mut shown = false;
+    let mut climb = Climb::default();
     let mut now = *island.status.lock().unwrap();
     let mut keyboard = Keyboard::Elsewhere;
     // The window that had the keyboard before the island.
@@ -115,16 +117,19 @@ pub fn follow(app: AppHandle, window: WebviewWindow, hwnd: isize, wakes: Receive
         let outline = win32::outline(focused);
         changed |= outline != front;
         front = outline;
+        let mut under = false;
         if look_at_windows(since, changed) {
             (since, changed) = (0, false);
             if let Some(at) = win32::primary_monitor().filter(|at| placed != Some(*at)) {
                 // Tried again next time if Windows is still changing the display.
                 placed = place(&window, at.0, at.1).is_ok().then_some(at);
             }
-            if let Some((monitor, _)) = placed {
+            if let Some((monitor, scale)) = placed {
                 // While the island has the keyboard, the window it came from still counts as the front one.
                 let front = if focused == hwnd { previous } else { focused };
-                by_windows = presence_on(monitor, &win32::visible_windows(hwnd), front);
+                let windows = win32::visible_windows(hwnd);
+                by_windows = presence_on(monitor, &windows.all, front);
+                under = covered(top_centre(monitor, scale, FRAME_CSS), &windows.all[..windows.above]);
             }
         }
         // At every turn: the shortcut brings the island over a full screen at once, without looking at
@@ -143,6 +148,9 @@ pub fn follow(app: AppHandle, window: WebviewWindow, hwnd: isize, wakes: Receive
             if shown {
                 win32::keep_on_top(hwnd);
             }
+        } else if shown && under && climb.due(Instant::now()) {
+            win32::keep_on_top(hwnd);
+            trace::mark("raised", "");
         }
         // Nothing to point at while the island is hidden.
         let pointer = match placed.filter(|_| shown) {

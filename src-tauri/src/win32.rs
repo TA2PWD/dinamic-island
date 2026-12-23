@@ -202,21 +202,27 @@ pub fn keep_on_top(hwnd: isize) {
     let _ = unsafe { SetWindowPos(HWND(hwnd as *mut c_void), Some(HWND_TOPMOST), 0, 0, 0, 0, flags) };
 }
 
-/// Every app window someone can see, except the island itself, from the top one down.
-pub fn visible_windows(island: isize) -> Vec<Seen> {
-    let mut found: Vec<Seen> = Vec::new();
-    let mut search = (island, &mut found);
-    let _ = unsafe { EnumWindows(Some(collect), LPARAM(&mut search as *mut (isize, &mut Vec<Seen>) as isize)) };
-    found
+/// The app windows someone can see, except the island itself, from the top one down.
+#[derive(Default)]
+pub struct Windows {
+    pub all: Vec<Seen>,
+    /// How many of them are above the island.
+    pub above: usize,
+}
+
+pub fn visible_windows(island: isize) -> Windows {
+    let mut search = (island, Windows::default());
+    let _ = unsafe { EnumWindows(Some(collect), LPARAM(&mut search as *mut (isize, Windows) as isize)) };
+    search.1
 }
 
 unsafe extern "system" fn collect(hwnd: HWND, search: LPARAM) -> BOOL {
     // SAFETY: `visible_windows` passes this pointer and outlives the enumeration.
-    let (island, found) = unsafe { &mut *(search.0 as *mut (isize, &mut Vec<Seen>)) };
-    if hwnd.0 as isize != *island
-        && let Some(seen) = unsafe { look_at(hwnd) }
-    {
-        found.push(seen);
+    let (island, found) = unsafe { &mut *(search.0 as *mut (isize, Windows)) };
+    if hwnd.0 as isize == *island {
+        found.above = found.all.len();
+    } else if let Some(seen) = unsafe { look_at(hwnd) } {
+        found.all.push(seen);
     }
     BOOL(1)
 }

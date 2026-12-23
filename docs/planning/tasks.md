@@ -20,7 +20,6 @@ can be, before the tabs are started. Each change is measured before and after.
 - [ ] Learn of the foreground window from Windows (`SetWinEventHook` with `EVENT_SYSTEM_FOREGROUND`) instead of asking at every pointer check. Asking costs about 3 µs a turn, and the loop now also reads the front window's size at every turn ([decision 020](decisions.md#020-the-loop-looks-at-the-front-window-itself)), so this is probably not worth it.
 - [ ] Learn of display and scale changes from Windows (`WM_DISPLAYCHANGE`, `WM_DPICHANGED`) instead of reading the monitor in the loop.
 - [ ] Pointer checks: compare a shorter `POINTER_EVERY` near the island and a longer one far from it with other ways to learn of the pointer. A low-level mouse hook slows every app's mouse and is a last resort.
-- [ ] `keep_on_top`: put the island back on top when another always-on-top window comes, not only when the island shows.
 
 ### Keyboard and shortcut
 

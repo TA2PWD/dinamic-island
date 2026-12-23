@@ -24,6 +24,7 @@ with CSS. Rust does not know the island's shapes; it only knows the boxes the we
 | [`src-tauri/src/window.rs`](../../src-tauri/src/window.rs) | The main loop: position, visibility, pointer, focus | [window.md](window.md), [input.md](input.md) |
 | [`src-tauri/src/geometry.rs`](../../src-tauri/src/geometry.rs) | Window size and position, which drawn part is under the pointer | [window.md](window.md) |
 | [`src-tauri/src/visibility.rs`](../../src-tauri/src/visibility.rs) | When the island hides or becomes a thin line | [window.md](window.md) |
+| [`src-tauri/src/on_top.rs`](../../src-tauri/src/on_top.rs) | When the island goes back above another always-on-top window | [window.md](window.md) |
 | [`src-tauri/src/keyboard.rs`](../../src-tauri/src/keyboard.rs) | When typing goes to the island | [input.md](input.md) |
 | [`src-tauri/src/shortcuts.rs`](../../src-tauri/src/shortcuts.rs) | Reading shortcuts, telling AltGr from Ctrl+Alt | [input.md](input.md) |
 | [`src-tauri/src/signals.rs`](../../src-tauri/src/signals.rs) | The computer's events | [events.md](events.md) |
@@ -130,7 +131,7 @@ events set `pointer`, and `Ctrl+Alt+Space` toggles `keyboard`. The settings are 
 - **Rust knows boxes, not shapes.** The web side reports what it draws with `set_regions`; Rust tests the
   pointer against those boxes and nothing else. Outside the window, nothing counts as hit.
 - **Windows API calls only in `win32.rs`.** Rules live in Rust files without Windows calls, so they can
-  be tested: `geometry.rs`, `visibility.rs`, `keyboard.rs`, `shortcuts.rs`, `settings.rs`, and `events`
+  be tested: `geometry.rs`, `visibility.rs`, `on_top.rs`, `keyboard.rs`, `shortcuts.rs`, `settings.rs`, and `events`
   in `signals.rs`. `window.rs` ties them to Windows.
 - **The island never takes the keyboard by itself.** See [input.md](input.md).
 - **Fixed dev port.** Vite serves on port 1430, which `devUrl` in `tauri.conf.json` points to.

@@ -25,6 +25,7 @@ To quit while it runs, right-click the tray icon and choose **Quit**.
 |---|---|
 | `src-tauri/src/lib.rs` | Start-up, the commands the web side calls, the tray icon |
 | `src-tauri/src/window.rs` | The window's position, visibility, and where clicks and the keyboard go |
+| `src-tauri/src/on_top.rs` | When the island goes back above another always-on-top window |
 | `src-tauri/src/visibility.rs` | Hiding rules: hidden when the front window is full screen, a thin line over a maximised window |
 | `src-tauri/src/win32.rs` | Reads the pointer and the open windows from Windows |
 | `src-tauri/src/keyboard.rs` | When typing goes to the island |

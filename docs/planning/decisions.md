@@ -236,3 +236,16 @@ Decisions taken before this file existed carry the date it was written, 2026-12-
   another one.
 - **So:** A dialog in front of a full-screen app brings the island back until it closes.
 - **See:** [window.md](../systems/window.md#showing-hiding-and-the-thin-line)
+
+## 022: The island goes back on top, but does not fight for it
+
+- **Date:** 2026-12-23
+- **Situation:** An always-on-top window that came after the island covered it until the island hid and showed
+  again. Another app may also keep putting itself on top.
+- **Decision:** When the loop looks at the windows and finds one above the island and over its window, the
+  island goes up again. Each time it has to do so soon after the last, it waits twice as long before the next,
+  from 0.25 s up to a minute; after a calm while it is quick again.
+- **Reason:** The island belongs above other windows, but two apps taking turns on top would flicker and use
+  CPU for nothing.
+- **So:** Menus and tooltips stay above the island: tool windows and windows that never take focus do not count.
+- **See:** [window.md](../systems/window.md#staying-on-top)

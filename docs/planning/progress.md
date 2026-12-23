@@ -96,6 +96,8 @@ Done after the first commit; the exact day of each is not recorded.
   ([decision 021](decisions.md#021-only-the-front-window-hides-the-island)).
 - The window stays hidden until the web side has drawn once: it shows about 1 ms after the first frame
   instead of 105 ms before it ([performance.md](performance.md)).
+- The island goes back on top when another always-on-top window covers it, 14 and 31 ms after one appeared in two
+  tries (`on_top.rs`, [decision 022](decisions.md#022-the-island-goes-back-on-top-but-does-not-fight-for-it)).
 
 ## 2026-12-22
 

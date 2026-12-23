@@ -6,6 +6,7 @@
 
 mod geometry;
 mod keyboard;
+mod on_top;
 mod settings;
 mod shortcuts;
 mod signals;
