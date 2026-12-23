@@ -1,0 +1,96 @@
+# Progress
+
+What was done, newest first. One heading per date, a short line for each thing done. Open work is in
+[tasks.md](tasks.md); the reasons behind larger choices are in [decisions.md](decisions.md).
+
+## 2026-12-23
+
+### Foundation
+
+Done after the first commit; the exact day of each is not recorded.
+
+- The window loop moved into `window.rs`; rules split into tested files without Windows calls.
+- Pointer hit-testing by the boxes the web side reports (`set_regions`), in place of one shape size.
+  Clicks beside the island pass through to the app below; a drag arriving with a button held is ignored.
+- Keyboard: the island takes it only when asked and gives it back to the previous window
+  (`keyboard.rs`). A press on a text field takes it; Esc and Alt+F4 give it back.
+- Shortcut: `Ctrl+Alt+Space` by default, from the settings, followed in every app (`shortcuts.rs`).
+  Starting the app a second time opens the island.
+- Settings file: `settings.json`, with defaults, backups, and broken files set aside (`settings.rs`).
+- Events from the computer: battery low and critical, charging, internet lost and back, Caps Lock and
+  Num Lock (`signals.rs`).
+- Event system: the pure queue with rank, instant events, waiting and covering; traces in the notch;
+  the missed list; quiet hours; turned-off events (`src/events/`).
+- Open island: the icon tab bar with keyboard navigation, tabs kept with `Activity`, and `TabBoundary`
+  around each tab.
+- Design tokens from Figma in `tokens.css`; shared components `Button`, `ListRow` and `Icon` in `src/ui/`.
+- Closed island: measured widths, the date formatted as in the design, the event capsule.
+- The built app turns off the browser's own keys and menu.
+
+### This session
+
+- Rust's critical battery limit became a named constant, `CRITICAL_BATTERY`, the same as on the web side.
+- The AltGr decision moved from `win32.rs` into `press` in `shortcuts.rs`, with a test.
+- `README.md` and `CLAUDE.md` translated into English. `CLAUDE.md` cut down to an introduction, the
+  general rules and a map of `docs/`.
+- `docs/` created: its README, the eight system documents, the two design documents, and
+  [decisions.md](decisions.md).
+- Checked against Figma: icons use a 1.5 stroke on 16 px, and the text styles use only Regular and
+  SemiBold. The older notes saying 1.4 and Medium were wrong.
+- The theme moved into `src/assets/`: colours per theme, shared sizes and text styles, every timing in
+  `motion.css`, the island's sizes in `island.ts`, and Geist as local font files in place of the
+  `@fontsource-variable` packages. See [decision 017](decisions.md#017-the-theme-and-assets-in-one-folder).
+- All 25 tab icons (normal and selected) and 17 small icons exported from Figma as SVG into
+  `src/assets/icons/`, loaded with `vite-plugin-svgr`; `src/tabs/icons.tsx` removed. The `bolt` icon is
+  now `charging`, as in Figma. A tab names its icon (`icon: "home"`) instead of passing a component.
+- A root `assets/` folder for images and Figma exports the app does not use.
+- Every style sheet moved into `src/assets/styles/`, loaded once from `main.tsx`: `styles.css` split into
+  `base.css` and `island.css`, with `events.css`, `ui.css` and the tabs' style sheets beside them.
+- [theme.md](../systems/theme.md) written.
+- New Figma variables `size/tab/button`, `size/tab/bar-gap`, `size/panel/content-height`, `size/tip/*`,
+  `size/notch/status-gap` and `size/border/focus`, bound on their components; the tab bar now has a
+  fixed gap in place of space-between. `island.css` takes them from the theme and has no sizes of its own.
+- New Figma variables `size/button/height`, `size/row/height`, `size/row/header-height`,
+  `size/icon-tile/size` and `size/capsule/*` (medallion, paddings, button), bound on `Button`, `List Row`,
+  `Icon Tile` and every capsule. No style sheet has a size of its own now. The capsule's padding was 1 px
+  larger than Figma's on each side (5/17/7); it now follows Figma (4/16/6).
+- The missed list drawn in Figma: the "Kaçırdıkların" scene on the Open island page, built from `Panel`,
+  `Button` and `List Row`, its header bound to `size/row/header-height`.
+- The missed list on the Prototype page: a "Kaçırılanlar" flow from the missed capsule, through the notch's
+  trace, to the list.
+- [tasks.md](tasks.md) written: making the foundation fast, language support, then the tabs; the user
+  documents last.
+- Timing marks on both sides, written only when `ISLAND_TRACE` names a file (`trace.rs`, `trace.ts`), and
+  `scripts/measure.py`, which drives the real app and reads them.
+- The first measurement, the baseline for the speed work, in [performance.md](performance.md).
+- The window loop waits on a channel: a thread of its own sends a `Tick` every `POINTER_EVERY`, and a
+  request for the keyboard wakes it at once instead of waiting for the next pointer check. The shortcut
+  and Esc now show in about 27 ms instead of 45 and 50; see [performance.md](performance.md).
+- The window loop sends `island://status` before it takes the focus: the shortcut shows in 14 ms instead
+  of 26. Esc did not change; why is in [performance.md](performance.md).
+- Esc closes the island on the web side at once (`releasing` in `useIsland.ts`): the shape is closed at
+  3 ms instead of 14, the first frame at 18 ms instead of 24.
+- The window loop reviewed part by part ([performance.md](performance.md)): the main monitor is read from
+  Windows instead of through Tauri's main thread, the shortcut no longer waits for every window to be
+  listed, the pointer is not read while the island is hidden, and trace details are made only while
+  tracing is on.
+- `scripts/measure.py` records the power source: on battery every step took about twice as long.
+- Measured again plugged in: the shortcut and Esc change the shape in about 3 ms instead of 36 and 38,
+  and show in about 21 ms instead of 45 and 50.
+- The first frame looked into ([performance.md](performance.md)): the delay after a change is the browser
+  starting to draw again, not the focus or the shadow; the animation itself runs at the full refresh. New
+  frame marks in `trace.ts` and `scripts/measure.py`.
+- The window loop learns of window changes from Windows (`win32::follow_windows`, `SetWinEventHook`) and
+  lists the windows only then, or every 2 s; see [decision 019](decisions.md#019-windows-tells-the-loop-when-windows-change).
+  Not measured end to end yet.
+
+## 2026-12-22
+
+First commit: "Initial commit: island window, open/close shell and project docs".
+
+- A Tauri 2 app with one transparent, always-on-top window at the top centre of the main monitor.
+- Hiding over full-screen windows and a thin line over maximised windows (`visibility.rs`).
+- The closed island with the time and date; it opens when the pointer rests on it.
+- The open island with two placeholder tabs, `today` and `example`.
+- Tray icon with a Quit item; only one copy of the app runs.
+- The first `CLAUDE.md` and `README.md`, in Turkish.

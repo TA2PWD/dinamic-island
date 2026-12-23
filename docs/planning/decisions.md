@@ -1,0 +1,209 @@
+# Decisions
+
+The decisions that shape Dinamic Island, and why they were taken. Read this before changing something
+that looks odd: it may be on purpose.
+
+Each decision has a number that is never reused, its date, the situation, the decision and the reason.
+A decision is not edited later. When it changes, a new decision replaces it and names the one it
+replaces, and the old one gets a line saying "Replaced by …".
+
+Decisions taken before this file existed carry the date it was written, 2026-12-23, as "recorded".
+
+## 001: Built for the user, shared with friends
+
+- **Date:** Recorded 2026-12-23
+- **Situation:** The island is built for the user's own PC, but friends want it too, and the source is on
+  GitHub.
+- **Decision:** It is neither a private tool nor a store product. It must install and run on other people's
+  PCs without store distribution.
+- **Reason:** That is who will use it.
+- **So:** Secrets and personal paths stay out of the repository. Tabs cope with missing tools and
+  accounts. Integrations that need no app verification are preferred.
+
+## 002: Figma is the source of truth for design
+
+- **Date:** Recorded 2026-12-23
+- **Situation:** The island has many states, events and tabs, and they have to fit together.
+- **Decision:** Every screen is designed in Figma before it is coded. When the code and Figma disagree
+  about what the user sees, Figma is right, or the user decides.
+- **Reason:** One place to see the whole design, and to plan a tab before building it.
+- **See:** [figma.md](../design/figma.md)
+
+## 003: Rust owns the window, the web side draws
+
+- **Date:** Recorded 2026-12-23
+- **Situation:** The island needs Windows-level control: position, full-screen detection, click-through,
+  focus, global shortcuts. It also needs rich, animated drawing.
+- **Decision:** Tauri 2. Rust owns the window and everything Windows can tell; React draws the island
+  and decides what it shows.
+- **Reason:** Each half does what it is good at; they talk through a few commands and events.
+- **See:** [architecture.md](../systems/architecture.md)
+
+## 004: A fixed-size, transparent window
+
+- **Date:** Recorded 2026-12-23
+- **Situation:** The island changes shape all the time: notch, capsule, thin line, open panel.
+- **Decision:** The window has one fixed size, big enough for the largest shape, and is transparent. The
+  island grows and shrinks inside it with CSS. Clicks outside the drawn island pass through to the app
+  below.
+- **Reason:** Every change of shape is one continuous CSS animation, with no window resizing.
+- **See:** [window.md](../systems/window.md), [input.md](../systems/input.md)
+
+## 005: Windows calls in one file, rules in tested files
+
+- **Date:** Recorded 2026-12-23
+- **Situation:** Most of the Rust side decides things: when to hide, what is under the pointer, what an
+  event is. Windows calls cannot run in tests.
+- **Decision:** Every Windows API call lives in `win32.rs`. The rules live in files without Windows calls,
+  and have tests.
+- **Reason:** The rules can be tested without Windows; the untestable part stays small.
+
+## 006: The island never takes the keyboard by itself
+
+- **Date:** Recorded 2026-12-23
+- **Situation:** The island sits above every app, and the user clicks it while working in another app.
+- **Decision:** The window is not focusable. It takes the keyboard only when asked (the shortcut, a press on
+  a text field, starting the app again), and gives it back to the window that had it.
+- **Reason:** Clicking the island must not take typing away from the user's app.
+- **See:** [input.md](../systems/input.md)
+
+## 007: AltGr is not Ctrl+Alt
+
+- **Date:** Recorded 2026-12-23
+- **Situation:** Windows reports AltGr as Ctrl+Alt, and the default shortcut is `Ctrl+Alt+Space`. On a
+  Turkish keyboard, `{` is AltGr+7, often followed by a space with AltGr still down.
+- **Decision:** A shortcut press with the right Alt key down is typing, not the shortcut. A space typed
+  that way is typed again into the app below.
+- **Reason:** Without it, writing code on a Turkish keyboard would open the island.
+- **See:** [input.md](../systems/input.md)
+
+## 008: Out of the way over full screen and maximised windows
+
+- **Date:** Recorded 2026-12-23
+- **Situation:** A game, a video or a slideshow fills the screen; a maximised window has its title bar
+  where the island is.
+- **Decision:** Over a full-screen window the island hides. Over a maximised window it becomes a thin line,
+  which the user can change in the settings. The shortcut brings it back over anything.
+- **Reason:** The island must never cover what the user is looking at.
+- **See:** [window.md](../systems/window.md)
+
+## 009: The event queue is a pure function
+
+- **Date:** Recorded 2026-12-23
+- **Situation:** Which event shows, which waits and which is missed depends on rank, timing, modes and
+  user settings, and is easy to get wrong.
+- **Decision:** `queue.ts` takes the time as an argument and calls nothing outside. Its rules match the "when an event
+  arrives" rules on the Closed island page in Figma.
+- **Reason:** Every rule has a test, and the design and the code can be compared rule by rule.
+- **See:** [events.md](../systems/events.md)
+
+## 010: Tabs keep their state but stop their work
+
+- **Date:** Recorded 2026-12-23
+- **Situation:** A user may close the island halfway through typing something in a tab.
+- **Decision:** A tab, once opened, stays mounted inside React's `Activity`: its state is kept, its
+  effects stop while it is hidden. Work that must go on while the island is closed lives outside the tab.
+- **Reason:** Half-written text survives, and 20–30 tabs do not all run at once.
+- **See:** [tab-framework.md](../systems/tab-framework.md)
+
+## 011: Local data and polling
+
+- **Date:** Recorded 2026-12-23
+- **Situation:** Many tabs show data from other tools and services.
+- **Decision:** Data is read locally wherever possible: command-line tools, local files, hooks. Regular
+  polling is used instead of webhooks.
+- **Reason:** A webhook needs an endpoint open to the outside; polling does not.
+
+## 012: Credentials in Windows Credential Manager
+
+- **Date:** Recorded 2026-12-23
+- **Situation:** Some tabs need tokens or passwords for other services.
+- **Decision:** Credentials and tokens are stored in Windows Credential Manager, never in code or a plain
+  file.
+- **Reason:** They stay out of the repository and out of files anyone can read.
+
+## 013: The user sees what they approve
+
+- **Date:** Recorded 2026-12-23
+- **Situation:** Some tabs will act for the user, such as running a command or answering a prompt.
+- **Decision:** Every action taken from the island shows exactly what is approved, such as the full
+  command. There are no permanent choices like "always allow" on the island.
+- **Reason:** A quick click on a small island must never approve more than the user saw.
+
+## 014: Changes to the user's files can be undone
+
+- **Date:** Recorded 2026-12-23
+- **Situation:** Some actions will change the user's own configuration files, and the island's own
+  settings file can be edited by hand and broken.
+- **Decision:** Every action that changes a user's config file takes a backup first and can be undone. A
+  settings file that cannot be read is set aside, never overwritten.
+- **Reason:** The user's work is never lost to the island.
+- **See:** [settings.md](../systems/settings.md)
+
+## 015: English for code and documents, Turkish for the interface
+
+- **Date:** 2026-12-23
+- **Situation:** The project is shared on GitHub. The interface was written in Turkish, and will support
+  more languages later.
+- **Decision:** Code, comments, commit messages, `README.md`, `CLAUDE.md` and `docs/` are in English. The
+  interface is in Turkish for now; how more languages are supported is not decided yet.
+- **Reason:** The user's choice.
+
+## 016: Documentation in `docs/`, `CLAUDE.md` kept short
+
+- **Date:** 2026-12-23
+- **Situation:** `CLAUDE.md` held the status, the structure, the design language and the rules in one
+  long file, and parts of it had gone stale.
+- **Decision:** `CLAUDE.md` only introduces the project, gives the general rules and points to `docs/`.
+  Everything else lives in `docs/`, one fact in one place, updated with the code.
+- **Reason:** Developers and agents read the same documents, and each document stays small enough to keep
+  true.
+- **See:** [docs/README.md](../README.md)
+
+## 017: The theme and assets in one folder
+
+- **Date:** 2026-12-23
+- **Situation:** Colours and text styles were in `src/tokens.css`, but the spring and the durations were
+  in `styles.css`, the island's sizes in `shape.ts`, the fonts in npm packages, and the icons drawn by
+  hand in two `.tsx` files. More themes are planned.
+- **Decision:** Everything the island looks like lives in `src/assets/`: the theme as CSS variables
+  (`theme/`), with one file per theme chosen by `data-theme`; the island's sizes as numbers in
+  `theme/island.ts`, written onto the page as CSS variables at start-up; the fonts as files (`fonts/`);
+  and the icons as SVG files exported from Figma, loaded as components by `vite-plugin-svgr` (`icons/`).
+  Every style sheet is there too (`styles/`), so nothing that sets how the island looks lives elsewhere.
+  Images and exports the app does not use go in a separate root `assets/` folder.
+- **Reason:** One place to change a value, a new theme is one file, and icons come from Figma instead of
+  being redrawn. Sizes stay numbers because the island's rules and tests need them.
+- **See:** [theme.md](../systems/theme.md)
+
+## 018: The window loop wakes on a channel
+
+- **Date:** 2026-12-23
+- **Situation:** `window::follow` slept a fixed `POINTER_EVERY` between turns. A request for the keyboard
+  from the shortcut or Esc waited for the next turn: about 23 ms on the median and up to 42 ms, the
+  largest delay that was not on purpose. A wait with a time limit (`recv_timeout`) wakes at once, but on
+  Windows it ends on the system's coarse timer: 40 ms became 50 on the median and up to 61, which slowed
+  every pointer check.
+- **Decision:** The loop waits with no time limit on one channel of `Wake`s. A thread of its own,
+  `window::tick`, keeps the pace with `thread::sleep`, which is exact to the millisecond, and sends a
+  `Tick`; a request for the keyboard is sent as `Wake::Ask` and wakes the loop at once.
+- **Reason:** Requests are taken up in about a millisecond, and the pointer checks keep their pace, with
+  no Windows calls and with tests.
+- **See:** [input.md](../systems/input.md#the-keyboard), [performance.md](performance.md)
+
+## 019: Windows tells the loop when windows change
+
+- **Date:** 2026-12-23
+- **Situation:** The window loop listed every window about three times a second to notice a window
+  maximised, gone full screen, minimised or closed. Each list takes about 0.35 ms, nearly all of it
+  walking past the ~300 windows Windows keeps, and a change was noticed up to 0.3 s late.
+- **Decision:** A thread of its own listens with `SetWinEventHook` for the events after which the windows
+  may look different, and raises a flag. The loop looks at the windows at its next round, no more often
+  than every `WINDOWS_SOONEST` rounds, and otherwise every `WINDOWS_EVERY` rounds (about 2 s) for what no
+  event tells.
+- **Reason:** The windows are listed only when something changed. Maximising and going full screen send
+  only "location changed", which the pointer and the caret also send at every move, in any process: so
+  the hook drops every event that is not a whole top-level window before anything else. A flag instead of
+  waking the loop keeps a dragged window from running the loop at the rate of its events.
+- **See:** [window.md](../systems/window.md#placing-it)
+

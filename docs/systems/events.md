@@ -1,0 +1,207 @@
+# Events
+
+An event is something the user should know about now: the connection dropped, the battery is low,
+Caps Lock went on. The closed island shows it as a capsule for a few seconds, and some events leave a
+trace in the notch. This document follows an event from where it is noticed to what the user sees,
+and explains which event shows when several arrive at once.
+
+The rules match the Closed island page in Figma (`0:1`), whose top row gives the priority order.
+When they disagree about what the user sees, Figma is right; see [figma.md](../design/figma.md).
+
+## Purpose
+
+- Notice what happens to the computer, and tell only what changed.
+- Show one event at a time, the most important first, without losing the others.
+- Keep quiet when the user asked for it, and keep what they missed for later.
+- Leave a lasting fact, such as being offline, visible in the notch.
+
+## Files
+
+| File | Role |
+|---|---|
+| [`src-tauri/src/signals.rs`](../../src-tauri/src/signals.rs) | Reads the computer's state and turns changes into events (`events`, `follow`) |
+| [`src-tauri/src/win32.rs`](../../src-tauri/src/win32.rs) | `battery`, `Network::online`, `lock_keys` |
+| [`src/events/catalogue.ts`](../../src/events/catalogue.ts) | Every kind of event and its rules (`RULES`), `rank`, `isImportant` |
+| [`src/events/queue.ts`](../../src/events/queue.ts) | Which event shows, which waits, which is missed; the notch's trace. Pure |
+| [`src/events/useEvents.ts`](../../src/events/useEvents.ts) | Receives events, runs the queue with the time, keeps the timer |
+| [`src/events/describe.ts`](../../src/events/describe.ts) | Icon, colour and Turkish text of each event and trace |
+| [`src/events/Capsule.tsx`](../../src/events/Capsule.tsx) | The capsule's content |
+| [`src/events/MissedPanel.tsx`](../../src/events/MissedPanel.tsx) | The missed list in the open island |
+| [`src/assets/styles/events.css`](../../src/assets/styles/events.css) | The capsule's and the missed list's styles |
+
+## How it works
+
+### 1. Noticing (Rust)
+
+`signals::follow` runs on its own thread. Every `KEYS_EVERY` it reads the lock keys; every `POWER_EVERY`
+rounds it also reads the battery and the connection. Each round, `events(before, now)` compares the new
+readings with the last ones and returns what changed:
+
+| Event | Payload | When |
+|---|---|---|
+| `offline` | | The connection drops |
+| `online` | | The connection comes back |
+| `battery-low` | `percent` | On battery, the charge falls to the low limit (20 %), or to `CRITICAL_BATTERY`; or the charger is pulled out below one of them |
+| `battery-level` | `percent` | On battery and critical, the charge changes. No capsule: it only updates the number in the notch |
+| `charging` | `percent` | The charger is plugged in |
+| `caps-lock`, `num-lock` | `on` | The key is pressed |
+
+Each event goes to the web side as `island://event`, as JSON with a `kind` in kebab case:
+`{"kind":"battery-low","percent":9}`.
+
+The thread waits until the web side calls `announce`, which it does once it listens. `announce` makes the
+thread start over with no previous readings. At the start, only trouble is told: being offline, and a
+low battery. A lock key that is already on is not news.
+
+Two readings are forgiving on purpose:
+
+- A battery reading that fails now and then keeps the last charge; it does not count as the battery being
+  taken out.
+- When Windows gives no answer about the connection, the island counts as online, so nobody is alarmed
+  for nothing.
+
+### 2. Receiving (web)
+
+`useEvents` listens to `island://event` and feeds each event, with the current time, to the queue in
+`queue.ts`. Everything the queue decides is a pure function of its state, the event and the time.
+
+`useIsland` gives the queue a mode:
+
+| Mode | When | Capsules |
+|---|---|---|
+| `show` | Usually | Appear |
+| `quiet` | In quiet hours (the `quiet` setting) | Only important events appear |
+| `open` | The island is open | Wait until it closes |
+| `hidden` | The island is hidden (full screen) | Go to the missed list |
+
+### 3. The rules of each kind
+
+`RULES` in `catalogue.ts` gives each kind its duration and these properties:
+
+| Kind | Instant | Kept when missed | Ends | Rank |
+|---|---|---|---|---|
+| `offline` | | Yes | | 0 |
+| `battery-low` | | Yes | | 1 if critical, else 2 |
+| `online` | | | `offline` | 3 |
+| `charging` | Yes | | `battery-low` | 4 |
+| `caps-lock`, `num-lock` | Yes | | | 4 |
+| `missed` | | | | 4 |
+
+- **Instant:** The answer to something the user just did. It shows at once, covers whatever is on show,
+  and is never queued or covered itself. While the island is open it is dropped.
+- **Kept:** When it cannot be shown, it goes to the missed list. Others are simply dropped.
+- **Ends:** Arriving removes that kind from the screen and the queue: coming back online takes away a
+  waiting `offline` capsule.
+- **Rank:** Lower goes first. Equal ranks go in order of arrival.
+- **Important** (`isImportant`): `offline`, and `battery-low` at or below `CRITICAL_BATTERY`. Only these
+  show in quiet hours.
+
+### 4. Which one shows
+
+When an event arrives (`receive`):
+
+1. The kind it ends, and any older event of its own kind, are removed.
+2. If the island is hidden, or it is quiet hours and the event is not important, the event goes to the
+   missed list if it is kept.
+3. If the island is open, the event waits; an instant one is dropped.
+4. If nothing is on show, it shows. Otherwise it covers the current capsule when it is instant, or when
+   it has a lower rank and the current one is not instant. The covered capsule goes back to the queue,
+   unless it was instant. Otherwise the new event waits.
+
+When a capsule's time is up (`tick`), the waiting event with the lowest rank shows next. An event that
+has waited longer than `MAX_WAIT_MS` goes to the missed list instead.
+
+While the pointer rests on a capsule, its time stops. When the pointer leaves, it stays at least
+`AFTER_HOVER_MS` more (`release`). A press on the capsule opens the island; see [island.md](island.md).
+
+When the mode changes (`changeMode`):
+
+| New mode | What happens |
+|---|---|
+| `open` | The capsule on show is dropped: opening the island from it means it was seen |
+| `hidden` | The capsule on show is dropped, and the waiting events go to the missed list |
+| `quiet` | Waiting events that are not important go to the missed list |
+| `show`, coming from `hidden` or `quiet` | If anything was missed, a `missed` capsule tells how many |
+
+### 5. Traces in the notch
+
+Some events change a lasting fact that stays visible after the capsule is gone. The notch has room for
+one trace (`traceOf`), in this order:
+
+1. Offline: from `offline` until `online`.
+2. The charge, while it is critical: from `battery-low` at or below `CRITICAL_BATTERY`, updated by
+   `battery-level`, until `charging`.
+3. The number of missed events, until the list is cleared.
+
+The trace takes the date's place in the notch; see [island.md](island.md).
+
+### 6. The missed list
+
+The missed list keeps at most `MAX_MISSED` events, the oldest dropped first. Each time the island opens
+with anything in it, the list shows first, newest on top, with how long ago each came. It stays until the user
+picks a tab, and its Clear button empties it. The list lives in memory; it is gone when the app quits.
+Its design is the "Kaçırdıkların" scene on the Open island page in Figma (`17:703`).
+
+### 7. Turned-off events
+
+The `eventsOff` setting lists kinds the user turned off. A turned-off event neither shows nor leaves a
+trace, but what it ends still ends: a turned-off `online` still removes a waiting `offline` capsule and
+the offline trace.
+
+### 8. Drawing
+
+`describe` gives each event an icon, a tone, a title and a detail line in Turkish; for `offline`, the
+title says there is no internet and the detail that the connection was lost. A `missed` capsule also has
+a Show button. A press anywhere on the capsule opens the island; the button only says so. `describeTrace` and
+`describeMissed` do the same for the notch and the missed list.
+
+## Adding an event
+
+1. In `catalogue.ts`, add the kind to `IslandEvent`, its rules to `RULES`, and its place to `rank` if it
+   is not the default.
+2. In `describe.ts`, add its icon and text.
+3. Send it as `island://event` from Rust, with the same name in kebab case.
+4. Add tests for its rules in `queue.test.ts`, and for how Rust notices it.
+5. Check the Closed island page in Figma (`0:1`): the event, its duration and its place in the priority row.
+
+## Rules
+
+- **The queue is pure.** `queue.ts` takes the time as an argument and calls nothing outside, so every
+  rule has a test.
+- **Tell changes, not states.** Rust sends an event only when a reading changes. At the start, only trouble.
+- **One capsule at a time.** Nothing is shown twice: an event replaces an older one of its kind.
+- **An instant event is never in the way.** It answers what the user just did, so it shows at once and is
+  never queued; it is not worth keeping for later.
+- **Nothing important is lost.** Kept events that cannot be shown go to the missed list and are told when
+  the island is back.
+
+## Shared with the other side
+
+| What | Rust | Web |
+|---|---|---|
+| Event names and payloads | `Event` in `signals.rs` | `Incoming` in `catalogue.ts` |
+| Critical battery limit | `CRITICAL_BATTERY` in `signals.rs` | `CRITICAL_BATTERY` in `catalogue.ts` |
+| Turned-off events | `events_off` in `settings.rs` | `eventsOff` in `settings.ts` |
+
+The low limit (20 %) exists only in Rust, in `Battery::alarm`.
+
+## Testing
+
+- `signals.rs`: at the start only trouble is told; the battery is told at the low and critical limits
+  only; plugging in and out; a computer without a battery; the connection and the lock keys; the JSON names.
+- `queue.test.ts`: duration, rank, covering, instant events, replacing, traces, `ends`, the hidden and
+  quiet modes, waiting while open and being missed, turned-off events, and the pointer holding a capsule.
+
+In a plain browser (`npm run dev`), send an event from the console:
+
+```js
+dispatchEvent(new CustomEvent("island", { detail: { kind: "offline" } }))
+```
+
+## Known gaps
+
+- Only the computer's own events exist. Others come with their tabs.
+- Pressing a row in the missed list does not open the event's tab.
+- The missed list is lost when the app quits.
+- After a long wait behind the open island, a missed event gets no `missed` capsule when the island
+  closes; it shows only in the notch's trace and the missed list.

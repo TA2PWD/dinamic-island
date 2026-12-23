@@ -1,0 +1,191 @@
+# Architecture
+
+Dinamic Island is one transparent window with two halves. The Rust side owns the window and everything
+Windows can tell. The web side draws the island and decides what it shows. This document is the map:
+who owns what, how the halves talk, and what must stay the same on both sides. Each part has its own
+document, linked below.
+
+## Purpose
+
+- **Rust ([`src-tauri/`](../../src-tauri/), Tauri 2):** Places the window, hides it over full-screen
+  apps, tells whether the pointer is on the island, moves the keyboard to the island and back, follows
+  the shortcut, and watches the computer for events (battery, internet, lock keys). It never draws.
+- **Web ([`src/`](../../src/), React 19, Vite 8, TypeScript 7):** Draws every state of the island,
+  decides when it opens and closes, decides which event shows, and runs the tabs. It never calls Windows.
+
+The window has a fixed size and is transparent. What grows and shrinks is the island, drawn inside it
+with CSS. Rust does not know the island's shapes; it only knows the boxes the web side reports.
+
+## Files
+
+| Place | Role | Document |
+|---|---|---|
+| [`src-tauri/src/lib.rs`](../../src-tauri/src/lib.rs) | Start-up, shared state, the commands the web side calls, the tray icon | This one |
+| [`src-tauri/src/window.rs`](../../src-tauri/src/window.rs) | The main loop: position, visibility, pointer, focus | [window.md](window.md), [input.md](input.md) |
+| [`src-tauri/src/geometry.rs`](../../src-tauri/src/geometry.rs) | Window size and position, which drawn part is under the pointer | [window.md](window.md) |
+| [`src-tauri/src/visibility.rs`](../../src-tauri/src/visibility.rs) | When the island hides or becomes a thin line | [window.md](window.md) |
+| [`src-tauri/src/keyboard.rs`](../../src-tauri/src/keyboard.rs) | When typing goes to the island | [input.md](input.md) |
+| [`src-tauri/src/shortcuts.rs`](../../src-tauri/src/shortcuts.rs) | Reading shortcuts, telling AltGr from Ctrl+Alt | [input.md](input.md) |
+| [`src-tauri/src/signals.rs`](../../src-tauri/src/signals.rs) | The computer's events | [events.md](events.md) |
+| [`src-tauri/src/settings.rs`](../../src-tauri/src/settings.rs) | The settings file | [settings.md](settings.md) |
+| [`src-tauri/src/win32.rs`](../../src-tauri/src/win32.rs) | Every Windows API call | The document of the part that uses it |
+| [`src-tauri/src/trace.rs`](../../src-tauri/src/trace.rs) | Timing marks, written only when `ISLAND_TRACE` names a file | This one |
+| [`src/main.tsx`](../../src/main.tsx) | Loads the settings and draws the island | This one |
+| [`src/island/`](../../src/island/) | Shapes and sizes, opening and closing, the closed and open island | [island.md](island.md) |
+| [`src/events/`](../../src/events/) | Which event shows, the capsule, the notch trace, missed events | [events.md](events.md) |
+| [`src/tabs/`](../../src/tabs/) | The tabs and their registry | [tab-framework.md](tab-framework.md) |
+| [`src/ui/`](../../src/ui/) | Shared components | [ui.md](ui.md) |
+| [`src/assets/`](../../src/assets/) | The theme, fonts and icons | [theme.md](theme.md) |
+| [`src/settings.ts`](../../src/settings.ts) | The settings as the web side reads them | [settings.md](settings.md) |
+| [`src/browserDefaults.ts`](../../src/browserDefaults.ts) | Turns off the browser's own keys and menu in the built app | [input.md](input.md) |
+| [`src/trace.ts`](../../src/trace.ts) | The web side's timing marks, sent to `trace.rs` | This one |
+| [`scripts/measure.py`](../../scripts/measure.py) | Drives the real app and reads its timing marks | This one |
+
+## How it works
+
+### Start-up
+
+1. `run()` in `lib.rs` loads `settings.json`, keeps the shared state (`Island`) and adds the tray icon,
+   whose only item is Quit.
+2. It starts four threads, each running until the app ends; the window thread starts a fifth that only
+   keeps its pace:
+
+   | Thread | Function | Pace |
+   |---|---|---|
+   | Window | `window::follow` | Wakes on a `Wake` from its channel: a `Tick` every `POINTER_EVERY` (40 ms) from `window::tick`, or an ask for the keyboard at once; the open windows when Windows tells of a change, or every `WINDOWS_EVERY` rounds |
+   | Window events | `win32::follow_windows` | Waits for Windows to tell of a change to another app's window |
+   | Shortcut | `win32::follow_shortcut` | Waits for Windows to report the shortcut |
+   | Signals | `signals::follow` | Lock keys every `KEYS_EVERY` (100 ms); battery and internet every `POWER_EVERY` rounds |
+
+3. The web side starts in `main.tsx`: it asks for the settings, then draws `Island`.
+
+Only one copy of the app runs (`tauri-plugin-single-instance`). Starting it again opens the island and
+gives it the keyboard.
+
+### How the halves talk
+
+The web side calls Rust through commands; Rust tells the web side through events.
+
+| Direction | Name | Carries | When |
+|---|---|---|---|
+| Web → Rust | `settings` | The settings | Once, at start-up |
+| Web → Rust | `status` | The current `Status` | Once, after listening to `island://status` |
+| Web → Rust | `announce` | Nothing | Once, after listening to `island://event` |
+| Web → Rust | `set_regions` | The boxes of the drawn parts that take the pointer | Whenever the shape or a width changes |
+| Web → Rust | `take_keyboard` | Take or give back the keyboard | A text field is pressed, or Esc |
+| Web → Rust | `trace_on` | Whether timing marks are wanted | Once, at start-up |
+| Web → Rust | `trace` | One timing mark, with the time it was made | At each mark, only while tracing is on |
+| Rust → Web | `island://status` | `Status`: presence, the part under the pointer, whether the island has the keyboard | Whenever it changes |
+| Rust → Web | `island://event` | One event from the computer | When something changes |
+
+Events sent before the web side listens are lost. So the web side first listens, then asks:
+`status` returns what is true now, and `announce` makes the signals thread start over and tell the
+trouble that already exists, such as being offline.
+
+### Who decides what
+
+| Question | Decided by |
+|---|---|
+| Where the window sits, and whether it shows | Rust |
+| Whether the island is normal, a thin line, or hidden | Rust, with the `overMaximised` setting |
+| Whether the pointer is on the island | Rust, against the boxes the web side reported |
+| Whether clicks reach the island or the app below | Rust |
+| Whether the island opens or closes | Web |
+| Which shape is drawn, and how big | Web |
+| What happened to the computer | Rust |
+| Which event shows, and for how long | Web |
+| Whether the island has the keyboard | Rust, when the shortcut is pressed or the web side asks |
+
+### Hovering opens the island
+
+```mermaid
+sequenceDiagram
+    participant W as Windows
+    participant R as Rust (window.rs)
+    participant J as Web (useIsland.ts)
+    J->>R: set_regions (closed island box)
+    loop every 40 ms
+        R->>W: where is the pointer?
+    end
+    R->>R: part_at: pointer is on the island
+    R->>R: let clicks reach the window
+    R->>J: island://status, pointer = island
+    J->>J: wait openDelayMs, then open
+    J->>R: set_regions (open island box)
+```
+
+When the pointer leaves the boxes, Rust lets clicks through to the app below again and reports
+`pointer: null`. The web side closes the island after `CLOSE_DELAY_MS`.
+
+### In a plain browser
+
+`npm run dev` runs the web side without Rust. `useStatus` stands in for it: the page's own pointer
+events set `pointer`, and `Ctrl+Alt+Space` toggles `keyboard`. The settings are the defaults in
+`settings.ts`. Events are sent by hand; see [events.md](events.md).
+
+## Rules
+
+- **The window never changes size.** Opening and closing is only a CSS animation inside it. See
+  [window.md](window.md).
+- **Rust knows boxes, not shapes.** The web side reports what it draws with `set_regions`; Rust tests the
+  pointer against those boxes and nothing else. Outside the window, nothing counts as hit.
+- **Windows API calls only in `win32.rs`.** Rules live in Rust files without Windows calls, so they can
+  be tested: `geometry.rs`, `visibility.rs`, `keyboard.rs`, `shortcuts.rs`, `settings.rs`, and `events`
+  in `signals.rs`. `window.rs` ties them to Windows.
+- **The island never takes the keyboard by itself.** See [input.md](input.md).
+- **Fixed dev port.** Vite serves on port 1430, which `devUrl` in `tauri.conf.json` points to.
+- **Fonts are files.** The content security policy allows fonts only as files, so Vite inlines nothing
+  (`assetsInlineLimit: 0`).
+
+## Shared with the other side
+
+These exist in both halves and must change together.
+
+| What | Rust | Web |
+|---|---|---|
+| `Status` | `Status` in `lib.rs` | `Status` in `useStatus.ts` |
+| Presence | `Presence` in `visibility.rs` | `Presence` in `shape.ts` |
+| Parts and boxes | `Part`, `Region` in `geometry.rs` | `Part`, `Region` in `shape.ts` |
+| Settings and their defaults | `Settings` in `settings.rs` | `Settings`, `DEFAULTS` in `settings.ts` |
+| Event names | `Event` in `signals.rs` | `Incoming` in `catalogue.ts` |
+| Critical battery limit | `CRITICAL_BATTERY` in `signals.rs` | `CRITICAL_BATTERY` in `catalogue.ts` |
+| Window size | `FRAME_CSS` in `geometry.rs`, `width` and `height` in `tauri.conf.json` | `SIZES` in `shape.ts` must fit inside it |
+
+## Testing
+
+`npm run check` runs everything; a warning counts as an error:
+
+1. `tsc` for the app and `tsc -p tsconfig.test.json` for the tests.
+2. `npm test`: the web tests (`src/**/*.test.ts`, with `node --test`).
+3. `cargo test --lib`: the Rust tests, in the files without Windows calls.
+4. `cargo clippy -- -D warnings`.
+
+Only the real app (`npm run app:dev`) shows the window's behaviour: position, hiding over full screen,
+clicks reaching the app below, focus, the shortcut and the tray icon.
+
+### Measuring speed
+
+`python scripts/measure.py` measures how fast the island answers, on the release build
+(`npx tauri build --no-bundle`), with no other copy of the app running. It starts the app with
+`ISLAND_TRACE` set to a file, then moves the pointer onto the island and away, presses the shortcut and
+Esc, and starts the app a few times. Both sides write timing marks into that file: Rust through
+`trace::mark`, the web side through `mark` in `trace.ts`, which sends them with the `trace` command. All
+marks use the system clock, so the script can compare them with the moment it sent the input.
+
+- A web mark carries the time Rust received it, so the way from the web side to Rust is measured too.
+- `markFrame` marks three moments of the frame a change produced: when it begins (`-begin`, the time
+  `requestAnimationFrame` gives), when the page has done its part of it (`-painted`, a message posted from
+  that callback), and when the next frame begins. The script cannot see the screen.
+- `markFrames` gives the gaps between frames for a while after each change, and once at start-up while
+  nothing moves.
+- With tracing off, `trace_on` returns false once and no mark is sent; the Rust side checks a
+  `OnceLock`.
+- The script records whether the computer runs on battery: Windows then slows the processor, and every
+  step takes about twice as long.
+
+## Known gaps
+
+- The island follows only the main monitor; see [window.md](window.md).
+- The side island is not drawn; see [island.md](island.md).
+- The settings cannot be changed from the app; see [settings.md](settings.md).
+- Shortcut gaps; see [input.md](input.md).

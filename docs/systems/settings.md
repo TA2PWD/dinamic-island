@@ -1,0 +1,120 @@
+# Settings
+
+The user's settings live in one JSON file that Rust owns. Both halves read it at start-up; there is no
+settings screen yet, so the user edits the file by hand. This document covers where the file is, how it
+is read and written safely, and what each setting is used for. How a user changes settings is in
+[user/settings.md](../user/settings.md).
+
+## Purpose
+
+- Keep the user's choices in a file they can find and edit.
+- Never lose them: a broken file is set aside, not overwritten, and every write keeps the previous file.
+- Give both halves the same settings, with a default for anything missing.
+
+## Files
+
+| File | Role |
+|---|---|
+| [`src-tauri/src/settings.rs`](../../src-tauri/src/settings.rs) | `Settings` and its defaults; `load` and `save` |
+| [`src-tauri/src/lib.rs`](../../src-tauri/src/lib.rs) | Loads the file at start-up; the `settings` command |
+| [`src/settings.ts`](../../src/settings.ts) | `Settings` on the web side, `DEFAULTS`, `loadSettings`, `isQuiet` |
+| [`src/main.tsx`](../../src/main.tsx) | Loads the settings before drawing the island |
+
+## How it works
+
+### The file
+
+The file is `settings.json` in the app's config folder, which Tauri gives as `app_config_dir`:
+`%APPDATA%\com.dinamicisland.desktop\` on Windows. The last part is the `identifier` in `tauri.conf.json`.
+
+| File | What it is |
+|---|---|
+| `settings.json` | The settings |
+| `settings.backup.json` | The previous `settings.json`, kept by every write |
+| `settings.broken.json` | A `settings.json` that could not be read, set aside |
+| `settings.new.json` | Exists only for a moment during a write |
+
+### Reading
+
+At start-up, `run()` in `lib.rs` calls `load`, which handles every case:
+
+| The file | Result |
+|---|---|
+| Does not exist | The defaults, written to a new file so the user can find and edit it |
+| Cannot be opened, for example locked | The defaults; the file is left alone |
+| Is not valid JSON, or a value has the wrong type | Renamed to `settings.broken.json`; the defaults are used |
+| Lacks some settings | Each missing one takes its default, inside nested objects too |
+| Has settings the app does not know | They are ignored |
+| Begins with a byte order mark | It is skipped; some editors write one |
+
+The web side asks for the result once, with the `settings` command, in `loadSettings` before it draws
+the island. In a plain browser (`npm run dev`) there is no Rust side, and `DEFAULTS` in `settings.ts`
+is used.
+
+### Writing
+
+`save` writes in three steps, so a crash cannot leave half a file behind:
+
+1. Write the new settings to `settings.new.json`.
+2. Copy the current `settings.json` to `settings.backup.json`.
+3. Rename `settings.new.json` to `settings.json`, replacing it in one step.
+
+Today `save` runs only when the file does not exist yet. Nothing else writes the settings.
+
+### The settings
+
+The file uses camelCase names; Rust maps them to snake_case. The defaults are in `Settings::default()`
+in `settings.rs` and `DEFAULTS` in `settings.ts`.
+
+| Setting | Type | Used by | What it does |
+|---|---|---|---|
+| `openDelayMs` | Number | Web, `useIsland` | How long the pointer rests on the closed island before it opens; see [island.md](island.md) |
+| `overMaximised` | `line`, `notch` or `hidden` | Rust, `as_wanted` | What the island becomes over a maximised window; see [window.md](window.md) |
+| `showDate` | `true` or `false` | Web, `Island` | The date beside the time in the notch |
+| `quiet` | `{ on, from, to }` | Web, `isQuiet` | Quiet hours, as `"22:00"`; only important events show; see [events.md](events.md) |
+| `eventsOff` | List of event kinds | Web, the event queue | Events turned off; see [events.md](events.md) |
+| `shortcuts` | `{ open }` | Rust, at start-up | The shortcut that opens the island, as `"Ctrl+Alt+Space"`; empty for none; see [input.md](input.md) |
+
+Quiet hours start at `from` and end just before `to`. When `from` is later than `to`, they run past
+midnight: `22:00` to `08:00` is the night.
+
+## Adding a setting
+
+1. In `settings.rs`, add the field to `Settings` (or a nested struct) and its value to `Default`.
+2. In `settings.ts`, add the same field, in camelCase, to `Settings` and `DEFAULTS`.
+3. Check that a file without the new setting still loads, and takes the default.
+4. Describe it for users in [user/settings.md](../user/settings.md).
+
+## Rules
+
+- **Rust owns the file.** The web side only reads what Rust loaded; it never touches the file.
+- **A broken file is set aside, never overwritten.** The user's edits stay in `settings.broken.json`, so
+  they can be fixed instead of typed again.
+- **A locked file is left alone.** It may only be busy for a moment; replacing it with the defaults would
+  lose the user's settings.
+- **Every write keeps the previous file**, and replaces the file in one step.
+- **A missing setting is not an error.** Older files keep working when a setting is added.
+
+## Shared with the other side
+
+| What | Rust | Web |
+|---|---|---|
+| Every setting and its default | `Settings`, `Quiet`, `Shortcuts`, `OverMaximised` and their `Default` in `settings.rs` | `Settings` and `DEFAULTS` in `settings.ts` |
+
+The defaults are written twice. They must stay the same, or the app behaves differently in a plain
+browser than in the real app.
+
+## Testing
+
+- `settings.rs`: the first start writes the defaults; what is saved is loaded and the old file is backed
+  up; a missing setting takes its default, with a byte order mark in front; a broken file is set aside.
+- `settings.test.ts`: quiet hours within a day and past midnight.
+
+## Known gaps
+
+- There is no settings screen and no command to write the settings; the user edits the file by hand.
+- Settings are read only at start-up. A change takes effect after the app starts again.
+- One wrong value sets the whole file aside, and every other setting goes back to its default until the
+  user fixes it.
+- A quiet hour that cannot be read as a time, such as `"ten"`, silently turns quiet hours off.
+- An unknown name in `eventsOff` is ignored without a word.

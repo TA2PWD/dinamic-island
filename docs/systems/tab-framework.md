@@ -1,0 +1,124 @@
+# Tab framework
+
+The open island shows one tab at a time, picked from a bar of icons. This document covers what every
+tab has in common: how it is registered, when it is mounted, how it keeps its state while the island is
+closed, and how a tab that fails is kept from taking the island down. Each tab's own document is in
+[`docs/tabs/`](../tabs/).
+
+## Purpose
+
+- Let a tab be added with one folder and one line.
+- Keep a tab's state, such as half-written text, when the island closes, without keeping its work running.
+- Keep a mistake in one tab inside that tab.
+
+## Files
+
+| File | Role |
+|---|---|
+| [`src/tabs/index.ts`](../../src/tabs/index.ts) | `Tab`, `TABS` (the list, in order) and `neighbour` |
+| [`src/tabs/TabBoundary.tsx`](../../src/tabs/TabBoundary.tsx) | Catches a failing tab and shows a retry screen |
+| [`src/tabs/<name>/`](../../src/tabs/) | One folder per tab: its panel, and anything only it uses |
+| [`src/island/TabBar.tsx`](../../src/island/TabBar.tsx) | The bar of icons |
+| [`src/island/OpenIsland.tsx`](../../src/island/OpenIsland.tsx) | The selected tab, which tabs are mounted, the missed list before them |
+| [`src/assets/styles/island.css`](../../src/assets/styles/island.css) | The open island's layout, the tab bar, `.panel` |
+| [`src/assets/styles/tabs/`](../../src/assets/styles/tabs/) | Each tab's styles, `<id>.css` |
+
+## How it works
+
+### A tab
+
+Each tab is one entry in `TABS`:
+
+| Field | What it is |
+|---|---|
+| `id` | The tab's name, the same as its folder in `src/tabs/` |
+| `title` | Turkish; shown under the icon while the pointer is on it, and read by screen readers |
+| `icon` | The name of its icon in [`src/assets/icons/tabs/`](../../src/assets/icons/tabs/); `TabIcon` draws it in its outline version or, when selected, its filled version |
+| `Panel` | The tab's content |
+
+The order of `TABS` is the order in the bar. The first tab is the home page.
+
+### The bar
+
+`TabBar` draws the home tab on the left, always visible, and the others after it in a strip that
+scrolls sideways with the mouse wheel. While the pointer is on an icon, the tab's title shows under it;
+the home tab's title is aligned to the left so it does not run over the island's edge.
+
+The bar is a standard tab list: `role="tablist"`, each icon a `tab` that controls the one `tabpanel`, and
+only the selected tab in the tab order. Its keys are in [input.md](input.md).
+
+### Which tab shows
+
+`OpenIsland` keeps the selected tab; it starts at the home page and stays the same when the island
+closes and opens again.
+
+Each time the island opens with missed events, the missed list shows in place of the tab until the user
+picks one; see [events.md](events.md).
+
+### Keeping a tab
+
+A tab is mounted the first time it is shown. From then on it stays mounted inside React's `Activity`:
+
+| | Visible | Hidden |
+|---|---|---|
+| When | The island is open, the tab is selected, and the missed list is not showing | Every other time |
+| State (`useState`, text in fields) | Kept | Kept |
+| Effects (`useEffect`) | Run | Cleaned up, and run again when it shows |
+| On screen | Yes | No |
+
+So a tab never opened costs nothing, and a tab once opened keeps what the user typed. But nothing inside
+a tab runs while it is hidden: a timer, a poll or a subscription in a tab stops when the island closes
+or another tab is picked.
+
+### When a tab fails
+
+Each tab is wrapped in its own `TabBoundary`. When a tab throws while it is drawn, only that tab is
+replaced by a message that the tab could not be opened and a Try again button,
+which draws it again. The island and the other tabs keep working.
+
+Like every React error boundary, it catches errors while drawing, not in event handlers or after an
+`await`. A tab handles those itself.
+
+### Layout
+
+The open island is laid out at its full size even while closed; see [island.md](island.md). Under the
+tab bar, every tab gets the same content area, 608×224, as `.panel`. Switching tabs fades the new panel in.
+
+## Adding a tab
+
+1. Plan it with the user, and write the plan as its document in [`docs/tabs/`](../tabs/).
+2. Check its page in Figma; see [figma.md](../design/figma.md).
+3. Copy `src/tabs/example/` to `src/tabs/<name>/`, and rename the panel and its root class. Copy
+   `src/assets/styles/tabs/example.css` to `<name>.css`, and import it in `src/assets/styles/index.css`.
+4. Give it its icon by name. If the icon is not in `src/assets/icons/tabs/` yet, export it from Figma;
+   see [theme.md](theme.md#an-icon).
+5. Add a line to `TABS` in `index.ts`.
+6. Use the shared components in [`src/ui/`](../../src/ui/); see [ui.md](ui.md).
+7. Move any work that must go on while the island is closed out of the tab.
+
+## Rules
+
+- **One folder per tab.** Everything only that tab uses lives in its folder, except its style sheet,
+  which is in `src/assets/styles/tabs/`. A tab does not import from another tab.
+- **A tab's styles stay inside it.** Each tab's CSS is nested under its own root class, such as `.today`,
+  so it cannot change another tab.
+- **No background work inside a tab.** Hidden tabs have no running effects. Work that must continue while
+  the island is closed, such as a timer, lives outside the tab.
+- **A failing tab closes only itself.**
+- **Interface text is Turkish.** Titles and everything a tab shows; see
+  [design-language.md](../design/design-language.md).
+
+## Testing
+
+There are no tests for the tab framework yet. In a plain browser (`npm run dev`), the example tab shows
+that a tab keeps its state: type in its text field, close the island, open it again.
+
+## Known gaps
+
+- The two tabs are placeholders: `today` shows the time and date, `example` is a tab to copy. The real
+  tabs are designed in Figma and not written yet.
+- The fixed settings tab on the right does not exist.
+- The user cannot turn tabs on or off, or reorder them; `TABS` is fixed in code.
+- Folders of tabs do not exist.
+- There is no place yet for work that must go on while the island is closed.
+- The `TabBoundary` screen is not in Figma.

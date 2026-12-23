@@ -1,0 +1,104 @@
+# UI
+
+The code counterpart of the Figma foundations and components: design tokens as CSS variables, and the
+few shared components tabs build with. What the colours mean and how things should look is in
+[design-language.md](../design/design-language.md); this document covers how that reaches the code.
+
+## Purpose
+
+- Give the code the same colours, sizes, shadows and text styles as Figma, under the same names.
+- Give tabs shared components, so the same thing looks the same everywhere.
+- Let colour carry meaning through one attribute, `data-tone`.
+
+## Files
+
+| File | Role |
+|---|---|
+| [`src/assets/styles/`](../../src/assets/styles/) | Every style sheet; see [theme.md](theme.md) |
+| [`src/main.tsx`](../../src/main.tsx) | Loads the theme and the style sheets |
+| [`src/ui/Button.tsx`](../../src/ui/Button.tsx) | `Button` |
+| [`src/ui/ListRow.tsx`](../../src/ui/ListRow.tsx) | `ListRow` |
+| [`src/ui/Icon.tsx`](../../src/ui/Icon.tsx) | `Icon` and `TabIcon` |
+| [`src/ui/tone.ts`](../../src/ui/tone.ts) | `Tone` |
+| [`src/assets/styles/ui.css`](../../src/assets/styles/ui.css) | The tones and the shared components' styles |
+
+## How it works
+
+### Tokens
+
+The tokens are the Figma variables as CSS variables, named the same way: the Figma variable
+`color/status/error-soft` is the CSS variable `--color-status-error-soft`. They live in
+[`src/assets/theme/`](../../src/assets/theme/), with the fonts and icons; see [theme.md](theme.md). The
+ones components use most:
+
+| Group | Variables | Used as |
+|---|---|---|
+| `--color-background-*` | The island's surface, cards | `background` |
+| `--color-text-*` | Primary and secondary text | `color` |
+| `--color-status-*`, `--color-accent-*` | The meaning colours, each with a `-soft` version | Through `data-tone` |
+| `--color-fill-*`, `--color-state-*` | Selected and hover fills, hover and pressed tints | `background` |
+| `--color-border-*` | Dividers, the island's edge light, the focus ring | `border`, `outline`, `filter` |
+| `--size-radius-*`, `--size-space-*` | Corner radii and gaps, from `xs` to `xl` | `border-radius`, `gap`, `padding` |
+| `--elevation-*` | The edge light, and the capsule's and the open island's shadows | `filter` |
+| `--text-*` | Text styles, matching the Figma styles `Display/`, `Heading/`, `Body/`, `Label/`, `Caption/`, `Code/` | The `font` shorthand |
+
+A text style is one value for `font`: `font: var(--text-label-medium)`. The display styles also have a
+`-spacing` variable for `letter-spacing`.
+
+### Base styles
+
+`base.css` sets up the page for an island instead of a web page: a transparent
+background, `--text-body-medium` as the default text, no text selection, and no
+margins. With `prefers-reduced-motion`, every animation and transition is turned off.
+
+### Tones
+
+A tone is a colour chosen by meaning. `Tone` lists the tones in use: `neutral`, `success`, `warning`
+and `notification`. An element with `data-tone` gets two variables from `ui.css`:
+
+- `--tone`: the colour, for icons and coloured text,
+- `--tone-soft`: its soft version, for the background behind an icon.
+
+Components take a `tone` and set `data-tone`; their styles use only `--tone` and `--tone-soft`. Adding a
+tone means a line in `Tone` and a rule in `ui.css`.
+
+### Components
+
+| Component | Figma | What it is | Used in |
+|---|---|---|---|
+| `Button` | `Button` | The secondary button: a pill with a light fill. Takes every `<button>` prop | Missed list, `TabBoundary` |
+| `ListRow` | `List Row` | A 44 px row: an icon on a soft tile, a title and a detail line, and an optional element at the right end, such as a time | Missed list |
+| `Icon` | The `ikon/` icons on the Foundations and components page | A small icon, drawn in the text's colour, picked by `IconName` | Notch, capsule, `ListRow` |
+| `TabIcon` | The `sekme/` and `sekme-dolu/` icons | A tab icon, in its outline or selected version, picked by `TabIconName` | The tab bar |
+
+Both draw the SVG files in [`src/assets/icons/`](../../src/assets/icons/).
+
+## Adding a component
+
+1. Add it together with the first tab that uses it, not before.
+2. Build it from its Figma component, under the same name in PascalCase: `Icon Button` → `IconButton`.
+3. Put it in `src/ui/`, and its styles in `src/assets/styles/ui.css`.
+4. Use tokens for colours, sizes, radii, gaps, shadows and text.
+5. Add it to the table above.
+
+To add an icon, export it from Figma into `src/assets/icons/`; see [theme.md](theme.md#an-icon).
+
+## Rules
+
+- **Tokens, not values.** Colours, sizes, text styles, radii, gaps, shadows and timings come from the
+  theme. A component's size that is not there yet is added to Figma and the theme first; see
+  [theme.md](theme.md#a-value).
+- **Figma first.** A token changes in Figma, then in the theme, under the same name.
+- **Colour through tones.** Components do not pick a status or accent colour themselves; they take a tone.
+- **Icons use `currentColor`.** An icon takes the colour of its text or its tone.
+
+## Testing
+
+There are no tests for these. Compare with Figma in the real app or in a plain browser (`npm run dev`).
+
+## Known gaps
+
+- Of the Figma components, only `Button`, `List Row` and the icons exist in code.
+- `Button` has only its secondary version, and only its hover and focus states: no primary button, and
+  no pressed, loading or disabled state.
+- `Tone` covers four meanings. The error, progress, info, music and note colours have tokens but no tone.

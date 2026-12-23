@@ -1,0 +1,287 @@
+# Performance
+
+How fast the island answers, measured on the real app. Newest first. Each measurement says what it was
+taken on, so that the next one can be compared with it. How the measuring works is in
+[architecture.md](../systems/architecture.md#measuring-speed); the open speed work is in
+[tasks.md](tasks.md#1-a-fast-foundation).
+
+## How to read the numbers
+
+- Every time is in milliseconds from the input: the pointer moved, or a key pressed.
+- **First frame:** the next frame has begun after the frame that shows the change. It is about one
+  refresh (7 ms at 144 Hz) later than that frame was drawn, so the screen shows the change a little
+  before this time. See "The first frame" below.
+- **Animation ended:** the island's last size transition has ended.
+- Opening and closing wait on purpose: `openDelayMs` in the settings before opening, `CLOSE_DELAY_MS` in
+  [`island.ts`](../../src/assets/theme/island.ts) before closing. Only what comes on top of them is delay.
+
+## 2026-12-23: the first frame
+
+**Taken on:** the release build (20 rounds, plugged in), then the debug build with the Vite server for
+quick tries (8 or 20 rounds each). New marks: when the frame that carries the change begins, when the
+page has done its part of it, and the gaps between frames for 800 ms after each change and while
+nothing moves.
+
+After the shortcut and Esc, the first frame came about 15 ms after the new shape, and it looked like the
+focus. It is not the focus: opening with the pointer, with no focus moving, shows the same.
+
+| Input | New shape | Page's part done | First frame |
+|---|---|---|---|
+| Pointer onto the island | 235.8 | 239.1 | 252.8 |
+| Pointer away | 380.6 | 383.9 | 397.6 |
+| Shortcut | 3.5 | 7.5 | 22.9 |
+| Esc | 3.2 | 6.1 | 21.9 |
+
+- The frame that carries the change begins at once, and the page's own work in it (style, layout, paint)
+  takes 3 to 4 ms.
+- The rest comes after the page: the browser draws the frame and then begins the next one. Between the
+  first two frames of a change there are 15 to 21 ms, two or three refreshes; after that the animation
+  runs at the full 144 frames per second (a median gap of 7.0 ms, 114 frames in 800 ms).
+- About one refresh of it is the measuring itself: "first frame" is the beginning of the next frame.
+- What is left is the browser starting to draw again after resting: the first frame after a quiet time
+  waits for the refreshes to come.
+
+Tried and not kept, each with no change beyond the noise:
+
+| Try | First gap, opening | Closing |
+|---|---|---|
+| As it is | 21.2 | 21.4 |
+| No shadow (`filter: none`) | 21.2 | 21.3 |
+| `will-change: opacity` on everything that fades | 21.4 | 15.1 (8 rounds) |
+
+Not worth doing: keeping the browser drawing all the time would save about one refresh, but it would draw
+144 frames a second while nothing moves.
+
+## 2026-12-23: after the loop review, plugged in
+
+**Taken on:** the release build after the loop review, plugged in, in the same conditions as the baseline:
+the thin line, 144 Hz.
+
+| Input | First frame, median | p90 | Baseline median | Baseline p90 |
+|---|---|---|---|---|
+| Shortcut | 21.1 | 28.6 | 44.8 | 57.6 |
+| Esc | 21.7 | 31.2 | 50.4 | 64.2 |
+| Pointer onto the island | 245.3 | 261.3 | 248.8 | 256.1 |
+| Pointer away | 392.2 | 412.4 | 396.9 | 418.6 |
+| Starting the app | 483.0 | 841.2 | 584.4 | 964.2 |
+
+- The shortcut: the loop takes it at 1.4 ms, sends the status at 1.5 ms, and the shape is open at 3.2 ms
+  (36.2 in the baseline). Esc: the shape is closed at 3.0 ms (38.4).
+- The first frame still comes 15 to 18 ms after the new shape, while the page gains or loses the focus
+  (11.5 and 11.4 ms). This is now the largest part of both.
+- Idle CPU in the Rust process: 3.1 ms per second, against 4.7 in the baseline and 3.7 to 4.2 in the runs
+  between. The WebView: 2.6 ms.
+- Start-up's slowest start is again the first one after the build.
+
+## 2026-12-23: after the loop review, on battery
+
+**Taken on:** the release build after the loop review below, with the thin line at 144 Hz as before, but
+**on battery**. `scripts/measure.py` records the power source from this measurement on; the ones below
+did not, and were most likely taken plugged in.
+
+On battery Windows slows the processor. Steps this change did not touch took about twice as long as in
+the measurement before:
+
+| Step | This time | Before |
+|---|---|---|
+| The shortcut's thread receives the key | 2.9 | 1.4 |
+| The page receives Esc | 3.8 | 2.1 |
+| Rust receives Esc's command | 8.8 | 4.7 |
+| A web mark reaches Rust, median | 2.6 | 1.4 |
+
+So the totals cannot be compared with the measurements below. What can be compared is inside the loop:
+from taking the shortcut to sending the status took 0.2 ms (3.0 to 3.2) against 1.0 ms before (1.5 to
+2.5), as the shortcut no longer lists every window first.
+
+| Input | First frame, median | p90 |
+|---|---|---|
+| Shortcut | 18.8 | 39.1 |
+| Esc | 14.4 | 36.0 |
+| Pointer onto the island | 249.2 | 271.3 |
+| Pointer away | 399.0 | 414.1 |
+| Starting the app | 702.9 | 994.2 |
+
+## 2026-12-23: the window loop, part by part
+
+**Taken on:** the release build with a timer around each part of `window::follow`, added for this
+measurement and removed after it. The app ran idle for 40 s; the numbers are from 250 turns (10 s).
+About 295 windows were open, 16 of them visible.
+
+| Part | Each time, median | p90 | Per second |
+|---|---|---|---|
+| `visible_windows`, every `WINDOWS_EVERY` turns | 336 µs | 388 µs | 1.07 ms |
+| The pointer and the hit test | 7.9 µs | 47.8 µs | 0.38 ms |
+| The main monitor through Tauri, every `WINDOWS_EVERY` turns | 104 µs | 125 µs | 0.32 ms |
+| `GetForegroundWindow` | 2.0 µs | 2.5 µs | 0.05 ms |
+| `GetAsyncKeyState` for the mouse buttons | 0.8 µs | 1.1 µs | 0.02 ms |
+| Each lock (`status`, `settings`, `regions`) | 0.4 µs | 0.7 µs | 0.01 ms |
+| **The whole turn** | 12.7 µs | 448 µs | 1.92 ms |
+
+- `visible_windows` is more than half of the loop. Its time goes into walking past every window, not into
+  the dearer checks: asking the compositor whether a window is cloaked and reading its class only for the
+  windows that could matter left it at 364 µs, so that change was not kept.
+- Reading the main monitor directly from Windows (`win32::primary_monitor`) takes 10.9 µs instead of
+  104 µs, and no longer goes through the main thread.
+- The locks and the small Windows calls cost nothing worth changing.
+
+Changed after this measurement:
+
+- `win32::primary_monitor` in place of Tauri's `primary_monitor`.
+- The shortcut no longer lists every window before the status is sent: `as_wanted` runs at every turn on
+  the last presence the windows gave. By the parts above this saves about 0.45 ms; it is not measured
+  end to end yet.
+- While the island is hidden, the pointer and the mouse buttons are not read.
+- `trace::mark` writes its detail out only while tracing is on; before, the text was made even with
+  tracing off.
+
+## 2026-12-23: Esc closes on the web side
+
+**Taken on:** the release build after the web side closes the island on Esc without waiting for the
+Rust side's status, in the same conditions as the measurements below.
+
+| Input | First frame, median | p90 | Before, median | Before, p90 |
+|---|---|---|---|---|
+| Esc | 18.3 | 25.9 | 23.6 | 38.0 |
+| Shortcut | 21.2 | 25.9 | 13.9 | 24.6 |
+
+- Esc: the shape is closed at 3.0 ms instead of 14.4. The status still arrives at 13.5 ms, but nothing
+  waits for it now.
+- The first frame now waits for the page itself: after both the shortcut and Esc it comes about 15 ms after
+  the new shape, around the time the page gains or loses the focus (12.6 and 11.6 ms).
+- The shortcut's code did not change; its first frame moved from 13.9 to 21.2 ms between runs, as the frame
+  lands before or after the page handles the focus.
+
+## 2026-12-23: the status before the focus
+
+**Taken on:** the release build after the window loop sends `island://status` before it moves the focus,
+in the same conditions as the measurements below.
+
+| Input | First frame, median | p90 | Before, median | Before, p90 |
+|---|---|---|---|---|
+| Shortcut | 13.9 | 24.6 | 26.1 | 31.7 |
+| Esc | 23.6 | 38.0 | 27.1 | 36.0 |
+
+- Shortcut: the web side receives the status at 3.0 ms instead of 12.6, and the shape is open at 4.0 ms.
+  The page gets the focus after it, at 12.6 ms; the selected tab has it at 7.0 ms.
+- Esc did not change: the status still arrives at 12.8 ms, although it is now sent before the focus is
+  given back (4.5 ms). Giving the focus back makes Windows send the island its activation messages, which
+  the main thread and the page handle before the status; the page loses the focus at 9.6 ms. Esc's
+  difference in the table is from run to run.
+
+## 2026-12-23: the loop wakes on a channel
+
+**Taken on:** the release build after [decision 018](decisions.md#018-the-window-loop-wakes-on-a-channel),
+on the same computer and in the same conditions as the baseline below: the thin line, 144 Hz.
+
+### What changed
+
+| Input | First frame, median | p90 | Baseline median | Baseline p90 |
+|---|---|---|---|---|
+| Shortcut | 26.1 | 31.7 | 44.8 | 57.6 |
+| Esc | 27.1 | 36.0 | 50.4 | 64.2 |
+| Pointer onto the island | 246.5 | 260.3 | 248.8 | 256.1 |
+| Pointer away | 394.4 | 416.9 | 396.9 | 418.6 |
+| Starting the app | 523.3 | 768.3 | 584.4 | 964.2 |
+
+- The window loop takes the shortcut at 1.4 ms instead of 22.6, and Esc's command at 3.8 ms instead of
+  28.7.
+- The pointer is seen within one `POINTER_EVERY`, as before: 19.3 ms on the median, 38.7 at the most.
+  A first try with `recv_timeout` had made this worse, up to 59 ms; see the decision.
+- Start-up did not change on purpose; its difference is from run to run.
+
+### What is left
+
+- Shortcut: the status reaches the web side about 10 ms after it is sent (12.6 against 2.4), while the
+  window takes the focus. Esc shows the same, about 7 ms (11.7 against 4.2).
+- From the new shape to its first frame takes about 12 ms.
+- Idle CPU per second: 4.2 ms in Rust and 5.2 ms in the WebView. The WebView's share was 2.1 and 3.1 ms in
+  two other runs of the same build: 30 s of idle is too short to compare.
+
+## 2026-12-23: baseline
+
+**Taken on:** the release build before any speed work, with `python scripts/measure.py` and its defaults:
+5 starts, 30 s idle, 20 rounds. Main monitor 1920 px wide at scale 1.0, 144 Hz. `openDelayMs` was 200. A
+maximised window was on the main monitor, so the closed island was the thin line, not the notch.
+
+### What the user feels
+
+| Input | First frame, median | p90 | Of which on purpose | Animation ended, median |
+|---|---|---|---|---|
+| Pointer onto the island | 249 | 256 | `openDelayMs` | 718 |
+| Pointer away | 397 | 419 | `CLOSE_DELAY_MS` | 728 |
+| Shortcut | 45 | 58 | Nothing | 525 |
+| Esc | 50 | 64 | Nothing | 384 |
+| Starting the app | 584 | 964 | Nothing | - |
+
+Besides the waits on purpose, every input takes about 45 to 50 ms to show. Start-up's p90 is its slowest of
+five starts: the first start after the build.
+
+### Where the time goes
+
+Pointer onto the island:
+
+| Step | Median | p90 |
+|---|---|---|
+| Rust sees the pointer | 24.4 | 37.1 |
+| Rust sends `island://status` | 24.4 | 37.3 |
+| The web side receives it | 25.4 | 38.6 |
+| The shape becomes `open` | 232.6 | 250.0 |
+| First frame | 248.8 | 256.1 |
+
+Shortcut:
+
+| Step | Median | p90 |
+|---|---|---|
+| The shortcut's thread receives it | 1.3 | 2.0 |
+| The window loop takes it | 22.6 | 36.8 |
+| Rust asks Windows for the focus | 23.0 | 37.4 |
+| Rust sends `island://status` | 23.1 | 37.5 |
+| The page has the focus | 33.1 | 46.8 |
+| The web side receives the status | 34.8 | 48.8 |
+| The shape becomes `open` | 36.2 | 50.9 |
+| The selected tab has the focus | 38.7 | 53.8 |
+| First frame | 44.8 | 57.6 |
+| Rust sees the keyboard on the island | 63.4 | 77.7 |
+
+Esc:
+
+| Step | Median | p90 |
+|---|---|---|
+| The page receives the key | 1.9 | 2.5 |
+| Rust receives `take_keyboard` | 4.0 | 4.9 |
+| The window loop takes it | 28.7 | 42.1 |
+| Rust gives the focus back | 29.4 | 42.8 |
+| The web side receives the status | 36.7 | 52.4 |
+| The shape becomes closed | 38.4 | 53.8 |
+| First frame | 50.4 | 64.2 |
+
+Starting the app, from launching the process:
+
+| Step | Median | Slowest |
+|---|---|---|
+| Rust's `run` begins | 50.8 | 267.5 |
+| The window shows | 476.1 | 798.4 |
+| The page's script runs | 544.8 | 924.3 |
+| The settings are read | 555.7 | 934.8 |
+| First render | 565.4 | 942.9 |
+| First frame | 584.4 | 964.2 |
+
+### Findings
+
+- **Waiting for the loop.** Rust handles every input at the next turn of `follow` in `window.rs`, up to
+  one `POINTER_EVERY` later: about 23 ms on the median, up to 42 ms. The shortcut arrives at 1.3 ms and
+  Esc's command at 4 ms, but both then wait for the loop. This is the largest delay that is not on purpose.
+- **Taking the focus costs about 12 ms.** After the shortcut, `island://status` reaches the web side
+  about 12 ms after it is sent; after a pointer move it takes about 1 ms. `set_focusable` and
+  `set_focus` go through the main thread before it.
+- **The web side is fast.** From the status to the new shape takes 1 to 2 ms; after `openDelayMs` it takes
+  about 7 ms more than the delay, as its timer runs late. The frame follows 8 to 16 ms later. A mark from the web side reaches Rust in 1.4 ms on the median, 9.9 ms at the most.
+- **Rust sees the keyboard on the island a loop turn late** (63 ms). Nobody sees this: the web side opens
+  as soon as the keyboard is asked for.
+- **Start-up.** About 425 ms pass between Rust's `run` beginning and the window showing, most of it
+  making the WebView. The window shows about 110 ms before the page draws its first frame.
+- **Idle cost, island closed.** CPU per second: 4.7 ms in the Rust process (0.5 % of one core) and
+  2.1 ms in the WebView. The Rust loops wake at every `POINTER_EVERY` and `KEYS_EVERY`, and list every
+  window at every `WINDOWS_EVERY`.
+- **Memory.** Rust process: 26.6 MB working set, 5.4 MB private. WebView: 6 processes, 371.9 MB working
+  set (pages they share are counted in each), 159.1 MB private.
