@@ -18,9 +18,9 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{
     VK_LBUTTON, VK_NUMLOCK, VK_RBUTTON, VK_RMENU,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
-    CHILDID_SELF, DispatchMessageW, EVENT_OBJECT_CLOAKED, EVENT_OBJECT_HIDE, EVENT_OBJECT_LOCATIONCHANGE, EVENT_OBJECT_SHOW,
-    EVENT_OBJECT_UNCLOAKED, EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_MINIMIZEEND, EVENT_SYSTEM_MINIMIZESTART, GA_ROOT, GetAncestor,
-    OBJID_WINDOW, WINEVENT_OUTOFCONTEXT, WINEVENT_SKIPOWNPROCESS,
+    CHILDID_SELF, DispatchMessageW, EVENT_OBJECT_CLOAKED, EVENT_OBJECT_HIDE, EVENT_OBJECT_SHOW, EVENT_OBJECT_UNCLOAKED,
+    EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_MINIMIZEEND, EVENT_SYSTEM_MINIMIZESTART, GA_ROOT, GetAncestor, OBJID_WINDOW,
+    WINEVENT_OUTOFCONTEXT, WINEVENT_SKIPOWNPROCESS,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     EnumWindows, GWL_EXSTYLE, GWL_STYLE, GetClassNameW, GetCursorPos, GetForegroundWindow, GetMessageW, GetWindowLongW, GetWindowRect,
@@ -151,15 +151,16 @@ thread_local! {
     static ON_CHANGE: std::cell::RefCell<Option<Box<dyn Fn()>>> = const { std::cell::RefCell::new(None) };
 }
 
-/// The events after which the windows may look different: one comes to the front, appears, goes, moves
-/// or changes size (maximised, full screen), is minimised or restored, or is cloaked.
-const WINDOW_EVENTS: [u32; 8] = [
+/// The events after which the windows may look different: one comes to the front, appears, goes, is
+/// minimised or restored, or is cloaked. Not `EVENT_OBJECT_LOCATIONCHANGE`, for one that moves or changes
+/// size: the pointer sends it at every move, and each one woke this thread only to be dropped. The window
+/// loop looks at the front window's size itself; see `outline`.
+const WINDOW_EVENTS: [u32; 7] = [
     EVENT_SYSTEM_FOREGROUND,
     EVENT_SYSTEM_MINIMIZESTART,
     EVENT_SYSTEM_MINIMIZEEND,
     EVENT_OBJECT_SHOW,
     EVENT_OBJECT_HIDE,
-    EVENT_OBJECT_LOCATIONCHANGE,
     EVENT_OBJECT_CLOAKED,
     EVENT_OBJECT_UNCLOAKED,
 ];
@@ -180,8 +181,8 @@ pub fn follow_windows(changed: impl Fn() + 'static) {
 }
 
 unsafe extern "system" fn on_window_event(_: HWINEVENTHOOK, _: u32, hwnd: HWND, object: i32, child: i32, _: u32, _: u32) {
-    // The pointer and the caret send `EVENT_OBJECT_LOCATIONCHANGE` at every move: only whole windows count,
-    // and only those at the top, not the controls inside them.
+    // The pointer and the caret send some of these too: only whole windows count, and only those at the
+    // top, not the controls inside them.
     if object != OBJID_WINDOW.0 || child != CHILDID_SELF as i32 || hwnd.is_invalid() {
         return;
     }
@@ -230,14 +231,21 @@ unsafe fn look_at(hwnd: HWND) -> Option<Seen> {
         if ex & (WS_EX_TOOLWINDOW.0 | WS_EX_NOACTIVATE.0) != 0 || is_shell(hwnd) {
             return None;
         }
-        let mut r = RECT::default();
-        GetWindowRect(hwnd, &mut r).ok()?;
-        let area = Rect { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
-        let style = GetWindowLongW(hwnd, GWL_STYLE) as u32;
-        // The title bar is two bits, one of which a plain border has too.
-        let framed = style & WS_CAPTION.0 == WS_CAPTION.0 || style & WS_THICKFRAME.0 != 0;
-        (area.width() > 0 && area.height() > 0).then_some(Seen { area, maximised: IsZoomed(hwnd).as_bool(), framed })
+        outline(hwnd.0 as isize).filter(|seen| seen.area.width() > 0 && seen.area.height() > 0)
     }
+}
+
+/// One window's area, and whether it is maximised and framed; `None` if there is no such window.
+/// Cheap enough to ask at every turn of the window loop.
+pub fn outline(hwnd: isize) -> Option<Seen> {
+    let hwnd = HWND(hwnd as *mut c_void);
+    let mut r = RECT::default();
+    unsafe { GetWindowRect(hwnd, &mut r) }.ok()?;
+    let area = Rect { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
+    let style = unsafe { GetWindowLongW(hwnd, GWL_STYLE) } as u32;
+    // The title bar is two bits, one of which a plain border has too.
+    let framed = style & WS_CAPTION.0 == WS_CAPTION.0 || style & WS_THICKFRAME.0 != 0;
+    Some(Seen { area, maximised: unsafe { IsZoomed(hwnd) }.as_bool(), framed })
 }
 
 /// Store apps keep windows that count as visible but that Windows does not draw.

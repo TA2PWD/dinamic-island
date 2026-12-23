@@ -22,7 +22,7 @@ import time
 from ctypes import wintypes
 from pathlib import Path
 
-from measure import kernel32, launch, now_us, power, read, running, screen, stop, user32
+from measure import kernel32, keys, launch, now_us, power, read, running, screen, stop, user32
 
 SWP_NOACTIVATE, SWP_SHOWWINDOW = 0x0010, 0x0040
 WS_POPUP, WS_CAPTION, WS_THICKFRAME = 0x80000000, 0x00C00000, 0x00040000
@@ -34,6 +34,8 @@ user32.CreateWindowExW.restype = wintypes.HWND
 user32.CreateWindowExW.argtypes = [wintypes.DWORD, wintypes.LPCWSTR, wintypes.LPCWSTR, wintypes.DWORD] + [ctypes.c_int] * 4 + [
     wintypes.HWND, wintypes.HMENU, wintypes.HINSTANCE, wintypes.LPVOID]
 user32.SetWindowPos.argtypes = [wintypes.HWND, wintypes.HWND] + [ctypes.c_int] * 4 + [wintypes.UINT]
+user32.GetForegroundWindow.restype = wintypes.HWND
+user32.SetForegroundWindow.argtypes = [wintypes.HWND]
 user32.GetWindowLongW.argtypes = [wintypes.HWND, ctypes.c_int]
 kernel32.QueryProcessCycleTime.argtypes = [wintypes.HANDLE, ctypes.POINTER(ctypes.c_uint64)]
 kernel32.GetProcessTimes.argtypes = [wintypes.HANDLE] + [ctypes.POINTER(wintypes.FILETIME)] * 4
@@ -117,27 +119,36 @@ def measure(exe: Path, trace: Path, rounds: int, seconds: float, width: int, hei
             time.sleep(s)
             return last_input() != before or cursor() != away
 
-        def move(s: float) -> bool:
+        def move(s: float, every: float) -> bool:
             end, i, disturbed, at = time.perf_counter() + s, 0, False, away
+            user32.SetCursorPos(*at)
             while time.perf_counter() < end:
                 disturbed |= cursor() != at
                 i += 1
                 at = (away[0] + round(150 * math.cos(i / 20)), away[1] + round(80 * math.sin(i / 20)))
                 user32.SetCursorPos(*at)
-                time.sleep(0.008)
+                time.sleep(every)
+            moves.append(round(i / s))
             return disturbed
 
+        moves: list[int] = []
         idle = rate(handle, seconds, rest)
-        moving = rate(handle, seconds, move)
+        moving = rate(handle, seconds, lambda s: move(s, 0.008))
+        fast = rate(handle, seconds, lambda s: move(s, 0.001))
         user32.SetCursorPos(*away)
 
-        # Resized rather than opened: like a browser gone full screen, it sends only "location changed".
+        # Resized rather than opened: like a browser gone full screen, it sends no event but "location changed".
         small = (width // 2 - 200, height // 2, 400, 300)
         hwnd = user32.CreateWindowExW(0, "STATIC", "measure_windows", WS_POPUP, *small, None, None, None, None)
         if not hwnd:
             raise ctypes.WinError(ctypes.get_last_error())
         user32.SetWindowPos(hwnd, None, *small, SWP_NOACTIVATE | SWP_SHOWWINDOW)
+        # In front, as a window that goes full screen is. Windows lets a process that just sent input do this.
+        keys("alt")
+        user32.SetForegroundWindow(hwnd)
         pump(1)
+        if user32.GetForegroundWindow() != hwnd:
+            raise RuntimeError("Windows did not let the test window come to the front")
         sent = []
         for _ in range(rounds):
             for kind, area in (("hidden", (0, 0, width, height)), ("shown", small)):
@@ -154,7 +165,7 @@ def measure(exe: Path, trace: Path, rounds: int, seconds: float, width: int, hei
     for (kind, t0), t1 in zip(sent, [t for _, t in sent[1:]] + [now_us()]):
         hit = next((m for m in marks if t0 <= m["at"] < t1 and m["side"] == "rust" and m["name"] == kind), None)
         delays[kind].append(None if hit is None else round((hit["at"] - t0) / 1000, 1))
-    return {"idle": idle, "moving": moving, **delays}
+    return {"idle": idle, "moving": moving, "fast": fast, "moves_per_s": moves, **delays}
 
 
 def main():
@@ -202,9 +213,10 @@ def main():
                       f"max {values[-1]}, n {len(values)}, missed {len(every) - len(values)}")
             else:
                 print(f"  {kind:<8} never seen")
-        for kind in ("idle", "moving"):
+        for kind in ("idle", "moving", "fast"):
             print(f"  {kind:<8} Mcycles/s: {[r[kind]['mcycles_per_s'] for r in runs]}, ms/s: "
                   f"{[r[kind]['ms_per_s'] for r in runs]}, disturbed: {sum(r[kind]['disturbed'] for r in runs)}")
+        print(f"  pointer moves per second, moving and fast: {[r['moves_per_s'] for r in runs]}")
     print(f"\nPower: {result['power']}; full screen at the end: {result['full_screen_at_end']}\nSaved in {args.out}")
 
 

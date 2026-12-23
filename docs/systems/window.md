@@ -19,7 +19,7 @@ into a thin line. Clicks, focus and the keyboard are in [input.md](input.md).
 | [`src-tauri/src/geometry.rs`](../../src-tauri/src/geometry.rs) | `FRAME_CSS`, the window's size; `top_centre`, where it sits; `Rect` |
 | [`src-tauri/src/visibility.rs`](../../src-tauri/src/visibility.rs) | `presence_on` and `as_wanted`: normal, thin line or hidden |
 | [`src-tauri/src/window.rs`](../../src-tauri/src/window.rs) | `follow`, the loop that applies the rules; `place` |
-| [`src-tauri/src/win32.rs`](../../src-tauri/src/win32.rs) | `primary_monitor`, the main monitor and its scale; `visible_windows`, the windows someone can see; `follow_windows`, Windows's events about them; `keep_on_top` |
+| [`src-tauri/src/win32.rs`](../../src-tauri/src/win32.rs) | `primary_monitor`, the main monitor and its scale; `visible_windows`, the windows someone can see; `follow_windows`, Windows's events about them; `outline`, one window's size and frame; `keep_on_top` |
 | [`src/island/shape.ts`](../../src/island/shape.ts) | `Presence` on the web side, and the `slim` shape it draws |
 
 ## How it works
@@ -43,10 +43,12 @@ The loop in `window::follow` looks at the screen and the windows when Windows te
 otherwise every `WINDOWS_EVERY` rounds (about 2 s), for what no event tells:
 
 - A thread of its own, `win32::follow_windows`, listens with `SetWinEventHook` for a window of another
-  app coming to the front, appearing, going, moving or changing size, being minimised or restored, or
-  being cloaked. It only raises `Island.windows_changed`; the loop takes it up at its next round.
-- The pointer and the caret send the same "location changed" event at every move, so the hook drops
-  everything that is not a whole top-level window at once, before any other work.
+  app coming to the front, appearing, going, being minimised or restored, or being cloaked. It only raises
+  `Island.windows_changed`; the loop takes it up at its next round.
+- At every round the loop reads the front window's area, and whether it is maximised and framed
+  (`win32::outline`). A change in any of them, such as going full screen, makes it look at the windows.
+- The hook does not listen for "location changed", the event of a window changing size: the pointer sends it
+  at every move. So a window behind the front one that changes size is noticed only at the next look.
 - While windows change quickly, for example one being dragged, the loop looks no more often than every
   `WINDOWS_SOONEST` rounds (`look_at_windows`).
 

@@ -85,6 +85,10 @@ Done after the first commit; the exact day of each is not recorded.
 - The window events measured against the build before them with the new `scripts/measure_windows.py`
   ([performance.md](performance.md)): the island hides for a full-screen window in 26 ms instead of 139, and
   the Rust process uses 28 % less CPU at rest, but 2.4 times as much while the pointer moves.
+- The hook no longer listens for "location changed", which the pointer sent at every move; the loop looks at
+  the front window's size itself ([decision 020](decisions.md#020-the-loop-looks-at-the-front-window-itself)).
+  While the pointer moves the Rust process uses 73 % less CPU, no more than at rest, and the island follows
+  a full-screen window as fast as before.
 
 ## 2026-12-22
 

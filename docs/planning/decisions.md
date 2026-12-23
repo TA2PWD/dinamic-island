@@ -207,3 +207,18 @@ Decisions taken before this file existed carry the date it was written, 2026-12-
   waking the loop keeps a dragged window from running the loop at the rate of its events.
 - **See:** [window.md](../systems/window.md#placing-it)
 
+## 020: The loop looks at the front window itself
+
+- **Date:** 2026-12-23
+- **Situation:** The hook of [decision 019](#019-windows-tells-the-loop-when-windows-change) listened for
+  "location changed" to notice a window maximised or gone full screen. The pointer sends the same event at
+  every move, and Windows cannot leave those out: each one woke the hook's thread only to be dropped, and
+  the Rust process used 2.4 times the CPU while the pointer moved.
+- **Decision:** The hook no longer listens for "location changed". At every turn the loop reads the front
+  window's area, whether it is maximised and whether it is framed (`win32::outline`), and lists the windows
+  when any of these changed. The other events stay.
+- **Reason:** A window that goes full screen or is maximised is normally the front one, and the loop already
+  asks which that is. A few cheap calls 25 times a second replace an event at every move of the pointer.
+  The price: a window behind the front one that changes size is noticed only at the next look, up to about
+  2 s later.
+- **See:** [window.md](../systems/window.md#placing-it), [performance.md](performance.md)

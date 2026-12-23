@@ -15,8 +15,9 @@ use crate::visibility::{Presence, as_wanted, presence_on};
 use crate::{Island, trace, win32};
 
 const POINTER_EVERY: Duration = Duration::from_millis(40);
-/// Windows tells when a window changes (`win32::follow_windows`). With nothing told, the windows are
-/// still looked at every this many pointer checks (about 2 s), for what no event tells.
+/// Windows tells when a window changes (`win32::follow_windows`), and the loop sees the front window change
+/// size. With neither, the windows are still looked at every this many pointer checks (about 2 s), for
+/// example for a window behind the front one that changes size.
 const WINDOWS_EVERY: u32 = 50;
 /// While windows change quickly, for example one dragged, they are looked at no more often than every
 /// this many pointer checks (about 0.12 s): looking at them takes about 0.35 ms.
@@ -87,7 +88,9 @@ pub fn follow(app: AppHandle, window: WebviewWindow, hwnd: isize, wakes: Receive
     // The window that had the keyboard before the island.
     let mut previous = 0;
     let mut first = true;
-    // Pointer checks since the windows were last looked at, and whether Windows told of a change since.
+    // The window in front, as it was at the last turn.
+    let mut front = None;
+    // Pointer checks since the windows were last looked at, and whether anything changed since.
     let mut since = WINDOWS_EVERY;
     let mut changed = false;
     let mut ask = None;
@@ -104,6 +107,10 @@ pub fn follow(app: AppHandle, window: WebviewWindow, hwnd: isize, wakes: Receive
         now.keyboard = keyboard != Keyboard::Elsewhere;
         let coming = now.keyboard && had == Keyboard::Elsewhere;
         changed |= island.windows_changed.swap(false, Ordering::Relaxed);
+        // Going full screen or maximised sends no event the hook listens for.
+        let outline = win32::outline(focused);
+        changed |= outline != front;
+        front = outline;
         if look_at_windows(since, changed) {
             (since, changed) = (0, false);
             if let Some(at) = win32::primary_monitor().filter(|at| placed != Some(*at)) {

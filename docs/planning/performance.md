@@ -15,6 +15,36 @@ taken on, so that the next one can be compared with it. How the measuring works 
 - Opening and closing wait on purpose: `openDelayMs` in the settings before opening, `CLOSE_DELAY_MS` in
   [`island.ts`](../../src/assets/theme/island.ts) before closing. Only what comes on top of them is delay.
 
+## 2026-12-23: the front window looked at by the loop
+
+**Taken on:** two release builds, plugged in, 1920×1200 at scale 1.0, with
+`python scripts/measure_windows.py --rounds 8 --seconds 5`: 3 runs of each in turns. `events` is the build
+called `after` in the measurement below; `front` is [decision 020](decisions.md#020-the-loop-looks-at-the-front-window-itself).
+The test window is now in front, as a window that goes full screen is.
+
+| Change | `events`, median | `events`, max | `front`, median | `front`, max |
+|---|---|---|---|---|
+| Full screen: the island hides | 24.0 | 42.0 | 19.4 | 40.3 |
+| Leaving it: the island shows | 28.9 | 39.6 | 18.1 | 40.2 |
+
+The Rust process's CPU, in millions of cycles per second, the median of 3 runs:
+
+| State | `events` | `front` |
+|---|---|---|
+| At rest | 6.43 | 6.75 |
+| The pointer moving, 118 times a second | 22.07 | 5.93 |
+| The pointer moving, about 650 times a second | 25.24 | 5.56 |
+
+- Moving the pointer no longer costs anything that can be measured: 73 % less than with the events, and
+  78 % less for the fast pointer.
+- The delays are the same within the noise: both follow within one `POINTER_EVERY`. So is the CPU at rest,
+  where single runs went from 6.2 to 7.0 in both builds.
+- The script aimed at 1000 moves a second and reached about 650.
+- The script reported the pointer as disturbed in every fast run of both builds. That was its own mistake,
+  corrected after this measurement: it expected the pointer where the slower run had begun, not where it ended.
+- Not measured: a window behind the front one that changes size. The loop sees it within `WINDOWS_EVERY`
+  (about 2 s) by design.
+
 ## 2026-12-23: the window events
 
 **Taken on:** two release builds of the same code, plugged in, 1920×1200 at scale 1.0, with

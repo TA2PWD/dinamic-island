@@ -17,8 +17,7 @@ can be, before the tabs are started. Each change is measured before and after.
 
 ### The window loop
 
-- [ ] Learn of the foreground window from Windows (`SetWinEventHook` with `EVENT_SYSTEM_FOREGROUND`) instead of asking at every pointer check. Asking costs about 3 µs a turn, so this is worth it only together with the window events.
-- [ ] The pointer's own events wake the window hook at every move, and the Rust process uses 2.4 times the CPU while the pointer moves (see [performance.md](performance.md)). Find a way to hear of windows changing size without them, and measure with a 1000 Hz mouse too.
+- [ ] Learn of the foreground window from Windows (`SetWinEventHook` with `EVENT_SYSTEM_FOREGROUND`) instead of asking at every pointer check. Asking costs about 3 µs a turn, and the loop now also reads the front window's size at every turn ([decision 020](decisions.md#020-the-loop-looks-at-the-front-window-itself)), so this is probably not worth it.
 - [ ] A full-screen window behind other windows still hides the island: `presence_on` does not look at which window is in front. Decide whether only the front window should count.
 - [ ] Learn of display and scale changes from Windows (`WM_DISPLAYCHANGE`, `WM_DPICHANGED`) instead of reading the monitor in the loop.
 - [ ] Pointer checks: compare a shorter `POINTER_EVERY` near the island and a longer one far from it with other ways to learn of the pointer. A low-level mouse hook slows every app's mouse and is a last resort.
