@@ -1,0 +1,10 @@
+/*
+ * The theme: the one place colours, sizes, type, motion and fonts come from.
+ * main.tsx imports this file once; the island's sizes are added by island.ts.
+ * Themes are chosen with `data-theme` on <html>; without it, the dark theme applies.
+ */
+
+@import "../fonts/fonts.css";
+@import "./base.css";
+@import "./motion.css";
+@import "./themes/dark.css";

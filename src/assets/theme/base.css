@@ -1,0 +1,46 @@
+/*
+ * The variables that are the same in every theme: radii, spacing, borders, the shared components'
+ * sizes and text styles, from the Figma "Size" collection and text styles. `size/radius/md` is
+ * `--size-radius-md`.
+ * The island's own sizes (`size/notch/`, `size/panel/` ...) come from island.ts.
+ */
+
+:root {
+  --size-radius-xs: 4px;
+  --size-radius-sm: 8px;
+  --size-radius-md: 12px;
+  --size-radius-lg: 16px;
+  --size-radius-full: 999px;
+  --size-space-2xs: 2px;
+  --size-space-xs: 4px;
+  --size-space-sm: 8px;
+  --size-space-md: 12px;
+  --size-space-lg: 16px;
+  --size-space-xl: 24px;
+  --size-border-focus: 2px;
+
+  /* The shared components: `Button`, `List Row` and its header, `Icon Tile`. */
+  --size-button-height: 32px;
+  --size-row-height: 44px;
+  --size-row-header-height: 32px;
+  --size-icon-tile-size: 28px;
+
+  /* Text styles, for the `font` property. The two Display styles also take their letter spacing. */
+  --font-sans: "Geist Variable", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "Geist Mono Variable", "Cascadia Mono", Consolas, monospace;
+  --text-display-large: 600 72px/80px var(--font-sans);
+  --text-display-large-spacing: -0.03em;
+  --text-display-medium: 600 36px/44px var(--font-sans);
+  --text-display-medium-spacing: -0.02em;
+  --text-heading-large: 600 24px/32px var(--font-sans);
+  --text-heading-medium: 600 16px/22px var(--font-sans);
+  --text-body-medium: 400 14px/20px var(--font-sans);
+  --text-body-medium-strong: 600 14px/20px var(--font-sans);
+  --text-body-small: 400 13px/16px var(--font-sans);
+  --text-body-small-strong: 600 13px/16px var(--font-sans);
+  --text-label-medium: 600 13px/18px var(--font-sans);
+  --text-label-small: 600 12px/14px var(--font-sans);
+  --text-caption-medium: 400 12px/16px var(--font-sans);
+  --text-caption-small: 400 11px/14px var(--font-sans);
+  --text-code-medium: 400 12px/18px var(--font-mono);
+}

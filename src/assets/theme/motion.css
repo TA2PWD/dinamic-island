@@ -1,0 +1,31 @@
+/*
+ * Every duration, delay and curve, from the Timings sections of the Closed island and Open
+ * island pages in Figma. Each value fits after a property in `transition` or after a name in
+ * `animation`: `transition: opacity var(--motion-clock-in)`.
+ */
+
+:root {
+  /* A damped spring (damping ratio 0.78), overshooting by about 2 %. */
+  --motion-spring: linear(0, 0.049, 0.163, 0.305, 0.450, 0.585, 0.701, 0.796, 0.870, 0.925, 0.964, 0.990, 1.007, 1.015, 1.019, 1.020, 1.018, 1.016, 1.013, 1.010, 1.007, 1.005, 1.004, 1.002, 1);
+
+  /* The island's surface changing shape. Closing has no overshoot, and waits for the contents to fade a little. */
+  --motion-grow-open: 480ms var(--motion-spring);
+  --motion-grow-capsule: 420ms var(--motion-spring) 60ms;
+  --motion-grow-close: 300ms cubic-bezier(0.2, 0, 0, 1) 40ms;
+
+  /* Contents fade out quickly, and fade in once the surface has nearly grown. */
+  --motion-shoulders-in: 140ms 200ms;
+  --motion-shoulders-out: 100ms;
+  --motion-clock-in: 120ms 220ms;
+  --motion-clock-out: 80ms;
+  --motion-capsule-in: 180ms 220ms;
+  --motion-capsule-out: 90ms;
+  --motion-capsule-parts-in: 180ms 120ms;
+  --motion-open-in: 220ms 200ms;
+  --motion-open-out: 100ms;
+
+  /* Inside the open island. */
+  --motion-tab-in: 220ms ease-out;
+  --motion-tip-in: 120ms;
+  --motion-hover: 120ms;
+}
