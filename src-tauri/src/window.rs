@@ -1,0 +1,234 @@
+//! The window: where it sits, when it hides, whether clicks reach it or the app
+//! below, and when it takes the keyboard. The rules are in `geometry.rs`,
+//! `visibility.rs` and `keyboard.rs`; this follows Windows and applies them.
+
+use std::sync::atomic::Ordering;
+use std::sync::mpsc::{Receiver, Sender};
+use std::thread;
+use std::time::Duration;
+
+use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize, WebviewWindow};
+
+use crate::geometry::{FRAME_CSS, Part, Rect, part_at, top_centre};
+use crate::keyboard::{Ask, Keyboard};
+use crate::visibility::{Presence, as_wanted, presence_on};
+use crate::{Island, trace, win32};
+
+const POINTER_EVERY: Duration = Duration::from_millis(40);
+/// Windows tells when a window changes (`win32::follow_windows`). With nothing told, the windows are
+/// still looked at every this many pointer checks (about 2 s), for what no event tells.
+const WINDOWS_EVERY: u32 = 50;
+/// While windows change quickly, for example one dragged, they are looked at no more often than every
+/// this many pointer checks (about 0.12 s): looking at them takes about 0.35 ms.
+const WINDOWS_SOONEST: u32 = 3;
+
+/// Whether to look at the windows now, `since` pointer checks after the last time.
+fn look_at_windows(since: u32, changed: bool) -> bool {
+    since >= WINDOWS_EVERY || (changed && since >= WINDOWS_SOONEST)
+}
+
+/// A pointer arriving with a button held is dragging something, perhaps a window
+/// to the snap bar Windows shows in the same place: the island stays out of the way.
+fn pointer_on(before: Option<Part>, hit: Option<Part>, button_down: bool) -> Option<Part> {
+    if button_down && before.is_none() { None } else { hit }
+}
+
+fn place(window: &WebviewWindow, monitor: Rect, scale: f64) -> tauri::Result<()> {
+    let r = top_centre(monitor, scale, FRAME_CSS);
+    window.set_position(PhysicalPosition::new(r.left, r.top))?;
+    window.set_size(PhysicalSize::new(r.width() as u32, r.height() as u32))
+}
+
+/// What wakes the window loop: the time for the next pointer check, or an ask for the keyboard.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Wake {
+    Tick,
+    Ask(Ask),
+}
+
+/// Sends a `Tick` every `POINTER_EVERY`, until nobody listens.
+///
+/// A thread of its own because `thread::sleep` keeps time to the millisecond, while a wait with a time
+/// limit (`recv_timeout`) ends on Windows's coarse timer: 40 ms became 50 on the median and up to 61.
+fn tick(wakes: Sender<Wake>) {
+    while wakes.send(Wake::Tick).is_ok() {
+        thread::sleep(POINTER_EVERY);
+    }
+}
+
+/// Waits for the next wake, and returns the last ask among the wakes that came together.
+fn wait(wakes: &Receiver<Wake>) -> Option<Ask> {
+    let Ok(first) = wakes.recv() else {
+        // Nothing can wake the loop any more; keep the pace instead of spinning.
+        thread::sleep(POINTER_EVERY);
+        return None;
+    };
+    std::iter::once(first)
+        .chain(wakes.try_iter())
+        .filter_map(|wake| match wake {
+            Wake::Ask(ask) => Some(ask),
+            Wake::Tick => None,
+        })
+        .last()
+}
+
+/// Follows the screen, the open windows, the pointer and the keyboard until the app ends.
+/// An ask for the keyboard wakes it at once instead of waiting for the next pointer check.
+pub fn follow(app: AppHandle, window: WebviewWindow, hwnd: isize, wakes: Receiver<Wake>) {
+    let island = app.state::<Island>();
+    let ticks = island.wake.clone();
+    thread::spawn(move || tick(ticks));
+    let mut placed: Option<(Rect, f64)> = None;
+    // How the island shows by the open windows alone, from the last time they were looked at.
+    let mut by_windows = Presence::Normal;
+    let mut shown = false;
+    let mut now = *island.status.lock().unwrap();
+    let mut keyboard = Keyboard::Elsewhere;
+    // The window that had the keyboard before the island.
+    let mut previous = 0;
+    let mut first = true;
+    // Pointer checks since the windows were last looked at, and whether Windows told of a change since.
+    let mut since = WINDOWS_EVERY;
+    let mut changed = false;
+    let mut ask = None;
+    loop {
+        if let Some(ask) = ask {
+            trace::mark("ask", format_args!("{ask:?}"));
+        }
+        let focused = win32::focused_window();
+        let had = keyboard;
+        keyboard = keyboard.next(ask, focused == hwnd);
+        if keyboard == Keyboard::Here && had != Keyboard::Here {
+            trace::mark("keyboard-here", "");
+        }
+        now.keyboard = keyboard != Keyboard::Elsewhere;
+        let coming = now.keyboard && had == Keyboard::Elsewhere;
+        changed |= island.windows_changed.swap(false, Ordering::Relaxed);
+        if look_at_windows(since, changed) {
+            (since, changed) = (0, false);
+            if let Some(at) = win32::primary_monitor().filter(|at| placed != Some(*at)) {
+                // Tried again next time if Windows is still changing the display.
+                placed = place(&window, at.0, at.1).is_ok().then_some(at);
+            }
+            if let Some((monitor, _)) = placed {
+                by_windows = presence_on(monitor, &win32::visible_windows(hwnd));
+            }
+        }
+        // At every turn: the shortcut brings the island over a full screen at once, without looking at
+        // the windows again first, and giving the keyboard back hides it again at once.
+        let over_maximised = island.settings.lock().unwrap().over_maximised;
+        now.presence = as_wanted(by_windows, over_maximised, now.keyboard);
+        let show = placed.is_some() && now.presence != Presence::Hidden;
+        if show != shown {
+            // Always through Tauri: it keeps its own record of whether the window
+            // shows, and applies that again whenever anything else changes.
+            let done = if show { window.show() } else { window.hide() };
+            if done.is_ok() {
+                shown = show;
+                trace::mark(if show { "shown" } else { "hidden" }, "");
+            }
+            if shown {
+                win32::keep_on_top(hwnd);
+            }
+        }
+        // Nothing to point at while the island is hidden.
+        let pointer = match placed.filter(|_| shown) {
+            Some((monitor, scale)) => {
+                let hit = win32::pointer().and_then(|at| part_at(monitor, scale, &island.regions.lock().unwrap(), at));
+                pointer_on(now.pointer, hit, win32::button_down())
+            }
+            None => None,
+        };
+        if pointer != now.pointer {
+            trace::mark("pointer", format_args!("{pointer:?}"));
+        }
+        now.pointer = pointer;
+        let before = std::mem::replace(&mut *island.status.lock().unwrap(), now);
+        if std::mem::take(&mut first) || before.pointer != now.pointer {
+            // Beside the island, clicks belong to the app below.
+            let _ = window.set_ignore_cursor_events(now.pointer.is_none());
+        }
+        if before != now {
+            let _ = app.emit("island://status", now);
+            trace::mark("status", format_args!("{now:?}"));
+        }
+        // After the status: taking the focus keeps the main thread and the page busy for about 10 ms, and a
+        // status sent behind it waited for that. Giving it back still delays the status, as Windows hands
+        // the island its activation messages before the status. See docs/planning/performance.md.
+        if coming {
+            if focused != hwnd {
+                previous = focused;
+            }
+            let _ = window.set_focusable(true);
+            let _ = window.set_focus();
+            trace::mark("focus-asked", "");
+        } else if !now.keyboard && had != Keyboard::Elsewhere {
+            // From now on a click on the island leaves the keyboard where it is.
+            let _ = window.set_focusable(false);
+            if focused == hwnd {
+                win32::focus_window(previous);
+                trace::mark("focus-returned", "");
+            }
+        }
+        since = since.saturating_add(1);
+        ask = wait(&wakes);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn windows_are_looked_at_when_told_but_not_too_often() {
+        assert!(look_at_windows(WINDOWS_SOONEST, true));
+        assert!(!look_at_windows(WINDOWS_SOONEST - 1, true));
+        assert!(!look_at_windows(WINDOWS_SOONEST, false));
+        assert!(look_at_windows(WINDOWS_EVERY, false));
+    }
+
+    #[test]
+    fn something_dragged_onto_the_island_does_not_open_it() {
+        assert_eq!(pointer_on(None, Some(Part::Island), true), None);
+        assert_eq!(pointer_on(None, Some(Part::Island), false), Some(Part::Island));
+    }
+
+    #[test]
+    fn the_last_of_asks_that_came_together_counts() {
+        let (wake, wakes) = std::sync::mpsc::channel();
+        for w in [Wake::Ask(Ask::Take), Wake::Tick, Wake::Ask(Ask::Release), Wake::Tick] {
+            wake.send(w).unwrap();
+        }
+        assert_eq!(wait(&wakes), Some(Ask::Release));
+        wake.send(Wake::Tick).unwrap();
+        assert_eq!(wait(&wakes), None);
+    }
+
+    #[test]
+    fn an_ask_wakes_the_loop_at_once() {
+        let (wake, wakes) = std::sync::mpsc::channel();
+        let started = std::time::Instant::now();
+        thread::spawn(move || wake.send(Wake::Ask(Ask::Toggle)).unwrap());
+        assert_eq!(wait(&wakes), Some(Ask::Toggle));
+        assert!(started.elapsed() < POINTER_EVERY);
+    }
+
+    #[test]
+    fn ticks_keep_the_pace() {
+        let (wake, wakes) = std::sync::mpsc::channel();
+        thread::spawn(move || tick(wake));
+        let started = std::time::Instant::now();
+        for _ in 0..10 {
+            assert_eq!(wait(&wakes), None);
+        }
+        // Nine gaps; Windows's coarse timer would make them about ten milliseconds longer each.
+        let took = started.elapsed();
+        assert!(took >= POINTER_EVERY * 9 && took < POINTER_EVERY * 10, "{took:?}");
+    }
+
+    #[test]
+    fn a_press_that_began_on_the_island_stays_on_it() {
+        assert_eq!(pointer_on(Some(Part::Island), Some(Part::Island), true), Some(Part::Island));
+        assert_eq!(pointer_on(Some(Part::Island), None, true), None);
+    }
+}

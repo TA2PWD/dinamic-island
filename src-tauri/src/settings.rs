@@ -1,0 +1,166 @@
+//! The user's settings, kept as `settings.json` in the app's config folder.
+//! The same shape as `Settings` in `src/settings.ts`.
+
+use std::path::Path;
+use std::{fs, io};
+
+use serde::{Deserialize, Serialize};
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum OverMaximised {
+    Line,
+    Notch,
+    Hidden,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct Quiet {
+    pub on: bool,
+    pub from: String,
+    pub to: String,
+}
+
+impl Default for Quiet {
+    fn default() -> Self {
+        Self { on: false, from: "22:00".into(), to: "08:00".into() }
+    }
+}
+
+/// Written like "Ctrl+Alt+Space"; empty for none.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct Shortcuts {
+    pub open: String,
+}
+
+impl Default for Shortcuts {
+    fn default() -> Self {
+        Self { open: "Ctrl+Alt+Space".into() }
+    }
+}
+
+/// A setting missing from the file takes its default.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct Settings {
+    pub open_delay_ms: u32,
+    pub over_maximised: OverMaximised,
+    pub show_date: bool,
+    pub quiet: Quiet,
+    pub events_off: Vec<String>,
+    pub shortcuts: Shortcuts,
+}
+
+impl Default for Settings {
+    fn default() -> Self {
+        Self {
+            open_delay_ms: 200,
+            over_maximised: OverMaximised::Line,
+            show_date: true,
+            quiet: Quiet::default(),
+            events_off: Vec::new(),
+            shortcuts: Shortcuts::default(),
+        }
+    }
+}
+
+const FILE: &str = "settings.json";
+const BACKUP: &str = "settings.backup.json";
+/// A file that could not be read is moved here, not lost.
+const BROKEN: &str = "settings.broken.json";
+
+pub fn load(dir: &Path) -> Settings {
+    let file = dir.join(FILE);
+    let text = match fs::read_to_string(&file) {
+        Ok(text) => text,
+        Err(e) if e.kind() == io::ErrorKind::NotFound => {
+            let settings = Settings::default();
+            // Written out so that it can be found and edited.
+            let _ = save(dir, &settings);
+            return settings;
+        }
+        // Perhaps only locked for now: leave the file alone.
+        Err(_) => return Settings::default(),
+    };
+    // Some editors begin the file with a byte order mark.
+    serde_json::from_str(text.trim_start_matches('\u{feff}')).unwrap_or_else(|_| {
+        let _ = fs::rename(&file, dir.join(BROKEN));
+        Settings::default()
+    })
+}
+
+/// Keeps the previous file as a backup. The new one replaces it in a single step,
+/// so a crash cannot leave half a file behind.
+pub fn save(dir: &Path, settings: &Settings) -> io::Result<()> {
+    fs::create_dir_all(dir)?;
+    let file = dir.join(FILE);
+    let new = dir.join("settings.new.json");
+    fs::write(&new, serde_json::to_string_pretty(settings)?)?;
+    if file.exists() {
+        fs::copy(&file, dir.join(BACKUP))?;
+    }
+    fs::rename(&new, &file)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::path::PathBuf;
+
+    struct Folder(PathBuf);
+
+    impl Folder {
+        fn new(name: &str) -> Self {
+            let dir = std::env::temp_dir().join(format!("dinamic-island-{}-{name}", std::process::id()));
+            let _ = fs::remove_dir_all(&dir);
+            Self(dir)
+        }
+    }
+
+    impl Drop for Folder {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.0);
+        }
+    }
+
+    #[test]
+    fn the_first_start_writes_the_defaults() {
+        let dir = Folder::new("first");
+        assert_eq!(load(&dir.0), Settings::default());
+        assert!(dir.0.join(FILE).exists());
+    }
+
+    #[test]
+    fn what_is_saved_is_loaded_and_the_old_one_is_backed_up() {
+        let dir = Folder::new("saved");
+        load(&dir.0);
+        let changed = Settings { open_delay_ms: 500, events_off: vec!["online".into()], ..Settings::default() };
+        save(&dir.0, &changed).unwrap();
+        assert_eq!(load(&dir.0), changed);
+        let backup: Settings = serde_json::from_str(&fs::read_to_string(dir.0.join(BACKUP)).unwrap()).unwrap();
+        assert_eq!(backup, Settings::default());
+    }
+
+    #[test]
+    fn a_missing_setting_takes_its_default() {
+        let dir = Folder::new("partial");
+        fs::create_dir_all(&dir.0).unwrap();
+        fs::write(dir.0.join(FILE), "\u{feff}{ \"overMaximised\": \"notch\", \"quiet\": { \"on\": true } }").unwrap();
+        let settings = load(&dir.0);
+        assert_eq!(settings.over_maximised, OverMaximised::Notch);
+        assert_eq!(settings.quiet, Quiet { on: true, ..Quiet::default() });
+        assert_eq!(settings.open_delay_ms, 200);
+        assert_eq!(settings.shortcuts, Shortcuts::default());
+    }
+
+    #[test]
+    fn a_broken_file_is_set_aside() {
+        let dir = Folder::new("broken");
+        fs::create_dir_all(&dir.0).unwrap();
+        fs::write(dir.0.join(FILE), "{ oops").unwrap();
+        assert_eq!(load(&dir.0), Settings::default());
+        assert_eq!(fs::read_to_string(dir.0.join(BROKEN)).unwrap(), "{ oops");
+    }
+}

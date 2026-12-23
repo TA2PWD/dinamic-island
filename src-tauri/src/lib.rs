@@ -2,47 +2,63 @@
 //!
 //! This side owns the window: where it sits, when it hides, and whether clicks
 //! reach it or the app below. The web side (`src/`) draws the island, decides
-//! when it opens, and reports the size it takes with `set_shape`.
+//! when it opens, and reports the areas it takes with `set_regions`.
 
 mod geometry;
+mod keyboard;
+mod settings;
+mod shortcuts;
+mod signals;
+mod trace;
 mod visibility;
 mod win32;
+mod window;
 
 use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::{self, Sender};
 use std::thread;
-use std::time::Duration;
 
 use serde::Serialize;
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::TrayIconBuilder;
-use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize, State, WebviewWindow};
+use tauri::{AppHandle, Manager, State, WindowEvent};
 
-use geometry::{FRAME_CSS, Rect, top_centre};
-use visibility::{Presence, presence_on};
+use geometry::{Part, Region};
+use keyboard::Ask;
+use settings::Settings;
+use visibility::Presence;
+use window::Wake;
 
-const POINTER_EVERY: Duration = Duration::from_millis(40);
-/// The windows are looked at every this many pointer checks (about 0.3 s).
-const WINDOWS_EVERY: u32 = 8;
-
-/// Sent to the web side as `island://status` whenever it changes.
+/// Sent to the web side as `island://status` whenever it changes; the same as in
+/// src/island/useStatus.ts.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 struct Status {
     presence: Presence,
-    /// The pointer is on the island.
-    pointer: bool,
+    /// The part the pointer is on.
+    pointer: Option<Part>,
+    /// Typing goes to the island.
+    keyboard: bool,
 }
 
 struct Island {
-    /// The drawn island's size in CSS pixels.
-    shape: Mutex<(f64, f64)>,
+    /// The drawn parts that take the pointer.
+    regions: Mutex<Vec<Region>>,
     status: Mutex<Status>,
+    settings: Mutex<Settings>,
+    /// Wakes the window loop; an ask for the keyboard is taken up at once.
+    wake: Sender<Wake>,
+    /// The web side has begun to listen and wants to hear what is wrong already.
+    announce: AtomicBool,
+    /// A window of another app has changed since the window loop last looked at them.
+    windows_changed: AtomicBool,
 }
 
-/// The web side's current size, for telling when the pointer is on the island.
+/// The areas the web side draws now, for telling when the pointer is on one.
 #[tauri::command]
-fn set_shape(width: f64, height: f64, island: State<Island>) {
-    let limit = |v: f64, max: f64| if v.is_finite() { v.clamp(0.0, max) } else { 0.0 };
-    *island.shape.lock().unwrap() = (limit(width, FRAME_CSS.0), limit(height, FRAME_CSS.1));
+fn set_regions(regions: Vec<Region>, island: State<Island>) {
+    trace::mark("regions", "");
+    *island.regions.lock().unwrap() = regions;
 }
 
 /// For the web side's start: events sent before it listened are lost.
@@ -51,76 +67,71 @@ fn status(island: State<Island>) -> Status {
     *island.status.lock().unwrap()
 }
 
-/// The main monitor and its scale.
-fn screen(window: &WebviewWindow) -> Option<(Rect, f64)> {
-    let m = window.primary_monitor().ok()??;
-    let (p, s) = (m.position(), m.size());
-    Some((Rect { left: p.x, top: p.y, right: p.x + s.width as i32, bottom: p.y + s.height as i32 }, m.scale_factor()))
+fn ask_keyboard(app: &AppHandle, ask: Ask) {
+    // Fails only once the window loop has ended, and then nobody is left to ask.
+    let _ = app.state::<Island>().wake.send(Wake::Ask(ask));
 }
 
-fn place(window: &WebviewWindow, monitor: Rect, scale: f64) -> tauri::Result<()> {
-    let r = top_centre(monitor, scale, FRAME_CSS);
-    window.set_position(PhysicalPosition::new(r.left, r.top))?;
-    window.set_size(PhysicalSize::new(r.width() as u32, r.height() as u32))
+/// For text fields, and for giving the keyboard back to the window that had it.
+#[tauri::command]
+fn take_keyboard(take: bool, app: AppHandle) {
+    trace::mark("take-keyboard", if take { "take" } else { "release" });
+    ask_keyboard(&app, if take { Ask::Take } else { Ask::Release });
 }
 
-/// Follows the screen, the open windows and the pointer until the app ends.
-fn watch(app: AppHandle, window: WebviewWindow, hwnd: isize) {
-    let island = app.state::<Island>();
-    let mut placed: Option<(Rect, f64)> = None;
-    let mut shown = false;
-    let mut now = *island.status.lock().unwrap();
-    for tick in 0u32.. {
-        if tick % WINDOWS_EVERY == 0 {
-            if let Some(at) = screen(&window).filter(|at| placed != Some(*at)) {
-                // Tried again next time if Windows is still changing the display.
-                placed = place(&window, at.0, at.1).is_ok().then_some(at);
-            }
-            if let Some((monitor, _)) = placed {
-                now.presence = presence_on(monitor, &win32::visible_windows(hwnd));
-            }
-            let show = placed.is_some() && now.presence != Presence::Hidden;
-            if show != shown {
-                // Always through Tauri: it keeps its own record of whether the window
-                // shows, and applies that again whenever anything else changes.
-                let done = if show { window.show() } else { window.hide() };
-                if done.is_ok() {
-                    shown = show;
-                }
-                if shown {
-                    win32::keep_on_top(hwnd);
-                }
-            }
-        }
-        let shape = *island.shape.lock().unwrap();
-        now.pointer = shown
-            && placed.zip(win32::pointer()).is_some_and(|((monitor, scale), (x, y))| top_centre(monitor, scale, shape).contains(x, y));
-        let before = std::mem::replace(&mut *island.status.lock().unwrap(), now);
-        if tick == 0 || before.pointer != now.pointer {
-            // Beside the island, clicks belong to the app below.
-            let _ = window.set_ignore_cursor_events(!now.pointer);
-        }
-        if before != now {
-            let _ = app.emit("island://status", now);
-        }
-        thread::sleep(POINTER_EVERY);
-    }
+#[tauri::command]
+fn settings(island: State<Island>) -> Settings {
+    island.settings.lock().unwrap().clone()
+}
+
+/// Whether the web side should send its timing marks; see `trace.rs`.
+#[tauri::command]
+fn trace_on() -> bool {
+    trace::on()
+}
+
+/// A timing mark from the web side, made at `at` milliseconds since the Unix epoch.
+/// The time it arrived goes with it, to show how long the way took.
+#[tauri::command]
+fn trace(at: f64, name: String, detail: String) {
+    let arrived = trace::now_us();
+    trace::mark_at((at * 1000.0) as u64, "web", &name, &format!("{detail}\tarrived={arrived}"));
+}
+
+#[tauri::command]
+fn announce(island: State<Island>) {
+    island.announce.store(true, Ordering::Relaxed);
 }
 
 pub fn run() {
+    trace::mark("start", "");
     tauri::Builder::default()
-        .plugin(tauri_plugin_single_instance::init(|_, _, _| {}))
-        .manage(Island {
-            shape: Mutex::new((0.0, 0.0)),
-            status: Mutex::new(Status { presence: Presence::Normal, pointer: false }),
+        .plugin(tauri_plugin_single_instance::init(|app, _, _| ask_keyboard(app, Ask::Take)))
+        .invoke_handler(tauri::generate_handler![announce, set_regions, settings, status, take_keyboard, trace, trace_on])
+        .on_window_event(|window, event| {
+            // Alt+F4 while typing in the island closes only the island.
+            if let WindowEvent::CloseRequested { api, .. } = event {
+                api.prevent_close();
+                ask_keyboard(window.app_handle(), Ask::Release);
+            }
         })
-        .invoke_handler(tauri::generate_handler![set_shape, status])
         .setup(|app| {
+            let folder = app.path().app_config_dir()?;
+            let settings = settings::load(&folder);
+            let open = shortcuts::parse(&settings.shortcuts.open);
+            let (wake, wakes) = mpsc::channel();
+            app.manage(Island {
+                regions: Mutex::new(Vec::new()),
+                status: Mutex::new(Status { presence: Presence::Normal, pointer: None, keyboard: false }),
+                settings: Mutex::new(settings),
+                wake,
+                announce: AtomicBool::new(false),
+                windows_changed: AtomicBool::new(true),
+            });
+
             let quit = MenuItem::with_id(app, "quit", "Çıkış", true, None::<&str>)?;
-            let mut tray = TrayIconBuilder::new()
-                .tooltip("Dinamic Island")
-                .menu(&Menu::with_items(app, &[&quit])?)
-                .on_menu_event(|app, event| {
+            let mut tray =
+                TrayIconBuilder::new().tooltip("Dinamic Island").menu(&Menu::with_items(app, &[&quit])?).on_menu_event(|app, event| {
                     if event.id() == "quit" {
                         app.exit(0);
                     }
@@ -133,7 +144,23 @@ pub fn run() {
             let window = app.get_webview_window("island").ok_or("the island window is missing from tauri.conf.json")?;
             let hwnd = window.hwnd()?.0 as isize;
             let app = app.handle().clone();
-            thread::spawn(move || watch(app, window, hwnd));
+            let watched = app.clone();
+            thread::spawn(move || window::follow(watched, window, hwnd, wakes));
+            if let Some(shortcut) = open {
+                let app = app.clone();
+                thread::spawn(move || {
+                    win32::follow_shortcut(shortcut, || {
+                        trace::mark("shortcut", "");
+                        ask_keyboard(&app, Ask::Toggle);
+                    });
+                    eprintln!("another app already has the shortcut that opens the island");
+                });
+            }
+            let changes = app.clone();
+            thread::spawn(move || {
+                win32::follow_windows(move || changes.state::<Island>().windows_changed.store(true, Ordering::Relaxed));
+            });
+            thread::spawn(move || signals::follow(app));
             Ok(())
         })
         .run(tauri::generate_context!())

@@ -1,27 +1,198 @@
 //! The few things the island asks Windows: where the pointer is, which windows
-//! someone can see, and keeping the island above them.
+//! someone can see, keeping the island above them, where typing goes, shortcuts, and
+//! the computer's own signals.
 
 use std::ffi::c_void;
 
 use windows::Win32::Foundation::{HWND, LPARAM, POINT, RECT};
 use windows::Win32::Graphics::Dwm::{DWMWA_CLOAKED, DwmGetWindowAttribute};
+use windows::Win32::Graphics::Gdi::{GetMonitorInfoW, MONITOR_DEFAULTTOPRIMARY, MONITORINFO, MonitorFromPoint};
+use windows::Win32::Networking::NetworkListManager::{INetworkListManager, NetworkListManager};
+use windows::Win32::System::Com::{CLSCTX_ALL, COINIT_MULTITHREADED, CoCreateInstance, CoInitializeEx};
+use windows::Win32::System::Power::{GetSystemPowerStatus, SYSTEM_POWER_STATUS};
+use windows::Win32::UI::Accessibility::{HWINEVENTHOOK, SetWinEventHook};
+use windows::Win32::UI::HiDpi::{GetDpiForMonitor, MDT_EFFECTIVE_DPI};
+use windows::Win32::UI::Input::KeyboardAndMouse::{
+    GetAsyncKeyState, GetKeyState, HOT_KEY_MODIFIERS, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBD_EVENT_FLAGS, KEYBDINPUT, KEYEVENTF_KEYUP,
+    KEYEVENTF_UNICODE, MOD_ALT, MOD_CONTROL, MOD_NOREPEAT, MOD_SHIFT, MOD_WIN, RegisterHotKey, SendInput, VIRTUAL_KEY, VK_CAPITAL,
+    VK_LBUTTON, VK_NUMLOCK, VK_RBUTTON, VK_RMENU,
+};
 use windows::Win32::UI::WindowsAndMessaging::{
-    EnumWindows, GWL_EXSTYLE, GetClassNameW, GetCursorPos, GetWindowLongW, GetWindowRect, HWND_TOPMOST, IsIconic, IsWindowVisible,
-    IsZoomed, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SetWindowPos, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW,
+    CHILDID_SELF, DispatchMessageW, EVENT_OBJECT_CLOAKED, EVENT_OBJECT_HIDE, EVENT_OBJECT_LOCATIONCHANGE, EVENT_OBJECT_SHOW,
+    EVENT_OBJECT_UNCLOAKED, EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_MINIMIZEEND, EVENT_SYSTEM_MINIMIZESTART, GA_ROOT, GetAncestor,
+    OBJID_WINDOW, WINEVENT_OUTOFCONTEXT, WINEVENT_SKIPOWNPROCESS,
+};
+use windows::Win32::UI::WindowsAndMessaging::{
+    EnumWindows, GWL_EXSTYLE, GWL_STYLE, GetClassNameW, GetCursorPos, GetForegroundWindow, GetMessageW, GetWindowLongW, GetWindowRect,
+    HWND_TOPMOST, IsIconic, IsWindowVisible, IsZoomed, MSG, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SetForegroundWindow, SetWindowPos,
+    WM_HOTKEY, WS_CAPTION, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_THICKFRAME,
 };
 use windows::core::BOOL;
 
 use crate::geometry::Rect;
+use crate::shortcuts::{self, Press, Shortcut};
+use crate::signals::Battery;
 use crate::visibility::Seen;
 
 /// Windows that are part of the desktop and the taskbar, not apps.
 const SHELL_CLASSES: [&str; 4] = ["Progman", "WorkerW", "Shell_TrayWnd", "Shell_SecondaryTrayWnd"];
+
+/// The main monitor in physical pixels, and its scale. Asked of Windows directly: through Tauri the
+/// question went to the main thread and back, about 0.1 ms each time.
+pub fn primary_monitor() -> Option<(Rect, f64)> {
+    unsafe {
+        // The main monitor is the one whose top left corner is at 0, 0.
+        let monitor = MonitorFromPoint(POINT { x: 0, y: 0 }, MONITOR_DEFAULTTOPRIMARY);
+        let mut info = MONITORINFO { cbSize: std::mem::size_of::<MONITORINFO>() as u32, ..Default::default() };
+        GetMonitorInfoW(monitor, &mut info).ok().ok()?;
+        let (mut dpi, mut unused) = (0, 0);
+        GetDpiForMonitor(monitor, MDT_EFFECTIVE_DPI, &mut dpi, &mut unused).ok()?;
+        let r = info.rcMonitor;
+        Some((Rect { left: r.left, top: r.top, right: r.right, bottom: r.bottom }, f64::from(dpi) / 96.0))
+    }
+}
 
 /// The pointer in physical screen pixels.
 pub fn pointer() -> Option<(i32, i32)> {
     let mut at = POINT::default();
     unsafe { GetCursorPos(&mut at) }.ok()?;
     Some((at.x, at.y))
+}
+
+/// A mouse button is held down, so something may be on the move.
+pub fn button_down() -> bool {
+    // The sign bit tells whether the key is down now.
+    [VK_LBUTTON, VK_RBUTTON].iter().any(|key| unsafe { GetAsyncKeyState(i32::from(key.0)) } < 0)
+}
+
+/// The window that typing goes to; 0 while Windows moves between two.
+pub fn focused_window() -> isize {
+    unsafe { GetForegroundWindow() }.0 as isize
+}
+
+/// Nothing happens if the window is gone by now.
+pub fn focus_window(hwnd: isize) {
+    let _ = unsafe { SetForegroundWindow(HWND(hwnd as *mut c_void)) };
+}
+
+/// Calls `pressed` at every press, in any app, and keeps the calling thread for it.
+/// Returns only if another app already has the shortcut.
+pub fn follow_shortcut(shortcut: Shortcut, pressed: impl Fn()) {
+    let with = |on: bool, key: HOT_KEY_MODIFIERS| if on { key } else { HOT_KEY_MODIFIERS(0) };
+    let modifiers = MOD_NOREPEAT
+        | with(shortcut.ctrl, MOD_CONTROL)
+        | with(shortcut.alt, MOD_ALT)
+        | with(shortcut.shift, MOD_SHIFT)
+        | with(shortcut.win, MOD_WIN);
+    if unsafe { RegisterHotKey(None, 1, modifiers, u32::from(shortcut.key)) }.is_err() {
+        return;
+    }
+    let mut message = MSG::default();
+    while unsafe { GetMessageW(&mut message, None, 0, 0) }.0 > 0 {
+        if message.message != WM_HOTKEY {
+            continue;
+        }
+        // AltGr is the right Alt key; see `shortcuts::press`.
+        let alt_gr_down = unsafe { GetAsyncKeyState(i32::from(VK_RMENU.0)) } < 0;
+        match shortcuts::press(shortcut, alt_gr_down) {
+            Press::Shortcut => pressed(),
+            Press::TypeSpace => type_space(),
+            Press::Ignore => {}
+        }
+    }
+}
+
+fn type_space() {
+    let key = |flags: KEYBD_EVENT_FLAGS| INPUT {
+        r#type: INPUT_KEYBOARD,
+        Anonymous: INPUT_0 {
+            ki: KEYBDINPUT { wVk: VIRTUAL_KEY(0), wScan: u16::from(b' '), dwFlags: KEYEVENTF_UNICODE | flags, time: 0, dwExtraInfo: 0 },
+        },
+    };
+    let keys = [key(KEYBD_EVENT_FLAGS(0)), key(KEYEVENTF_KEYUP)];
+    unsafe { SendInput(&keys, std::mem::size_of::<INPUT>() as i32) };
+}
+
+/// Whether Caps Lock and Num Lock are on.
+pub fn lock_keys() -> (bool, bool) {
+    // The lowest bit is the light on the keyboard.
+    let on = |key: i32| unsafe { GetKeyState(key) } & 1 != 0;
+    (on(i32::from(VK_CAPITAL.0)), on(i32::from(VK_NUMLOCK.0)))
+}
+
+/// `None` on a computer without a battery, or while Windows does not know its charge.
+pub fn battery() -> Option<Battery> {
+    let mut status = SYSTEM_POWER_STATUS::default();
+    unsafe { GetSystemPowerStatus(&mut status) }.ok()?;
+    let absent = status.BatteryFlag & 128 != 0;
+    (!absent && status.BatteryLifePercent <= 100)
+        .then_some(Battery { percent: status.BatteryLifePercent, plugged_in: status.ACLineStatus == 1 })
+}
+
+/// Windows's own view of the internet connection. Belongs to the thread that made it.
+pub struct Network(Option<INetworkListManager>);
+
+impl Network {
+    pub fn new() -> Self {
+        unsafe {
+            let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
+            Self(CoCreateInstance(&NetworkListManager, None, CLSCTX_ALL).ok())
+        }
+    }
+
+    /// Without an answer it counts as connected, so that nobody is alarmed for nothing.
+    pub fn online(&self) -> bool {
+        self.0.as_ref().and_then(|n| unsafe { n.IsConnectedToInternet() }.ok()).is_none_or(|v| v.as_bool())
+    }
+}
+
+thread_local! {
+    /// What `follow_windows` calls; the events come to the thread that asked for them.
+    static ON_CHANGE: std::cell::RefCell<Option<Box<dyn Fn()>>> = const { std::cell::RefCell::new(None) };
+}
+
+/// The events after which the windows may look different: one comes to the front, appears, goes, moves
+/// or changes size (maximised, full screen), is minimised or restored, or is cloaked.
+const WINDOW_EVENTS: [u32; 8] = [
+    EVENT_SYSTEM_FOREGROUND,
+    EVENT_SYSTEM_MINIMIZESTART,
+    EVENT_SYSTEM_MINIMIZEEND,
+    EVENT_OBJECT_SHOW,
+    EVENT_OBJECT_HIDE,
+    EVENT_OBJECT_LOCATIONCHANGE,
+    EVENT_OBJECT_CLOAKED,
+    EVENT_OBJECT_UNCLOAKED,
+];
+
+/// Calls `changed` whenever a window of another app may have changed in a way `visible_windows` sees.
+/// Keeps the calling thread for it, until the app ends.
+pub fn follow_windows(changed: impl Fn() + 'static) {
+    ON_CHANGE.with(|f| *f.borrow_mut() = Some(Box::new(changed)));
+    // Out of context: Windows queues the events for this thread, and no other app waits for them.
+    let flags = WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS;
+    for event in WINDOW_EVENTS {
+        unsafe { SetWinEventHook(event, event, None, Some(on_window_event), 0, 0, flags) };
+    }
+    let mut message = MSG::default();
+    while unsafe { GetMessageW(&mut message, None, 0, 0) }.0 > 0 {
+        unsafe { DispatchMessageW(&message) };
+    }
+}
+
+unsafe extern "system" fn on_window_event(_: HWINEVENTHOOK, _: u32, hwnd: HWND, object: i32, child: i32, _: u32, _: u32) {
+    // The pointer and the caret send `EVENT_OBJECT_LOCATIONCHANGE` at every move: only whole windows count,
+    // and only those at the top, not the controls inside them.
+    if object != OBJID_WINDOW.0 || child != CHILDID_SELF as i32 || hwnd.is_invalid() {
+        return;
+    }
+    if unsafe { GetAncestor(hwnd, GA_ROOT) } != hwnd {
+        return;
+    }
+    ON_CHANGE.with(|f| {
+        if let Some(changed) = &*f.borrow() {
+            changed();
+        }
+    });
 }
 
 /// Puts the island above other always-on-top windows again, without taking focus.
@@ -62,7 +233,10 @@ unsafe fn look_at(hwnd: HWND) -> Option<Seen> {
         let mut r = RECT::default();
         GetWindowRect(hwnd, &mut r).ok()?;
         let area = Rect { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
-        (area.width() > 0 && area.height() > 0).then_some(Seen { area, maximised: IsZoomed(hwnd).as_bool() })
+        let style = GetWindowLongW(hwnd, GWL_STYLE) as u32;
+        // The title bar is two bits, one of which a plain border has too.
+        let framed = style & WS_CAPTION.0 == WS_CAPTION.0 || style & WS_THICKFRAME.0 != 0;
+        (area.width() > 0 && area.height() > 0).then_some(Seen { area, maximised: IsZoomed(hwnd).as_bool(), framed })
     }
 }
 

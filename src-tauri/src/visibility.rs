@@ -1,15 +1,17 @@
 //! How the island shows on a monitor, worked out from the windows open on it.
 //! No Windows calls here; `win32.rs` gathers the windows.
 //!
-//! - A window filling the whole monitor without being maximised (a game, a video,
-//!   a slideshow, a browser in full screen): the island hides.
+//! - A window filling the whole monitor (a game, a video, a slideshow, a browser in
+//!   full screen): the island hides.
 //! - A maximised window on the monitor: the island shrinks to a thin line, so it
 //!   does not cover that window's title bar.
+//!   The settings can make this the usual island, or none.
 //! - Otherwise it shows as usual.
 
 use serde::Serialize;
 
 use crate::geometry::Rect;
+use crate::settings::OverMaximised;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
@@ -24,12 +26,16 @@ pub enum Presence {
 pub struct Seen {
     pub area: Rect,
     pub maximised: bool,
+    /// It has a title bar or a sizing border.
+    pub framed: bool,
 }
 
 impl Seen {
     fn fills(&self, monitor: Rect) -> bool {
-        // A maximised window also covers the monitor when the taskbar hides itself.
-        !self.maximised && self.area.covers(&monitor)
+        // A maximised window also covers the monitor when the taskbar hides itself,
+        // but keeps its frame. A browser that goes from maximised to full screen still
+        // counts as maximised for Windows and only loses the frame.
+        self.area.covers(&monitor) && !(self.maximised && self.framed)
     }
 
     fn is_on(&self, monitor: Rect) -> bool {
@@ -48,6 +54,17 @@ pub fn presence_on(monitor: Rect, windows: &[Seen]) -> Presence {
     }
 }
 
+/// What the user makes of it. An island called with the shortcut shows even over a
+/// full screen.
+pub fn as_wanted(presence: Presence, over_maximised: OverMaximised, called: bool) -> Presence {
+    let presence = match (presence, over_maximised) {
+        (Presence::Slim, OverMaximised::Notch) => Presence::Normal,
+        (Presence::Slim, OverMaximised::Hidden) => Presence::Hidden,
+        (presence, _) => presence,
+    };
+    if called && presence == Presence::Hidden { Presence::Normal } else { presence }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -56,7 +73,7 @@ mod tests {
     const OTHER: Rect = Rect { left: 1920, top: 0, right: 3840, bottom: 1080 };
 
     fn window(area: Rect) -> Seen {
-        Seen { area, maximised: false }
+        Seen { area, maximised: false, framed: true }
     }
 
     #[test]
@@ -80,6 +97,12 @@ mod tests {
     #[test]
     fn hides_for_a_window_filling_the_monitor() {
         let w = window(MONITOR);
+        assert_eq!(presence_on(MONITOR, &[w]), Presence::Hidden);
+    }
+
+    #[test]
+    fn hides_for_a_maximised_browser_gone_full_screen() {
+        let w = Seen { maximised: true, framed: false, ..window(MONITOR) };
         assert_eq!(presence_on(MONITOR, &[w]), Presence::Hidden);
     }
 
@@ -108,5 +131,20 @@ mod tests {
         let full = window(OTHER);
         let max = Seen { maximised: true, ..window(OTHER) };
         assert_eq!(presence_on(MONITOR, &[full, max]), Presence::Normal);
+    }
+
+    #[test]
+    fn the_settings_choose_what_shows_over_a_maximised_window() {
+        assert_eq!(as_wanted(Presence::Slim, OverMaximised::Line, false), Presence::Slim);
+        assert_eq!(as_wanted(Presence::Slim, OverMaximised::Notch, false), Presence::Normal);
+        assert_eq!(as_wanted(Presence::Slim, OverMaximised::Hidden, false), Presence::Hidden);
+        assert_eq!(as_wanted(Presence::Hidden, OverMaximised::Notch, false), Presence::Hidden);
+    }
+
+    #[test]
+    fn the_shortcut_brings_it_over_anything() {
+        assert_eq!(as_wanted(Presence::Hidden, OverMaximised::Line, true), Presence::Normal);
+        assert_eq!(as_wanted(Presence::Slim, OverMaximised::Hidden, true), Presence::Normal);
+        assert_eq!(as_wanted(Presence::Slim, OverMaximised::Line, true), Presence::Slim);
     }
 }
