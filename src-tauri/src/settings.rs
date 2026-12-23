@@ -77,6 +77,17 @@ const BACKUP: &str = "settings.backup.json";
 /// A file that could not be read is moved here, not lost.
 const BROKEN: &str = "settings.broken.json";
 
+fn read(text: &str) -> Option<Settings> {
+    // Some editors begin the file with a byte order mark.
+    serde_json::from_str(text.trim_start_matches('\u{feff}')).ok()
+}
+
+/// The settings after the file changed while the app runs. None when it cannot be read: perhaps an
+/// editor is still writing it, so it is neither moved nor replaced.
+pub fn reload(dir: &Path) -> Option<Settings> {
+    read(&fs::read_to_string(dir.join(FILE)).ok()?)
+}
+
 pub fn load(dir: &Path) -> Settings {
     let file = dir.join(FILE);
     let text = match fs::read_to_string(&file) {
@@ -90,8 +101,7 @@ pub fn load(dir: &Path) -> Settings {
         // Perhaps only locked for now: leave the file alone.
         Err(_) => return Settings::default(),
     };
-    // Some editors begin the file with a byte order mark.
-    serde_json::from_str(text.trim_start_matches('\u{feff}')).unwrap_or_else(|_| {
+    read(&text).unwrap_or_else(|| {
         let _ = fs::rename(&file, dir.join(BROKEN));
         Settings::default()
     })
@@ -161,6 +171,19 @@ mod tests {
         assert_eq!(settings.language, "system");
         assert!(!settings.hour12);
         assert_eq!(settings.shortcuts, Shortcuts::default());
+    }
+
+    #[test]
+    fn a_half_written_file_is_left_alone_while_running() {
+        let dir = Folder::new("reload");
+        load(&dir.0);
+        fs::write(dir.0.join(FILE), "{ \"language\": ").unwrap();
+        assert_eq!(reload(&dir.0), None);
+        assert!(dir.0.join(FILE).exists() && !dir.0.join(BROKEN).exists());
+        fs::write(dir.0.join(FILE), "{ \"language\": \"en\" }").unwrap();
+        assert_eq!(reload(&dir.0).unwrap().language, "en");
+        fs::remove_file(dir.0.join(FILE)).unwrap();
+        assert_eq!(reload(&dir.0), None);
     }
 
     #[test]

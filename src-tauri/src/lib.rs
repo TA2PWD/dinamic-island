@@ -16,6 +16,7 @@ mod visibility;
 mod win32;
 mod window;
 
+use std::path::Path;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Sender};
@@ -24,7 +25,7 @@ use std::thread;
 use serde::Serialize;
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::TrayIconBuilder;
-use tauri::{AppHandle, Manager, State, WindowEvent};
+use tauri::{AppHandle, Emitter, Manager, State, WindowEvent, Wry};
 
 use geometry::{Part, Region};
 use keyboard::Ask;
@@ -121,6 +122,23 @@ fn announce(island: State<Island>) {
     let _ = island.news.send(News::Announce);
 }
 
+fn language(settings: &Settings) -> &'static str {
+    texts::choose(&settings.language, win32::display_language().as_deref())
+}
+
+/// Something changed in the settings' folder. The window loop reads the settings at every turn by itself;
+/// the shortcut stays as it was until the app starts again.
+fn settings_changed(app: &AppHandle, folder: &Path, quit: &MenuItem<Wry>) {
+    let Some(new) = settings::reload(folder) else { return };
+    let island = app.state::<Island>();
+    let old = std::mem::replace(&mut *island.settings.lock().unwrap(), new.clone());
+    if old == new {
+        return;
+    }
+    let _ = quit.set_text(texts::text(language(&new), "tray.quit"));
+    let _ = app.emit("island://settings", new);
+}
+
 pub fn run() {
     trace::mark("start", "");
     tauri::Builder::default()
@@ -137,7 +155,7 @@ pub fn run() {
             let folder = app.path().app_config_dir()?;
             let settings = settings::load(&folder);
             let open = shortcuts::parse(&settings.shortcuts.open);
-            let language = texts::choose(&settings.language, win32::display_language().as_deref());
+            let language = language(&settings);
             let (wake, wakes) = mpsc::channel();
             let (news, arriving) = mpsc::channel();
             app.manage(Island {
@@ -161,6 +179,8 @@ pub fn run() {
                 tray = tray.icon(icon.clone());
             }
             tray.build(app)?;
+            let changes = app.handle().clone();
+            thread::spawn(move || win32::follow_folder(&folder, || settings_changed(&changes, &folder, &quit)));
 
             let window = app.get_webview_window("island").ok_or("the island window is missing from tauri.conf.json")?;
             let hwnd = window.hwnd()?.0 as isize;

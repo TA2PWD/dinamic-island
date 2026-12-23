@@ -29,6 +29,19 @@ export function clockTime(now: Date, language: Language, hour12: boolean): strin
   return (hour12 ? time12 : time).format(now);
 }
 
+/** The clock of 12 hours in pieces, for drawing the sign for the half of the day smaller: "ÖS" first, or "pm" last. */
+export function clockPieces(now: Date, language: Language): { text: string; sign: boolean }[] {
+  const pieces: { text: string; sign: boolean }[] = [];
+  for (const { type, value } of formats(language).time12.formatToParts(now)) {
+    const sign = type === "dayPeriod";
+    const last = pieces.at(-1);
+    if (last && last.sign === sign) last.text += value;
+    else pieces.push({ text: value, sign });
+  }
+  // The space between them is left to the style sheet.
+  return pieces.map(({ text, sign }) => ({ text: text.trim(), sign }));
+}
+
 /** "Pzt 21 Ara", "Mon 21 Dec". On its own, Turkish formatting puts the weekday last. */
 export function clockDay(now: Date, language: Language): string {
   const { weekday, day } = formats(language);

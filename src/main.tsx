@@ -1,11 +1,11 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import { App } from "./App.tsx";
 import { islandVariables } from "./assets/theme/island.ts";
 import { turnOffBrowserDefaults } from "./browserDefaults.ts";
 import { chooseLanguage, setLanguage } from "./i18n/index.ts";
-import { Island } from "./island/Island.tsx";
 import { loadStatus } from "./island/useStatus.ts";
-import { SettingsContext, loadSettings, loadWindowsLanguage } from "./settings.ts";
+import { loadSettings, loadWindowsLanguage } from "./settings.ts";
 import { mark, markFrames, startTrace } from "./trace.ts";
 import "./assets/theme/index.css";
 import "./assets/styles/index.css";
@@ -27,6 +27,7 @@ const [settings, start, windowsLanguage] = await Promise.all([
   startTrace(),
   fonts,
 ]);
+// Before the first drawing, so that it is not in another language for a moment.
 setLanguage(chooseLanguage(settings.language, windowsLanguage));
 mark("settings");
 // Frames while nothing moves, to compare with the frames of an animation.
@@ -34,8 +35,6 @@ setTimeout(() => markFrames("frames-still", "", 800), 3000);
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <SettingsContext value={settings}>
-      <Island settings={settings} start={start} />
-    </SettingsContext>
+    <App settings={settings} start={start} windowsLanguage={windowsLanguage} />
   </StrictMode>,
 );

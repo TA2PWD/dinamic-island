@@ -53,7 +53,7 @@ While the keyboard is on the island, it stays open even if the pointer leaves. U
 
 ## Settings
 
-Until the settings screen arrives, settings are changed in `%APPDATA%\com.dinamicisland.desktop\settings.json`. The app reads the file at start-up. If the file cannot be read, it is kept as `settings.broken.json` and the default settings are used.
+Until the settings screen arrives, settings are changed in `%APPDATA%\com.dinamicisland.desktop\settings.json`. A change takes effect as soon as the file is saved; only `shortcuts` waits for the next start. If the file cannot be read at start-up, it is kept as `settings.broken.json` and the default settings are used.
 
 | Setting | Values |
 |---|---|

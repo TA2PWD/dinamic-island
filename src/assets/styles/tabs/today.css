@@ -5,9 +5,19 @@
   text-align: center;
 
   time {
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: var(--size-space-sm);
     font: var(--text-display-large);
     font-variant-numeric: tabular-nums;
     letter-spacing: var(--text-display-large-spacing);
+  }
+
+  small {
+    color: var(--color-text-secondary);
+    font: var(--text-heading-large);
+    letter-spacing: normal;
   }
 
   p {

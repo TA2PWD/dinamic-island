@@ -87,7 +87,7 @@ Each scene's island is an instance of `Panel`, and the scene's content goes into
 
 ### Closed island
 
-- **The closed island frame:** the resting states, the side island, and the "when an event arrives"
+- **The closed island frame:** the resting states, also with a clock of 12 hours, the side island, and the "when an event arrives"
   rules: the priority order, which events show at once, which wait, and the order of traces. Under it,
   a table of every event, grouped by area, with its duration, its capsule, and the notch after it.
 - **Transitions:** each change between notch, capsule and thin line, with its timings in milliseconds.

@@ -23,6 +23,7 @@ component shows one, and how to add a text or a language. How interface text is 
 | [`src-tauri/src/texts.rs`](../../src-tauri/src/texts.rs) | The Rust side's texts: `choose` and `text` |
 | [`src-tauri/src/win32.rs`](../../src-tauri/src/win32.rs) | `display_language` asks Windows |
 | [`src/i18n/index.test.ts`](../../src/i18n/index.test.ts) | Compares the languages with each other |
+| [`src/i18n/components.test.ts`](../../src/i18n/components.test.ts) | Looks for interface text written in the code |
 
 The module is our own instead of a library; see
 [decision 027](../planning/decisions.md#027-a-small-language-module-of-our-own).
@@ -64,7 +65,8 @@ web side's, under `tray`. It has no plurals and no values. The tray's tooltip is
 `clockTime`, `clockDay` and `clockDate` in `clock.ts` take the language and write with `Intl.DateTimeFormat`.
 `LOCALES` says whose manner each language follows; English follows the British one, with the day before the month.
 The clock has 24 hours, or 12 when the `hour12` setting is on; each language puts its own sign for the half of
-the day before or after the time. The region set in Windows is not looked at.
+the day before or after the time. `clockPieces` gives the sign apart from the time, for a clock that draws it smaller.
+The region set in Windows is not looked at.
 
 ### Choosing the language
 
@@ -85,8 +87,9 @@ In a plain browser (`npm run dev`) the browser's language stands in for that of 
 This is needed because many components are `memo` and would otherwise keep the old text. Functions that are not
 components, such as `describe`, only call `t`; the component that calls them calls `useLanguage`.
 
-`Island` keeps the page's `lang` attribute the same as the language. In the app, only `main.tsx` calls
-`setLanguage`, once at the start.
+`Island` keeps the page's `lang` attribute the same as the language. `main.tsx` sets
+it before the first drawing, and `App` whenever the settings change; see
+[settings.md](settings.md#while-the-app-runs). The tray's text is changed by `settings_changed` in `lib.rs`.
 
 ## Adding a text
 
@@ -121,15 +124,18 @@ The rule is written twice because a plain browser has no Rust side.
 ## Testing
 
 The tests in `texts.rs` check the choice of language, the tray's text, and that no file is missing from `LANGUAGES`.
-`clock.test.ts` checks dates and times in both languages. `index.test.ts` checks that every language has every text, every plural form it uses and the same values in each
-text; which language is chosen; that values and plurals come out right; and that a missing text is shown in Turkish.
+`clock.test.ts` checks dates and times in both languages. `index.test.ts` checks that every language has every text,
+every plural form it uses and the same values in each text; which language is chosen; that values and plurals come
+out right; and that a missing text is shown in Turkish.
 
-Drawing again after a change of language has no test, and has not been tried in the real app.
+`components.test.ts` reads the code with Vite's parser. It fails when a text is written between tags, in an attribute
+or in a property the user sees, such as `aria-label` or `detail`, and when a `.tsx` file shows a text but never calls
+`useLanguage`. It does not follow a text through a variable, and it looks at files, not at single components.
+
+Drawing again after a change of language has no test. To try it, change `language` in `settings.json` while the app
+runs: the texts, the date and the tray's menu change at once.
 
 ## Known gaps
 
-The open work is in [tasks.md](../planning/tasks.md#1-language-support).
-
-- The settings are read only at start-up, so a change of language needs a restart; see
-  [settings.md](settings.md#known-gaps).
-- Nothing checks that a component has no text of its own, or that it calls `useLanguage`.
+- The display language of Windows is asked for only at start-up. Windows itself changes it after signing in again.
+- A text has no limit of width. The longest ones of today fit the design; a new language must be looked at.

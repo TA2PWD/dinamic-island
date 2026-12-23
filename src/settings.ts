@@ -1,5 +1,6 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
-import { createContext, useContext } from "react";
+import { listen } from "@tauri-apps/api/event";
+import { createContext, useContext, useEffect, useState } from "react";
 
 /** Kept by the Rust side in `settings.json`; the same shape as in src-tauri/src/settings.rs. */
 export interface Settings {
@@ -44,6 +45,28 @@ export async function loadSettings(): Promise<Settings> {
     console.error(error);
     return DEFAULTS;
   }
+}
+
+/** The settings as they are now: the Rust side tells when the file has changed. */
+export function useLiveSettings(first: Settings): Settings {
+  const [settings, setSettings] = useState(first);
+  useEffect(() => {
+    if (!isTauri()) return;
+    let ended = false;
+    const listening = listen<Settings>("island://settings", (event) => setSettings(event.payload));
+    // Asked for again once listening, so no change since the start is missed.
+    listening
+      .then(() => invoke<Settings>("settings"))
+      .then((now) => {
+        if (!ended) setSettings(now);
+      })
+      .catch(console.error);
+    return () => {
+      ended = true;
+      listening.then((stop) => stop()).catch(console.error);
+    };
+  }, []);
+  return settings;
 }
 
 /** The display language of Windows, like "tr-TR". In a plain browser, the browser's own. */

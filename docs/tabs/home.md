@@ -41,6 +41,11 @@ that shows only the time and the long date.
   a ring with its charge. A low one is drawn in the warning colour.
 - When a timer is running, the "up next" row shows it.
 
+### With a clock of 12 hours
+
+When the `hour12` setting is on, the sign for the half of the day stands beside the time, small and in the
+secondary colour: before it in Turkish, after it in English.
+
 ### What you missed
 
 When the island opens with missed events, the missed list takes the content area: a header with a Clear
@@ -66,6 +71,7 @@ The tab's own components, in the Parts section on the right of its page:
 | Component | States |
 |---|---|
 | `Big Clock` | Normal; the pointer on a day |
+| `Big Clock 12h` | The clock of 12 hours in Turkish; in English |
 | `Up Next` | An event; a timer; the hovered day's event; nothing |
 | `Hourly Weather Card` | Normal; hovered |
 | `Music Card` | Playing; the pointer on the cover; seeking |

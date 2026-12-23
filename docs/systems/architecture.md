@@ -32,7 +32,8 @@ with CSS. Rust does not know the island's shapes; it only knows the boxes the we
 | [`src-tauri/src/texts.rs`](../../src-tauri/src/texts.rs) | The tray's text in the chosen language | [language.md](language.md) |
 | [`src-tauri/src/win32.rs`](../../src-tauri/src/win32.rs) | Every Windows API call | The document of the part that uses it |
 | [`src-tauri/src/trace.rs`](../../src-tauri/src/trace.rs) | Timing marks, written only when `ISLAND_TRACE` names a file | This one |
-| [`src/main.tsx`](../../src/main.tsx) | Loads the settings and draws the island | This one |
+| [`src/main.tsx`](../../src/main.tsx) | Loads the settings and draws the app | This one |
+| [`src/App.tsx`](../../src/App.tsx) | Gives the island the settings and the language as they are now | [settings.md](settings.md) |
 | [`src/island/`](../../src/island/) | Shapes and sizes, opening and closing, the closed and open island | [island.md](island.md) |
 | [`src/events/`](../../src/events/) | Which event shows, the capsule, the notch trace, missed events | [events.md](events.md) |
 | [`src/tabs/`](../../src/tabs/) | The tabs and their registry | [tab-framework.md](tab-framework.md) |
@@ -72,7 +73,8 @@ The web side calls Rust through commands; Rust tells the web side through events
 
 | Direction | Name | Carries | When |
 |---|---|---|---|
-| Web → Rust | `settings` | The settings | Once, at start-up |
+| Web → Rust | `settings` | The settings | Before the first drawing (`loadSettings`), and again after listening to `island://settings` |
+| Web → Rust | `windows_language` | The display language of Windows | Once, at start-up |
 | Web → Rust | `status` | The current `Status` | Before the first drawing (`loadStatus`), and again after listening to `island://status` |
 | Web → Rust | `announce` | Nothing | Once, after listening to `island://event` |
 | Web → Rust | `set_regions` | The boxes of the drawn parts that take the pointer | Whenever the boxes change; the first ones also let the window show |
@@ -80,6 +82,7 @@ The web side calls Rust through commands; Rust tells the web side through events
 | Web → Rust | `trace_on` | Whether timing marks are wanted | Once, at start-up |
 | Web → Rust | `trace` | One timing mark, with the time it was made | At each mark, only while tracing is on |
 | Rust → Web | `island://status` | `Status`: presence, the part under the pointer, whether the island has the keyboard | Whenever it changes |
+| Rust → Web | `island://settings` | The settings | When `settings.json` has changed; see [settings.md](settings.md#while-the-app-runs) |
 | Rust → Web | `island://event` | One event from the computer | When something changes |
 
 Events sent before the web side listens are lost. So the web side first listens, then asks:

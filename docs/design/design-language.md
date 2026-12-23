@@ -13,7 +13,7 @@ the Figma file is organised is in [figma.md](figma.md); how the values reach the
 - **Quiet until needed.** Closed, it shows only the time and date. Colour, motion and text appear when
   something happens, and leave when it is over.
 - **Colour means something.** A colour is never decoration: green is done, red is broken, and so on.
-- **Short and plain.** One or two lines, in everyday Turkish.
+- **Short and plain.** One or two lines, in everyday words.
 
 ## Surface
 
@@ -160,7 +160,9 @@ island (`17:703`) pages.
 
 ## Writing
 
-- The interface is in Turkish for now; more languages will come later.
+- The interface is in Turkish and English; see [language.md](../systems/language.md).
+- In a clock of 12 hours the sign for the half of the day is part of the time in the notch. Beside a display-size
+  clock it is small, `Heading/Large`, and in the secondary colour.
 - Text is short and plain. A line of text fits on one or two lines.
 - Sample data uses `deniz` as a person's name, and `deniz@ornek.com` and `deniz@sirket.com` as accounts.
 

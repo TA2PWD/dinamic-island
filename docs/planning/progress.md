@@ -3,6 +3,20 @@
 What was done, newest first. One heading per date, a short line for each thing done. Open work is in
 [tasks.md](tasks.md); the reasons behind larger choices are in [decisions.md](decisions.md).
 
+## 2026-12-24
+
+- A change in `settings.json` takes effect while the app runs, the language and the tray's menu included; only the
+  shortcut still waits for the next start ([decision 030](decisions.md#030-the-settings-file-is-followed)).
+- The clock of 12 hours designed in Figma, on the Closed island and Home pages, and the home page's clock drawn after
+  it: the sign for the half of the day is small and in the secondary colour.
+- A test finds interface text written in the code, and components that show a text without `useLanguage`
+  (`components.test.ts`).
+- The longest texts of both languages measured against the design, in Edge. The widest capsule is 277 px, in English,
+  with 99 missed events; the widest in the design is 334. The widest notch is 172 px, and the tab titles stay
+  inside the island.
+- The interface is in Turkish and English from now on
+  ([decision 031](decisions.md#031-the-interface-is-in-turkish-and-english)). The language support is done.
+
 ## 2026-12-23
 
 ### Foundation

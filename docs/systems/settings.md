@@ -1,6 +1,6 @@
 # Settings
 
-The user's settings live in one JSON file that Rust owns. Both halves read it at start-up; there is no
+The user's settings live in one JSON file that Rust owns. A change to it is taken up at once; there is no
 settings screen yet, so the user edits the file by hand. This document covers where the file is, how it
 is read and written safely, and what each setting is used for. How a user changes settings is in
 [user/settings.md](../user/settings.md).
@@ -15,9 +15,10 @@ is read and written safely, and what each setting is used for. How a user change
 
 | File | Role |
 |---|---|
-| [`src-tauri/src/settings.rs`](../../src-tauri/src/settings.rs) | `Settings` and its defaults; `load` and `save` |
-| [`src-tauri/src/lib.rs`](../../src-tauri/src/lib.rs) | Loads the file at start-up; the `settings` command |
-| [`src/settings.ts`](../../src/settings.ts) | `Settings` on the web side, `DEFAULTS`, `loadSettings`, `isQuiet` |
+| [`src-tauri/src/settings.rs`](../../src-tauri/src/settings.rs) | `Settings` and its defaults; `load`, `reload` and `save` |
+| [`src-tauri/src/lib.rs`](../../src-tauri/src/lib.rs) | Loads the file at start-up; `settings_changed`; the `settings` command |
+| [`src-tauri/src/win32.rs`](../../src-tauri/src/win32.rs) | `follow_folder` tells when the folder changes |
+| [`src/settings.ts`](../../src/settings.ts) | `Settings` on the web side, `DEFAULTS`, `loadSettings`, `useLiveSettings`, `useSettings` for the tabs, `isQuiet` |
 | [`src/main.tsx`](../../src/main.tsx) | Loads the settings before drawing the island |
 
 ## How it works
@@ -47,9 +48,19 @@ At start-up, `run()` in `lib.rs` calls `load`, which handles every case:
 | Has settings the app does not know | They are ignored |
 | Begins with a byte order mark | It is skipped; some editors write one |
 
-The web side asks for the result once, with the `settings` command, in `loadSettings` before it draws
+The web side asks for the result with the `settings` command, in `loadSettings` before it draws
 the island. In a plain browser (`npm run dev`) there is no Rust side, and `DEFAULTS` in `settings.ts`
 is used.
+
+### While the app runs
+
+Windows tells when something in the folder changes. `settings_changed` then reads the file again with `reload`,
+and if the settings are different, it keeps them, changes the tray's text and sends them to the web side as
+`island://settings`. `App` hands them to the island and the tabs. Every setting takes effect at once but
+`shortcuts`, which is read only at start-up.
+
+A file that cannot be read now is left where it is, and the settings stay as they were: an editor may still be
+writing it. Only the next start sets a broken file aside.
 
 ### Writing
 
@@ -109,13 +120,15 @@ browser than in the real app.
 ## Testing
 
 - `settings.rs`: the first start writes the defaults; what is saved is loaded and the old file is backed
-  up; a missing setting takes its default, with a byte order mark in front; a broken file is set aside.
+  up; a missing setting takes its default, with a byte order mark in front; a broken file is set aside, but a
+  half-written one is left alone while the app runs.
 - `settings.test.ts`: quiet hours within a day and past midnight.
 
 ## Known gaps
 
 - There is no settings screen and no command to write the settings; the user edits the file by hand.
-- Settings are read only at start-up. A change takes effect after the app starts again.
+- A changed shortcut takes effect only after the app starts again.
+- A mistake made in the file while the app runs is not told to the user.
 - One wrong value sets the whole file aside, and every other setting goes back to its default until the
   user fixes it.
 - A quiet hour that cannot be read as a time, such as `"ten"`, silently turns quiet hours off.

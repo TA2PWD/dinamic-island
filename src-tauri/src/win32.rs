@@ -3,13 +3,19 @@
 //! the computer's own signals and its language.
 
 use std::ffi::c_void;
+use std::path::Path;
+use std::thread;
+use std::time::Duration;
 
-use windows::Win32::Foundation::{HANDLE, HWND, LPARAM, LRESULT, POINT, RECT, WPARAM};
+use windows::Win32::Foundation::{HANDLE, HWND, LPARAM, LRESULT, POINT, RECT, WAIT_OBJECT_0, WPARAM};
 use windows::Win32::Globalization::{GetUserPreferredUILanguages, MUI_LANGUAGE_NAME};
 use windows::Win32::Graphics::Dwm::{DWMWA_CLOAKED, DwmGetWindowAttribute};
 use windows::Win32::Graphics::Gdi::{GetMonitorInfoW, MONITOR_DEFAULTTOPRIMARY, MONITORINFO, MonitorFromPoint};
 use windows::Win32::Networking::NetworkListManager::{
     INetworkListManager, INetworkListManagerEvents, INetworkListManagerEvents_Impl, NLM_CONNECTIVITY, NetworkListManager,
+};
+use windows::Win32::Storage::FileSystem::{
+    FILE_NOTIFY_CHANGE_FILE_NAME, FILE_NOTIFY_CHANGE_LAST_WRITE, FindFirstChangeNotificationW, FindNextChangeNotification,
 };
 use windows::Win32::System::Com::{
     CLSCTX_ALL, COINIT_MULTITHREADED, CoCreateInstance, CoInitializeEx, IConnectionPoint, IConnectionPointContainer,
@@ -18,6 +24,7 @@ use windows::Win32::System::Power::{
     DEVICE_NOTIFY_SUBSCRIBE_PARAMETERS, GetSystemPowerStatus, PowerSettingRegisterNotification, SYSTEM_POWER_STATUS,
 };
 use windows::Win32::System::SystemServices::{GUID_ACDC_POWER_SOURCE, GUID_BATTERY_PERCENTAGE_REMAINING};
+use windows::Win32::System::Threading::{INFINITE, WaitForSingleObject};
 use windows::Win32::UI::Accessibility::{HWINEVENTHOOK, SetWinEventHook};
 use windows::Win32::UI::HiDpi::{GetDpiForMonitor, MDT_EFFECTIVE_DPI};
 use windows::Win32::UI::Input::KeyboardAndMouse::{
@@ -36,7 +43,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
     SWP_NOMOVE, SWP_NOSIZE, SetForegroundWindow, SetWindowPos, WM_DISPLAYCHANGE, WM_DPICHANGED, WM_HOTKEY, WNDCLASSW, WS_CAPTION,
     WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP, WS_THICKFRAME,
 };
-use windows::core::{BOOL, Interface, PWSTR, implement, w};
+use windows::core::{BOOL, HSTRING, Interface, PWSTR, implement, w};
 
 use crate::geometry::Rect;
 use crate::shortcuts::{self, Press, Shortcut};
@@ -45,6 +52,25 @@ use crate::visibility::Seen;
 
 /// Windows that are part of the desktop and the taskbar, not apps.
 const SHELL_CLASSES: [&str; 4] = ["Progman", "WorkerW", "Shell_TrayWnd", "Shell_SecondaryTrayWnd"];
+
+/// Calls `changed` after a file in the folder was written, renamed or removed. Returns only if Windows
+/// does not tell of them, or no longer.
+pub fn follow_folder(folder: &Path, changed: impl Fn()) {
+    let what = FILE_NOTIFY_CHANGE_FILE_NAME | FILE_NOTIFY_CHANGE_LAST_WRITE;
+    let Ok(changes) = (unsafe { FindFirstChangeNotificationW(&HSTRING::from(folder), false, what) }) else {
+        return;
+    };
+    while unsafe { WaitForSingleObject(changes, INFINITE) } == WAIT_OBJECT_0 {
+        // One save is often several changes: let the editor finish.
+        thread::sleep(Duration::from_millis(100));
+        // Asked for before the file is read, so a change made during the reading is told too.
+        let again = unsafe { FindNextChangeNotification(changes) };
+        changed();
+        if again.is_err() {
+            return;
+        }
+    }
+}
 
 /// The display language of Windows, like "tr-TR".
 pub fn display_language() -> Option<String> {

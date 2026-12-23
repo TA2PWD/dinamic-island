@@ -35,7 +35,8 @@ written yet, so read the code and ask the user.
 - **Plan tabs together.** Before starting a tab, plan it with the user; the plan becomes its document
   in `docs/tabs/`.
 - **Language.** Code, comments, commit messages, `README.md`, `CLAUDE.md` and `docs/` are in English.
-  The interface is in Turkish for now and will support more languages later.
+  The interface is in Turkish and English: every text goes into each file in `src/i18n/`, never into a
+  component; see `docs/systems/language.md`.
 - **Check.** `npm run check` runs the types, all tests and clippy; warnings count as errors.
 - **Theme.** Colours, sizes, type, motion, fonts and icons come only from `src/assets/`; see
   `docs/systems/theme.md`. The root `assets/` holds images and Figma exports the app does not use.

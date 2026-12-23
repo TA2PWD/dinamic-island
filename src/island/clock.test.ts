@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { clockDate, clockDay, clockTime } from "./clock.ts";
+import { clockDate, clockDay, clockPieces, clockTime } from "./clock.ts";
 
 const now = new Date(2026, 11, 21, 20, 9);
 
@@ -23,4 +23,15 @@ test("a clock of 12 hours", () => {
   assert.equal(clockTime(midnight, "tr", true), "ÖÖ 12:05");
   assert.equal(clockTime(now, "en", true), "8:09 pm");
   assert.equal(clockTime(midnight, "en", true), "12:05 am");
+});
+
+test("the sign for the half of the day stands apart, on the side its language puts it", () => {
+  assert.deepEqual(clockPieces(now, "tr"), [
+    { text: "ÖS", sign: true },
+    { text: "8:09", sign: false },
+  ]);
+  assert.deepEqual(clockPieces(now, "en"), [
+    { text: "8:09", sign: false },
+    { text: "pm", sign: true },
+  ]);
 });

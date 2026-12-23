@@ -148,6 +148,7 @@ Decisions taken before this file existed carry the date it was written, 2026-12-
 - **Decision:** Code, comments, commit messages, `README.md`, `CLAUDE.md` and `docs/` are in English. The
   interface is in Turkish for now; how more languages are supported is not decided yet.
 - **Reason:** The user's choice.
+- Replaced by [031](#031-the-interface-is-in-turkish-and-english).
 
 ## 016: Documentation in `docs/`, `CLAUDE.md` kept short
 
@@ -346,3 +347,27 @@ Decisions taken before this file existed carry the date it was written, 2026-12-
 - **Reason:** The island is right without a setting. English is understood by more people than Turkish. A
   wrong code must not set the whole settings file aside, so the setting is a plain text.
 - **See:** [language.md](../systems/language.md#choosing-the-language)
+
+## 030: The settings file is followed
+
+- **Date:** 2026-12-24
+- **Situation:** A change of language must not need a restart, and there is no settings screen yet: the user edits
+  `settings.json` by hand.
+- **Decision:** Windows tells when something in the settings' folder changes, and the file is read again. All
+  settings are taken up this way, not only the language. A file that cannot be read is ignored while the app runs.
+- **Reason:** One way for every setting is simpler than one for the language. The web side already draws from
+  the settings, so a later settings screen can use the same event. Editors save in more than one step, so a file
+  that is broken for a moment is no reason to set it aside.
+- **See:** [settings.md](../systems/settings.md#while-the-app-runs)
+
+## 031: The interface is in Turkish and English
+
+- **Date:** 2026-12-24
+- **Situation:** [Decision 015](#015-english-for-code-and-documents-turkish-for-the-interface) kept the interface in
+  Turkish until more languages were supported. Now they are.
+- **Decision:** Replaces 015. Every interface text is written in Turkish and English at the same time. Code, comments,
+  commit messages, `README.md`, `CLAUDE.md` and `docs/` stay in English. Figma stays in Turkish, with an English
+  example only where a language changes the layout.
+- **Reason:** A text missing in one language is seen only by the people who use that language, so the tests ask for
+  both. Drawing every screen twice in Figma would be more work than it is worth.
+- **See:** [language.md](../systems/language.md)
