@@ -2,9 +2,10 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { islandVariables } from "./assets/theme/island.ts";
 import { turnOffBrowserDefaults } from "./browserDefaults.ts";
+import { chooseLanguage, setLanguage } from "./i18n/index.ts";
 import { Island } from "./island/Island.tsx";
 import { loadStatus } from "./island/useStatus.ts";
-import { loadSettings } from "./settings.ts";
+import { SettingsContext, loadSettings, loadWindowsLanguage } from "./settings.ts";
 import { mark, markFrames, startTrace } from "./trace.ts";
 import "./assets/theme/index.css";
 import "./assets/styles/index.css";
@@ -19,13 +20,22 @@ for (const [name, value] of Object.entries(islandVariables())) document.document
 // The fonts too: drawn without them, the closed island would change its text and width a moment later.
 // The two files, Latin and Latin Extended, are asked for by a letter of each. Without them it draws all the same.
 const fonts = document.fonts.load('400 12px "Geist Variable"', "aş").catch(console.error);
-const [settings, start] = await Promise.all([loadSettings(), loadStatus(), startTrace(), fonts]);
+const [settings, start, windowsLanguage] = await Promise.all([
+  loadSettings(),
+  loadStatus(),
+  loadWindowsLanguage(),
+  startTrace(),
+  fonts,
+]);
+setLanguage(chooseLanguage(settings.language, windowsLanguage));
 mark("settings");
 // Frames while nothing moves, to compare with the frames of an animation.
 setTimeout(() => markFrames("frames-still", "", 800), 3000);
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <Island settings={settings} start={start} />
+    <SettingsContext value={settings}>
+      <Island settings={settings} start={start} />
+    </SettingsContext>
   </StrictMode>,
 );

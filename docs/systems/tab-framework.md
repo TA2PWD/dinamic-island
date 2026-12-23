@@ -32,7 +32,7 @@ Each tab is one entry in `TABS`:
 | Field | What it is |
 |---|---|
 | `id` | The tab's name, the same as its folder in `src/tabs/` |
-| `title` | Turkish; shown under the icon while the pointer is on it, and read by screen readers |
+| `title` | The name of its text in [`src/i18n/`](../../src/i18n/); shown under the icon while the pointer is on it, and read by screen readers |
 | `icon` | The name of its icon in [`src/assets/icons/tabs/`](../../src/assets/icons/tabs/); `TabIcon` draws it in its outline version or, when selected, its filled version |
 | `Panel` | The tab's content |
 
@@ -98,7 +98,8 @@ tab bar, every tab gets the same content area, 608×224, as `.panel`. Switching 
    `src/assets/styles/tabs/example.css` to `<name>.css`, and import it in `src/assets/styles/index.css`.
 4. Give it its icon by name. If the icon is not in `src/assets/icons/tabs/` yet, export it from Figma;
    see [theme.md](theme.md#an-icon).
-5. Add a line to `TABS` in `index.ts`.
+5. Add its texts to every file in `src/i18n/`, its title under `tabs` and the rest under the tab's own name.
+   Then add a line to `TABS` in `index.ts`.
 6. Use the shared components in [`src/ui/`](../../src/ui/); see [ui.md](ui.md).
 7. Move any work that must go on while the island is closed out of the tab.
 
@@ -111,8 +112,8 @@ tab bar, every tab gets the same content area, 608×224, as `.panel`. Switching 
 - **No background work inside a tab.** Hidden tabs have no running effects. Work that must continue while
   the island is closed, such as a timer, lives outside the tab.
 - **A failing tab closes only itself.**
-- **Interface text is Turkish.** Titles and everything a tab shows; see
-  [design-language.md](../design/design-language.md).
+- **No interface text in a component.** Titles and everything a tab shows are in `src/i18n/`. A component that
+  shows a text calls `useLanguage`; see [language.md](language.md).
 
 ## Testing
 

@@ -88,7 +88,7 @@ with the keyboard. The last capsule stays drawn while it fades out.
 
 The notch shows:
 
-- the time (`clockTime`), as `20:09`,
+- the time (`clockTime`), as `20:09`, or `8:09 pm` when the `hour12` setting is on,
 - the date (`clockDay`), as the short weekday, the day and the short month, when the `showDate`
   setting is on; the weekday comes first, which Turkish formatting alone would not do,
 - in place of the date, the trace of an event, such as the battery's charge; see [events.md](events.md).

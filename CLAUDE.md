@@ -23,7 +23,7 @@ written yet, so read the code and ask the user.
 |---|---|
 | `docs/README.md` | Index of the documents |
 | `docs/planning/` | `tasks.md` open work, `progress.md` what was done, `decisions.md` decisions and their reasons |
-| `docs/systems/` | The foundation: `architecture.md`, `window.md`, `input.md`, `island.md`, `events.md`, `settings.md`, `tab-framework.md`, `ui.md`, `theme.md` |
+| `docs/systems/` | The foundation: `architecture.md`, `window.md`, `input.md`, `island.md`, `events.md`, `settings.md`, `language.md`, `tab-framework.md`, `ui.md`, `theme.md` |
 | `docs/tabs/` | One document per tab |
 | `docs/design/` | `figma.md` how the Figma file is organised and edited, `design-language.md` colours, type, motion |
 | `docs/user/` | For people using the app: `install.md`, `usage.md`, `settings.md` |

@@ -19,7 +19,7 @@ Inside `docs/`:
 | Folder | Holds | Written for |
 |---|---|---|
 | [`planning/`](planning/) | Open work, what was done, and the decisions taken | Developers and agents |
-| [`systems/`](systems/) | The foundation every tab relies on: window, input, island, events, settings, tab framework, shared UI, theme | Developers and agents |
+| [`systems/`](systems/) | The foundation every tab relies on: window, input, island, events, settings, language, tab framework, shared UI, theme | Developers and agents |
 | [`tabs/`](tabs/) | One document per tab | Developers and agents |
 | [`design/`](design/) | How the Figma file is organised, and the design language | Developers, agents and designers |
 | [`user/`](user/) | Installing and using the app | People using the app |
@@ -38,6 +38,7 @@ Inside `docs/`:
 | [`systems/island.md`](systems/island.md) | The states of the island and when it opens and closes |
 | [`systems/events.md`](systems/events.md) | Events: where they come from, which one shows, missed events |
 | [`systems/settings.md`](systems/settings.md) | The settings file and how it is read, written and backed up |
+| [`systems/language.md`](systems/language.md) | The interface texts, one file per language, and how to add to them |
 | [`systems/tab-framework.md`](systems/tab-framework.md) | How tabs are registered, drawn, kept and isolated |
 | [`systems/ui.md`](systems/ui.md) | Shared components in code |
 | [`systems/theme.md`](systems/theme.md) | The theme, fonts and icons in `src/assets/`, and how to add to them |

@@ -1,10 +1,11 @@
 //! The few things the island asks Windows: where the pointer is, which windows
 //! someone can see, keeping the island above them, where typing goes, shortcuts, and
-//! the computer's own signals.
+//! the computer's own signals and its language.
 
 use std::ffi::c_void;
 
 use windows::Win32::Foundation::{HANDLE, HWND, LPARAM, LRESULT, POINT, RECT, WPARAM};
+use windows::Win32::Globalization::{GetUserPreferredUILanguages, MUI_LANGUAGE_NAME};
 use windows::Win32::Graphics::Dwm::{DWMWA_CLOAKED, DwmGetWindowAttribute};
 use windows::Win32::Graphics::Gdi::{GetMonitorInfoW, MONITOR_DEFAULTTOPRIMARY, MONITORINFO, MonitorFromPoint};
 use windows::Win32::Networking::NetworkListManager::{
@@ -35,7 +36,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
     SWP_NOMOVE, SWP_NOSIZE, SetForegroundWindow, SetWindowPos, WM_DISPLAYCHANGE, WM_DPICHANGED, WM_HOTKEY, WNDCLASSW, WS_CAPTION,
     WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP, WS_THICKFRAME,
 };
-use windows::core::{BOOL, Interface, implement, w};
+use windows::core::{BOOL, Interface, PWSTR, implement, w};
 
 use crate::geometry::Rect;
 use crate::shortcuts::{self, Press, Shortcut};
@@ -44,6 +45,19 @@ use crate::visibility::Seen;
 
 /// Windows that are part of the desktop and the taskbar, not apps.
 const SHELL_CLASSES: [&str; 4] = ["Progman", "WorkerW", "Shell_TrayWnd", "Shell_SecondaryTrayWnd"];
+
+/// The display language of Windows, like "tr-TR".
+pub fn display_language() -> Option<String> {
+    unsafe {
+        let (mut count, mut length) = (0, 0);
+        GetUserPreferredUILanguages(MUI_LANGUAGE_NAME, &mut count, None, &mut length).ok()?;
+        let mut names = vec![0u16; length as usize];
+        GetUserPreferredUILanguages(MUI_LANGUAGE_NAME, &mut count, Some(PWSTR(names.as_mut_ptr())), &mut length).ok()?;
+        // Each name ends with a zero. The first is the display language, the rest stand in for it.
+        let first = names.split(|&unit| unit == 0).next()?;
+        (!first.is_empty()).then(|| String::from_utf16_lossy(first))
+    }
+}
 
 /// The main monitor in physical pixels, and its scale. Asked of Windows directly: through Tauri the
 /// question went to the main thread and back, about 0.1 ms each time.

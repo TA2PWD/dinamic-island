@@ -1,9 +1,11 @@
 import { memo } from "react";
+import { useLanguage } from "../i18n/index.ts";
 import { Icon } from "../ui/Icon.tsx";
 import type { IslandEvent } from "./catalogue.ts";
 import { describe } from "./describe.ts";
 
 export const Capsule = memo(function Capsule({ event }: { event: IslandEvent }) {
+  useLanguage();
   const { icon, tone, title, detail, action } = describe(event);
   return (
     <>

@@ -1,9 +1,39 @@
-const time = new Intl.DateTimeFormat("tr-TR", { hour: "2-digit", minute: "2-digit" });
-const weekday = new Intl.DateTimeFormat("tr-TR", { weekday: "short" });
-const day = new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "short" });
+import type { Language } from "../i18n/index.ts";
 
-/** "20:09" */
-export const clockTime = (now: Date) => time.format(now);
+/** Whose manner of writing dates each language follows. British for English: the day before the month, as in the design. */
+const LOCALES: Record<Language, string> = { tr: "tr-TR", en: "en-GB" };
 
-/** "Pzt 21 Ara". On its own, Turkish formatting puts the weekday last. */
-export const clockDay = (now: Date) => `${weekday.format(now)} ${day.format(now)}`;
+function formatsOf(language: Language) {
+  const format = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(LOCALES[language], options);
+  return {
+    time: format({ hour: "2-digit", minute: "2-digit", hourCycle: "h23" }),
+    time12: format({ hour: "numeric", minute: "2-digit", hourCycle: "h12" }),
+    weekday: format({ weekday: "short" }),
+    day: format({ day: "numeric", month: "short" }),
+    date: format({ weekday: "long", day: "numeric", month: "long" }),
+  };
+}
+
+// Making a format is slow, using one is not.
+const made = new Map<Language, ReturnType<typeof formatsOf>>();
+
+function formats(language: Language) {
+  let found = made.get(language);
+  if (!found) made.set(language, (found = formatsOf(language)));
+  return found;
+}
+
+/** "20:09"; with `hour12` "ÖS 8:09", "8:09 pm" */
+export function clockTime(now: Date, language: Language, hour12: boolean): string {
+  const { time, time12 } = formats(language);
+  return (hour12 ? time12 : time).format(now);
+}
+
+/** "Pzt 21 Ara", "Mon 21 Dec". On its own, Turkish formatting puts the weekday last. */
+export function clockDay(now: Date, language: Language): string {
+  const { weekday, day } = formats(language);
+  return `${weekday.format(now)} ${day.format(now)}`;
+}
+
+/** "21 Aralık Pazartesi", "Monday 21 December" */
+export const clockDate = (now: Date, language: Language) => formats(language).date.format(now);

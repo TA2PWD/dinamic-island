@@ -1,0 +1,51 @@
+{
+  "tray": {
+    "quit": "Quit"
+  },
+  "tabs": {
+    "label": "Tabs",
+    "today": "Home",
+    "example": "Example",
+    "failed": "This tab could not be opened",
+    "retry": "Try again"
+  },
+  "example": {
+    "intro": "New tabs will come here.",
+    "field": "Text to try",
+    "placeholder": "Write something"
+  },
+  "connection": {
+    "lost": "No internet",
+    "lostDetail": "Connection lost",
+    "back": "Internet is back",
+    "backDetail": "Connected again"
+  },
+  "battery": {
+    "percent": "{{percent}}%",
+    "low": "Battery low",
+    "charging": "Charging"
+  },
+  "locks": {
+    "caps": "Caps Lock",
+    "num": "Num Lock",
+    "on": "On",
+    "off": "Off"
+  },
+  "missed": {
+    "title_one": "{{count}} missed event",
+    "title_other": "{{count}} missed events",
+    "detail": "Came while the island was hidden",
+    "show": "Show",
+    "trace_one": "{{count}} event",
+    "trace_other": "{{count}} events",
+    "heading": "Missed",
+    "clear": "Clear"
+  },
+  "age": {
+    "now": "now",
+    "minutes": "{{minutes}} min",
+    "hours": "{{hours}} h",
+    "days_one": "{{count}} day",
+    "days_other": "{{count}} days"
+  }
+}

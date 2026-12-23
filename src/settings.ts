@@ -1,13 +1,18 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
+import { createContext, useContext } from "react";
 
 /** Kept by the Rust side in `settings.json`; the same shape as in src-tauri/src/settings.rs. */
 export interface Settings {
+  /** A language's code, like "tr"; "system" for the language of Windows. */
+  language: string;
   /** How long the pointer rests on the closed island before it opens. */
   openDelayMs: number;
   /** What the island turns into over a maximised window. */
   overMaximised: "line" | "notch" | "hidden";
   /** The date beside the time in the closed island. */
   showDate: boolean;
+  /** "8:09 pm" instead of "20:09". */
+  hour12: boolean;
   /** Only important events show between these times, e.g. "22:00" and "08:00". */
   quiet: { on: boolean; from: string; to: string };
   /** The kinds of events that are turned off. */
@@ -17,13 +22,19 @@ export interface Settings {
 }
 
 const DEFAULTS: Settings = {
+  language: "system",
   openDelayMs: 200,
   overMaximised: "line",
   showDate: true,
+  hour12: false,
   quiet: { on: false, from: "22:00", to: "08:00" },
   eventsOff: [],
   shortcuts: { open: "Ctrl+Alt+Space" },
 };
+
+/** For the tabs, which are given no props. */
+export const SettingsContext = createContext(DEFAULTS);
+export const useSettings = () => useContext(SettingsContext);
 
 export async function loadSettings(): Promise<Settings> {
   if (!isTauri()) return DEFAULTS;
@@ -32,6 +43,17 @@ export async function loadSettings(): Promise<Settings> {
   } catch (error) {
     console.error(error);
     return DEFAULTS;
+  }
+}
+
+/** The display language of Windows, like "tr-TR". In a plain browser, the browser's own. */
+export async function loadWindowsLanguage(): Promise<string> {
+  if (!isTauri()) return navigator.language;
+  try {
+    return (await invoke<string | null>("windows_language")) ?? navigator.language;
+  } catch (error) {
+    console.error(error);
+    return navigator.language;
   }
 }
 

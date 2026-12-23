@@ -1,12 +1,13 @@
 import type { ComponentType } from "react";
 import type { TabIconName } from "../assets/icons/index.ts";
+import type { TextKey } from "../i18n/index.ts";
 import { ExamplePanel } from "./example/ExamplePanel.tsx";
 import { TodayPanel } from "./today/TodayPanel.tsx";
 
 export interface Tab {
   id: string;
-  /** Shown while the pointer is on the icon. */
-  title: string;
+  /** The name of its text in src/i18n/, shown while the pointer is on the icon. */
+  title: TextKey;
   /** Its icon in src/assets/icons/tabs/, in an outline and a filled version. */
   icon: TabIconName;
   /** Keeps its state once opened, but its effects run only while it can be seen. */
@@ -15,8 +16,8 @@ export interface Tab {
 
 /** The island's tabs, in order; the first is the home page. To add one: a folder here and a line below. */
 export const TABS: [Tab, ...Tab[]] = [
-  { id: "today", title: "Ana sayfa", icon: "home", Panel: TodayPanel },
-  { id: "example", title: "Örnek", icon: "tools", Panel: ExamplePanel },
+  { id: "today", title: "tabs.today", icon: "home", Panel: TodayPanel },
+  { id: "example", title: "tabs.example", icon: "tools", Panel: ExamplePanel },
 ];
 
 /** The tab `by` places away, going round at the ends. */

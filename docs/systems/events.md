@@ -24,7 +24,7 @@ When they disagree about what the user sees, Figma is right; see [figma.md](../d
 | [`src/events/catalogue.ts`](../../src/events/catalogue.ts) | Every kind of event and its rules (`RULES`), `rank`, `isImportant` |
 | [`src/events/queue.ts`](../../src/events/queue.ts) | Which event shows, which waits, which is missed; the notch's trace. Pure |
 | [`src/events/useEvents.ts`](../../src/events/useEvents.ts) | Receives events, runs the queue with the time, keeps the timer |
-| [`src/events/describe.ts`](../../src/events/describe.ts) | Icon, colour and Turkish text of each event and trace |
+| [`src/events/describe.ts`](../../src/events/describe.ts) | Icon, colour and text of each event and trace; the texts are in [`src/i18n/`](../../src/i18n/) |
 | [`src/events/Capsule.tsx`](../../src/events/Capsule.tsx) | The capsule's content |
 | [`src/events/MissedPanel.tsx`](../../src/events/MissedPanel.tsx) | The missed list in the open island |
 | [`src/assets/styles/events.css`](../../src/assets/styles/events.css) | The capsule's and the missed list's styles |
@@ -158,7 +158,7 @@ the offline trace.
 
 ### 8. Drawing
 
-`describe` gives each event an icon, a tone, a title and a detail line in Turkish; for `offline`, the
+`describe` gives each event an icon, a tone, a title and a detail line in the chosen language; for `offline`, the
 title says there is no internet and the detail that the connection was lost. A `missed` capsule also has
 a Show button. A press anywhere on the capsule opens the island; the button only says so. `describeTrace` and
 `describeMissed` do the same for the notch and the missed list.
@@ -167,7 +167,7 @@ a Show button. A press anywhere on the capsule opens the island; the button only
 
 1. In `catalogue.ts`, add the kind to `IslandEvent`, its rules to `RULES`, and its place to `rank` if it
    is not the default.
-2. In `describe.ts`, add its icon and text.
+2. In `describe.ts`, add its icon and text; the text itself goes into every file in `src/i18n/`.
 3. Send it as `island://event` from Rust, with the same name in kebab case.
 4. Add tests for its rules in `queue.test.ts`, and for how Rust notices it.
 5. Check the Closed island page in Figma (`0:1`): the event, its duration and its place in the priority row.

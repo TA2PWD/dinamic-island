@@ -1,3 +1,4 @@
+import { t, useLanguage } from "../i18n/index.ts";
 import { Button } from "../ui/Button.tsx";
 import { ListRow } from "../ui/ListRow.tsx";
 import { age, describeMissed } from "./describe.ts";
@@ -5,11 +6,12 @@ import type { Entry } from "./queue.ts";
 
 /** What came while the island was hidden, the newest first. */
 export function MissedPanel({ entries, now, onClear }: { entries: Entry[]; now: Date; onClear: () => void }) {
+  useLanguage();
   return (
     <div className="missed">
       <header>
-        <h2>Kaçırdıkların</h2>
-        <Button onClick={onClear}>Temizle</Button>
+        <h2>{t("missed.heading")}</h2>
+        <Button onClick={onClear}>{t("missed.clear")}</Button>
       </header>
       <ul>
         {entries.toReversed().map(({ id, event, at }) => {

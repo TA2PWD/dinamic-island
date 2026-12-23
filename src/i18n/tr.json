@@ -1,0 +1,51 @@
+{
+  "tray": {
+    "quit": "Çıkış"
+  },
+  "tabs": {
+    "label": "Sekmeler",
+    "today": "Ana sayfa",
+    "example": "Örnek",
+    "failed": "Bu sekme açılamadı",
+    "retry": "Yeniden dene"
+  },
+  "example": {
+    "intro": "Yeni sekmeler buraya gelecek.",
+    "field": "Deneme yazısı",
+    "placeholder": "Bir şey yaz"
+  },
+  "connection": {
+    "lost": "İnternet yok",
+    "lostDetail": "Bağlantı kesildi",
+    "back": "İnternet geldi",
+    "backDetail": "Yeniden bağlandı"
+  },
+  "battery": {
+    "percent": "%{{percent}}",
+    "low": "Pil azaldı",
+    "charging": "Şarj oluyor"
+  },
+  "locks": {
+    "caps": "Caps Lock",
+    "num": "Num Lock",
+    "on": "Açık",
+    "off": "Kapalı"
+  },
+  "missed": {
+    "title_one": "{{count}} olay kaçırdın",
+    "title_other": "{{count}} olay kaçırdın",
+    "detail": "Ada gizliyken geldi",
+    "show": "Göster",
+    "trace_one": "{{count}} olay",
+    "trace_other": "{{count}} olay",
+    "heading": "Kaçırdıkların",
+    "clear": "Temizle"
+  },
+  "age": {
+    "now": "şimdi",
+    "minutes": "{{minutes}} dk",
+    "hours": "{{hours}} sa",
+    "days_one": "{{count}} gün",
+    "days_other": "{{count}} gün"
+  }
+}

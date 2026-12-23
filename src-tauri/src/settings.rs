@@ -45,9 +45,13 @@ impl Default for Shortcuts {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Settings {
+    /// A language's code, like "tr"; "system" for the language of Windows.
+    pub language: String,
     pub open_delay_ms: u32,
     pub over_maximised: OverMaximised,
     pub show_date: bool,
+    /// "8:09 pm" instead of "20:09".
+    pub hour12: bool,
     pub quiet: Quiet,
     pub events_off: Vec<String>,
     pub shortcuts: Shortcuts,
@@ -56,9 +60,11 @@ pub struct Settings {
 impl Default for Settings {
     fn default() -> Self {
         Self {
+            language: "system".into(),
             open_delay_ms: 200,
             over_maximised: OverMaximised::Line,
             show_date: true,
+            hour12: false,
             quiet: Quiet::default(),
             events_off: Vec::new(),
             shortcuts: Shortcuts::default(),
@@ -152,6 +158,8 @@ mod tests {
         assert_eq!(settings.over_maximised, OverMaximised::Notch);
         assert_eq!(settings.quiet, Quiet { on: true, ..Quiet::default() });
         assert_eq!(settings.open_delay_ms, 200);
+        assert_eq!(settings.language, "system");
+        assert!(!settings.hour12);
         assert_eq!(settings.shortcuts, Shortcuts::default());
     }
 

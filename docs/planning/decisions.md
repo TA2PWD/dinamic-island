@@ -305,3 +305,44 @@ Decisions taken before this file existed carry the date it was written, 2026-12-
   - **All icons load at the start.** They are 80 KB of the 674 KB of code before minifying, and the tab bar shows
     every tab's icon at once. React DOM is 524 KB of it.
 - **Reason:** Each costs more, in code or in trust, than it saves.
+
+## 027: A small language module of our own
+
+- **Date:** 2026-12-23
+- **Situation:** The interface will support more languages. i18next with react-i18next was the likely choice. Both
+  ways were tried in copies of the app, with the same Turkish and English texts, in Edge 159 with 39 starts each:
+
+  | | No language support | Our own module | i18next 27 + react-i18next 18 |
+  |---|---|---|---|
+  | JavaScript | 307.5 KB | 309.5 KB | 366.4 KB |
+  | The same, gzipped | 90.4 KB | 91.1 KB | 109.5 KB |
+  | From the code's arrival to the first drawing, median | 89.4 ms | 89.6 ms | 103.9 ms |
+
+- **Decision:** A small module of our own: it finds a text by its key, puts values in, chooses the plural form with
+  `Intl.PluralRules`, and changes the language without a restart. The texts are JSON in the form i18next uses:
+  nested keys, `{{count}}`, and `_one` and `_other` endings.
+- **Reason:** It gave the same texts as i18next for the plurals and the percent tried, and its cost at start-up is
+  too small to measure. i18next adds about 14 ms to every start, for features the island does not need. The types
+  catch a wrong key without extra work.
+- **So:** The module and its tests are ours to maintain. As the texts are in i18next's form, moving to it later
+  stays easy. The times are from Edge, not from the real app.
+
+## 028: One file of texts per language
+
+- **Date:** 2026-12-23
+- **Situation:** The language module needs a place for the texts and one manner of naming them.
+- **Decision:** One JSON file per language in `src/i18n/`, named by its language code: `tr.json`, `en.json`. A key
+  names the area first, then the text: `missed.heading`. A tab's title is under `tabs`. Turkish is the full list:
+  the types come from it, and it is shown when another language lacks a text.
+- **Reason:** A new language is one file to translate. The area keeps the texts of one part together.
+
+## 029: The island follows the language of Windows
+
+- **Date:** 2026-12-23
+- **Situation:** Friends use the app on their own PCs, and Windows may be in a language the island does not have.
+- **Decision:** The `language` setting is `system` by default: the display language of Windows, asked for once at
+  the start. When the island does not have that language, it is in English. A code in the settings that the island
+  does not know counts as `system`.
+- **Reason:** The island is right without a setting. English is understood by more people than Turkish. A
+  wrong code must not set the whole settings file aside, so the setting is a plain text.
+- **See:** [language.md](../systems/language.md#choosing-the-language)

@@ -1,4 +1,5 @@
 import { memo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { t, useLanguage } from "../i18n/index.ts";
 import { TABS, neighbour, type Tab } from "../tabs/index.ts";
 import { TabIcon } from "../ui/Icon.tsx";
 
@@ -12,6 +13,7 @@ interface Props {
 
 /** The home page stays on the left; the other tabs scroll with the wheel. */
 export const TabBar = memo(function TabBar({ selected, onSelect, idOf, panelId }: Props) {
+  useLanguage();
   const bar = useRef<HTMLDivElement>(null);
   const [tip, setTip] = useState<{ tab: Tab; x: number } | null>(null);
   const [home, ...others] = TABS;
@@ -41,7 +43,7 @@ export const TabBar = memo(function TabBar({ selected, onSelect, idOf, panelId }
       type="button"
       role="tab"
       id={idOf(tab.id)}
-      aria-label={tab.title}
+      aria-label={t(tab.title)}
       aria-selected={tab.id === selected}
       aria-controls={panelId}
       tabIndex={tab.id === selected ? 0 : -1}
@@ -54,7 +56,7 @@ export const TabBar = memo(function TabBar({ selected, onSelect, idOf, panelId }
   );
 
   return (
-    <div className="tabs" role="tablist" aria-label="Sekmeler" ref={bar} onKeyDown={onKeyDown}>
+    <div className="tabs" role="tablist" aria-label={t("tabs.label")} ref={bar} onKeyDown={onKeyDown}>
       {button(home)}
       <div
         className="scroll"
@@ -68,7 +70,7 @@ export const TabBar = memo(function TabBar({ selected, onSelect, idOf, panelId }
       </div>
       {tip && (
         <span className="tip" aria-hidden data-first={tip.tab === home || undefined} style={{ left: tip.x }}>
-          {tip.tab.title}
+          {t(tip.tab.title)}
         </span>
       )}
     </div>

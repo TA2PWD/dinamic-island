@@ -10,6 +10,7 @@ mod on_top;
 mod settings;
 mod shortcuts;
 mod signals;
+mod texts;
 mod trace;
 mod visibility;
 mod win32;
@@ -93,6 +94,12 @@ fn settings(island: State<Island>) -> Settings {
     island.settings.lock().unwrap().clone()
 }
 
+/// The display language of Windows, like "tr-TR", for a `language` setting of "system".
+#[tauri::command]
+fn windows_language() -> Option<String> {
+    win32::display_language()
+}
+
 /// Whether the web side should send its timing marks; see `trace.rs`.
 #[tauri::command]
 fn trace_on() -> bool {
@@ -118,7 +125,7 @@ pub fn run() {
     trace::mark("start", "");
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _, _| ask_keyboard(app, Ask::Take)))
-        .invoke_handler(tauri::generate_handler![announce, set_regions, settings, status, take_keyboard, trace, trace_on])
+        .invoke_handler(tauri::generate_handler![announce, set_regions, settings, status, take_keyboard, trace, trace_on, windows_language])
         .on_window_event(|window, event| {
             // Alt+F4 while typing in the island closes only the island.
             if let WindowEvent::CloseRequested { api, .. } = event {
@@ -130,6 +137,7 @@ pub fn run() {
             let folder = app.path().app_config_dir()?;
             let settings = settings::load(&folder);
             let open = shortcuts::parse(&settings.shortcuts.open);
+            let language = texts::choose(&settings.language, win32::display_language().as_deref());
             let (wake, wakes) = mpsc::channel();
             let (news, arriving) = mpsc::channel();
             app.manage(Island {
@@ -142,7 +150,7 @@ pub fn run() {
                 windows_changed: AtomicBool::new(true),
             });
 
-            let quit = MenuItem::with_id(app, "quit", "Çıkış", true, None::<&str>)?;
+            let quit = MenuItem::with_id(app, "quit", texts::text(language, "tray.quit"), true, None::<&str>)?;
             let mut tray =
                 TrayIconBuilder::new().tooltip("Dinamic Island").menu(&Menu::with_items(app, &[&quit])?).on_menu_event(|app, event| {
                     if event.id() == "quit" {

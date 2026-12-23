@@ -113,6 +113,21 @@ Done after the first commit; the exact day of each is not recorded.
   - Windows tells when the display changes.
   - Looked at and left as they are, with the reasons: [decision 026](decisions.md#026-speed-work-that-is-not-done).
 
+### Language support
+
+- i18next compared with a small module of our own, by bundle size and start-up time; our own was chosen
+  ([decision 027](decisions.md#027-a-small-language-module-of-our-own)).
+- The language module (`src/i18n/index.ts`) with Turkish and English texts. Every text of the web side moved there,
+  plurals, the percent and short durations included ([decision 028](decisions.md#028-one-file-of-texts-per-language)).
+  Tests check that every language has every text, plural form and value.
+- The system document for language support, [language.md](../systems/language.md).
+- The `language` setting: by default the island follows the display language of Windows, and is in English when it
+  does not have that language ([decision 029](decisions.md#029-the-island-follows-the-language-of-windows)). The
+  page's `lang` attribute follows it.
+- Dates and times in the chosen language (`clock.ts`): the British order in English.
+- A clock of 12 hours with the `hour12` setting; 24 stays the default.
+- The tray's menu in the chosen language: Rust builds in the same files as the web side (`texts.rs`).
+
 ## 2026-12-22
 
 First commit: "Initial commit: island window, open/close shell and project docs".

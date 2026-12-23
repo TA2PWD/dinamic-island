@@ -68,9 +68,11 @@ in `settings.rs` and `DEFAULTS` in `settings.ts`.
 
 | Setting | Type | Used by | What it does |
 |---|---|---|---|
+| `language` | `system` or a language's code, like `tr` | Web, `chooseLanguage` | The language of the island; `system` follows Windows; see [language.md](language.md) |
 | `openDelayMs` | Number | Web, `useIsland` | How long the pointer rests on the closed island before it opens; see [island.md](island.md) |
 | `overMaximised` | `line`, `notch` or `hidden` | Rust, `as_wanted` | What the island becomes over a maximised window; see [window.md](window.md) |
 | `showDate` | `true` or `false` | Web, `Island` | The date beside the time in the notch |
+| `hour12` | `true` or `false` | Web, `clockTime` | A clock of 12 hours instead of 24 |
 | `quiet` | `{ on, from, to }` | Web, `isQuiet` | Quiet hours, as `"22:00"`; only important events show; see [events.md](events.md) |
 | `eventsOff` | List of event kinds | Web, the event queue | Events turned off; see [events.md](events.md) |
 | `shortcuts` | `{ open }` | Rust, at start-up | The shortcut that opens the island, as `"Ctrl+Alt+Space"`; empty for none; see [input.md](input.md) |
