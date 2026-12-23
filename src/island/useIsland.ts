@@ -1,5 +1,5 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { CLOSE_DELAY_MS } from "../assets/theme/island.ts";
 import type { EventState, Mode } from "../events/queue.ts";
 import { useEvents } from "../events/useEvents.ts";
@@ -15,7 +15,7 @@ interface IslandState {
   openNow: () => void;
   onPointer: (part: Part | null) => void;
   keyboard: boolean;
-  /** For text fields; giving it back closes the island. */
+  /** For text fields; giving it back closes the island. Always the same function. */
   takeKeyboard: (take: boolean) => void;
 }
 
@@ -58,21 +58,24 @@ export function useIsland(settings: Settings, start: Status, now: Date, widths: 
     return () => clearTimeout(timer);
   }, [presence, opening, keyboard, settings.openDelayMs]);
 
-  const { idle, capsule } = widths;
+  // No side island yet: nothing tells when the microphone or camera is on. As text, so that a width that
+  // the shape on show does not have is not sent.
+  const regions = JSON.stringify(regionsFor(shape, widths, null));
   useEffect(() => {
-    if (!isTauri()) return;
-    // No side island yet: nothing tells when the microphone or camera is on.
-    invoke("set_regions", { regions: regionsFor(shape, { idle, capsule }, null) }).catch(console.error);
-  }, [shape, idle, capsule]);
+    if (isTauri()) invoke("set_regions", { regions: JSON.parse(regions) }).catch(console.error);
+  }, [regions]);
 
-  const takeKeyboard = (take: boolean) => {
-    if (!isTauri()) {
-      setStatus({ keyboard: take });
-      return;
-    }
-    setReleasing(!take);
-    invoke("take_keyboard", { take }).catch(console.error);
-  };
+  const takeKeyboard = useCallback(
+    (take: boolean) => {
+      if (!isTauri()) {
+        setStatus({ keyboard: take });
+        return;
+      }
+      setReleasing(!take);
+      invoke("take_keyboard", { take }).catch(console.error);
+    },
+    [setStatus],
+  );
 
   return {
     shape,

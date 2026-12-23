@@ -1,8 +1,8 @@
-import { Activity, useEffect, useEffectEvent, useId, useState } from "react";
+import { Activity, memo, useCallback, useEffect, useEffectEvent, useId, useState } from "react";
 import { MissedPanel } from "../events/MissedPanel.tsx";
 import type { Entry } from "../events/queue.ts";
 import { TabBoundary } from "../tabs/TabBoundary.tsx";
-import { TABS, neighbour } from "../tabs/index.ts";
+import { TABS, neighbour, type Tab } from "../tabs/index.ts";
 import { mark } from "../trace.ts";
 import { TabBar } from "./TabBar.tsx";
 
@@ -16,10 +16,24 @@ interface Props {
   onEscape: () => void;
 }
 
-/** The tab bar and the selected tab. Stays mounted while the island is closed. */
-export function OpenIsland({ open, keyboard, now, missed, onClearMissed, onEscape }: Props) {
+/** Drawn again only for itself, not whenever the island around it is. */
+const Panel = memo(function Panel({ tab }: { tab: Tab }) {
+  return (
+    <div className="panel">
+      <TabBoundary>
+        <tab.Panel />
+      </TabBoundary>
+    </div>
+  );
+});
+
+/**
+ * The tab bar and the selected tab. Stays mounted while the island is closed, but is not drawn again for
+ * what does not concern it, such as the pointer or a capsule: its props must stay the same then.
+ */
+export const OpenIsland = memo(function OpenIsland({ open, keyboard, now, missed, onClearMissed, onEscape }: Props) {
   const id = useId();
-  const idOf = (tabId: string) => `${id}-${tabId}`;
+  const idOf = useCallback((tabId: string) => `${id}-${tabId}`, [id]);
 
   const [selected, setSelected] = useState(TABS[0].id);
   // The missed list comes first whenever the island opens, until a tab is picked.
@@ -33,10 +47,10 @@ export function OpenIsland({ open, keyboard, now, missed, onClearMissed, onEscap
   const [seen, setSeen] = useState<string[]>([]);
   if (open && !showMissed && !seen.includes(selected)) setSeen([...seen, selected]);
 
-  const select = (tabId: string) => {
+  const select = useCallback((tabId: string) => {
     setSelected(tabId);
     setPicked(true);
-  };
+  }, []);
 
   // Opened with the shortcut, the arrow keys work right away. A pressed text field keeps the focus.
   const focusTab = useEffectEvent(() => {
@@ -76,14 +90,10 @@ export function OpenIsland({ open, keyboard, now, missed, onClearMissed, onEscap
         )}
         {TABS.filter((tab) => seen.includes(tab.id)).map((tab) => (
           <Activity key={tab.id} mode={open && !showMissed && tab.id === selected ? "visible" : "hidden"}>
-            <div className="panel">
-              <TabBoundary>
-                <tab.Panel />
-              </TabBoundary>
-            </div>
+            <Panel tab={tab} />
           </Activity>
         ))}
       </section>
     </div>
   );
-}
+});

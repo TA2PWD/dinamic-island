@@ -2,8 +2,8 @@
 
 How fast the island answers, measured on the real app. Newest first. Each measurement says what it was
 taken on, so that the next one can be compared with it. How the measuring works is in
-[architecture.md](../systems/architecture.md#measuring-speed); the open speed work is in
-[tasks.md](tasks.md#1-a-fast-foundation).
+[architecture.md](../systems/architecture.md#measuring-speed). What was looked at and left as it is, with
+the reasons, is in [decision 026](decisions.md#026-speed-work-that-is-not-done).
 
 ## How to read the numbers
 
@@ -14,6 +14,50 @@ taken on, so that the next one can be compared with it. How the measuring works 
 - **Animation ended:** the island's last size transition has ended.
 - Opening and closing wait on purpose: `openDelayMs` in the settings before opening, `CLOSE_DELAY_MS` in
   [`island.ts`](../../src/assets/theme/island.ts) before closing. Only what comes on top of them is delay.
+
+## 2026-12-23: the rest of the speed work
+
+**Taken on:** release builds, 1920×1200 at scale 1.0, plugged in and at 144 Hz unless a row says otherwise.
+`before` is commit 4792179.
+
+| What | Before | After |
+|---|---|---|
+| The pointer glides onto the island: seen after, median of 14 | 26.8 | 6.4 |
+| The same, max | 36.1 | 12.6 |
+| Start-up: first frame, median of 8 | 444.7 | 432.6 |
+| `set_regions` at start-up | 3 | 1 |
+| Rust's CPU while the pointer moves near the island, Mcycles/s | 5.3 | 12.9 |
+| The same, the pointer resting near | 7.9 | 6.2 |
+| The resolution changes: the window is placed again | Up to 2 s by design | 88, one try |
+
+First frame after each input, median and max of 6 rounds, all on the `after` build but the first row:
+
+| Shown as | Pointer onto it | Pointer away | Shortcut | Esc |
+|---|---|---|---|---|
+| Notch, `before` | 247.2 / 262.0 | 385.7 / 410.7 | 15.6 / 16.7 | 12.3 / 17.4 |
+| Notch | 235.0 / 257.1 | 385.2 / 403.4 | 15.4 / 16.3 | 9.3 / 14.7 |
+| Thin line, 60 Hz | 245.8 / 261.1 | 402.2 / 413.5 | 33.9 / 36.6 | 17.2 / 19.0 |
+| Thin line, on battery with energy saver | 252.8 / 278.5 | 403.7 / 410.9 | 36.9 / 45.6 | 22.9 / 43.4 |
+
+- **Notch or thin line** makes no difference that matters. The notch was measured with `overMaximised: notch`.
+- **Frames.** The capsule's animation runs at the full refresh, as opening and closing do: 116 frames in 800 ms at
+  144 Hz, 49 at 60 Hz. With energy saver the page draws 60 frames a second.
+- **What is drawn again**, seen in the dev build: every change drew the whole island twice, with the tab bar and
+  every tab icon. Now the pointer, a capsule and Esc draw the closed island only; the tab bar is drawn again
+  only for itself.
+- **Fonts.** The page waits for them together with the settings. Before, it drew first and changed its width when
+  they came: two more `set_regions`.
+- **AltGr+Space** reaches the app in 1.5 ms, a plain space in 1.6: no delay.
+- **The bundle** is 308 KB, 90 KB gzipped. Before minifying: React DOM 524 KB, tab icons 70, our own code 33, small
+  icons 13. The Geist Mono files load only once something uses them.
+- **Idle CPU**, 6 stretches of 20 s for each build: Rust 1.1 ms per second before and 1.5 after, the WebView 2.3 in
+  both. Single stretches went from 0 to 3.8 and from 0.8 to 6.9, so the builds cannot be told apart, and one
+  short measurement proves nothing.
+- **Plugging in the charger** stops the whole screen for 0.8 to 1.1 s, also when the island is not running, and
+  the refresh rate stays at 144 Hz. The capsule's animation jumps when it falls into that. It starts at a
+  different moment each time, so the capsule does not wait for it.
+- Windows's older signs of energy saver (`SYSTEM_POWER_STATUS`, `EnergySaverStatus`) said off while it was on.
+  `scripts/measure.py` reads the first of them, so its `battery_saver` cannot be trusted on Windows 11.
 
 ## 2026-12-23: the window waits for the first drawing
 

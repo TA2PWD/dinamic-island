@@ -16,7 +16,10 @@ window.addEventListener("blur", () => mark("blur"));
 
 for (const [name, value] of Object.entries(islandVariables())) document.documentElement.style.setProperty(name, value);
 
-const [settings, start] = await Promise.all([loadSettings(), loadStatus(), startTrace()]);
+// The fonts too: drawn without them, the closed island would change its text and width a moment later.
+// The two files, Latin and Latin Extended, are asked for by a letter of each. Without them it draws all the same.
+const fonts = document.fonts.load('400 12px "Geist Variable"', "aş").catch(console.error);
+const [settings, start] = await Promise.all([loadSettings(), loadStatus(), startTrace(), fonts]);
 mark("settings");
 // Frames while nothing moves, to compare with the frames of an animation.
 setTimeout(() => markFrames("frames-still", "", 800), 3000);

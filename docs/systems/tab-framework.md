@@ -70,6 +70,12 @@ So a tab never opened costs nothing, and a tab once opened keeps what the user t
 a tab runs while it is hidden: a timer, a poll or a subscription in a tab stops when the island closes
 or another tab is picked.
 
+### What is drawn again
+
+`OpenIsland`, `TabBar` and each tab's panel are `memo` components: the pointer or a capsule on the
+closed island does not draw them again. This holds only while their props stay the same, so functions given to
+them are made with `useCallback`.
+
 ### When a tab fails
 
 Each tab is wrapped in its own `TabBoundary`. When a tab throws while it is drawn, only that tab is

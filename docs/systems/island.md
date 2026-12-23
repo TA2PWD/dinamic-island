@@ -43,6 +43,7 @@ drawn.
 
 The sizes are in `SIZES`. `open` and `slim` have fixed sizes. `idle` and `capsule` are as wide as their
 content: `useWidth` measures it, and `SIZES` gives only the width used before the first measurement.
+A new width is drawn in the same frame in which the text changed, so the island never sets out for the old one.
 
 The side island is a separate small part beside the island while the microphone or camera is on. Its
 sizes are in `shape.ts` and `regionsFor` already gives its box, but it is not drawn yet.

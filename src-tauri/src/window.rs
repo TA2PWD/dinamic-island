@@ -2,7 +2,8 @@
 //! below, and when it takes the keyboard. The rules are in `geometry.rs`,
 //! `visibility.rs` and `keyboard.rs`; this follows Windows and applies them.
 
-use std::sync::atomic::Ordering;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, Sender};
 use std::thread;
 use std::time::{Duration, Instant};
@@ -16,17 +17,19 @@ use crate::visibility::{Presence, as_wanted, presence_on};
 use crate::{Island, trace, win32};
 
 const POINTER_EVERY: Duration = Duration::from_millis(40);
+/// While the pointer moves near the island, so that it is seen sooner as it comes onto it.
+const POINTER_NEAR: Duration = Duration::from_millis(15);
 /// Windows tells when a window changes (`win32::follow_windows`), and the loop sees the front window change
-/// size. With neither, the windows are still looked at every this many pointer checks (about 2 s), for
-/// example for a window behind the front one that changes size.
-const WINDOWS_EVERY: u32 = 50;
-/// While windows change quickly, for example one dragged, they are looked at no more often than every
-/// this many pointer checks (about 0.12 s): looking at them takes about 0.35 ms.
-const WINDOWS_SOONEST: u32 = 3;
+/// size. With neither, the windows are still looked at this often, for example for a window behind the
+/// front one that changes size.
+const WINDOWS_EVERY: Duration = Duration::from_secs(2);
+/// While windows change quickly, for example one dragged, they are looked at no more often than this:
+/// looking at them takes about 0.35 ms.
+const WINDOWS_SOONEST: Duration = Duration::from_millis(110);
 
-/// Whether to look at the windows now, `since` pointer checks after the last time.
-fn look_at_windows(since: u32, changed: bool) -> bool {
-    since >= WINDOWS_EVERY || (changed && since >= WINDOWS_SOONEST)
+/// Whether to look at the windows now, `since` the last time; `None` if they never were.
+fn look_at_windows(since: Option<Duration>, changed: bool) -> bool {
+    since.is_none_or(|since| since >= WINDOWS_EVERY || (changed && since >= WINDOWS_SOONEST))
 }
 
 /// A pointer arriving with a button held is dragging something, perhaps a window
@@ -56,13 +59,13 @@ pub enum Wake {
     Ask(Ask),
 }
 
-/// Sends a `Tick` every `POINTER_EVERY`, until nobody listens.
+/// Sends a `Tick` every `POINTER_EVERY`, or `POINTER_NEAR` while `near`, until nobody listens.
 ///
 /// A thread of its own because `thread::sleep` keeps time to the millisecond, while a wait with a time
 /// limit (`recv_timeout`) ends on Windows's coarse timer: 40 ms became 50 on the median and up to 61.
-fn tick(wakes: Sender<Wake>) {
+fn tick(wakes: Sender<Wake>, near: Arc<AtomicBool>) {
     while wakes.send(Wake::Tick).is_ok() {
-        thread::sleep(POINTER_EVERY);
+        thread::sleep(if near.load(Ordering::Relaxed) { POINTER_NEAR } else { POINTER_EVERY });
     }
 }
 
@@ -87,7 +90,12 @@ fn wait(wakes: &Receiver<Wake>) -> Option<Ask> {
 pub fn follow(app: AppHandle, window: WebviewWindow, hwnd: isize, wakes: Receiver<Wake>) {
     let island = app.state::<Island>();
     let ticks = island.wake.clone();
-    thread::spawn(move || tick(ticks));
+    let near = Arc::new(AtomicBool::new(false));
+    thread::spawn({
+        let near = near.clone();
+        move || tick(ticks, near)
+    });
+    let mut pointed = None;
     let mut placed: Option<(Rect, f64)> = None;
     // How the island shows by the open windows alone, from the last time they were looked at.
     let mut by_windows = Presence::Normal;
@@ -100,8 +108,8 @@ pub fn follow(app: AppHandle, window: WebviewWindow, hwnd: isize, wakes: Receive
     let mut first = true;
     // The window in front, as it was at the last turn.
     let mut front = None;
-    // Pointer checks since the windows were last looked at, and whether anything changed since.
-    let mut since = WINDOWS_EVERY;
+    // When the windows were last looked at, and whether anything changed since.
+    let mut looked: Option<Instant> = None;
     let mut changed = false;
     let mut asked = None;
     loop {
@@ -126,11 +134,12 @@ pub fn follow(app: AppHandle, window: WebviewWindow, hwnd: isize, wakes: Receive
         changed |= outline != front;
         front = outline;
         let mut under = false;
-        if look_at_windows(since, changed) {
-            (since, changed) = (0, false);
+        if look_at_windows(looked.map(|at| at.elapsed()), changed) {
+            (looked, changed) = (Some(Instant::now()), false);
             if let Some(at) = win32::primary_monitor().filter(|at| placed != Some(*at)) {
                 // Tried again next time if Windows is still changing the display.
                 placed = place(&window, at.0, at.1).is_ok().then_some(at);
+                trace::mark("placed", format_args!("{at:?}"));
             }
             if let Some((monitor, scale)) = placed {
                 // While the island has the keyboard, the window it came from still counts as the front one.
@@ -163,10 +172,17 @@ pub fn follow(app: AppHandle, window: WebviewWindow, hwnd: isize, wakes: Receive
         // Nothing to point at while the island is hidden.
         let pointer = match placed.filter(|_| shown) {
             Some((monitor, scale)) => {
-                let hit = win32::pointer().and_then(|at| part_at(monitor, scale, &island.regions.lock().unwrap(), at));
+                let at = win32::pointer();
+                let hit = at.and_then(|at| part_at(monitor, scale, &island.regions.lock().unwrap(), at));
+                let area = top_centre(monitor, scale, FRAME_CSS);
+                near.store(hit.is_none() && at != pointed && at.is_some_and(|(x, y)| area.contains(x, y)), Ordering::Relaxed);
+                pointed = at;
                 pointer_on(now.pointer, hit, win32::button_down())
             }
-            None => None,
+            None => {
+                near.store(false, Ordering::Relaxed);
+                None
+            }
         };
         if pointer != now.pointer {
             trace::mark("pointer", format_args!("{pointer:?}"));
@@ -204,7 +220,6 @@ pub fn follow(app: AppHandle, window: WebviewWindow, hwnd: isize, wakes: Receive
             give_keyboard_back(0, hwnd);
             trace::mark("focus-refused", "");
         }
-        since = since.saturating_add(1);
         asked = wait(&wakes).or(asked);
     }
 }
@@ -215,10 +230,11 @@ mod tests {
 
     #[test]
     fn windows_are_looked_at_when_told_but_not_too_often() {
-        assert!(look_at_windows(WINDOWS_SOONEST, true));
-        assert!(!look_at_windows(WINDOWS_SOONEST - 1, true));
-        assert!(!look_at_windows(WINDOWS_SOONEST, false));
-        assert!(look_at_windows(WINDOWS_EVERY, false));
+        assert!(look_at_windows(None, false));
+        assert!(look_at_windows(Some(WINDOWS_SOONEST), true));
+        assert!(!look_at_windows(Some(WINDOWS_SOONEST / 2), true));
+        assert!(!look_at_windows(Some(WINDOWS_SOONEST), false));
+        assert!(look_at_windows(Some(WINDOWS_EVERY), false));
     }
 
     #[test]
@@ -250,7 +266,7 @@ mod tests {
     #[test]
     fn ticks_keep_the_pace() {
         let (wake, wakes) = std::sync::mpsc::channel();
-        thread::spawn(move || tick(wake));
+        thread::spawn(move || tick(wake, Arc::default()));
         let started = std::time::Instant::now();
         for _ in 0..10 {
             assert_eq!(wait(&wakes), None);

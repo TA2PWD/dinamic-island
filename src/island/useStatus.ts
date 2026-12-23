@@ -1,6 +1,6 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { mark } from "../trace.ts";
 import type { Part, Presence } from "./shape.ts";
 
@@ -56,5 +56,8 @@ export function useStatus(start: Status): [Status, (part: Partial<Status>) => vo
     return () => window.removeEventListener("keydown", shortcut);
   }, []);
 
-  return [status, (part) => !isTauri() && setStatus((s) => ({ ...s, ...part }))];
+  const stand = useCallback((part: Partial<Status>) => {
+    if (!isTauri()) setStatus((s) => ({ ...s, ...part }));
+  }, []);
+  return [status, stand];
 }

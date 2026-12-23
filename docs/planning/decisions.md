@@ -276,3 +276,32 @@ Decisions taken before this file existed carry the date it was written, 2026-12-
 - **So:** Nothing is read again later. If Windows does not tell of a change, the island learns of it
   only at the next one, or when the app starts again.
 - **See:** [events.md](../systems/events.md#1-noticing-rust)
+
+## 025: The pointer is checked more often near the island
+
+- **Date:** 2026-12-23
+- **Situation:** The loop read the pointer every 40 ms, so the island saw it 27 ms after it came onto it on the
+  median, and up to 36.
+- **Decision:** While the pointer moves inside the island's window but is not on the island, the loop turns every
+  `POINTER_NEAR` (15 ms). Everywhere else, and while the pointer rests, it stays at `POINTER_EVERY`. A pace
+  slower than 40 ms far away is not used, and neither is a mouse hook.
+- **Reason:** The island sees the pointer after 6 ms. It costs CPU only while the pointer moves in that area.
+  Slower turns far away would also delay hiding for a full-screen window and giving back a focus nobody asked
+  for. A mouse hook slows the mouse in every app.
+- **See:** [input.md](../systems/input.md#the-pointer), [performance.md](performance.md)
+
+## 026: Speed work that is not done
+
+- **Date:** 2026-12-23
+- **Situation:** The list of speed work held some ideas that turned out not to pay.
+- **Decision:** These stay as they are:
+  - **The lock keys are looked at every 100 ms.** Windows does not tell of them. The other way is to listen to
+    every key the user types, in every app; an app that does so looks like a key logger, to the user and to
+    antivirus programs.
+  - **The loop asks for the front window at every turn.** It takes about 3 µs, and the loop reads that window's
+    size at every turn anyway ([decision 020](#020-the-loop-looks-at-the-front-window-itself)).
+  - **The page asks for the settings and the status.** Handing them over with the page would save at most the
+    11 ms this takes, but the status would be from before the window existed, and could be wrong by then.
+  - **All icons load at the start.** They are 80 KB of the 674 KB of code before minifying, and the tab bar shows
+    every tab's icon at once. React DOM is 524 KB of it.
+- **Reason:** Each costs more, in code or in trust, than it saves.

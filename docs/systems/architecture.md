@@ -53,8 +53,8 @@ with CSS. Rust does not know the island's shapes; it only knows the boxes the we
 
    | Thread | Function | Pace |
    |---|---|---|
-   | Window | `window::follow` | Wakes on a `Wake` from its channel: a `Tick` every `POINTER_EVERY` (40 ms) from `window::tick`, or an ask for the keyboard at once; the open windows when Windows tells of a change, or every `WINDOWS_EVERY` rounds |
-   | Window events | `win32::follow_windows` | Waits for Windows to tell of a change to another app's window |
+   | Window | `window::follow` | Wakes on a `Wake` from its channel: a `Tick` from `window::tick` every `POINTER_EVERY` (40 ms), or every `POINTER_NEAR` (15 ms) while the pointer moves near the island, or an ask for the keyboard at once; the open windows when Windows tells of a change, or every `WINDOWS_EVERY` (2 s) |
+   | Window events | `win32::follow_windows` | Waits for Windows to tell of a change to another app's window or to the display |
    | Shortcut | `win32::follow_shortcut` | Waits for Windows to report the shortcut |
    | Signals | `signals::follow` | Waits for `News`: Windows tells of the battery and the connection, on threads of its own |
    | Lock keys | `signals::follow_keys` | Looks every `KEYS_EVERY` (100 ms) |
@@ -73,7 +73,7 @@ The web side calls Rust through commands; Rust tells the web side through events
 | Web → Rust | `settings` | The settings | Once, at start-up |
 | Web → Rust | `status` | The current `Status` | Before the first drawing (`loadStatus`), and again after listening to `island://status` |
 | Web → Rust | `announce` | Nothing | Once, after listening to `island://event` |
-| Web → Rust | `set_regions` | The boxes of the drawn parts that take the pointer | Whenever the shape or a width changes; the first ones also let the window show |
+| Web → Rust | `set_regions` | The boxes of the drawn parts that take the pointer | Whenever the boxes change; the first ones also let the window show |
 | Web → Rust | `take_keyboard` | Take or give back the keyboard | A text field is pressed, or Esc |
 | Web → Rust | `trace_on` | Whether timing marks are wanted | Once, at start-up |
 | Web → Rust | `trace` | One timing mark, with the time it was made | At each mark, only while tracing is on |

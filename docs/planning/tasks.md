@@ -1,52 +1,10 @@
 # Tasks
 
-Open work, grouped by area, in the order it is planned: first the foundation is made fast, then the
-language support is built, then the tabs. A finished item is removed from here and recorded in
+Open work, grouped by area, in the order it is planned: first the language support is built, then the tabs.
+The speed work on the foundation is done; see [performance.md](performance.md). A finished item is removed from here and recorded in
 [progress.md](progress.md).
 
-## 1. A fast foundation
-
-Every line of opening, closing, the pointer, typing and the shortcut is read again and made as fast as it
-can be, before the tabs are started. Each change is measured before and after.
-
-### Measuring
-
-- [ ] Measure again with no maximised window, so that the closed island is the notch and not the thin line.
-- [ ] Measure on a 60 Hz screen, and with power saving on; the baseline was taken at 144 Hz.
-- [ ] Idle CPU varies from run to run (the WebView 2.1 to 5.2 ms per second): measure it for longer, or several times, before comparing.
-
-### The window loop
-
-- [ ] Learn of the foreground window from Windows (`SetWinEventHook` with `EVENT_SYSTEM_FOREGROUND`) instead of asking at every pointer check. Asking costs about 3 µs a turn, and the loop now also reads the front window's size at every turn ([decision 020](decisions.md#020-the-loop-looks-at-the-front-window-itself)), so this is probably not worth it.
-- [ ] Learn of display and scale changes from Windows (`WM_DISPLAYCHANGE`, `WM_DPICHANGED`) instead of reading the monitor in the loop.
-- [ ] Pointer checks: compare a shorter `POINTER_EVERY` near the island and a longer one far from it with other ways to learn of the pointer. A low-level mouse hook slows every app's mouse and is a last resort.
-
-### Keyboard and shortcut
-
-- [ ] Review the AltGr path in `follow_shortcut` (`type_space`) for any delay while typing.
-
-### Computer signals
-
-- [ ] Plugging in the charger: the screen stands still for about 0.8 s just as the capsule opens, so its animation jumps. Find out whether Windows does it (a change of refresh rate or power mode), and whether the capsule should wait.
-- [ ] Caps Lock and Num Lock: find a way that does not wake every `KEYS_EVERY`, or keep the check and record why.
-
-### Between Rust and the web side
-
-- [ ] Review what crosses at each change (`island://status`, `island://event`, `set_regions`, `take_keyboard`): send only what changed, and nothing twice.
-- [ ] Start-up: [`main.tsx`](../../src/main.tsx) waits about 11 ms for the settings and the status before the first drawing. Handing them over with the page would save at most that.
-
-### The web side
-
-- [ ] Profile `useIsland`, `Island`, `OpenIsland` and `TabBar` with the React profiler: find what draws again at each status change, and stop what need not.
-- [ ] Count the frames of the capsule's animation; opening and closing run at the full refresh (see [performance.md](performance.md)).
-- [ ] `useWidth`: check that measuring the closed island and the capsule does not cause a second layout at each change.
-- [ ] Review the build: bundle size, the fonts and icons loaded at start, and what can load only when its tab opens.
-
-### Documents
-
-- [ ] Write what changed into [window.md](../systems/window.md), [input.md](../systems/input.md), [events.md](../systems/events.md) and [architecture.md](../systems/architecture.md), and each non-obvious choice into [decisions.md](decisions.md).
-
-## 2. Language support
+## 1. Language support
 
 The interface is Turkish now and will support more languages later. The infrastructure is built now, so
 that a new language needs only its texts.
@@ -65,9 +23,9 @@ that a new language needs only its texts.
 - [ ] A second language file, even a short one, to try the infrastructure with two languages.
 - [ ] Document it: a system document for language support (named with the user), and a new decision in place of [decision 015](decisions.md#015-english-for-code-and-documents-turkish-for-the-interface) if the rule for the interface changes.
 
-## 3. Tabs
+## 2. Tabs
 
-- [ ] Start the tabs once the two parts above are done. Each tab is planned with the user first; its document in [`docs/tabs/`](../tabs/) is the plan.
+- [ ] Start the tabs once the language support is done. Each tab is planned with the user first; its document in [`docs/tabs/`](../tabs/) is the plan.
 
 ## Later
 

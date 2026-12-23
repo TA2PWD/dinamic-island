@@ -1,8 +1,9 @@
+import { memo } from "react";
 import { Icon } from "../ui/Icon.tsx";
 import type { IslandEvent } from "./catalogue.ts";
 import { describe } from "./describe.ts";
 
-export function Capsule({ event }: { event: IslandEvent }) {
+export const Capsule = memo(function Capsule({ event }: { event: IslandEvent }) {
   const { icon, tone, title, detail, action } = describe(event);
   return (
     <>
@@ -21,4 +22,4 @@ export function Capsule({ event }: { event: IslandEvent }) {
       )}
     </>
   );
-}
+});

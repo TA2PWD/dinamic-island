@@ -4,7 +4,7 @@
 
 use std::ffi::c_void;
 
-use windows::Win32::Foundation::{HANDLE, HWND, LPARAM, POINT, RECT};
+use windows::Win32::Foundation::{HANDLE, HWND, LPARAM, LRESULT, POINT, RECT, WPARAM};
 use windows::Win32::Graphics::Dwm::{DWMWA_CLOAKED, DwmGetWindowAttribute};
 use windows::Win32::Graphics::Gdi::{GetMonitorInfoW, MONITOR_DEFAULTTOPRIMARY, MONITORINFO, MonitorFromPoint};
 use windows::Win32::Networking::NetworkListManager::{
@@ -30,11 +30,12 @@ use windows::Win32::UI::WindowsAndMessaging::{
     OBJID_WINDOW, WINEVENT_OUTOFCONTEXT, WINEVENT_SKIPOWNPROCESS,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
-    EnumWindows, GWL_EXSTYLE, GWL_STYLE, GetClassNameW, GetCursorPos, GetForegroundWindow, GetMessageW, GetShellWindow, GetWindowLongW,
-    GetWindowRect, HWND_TOPMOST, IsIconic, IsWindowVisible, IsZoomed, MSG, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SetForegroundWindow,
-    SetWindowPos, WM_HOTKEY, WS_CAPTION, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_THICKFRAME,
+    CreateWindowExW, DefWindowProcW, EnumWindows, GWL_EXSTYLE, GWL_STYLE, GetClassNameW, GetCursorPos, GetForegroundWindow, GetMessageW,
+    GetShellWindow, GetWindowLongW, GetWindowRect, HWND_TOPMOST, IsIconic, IsWindowVisible, IsZoomed, MSG, RegisterClassW, SWP_NOACTIVATE,
+    SWP_NOMOVE, SWP_NOSIZE, SetForegroundWindow, SetWindowPos, WM_DISPLAYCHANGE, WM_DPICHANGED, WM_HOTKEY, WNDCLASSW, WS_CAPTION,
+    WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP, WS_THICKFRAME,
 };
-use windows::core::{BOOL, Interface, implement};
+use windows::core::{BOOL, Interface, implement, w};
 
 use crate::geometry::Rect;
 use crate::shortcuts::{self, Press, Shortcut};
@@ -243,7 +244,8 @@ const WINDOW_EVENTS: [u32; 7] = [
     EVENT_OBJECT_UNCLOAKED,
 ];
 
-/// Calls `changed` whenever a window of another app may have changed in a way `visible_windows` sees.
+/// Calls `changed` whenever a window of another app may have changed in a way `visible_windows` sees, or
+/// the display changed.
 /// Keeps the calling thread for it, until the app ends.
 pub fn follow_windows(changed: impl Fn() + 'static) {
     ON_CHANGE.with(|f| *f.borrow_mut() = Some(Box::new(changed)));
@@ -252,10 +254,39 @@ pub fn follow_windows(changed: impl Fn() + 'static) {
     for event in WINDOW_EVENTS {
         unsafe { SetWinEventHook(event, event, None, Some(on_window_event), 0, 0, flags) };
     }
+    listen_for_display();
     let mut message = MSG::default();
     while unsafe { GetMessageW(&mut message, None, 0, 0) }.0 > 0 {
         unsafe { DispatchMessageW(&message) };
     }
+}
+
+/// A hidden window of this thread, only to be told that the resolution, the main monitor or the scale
+/// changed. Windows tells that to top-level windows, not to threads.
+fn listen_for_display() {
+    let name = w!("DinamicIslandDisplay");
+    let class = WNDCLASSW { lpfnWndProc: Some(on_display_message), lpszClassName: name, ..Default::default() };
+    unsafe {
+        RegisterClassW(&class);
+        if let Err(e) = CreateWindowExW(WS_EX_TOOLWINDOW, name, None, WS_POPUP, 0, 0, 0, 0, None, None, None, None) {
+            eprintln!("Windows does not tell of the display: {e}");
+        }
+    }
+}
+
+unsafe extern "system" fn on_display_message(hwnd: HWND, message: u32, w: WPARAM, l: LPARAM) -> LRESULT {
+    if message == WM_DISPLAYCHANGE || message == WM_DPICHANGED {
+        changed();
+    }
+    unsafe { DefWindowProcW(hwnd, message, w, l) }
+}
+
+fn changed() {
+    ON_CHANGE.with(|f| {
+        if let Some(changed) = &*f.borrow() {
+            changed();
+        }
+    });
 }
 
 unsafe extern "system" fn on_window_event(_: HWINEVENTHOOK, _: u32, hwnd: HWND, object: i32, child: i32, _: u32, _: u32) {
@@ -264,14 +295,9 @@ unsafe extern "system" fn on_window_event(_: HWINEVENTHOOK, _: u32, hwnd: HWND, 
     if object != OBJID_WINDOW.0 || child != CHILDID_SELF as i32 || hwnd.is_invalid() {
         return;
     }
-    if unsafe { GetAncestor(hwnd, GA_ROOT) } != hwnd {
-        return;
+    if unsafe { GetAncestor(hwnd, GA_ROOT) } == hwnd {
+        changed();
     }
-    ON_CHANGE.with(|f| {
-        if let Some(changed) = &*f.borrow() {
-            changed();
-        }
-    });
 }
 
 /// Puts the island above other always-on-top windows again, without taking focus.

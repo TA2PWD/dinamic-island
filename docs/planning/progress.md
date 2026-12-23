@@ -105,6 +105,13 @@ Done after the first commit; the exact day of each is not recorded.
 - Windows tells of the battery and the connection instead of the island asking every 2 s
   ([decision 024](decisions.md#024-windows-tells-of-the-battery-and-the-connection)). Tried by unplugging and
   plugging in the charger twice and turning Wi-Fi off and on: every change was told.
+- The rest of the speed work, measured in [performance.md](performance.md):
+  - The pointer is checked more often near the island ([decision 025](decisions.md#025-the-pointer-is-checked-more-often-near-the-island)):
+    seen after 6 ms instead of 27.
+  - The pointer, a capsule or Esc no longer draw the tab bar and its icons again.
+  - Boxes are sent only when they change, and the fonts are there before the first drawing.
+  - Windows tells when the display changes.
+  - Looked at and left as they are, with the reasons: [decision 026](decisions.md#026-speed-work-that-is-not-done).
 
 ## 2026-12-22
 

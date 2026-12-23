@@ -39,9 +39,11 @@ The web side reports the boxes it draws, and Rust tests the pointer against them
 1. `regionsFor` turns the current shape into boxes in CSS pixels: one for the island and, once the side
    island exists, one for it. `x` is counted from the middle of the window. A capsule's box starts
    `CAPSULE_TOP` below the edge of the screen.
-2. `useIsland` sends them with `set_regions` whenever the shape or a measured width changes.
-3. Every 40 ms, `window::follow` reads the pointer and `part_at` finds the box under it, if any. While
-   the window is hidden, nothing is under the pointer.
+2. `useIsland` sends them with `set_regions` whenever they change.
+3. Every `POINTER_EVERY` (40 ms), `window::follow` reads the pointer and `part_at` finds the box under it, if any. While
+   the window is hidden, nothing is under the pointer. While the pointer moves inside the window but beside
+   the island, this happens every `POINTER_NEAR` (15 ms); see
+   [decision 025](../planning/decisions.md#025-the-pointer-is-checked-more-often-near-the-island).
 4. `pointer_on` applies the drag rule below, and the result goes into `Status.pointer`.
 5. When `Status.pointer` changes, the window lets clicks through (`set_ignore_cursor_events`) if the
    pointer is on no box, and takes them if it is on one. Then `island://status` tells the web side.

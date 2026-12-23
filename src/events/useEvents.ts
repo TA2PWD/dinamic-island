@@ -1,6 +1,6 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import { useEffect, useEffectEvent, useReducer } from "react";
+import { useCallback, useEffect, useEffectEvent, useReducer } from "react";
 import type { Incoming } from "./catalogue.ts";
 import { EMPTY, changeMode, clearMissed, receive, release, tick, type EventState, type Mode } from "./queue.ts";
 
@@ -56,5 +56,5 @@ export function useEvents(mode: Mode, held: boolean, off: readonly string[]): [E
     if (held) return () => dispatch({ do: "release", now: Date.now() });
   }, [held]);
 
-  return [state, () => dispatch({ do: "clear" })];
+  return [state, useCallback(() => dispatch({ do: "clear" }), [])];
 }

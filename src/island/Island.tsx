@@ -1,4 +1,4 @@
-import { useLayoutEffect, useState, type CSSProperties } from "react";
+import { useCallback, useLayoutEffect, useState, type CSSProperties } from "react";
 import { Capsule } from "../events/Capsule.tsx";
 import { describeTrace } from "../events/describe.ts";
 import { traceOf } from "../events/queue.ts";
@@ -23,6 +23,7 @@ export function Island({ settings, start }: { settings: Settings; start: Status 
   const widths = { idle, capsule: capsuleWidth };
   const { shape, events, clearMissed, openNow, onPointer, keyboard, takeKeyboard } = useIsland(settings, start, now, widths);
   const { width, height, radius } = sizeOf(shape, widths);
+  const giveKeyboardBack = useCallback(() => takeKeyboard(false), [takeKeyboard]);
 
   useLayoutEffect(() => {
     traceMark("shape", shape);
@@ -66,7 +67,7 @@ export function Island({ settings, start }: { settings: Settings; start: Status 
           now={now}
           missed={events.missed}
           onClearMissed={clearMissed}
-          onEscape={() => takeKeyboard(false)}
+          onEscape={giveKeyboardBack}
         />
       </div>
     </main>

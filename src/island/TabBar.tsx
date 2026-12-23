@@ -1,4 +1,4 @@
-import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { memo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { TABS, neighbour, type Tab } from "../tabs/index.ts";
 import { TabIcon } from "../ui/Icon.tsx";
 
@@ -11,7 +11,7 @@ interface Props {
 }
 
 /** The home page stays on the left; the other tabs scroll with the wheel. */
-export function TabBar({ selected, onSelect, idOf, panelId }: Props) {
+export const TabBar = memo(function TabBar({ selected, onSelect, idOf, panelId }: Props) {
   const bar = useRef<HTMLDivElement>(null);
   const [tip, setTip] = useState<{ tab: Tab; x: number } | null>(null);
   const [home, ...others] = TABS;
@@ -73,4 +73,4 @@ export function TabBar({ selected, onSelect, idOf, panelId }: Props) {
       )}
     </div>
   );
-}
+});
