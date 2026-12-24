@@ -5,13 +5,14 @@ Dinamic Island sits at the top centre of the screen. At rest it is a small notch
 <p><a href="docs/README.md"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/brand/docs-dark.svg"><img src="assets/brand/docs-light.svg" height="44" alt="Documentation"></picture></a><a href="docs/planning/tasks.md"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/brand/tasks-dark.svg"><img src="assets/brand/tasks-light.svg" height="44" alt="Open work"></picture></a><a href="docs/design/design-language.md"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/brand/design-dark.svg"><img src="assets/brand/design-light.svg" height="44" alt="Design"></picture></a></p>
 
 > [!NOTE]
-> This is early work. The island itself runs today, and there is no release to download yet. Home, Music, Calendar, Timer and Weather work; the other tabs are designed but not built.
+> This is early work. The island itself runs today, and there is no release to download yet. Home, Music, Calendar, Timer, Clipboard and Weather work; the other tabs are designed but not built.
 
 ## What works today
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="assets/figma/events-dark.svg"><img src="assets/figma/events-light.svg" width="100%" alt="The closed island: time and date at rest, a low battery, Caps Lock, and a count of missed events"></picture>
 
 - **The island.** It opens on hover or with `Ctrl+Alt+Space`. Clicks beside it go to the app below.
+- **Tabs.** Home, Music, Calendar, Timer, Clipboard and Weather.
 - **Events.** Battery low, charging, internet lost and back, Caps Lock and Num Lock show for a moment.
 - **Missed events.** What came while the island was hidden waits in a list.
 - **Out of the way.** It hides when an app is full screen, and becomes a thin line over a maximised window.
@@ -44,6 +45,7 @@ To quit while it runs, right-click the tray icon and choose **Quit**.
 | Key | What it does |
 |---|---|
 | `Ctrl+Alt+Space` | Opens and closes the island. Works from any app |
+| `Ctrl+Alt+P` | Opens the island on the Clipboard tab. Works from any app |
 | `←` `→` `Home` `End` | Switch tabs in the tab bar |
 | `Tab` | Moves into the content |
 | `Ctrl+Tab`, `Ctrl+Shift+Tab` | Next or previous tab, from anywhere |
@@ -53,7 +55,7 @@ While the keyboard is on the island, it stays open even if the pointer leaves. U
 
 ## Settings
 
-Until the settings screen arrives, settings are changed in `%APPDATA%\com.dinamicisland.desktop\settings.json`. A change takes effect as soon as the file is saved; only `shortcuts` waits for the next start. If the file cannot be read at start-up, it is kept as `settings.broken.json` and the default settings are used.
+Until the settings screen arrives, settings are changed in `%APPDATA%\com.dinamicisland.desktop\settings.json`. A change takes effect as soon as the file is saved. If the file cannot be read at start-up, it is kept as `settings.broken.json` and the default settings are used.
 
 | Setting | Values |
 |---|---|
@@ -63,7 +65,7 @@ Until the settings screen arrives, settings are changed in `%APPDATA%\com.dinami
 | `showDate` | Date on the closed island: `true` or `false` |
 | `hour12` | A clock of 12 hours instead of 24: `true` or `false` |
 | `quiet` | Quiet hours: `on`, `from`, `to`. Only important events show |
-| `shortcuts` | `open`: the shortcut that opens the island, for example `Ctrl+Alt+Space`. Left empty, there is no shortcut. Does not work if another app uses it |
+| `shortcuts` | `open`: the shortcut that opens the island, for example `Ctrl+Alt+Space`. `clipboard`: the one that opens the Clipboard tab, `Ctrl+Alt+P`. Left empty, there is no shortcut. Does not work if another app uses it |
 | `eventsOff` | Events turned off: `offline`, `online`, `battery-low`, `charging`, `caps-lock`, `num-lock` |
 
 ## Development

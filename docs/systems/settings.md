@@ -128,8 +128,7 @@ browser than in the real app.
 
 ## Known gaps
 
-- There is no settings screen and no command to write the settings; the user edits the file by hand.
-- A changed shortcut takes effect only after the app starts again.
+- There is no settings screen: apart from the Clipboard tab's shortcut, the user edits the file by hand.
 - A mistake made in the file while the app runs is not told to the user.
 - One wrong value sets the whole file aside, and every other setting goes back to its default until the
   user fixes it.

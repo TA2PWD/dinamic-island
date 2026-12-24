@@ -56,6 +56,9 @@ with CSS. Rust does not know the island's shapes; it only knows the boxes the we
 | [`src/music/`](../../src/music/) | The music and Spotify as the web side reads them, and the parts the closed island shares with the tab | [music.md](../tabs/music.md) |
 | [`src/google/`](../../src/google/) | The Google accounts as the web side reads them | [calendar.md](../tabs/calendar.md) |
 | [`src/calendar/`](../../src/calendar/) | The calendar as the web side reads it, and reading a sentence | [calendar.md](../tabs/calendar.md) |
+| [`src/clipboard/`](../../src/clipboard/) | The copies as the web side reads them | [clipboard.md](../tabs/clipboard.md) |
+| [`src/paste.ts`](../../src/paste.ts) | Pasting, from the web side | [input.md](input.md#pasting) |
+| [`src/shortcuts/`](../../src/shortcuts/) | A tab's own shortcut, and the screen that changes one | [input.md](input.md#the-shortcuts) |
 | [`src/weather/`](../../src/weather/) | The weather as the web side reads it | [weather.md](../tabs/weather.md) |
 | [`src/tabs/`](../../src/tabs/) | The tabs and their registry | [tab-framework.md](tab-framework.md) |
 | [`src/i18n/`](../../src/i18n/) | The interface texts in each language | [language.md](language.md) |
@@ -79,7 +82,7 @@ with CSS. Rust does not know the island's shapes; it only knows the boxes the we
    |---|---|---|
    | Window | `window::follow` | Wakes on a `Wake` from its channel: a `Tick` from `window::tick` every `POINTER_EVERY` (40 ms), or every `POINTER_NEAR` (15 ms) while the pointer moves near the island, or an ask for the keyboard at once; the open windows when Windows tells of a change, or every `WINDOWS_EVERY` (2 s) |
    | Window events | `win32::follow_windows` | Waits for Windows to tell of a change to another app's window or to the display |
-   | Shortcut | `win32::follow_shortcut` | Waits for Windows to report the shortcut |
+   | Shortcut | `win32::follow_shortcuts` | Waits for Windows to report a shortcut, or for the settings to change them |
    | Settings | `win32::follow_folder` | Waits for Windows to tell of a change in the settings' folder |
    | Signals | `signals::follow` | Waits for `News`: Windows tells of the battery and the connection, on threads of its own |
    | Timers | `timers::follow` | Waits for the first `announce`; then until a timer changes, looking at the clock at least every second while one runs |
@@ -87,6 +90,7 @@ with CSS. Rust does not know the island's shapes; it only knows the boxes the we
    | Weather | `weather::follow` | Waits for the first `announce`; then half an hour, or until the internet, the computer waking or the user wakes it |
    | Calendar | `calendar::follow` | Reads Google every 5 minutes, or when the user or a change wakes it |
    | Reminders | `calendar::remind` | Looks at the clock every 5 seconds |
+   | Clipboard | `win32::follow_clipboard` | Waits for Windows to tell of something new on the clipboard |
    | Lock keys | `signals::follow_keys` | Looks every `KEYS_EVERY` (100 ms) |
 
 3. The web side starts in `main.tsx`: it asks for the settings, the status, the timers, the weather, the music, Spotify, the calendar, the Google accounts and the language of Windows, then draws
@@ -120,6 +124,13 @@ The web side calls Rust through commands; Rust tells the web side through events
 | Web → Rust | `calendar`, `google` | The calendars with their events; the accounts | Before the first drawing, and again after listening to their events |
 | Web → Rust | `act_on_calendar`, `act_on_google` | One `Action`, such as delete or add | The user does something in the Calendar tab |
 | Web → Rust | `save_event` | A new or changed event; tells whether it was done | The user presses Add or Save |
+| Web → Rust | `clipboard` | The copies and the tab's choices | Before the first drawing, and again after listening to `island://clipboard` |
+| Web → Rust | `act_on_clipboard` | One `Action`, such as pin or delete | The user does something in the Clipboard tab |
+| Web → Rust | `clipboard_picture`, `missing_copies` | The small picture of a copy as bytes; the copies whose files are gone | A picture is drawn; the tab is shown or the copies change |
+| Web → Rust | `copy_pages`, `copy_text` | The number of pages of a copied PDF; the text in a copied picture | The large preview of a PDF; Turn into text |
+| Web → Rust | `paste_target`, `paste_copy`, `paste_text` | The window a paste would go to; a paste, which tells whether it was only copied | The tab is opened with its shortcut; the user pastes |
+| Web → Rust | `drag_copy` | A copy the pointer carries out of the island | The user drags a card |
+| Web → Rust | `rest_shortcuts`, `change_shortcut` | Whether the shortcuts rest; a new shortcut, or why it was refused | The screen that changes a shortcut; see [input.md](input.md#the-shortcuts) |
 | Web → Rust | `announce` | Nothing | Once, after listening to `island://event` |
 | Web → Rust | `set_regions` | The boxes of the drawn parts that take the pointer | Whenever the boxes change; the first ones also let the window show |
 | Web → Rust | `take_keyboard` | Take or give back the keyboard | A text field is pressed, or Esc |
@@ -131,6 +142,8 @@ The web side calls Rust through commands; Rust tells the web side through events
 | Rust → Web | `island://weather` | The places and their forecasts | Whenever they change; before the event that tells of it |
 | Rust → Web | `island://music`, `island://spotify` | The same as the commands `music` and `spotify` | Whenever they change |
 | Rust → Web | `island://calendar`, `island://google` | The same as the commands `calendar` and `google` | Whenever they change |
+| Rust → Web | `island://clipboard` | The same as the command `clipboard` | Whenever it changes |
+| Rust → Web | `island://shortcut` | The name of a tab | That tab's own shortcut is pressed |
 | Rust → Web | `island://batteries` | The batteries | Whenever they change |
 | Rust → Web | `island://event` | One event from the computer, a timer, the weather, the calendar or the music | When something changes |
 
