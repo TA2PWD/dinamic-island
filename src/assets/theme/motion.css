@@ -35,4 +35,7 @@
 
   /* The number of a timer whose time is up. */
   --motion-blink: 1s steps(1) infinite;
+
+  /* The ring while Google's page is open. */
+  --motion-spin: 1s linear infinite;
 }

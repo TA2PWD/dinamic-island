@@ -434,3 +434,36 @@ Decisions taken before this file existed carry the date it was written, 2026-12-
 - **Reason:** The bars move a pixel or so at a time, so 20 pictures a second look smooth. Movements that end in half a
   second cost nothing afterwards.
 - **See:** `EQUALISER` and `GLOW` in [`island.ts`](../../src/assets/theme/island.ts)
+
+## 037: The batteries of devices come from their Windows properties
+
+- **Date:** 2026-12-24
+- **Situation:** The home page shows the charge of the headphones and the mouse. Asking each device over Bluetooth needs a
+  way of its own for each kind, and many headphones tell their charge only through the service for calls.
+- **Decision:** The charge and the connection are read from the device properties in which Windows keeps them for its own
+  settings, once a minute, and only while the home page can be seen. A device that is not connected is left out.
+- **Reason:** One way covers headphones and mice, stays on the computer and disturbs no device. The price is that the two
+  properties are not documented: if Windows drops them, the rings of the devices disappear and nothing else changes.
+- **See:** [home.md](../tabs/home.md#the-devices-batteries)
+
+## 038: Each user brings their own Google project
+
+- **Date:** 2026-12-24
+- **Situation:** Google's API needs a client ID and a client secret. One project for everybody would need Google's
+  verification for the permissions on events and later on files, or show a warning and stop at 100 accounts in all.
+- **Decision:** As with Spotify, there is no client in the repository or the app. Each user makes a project of their own and
+  enters its ID and secret once. The connection is a part of its own (`google.rs`), which Notes and Drive will use too.
+- **Reason:** The user wants it as with Spotify, and Google will be used in several tabs. The price is about ten minutes of
+  setting up, a warning on Google's page, and connecting again every seven days until the project is published. Without it, the tab works with the events of this computer.
+- **See:** [calendar.md](../tabs/calendar.md#google)
+
+## 039: The calendar is read whole, every few minutes
+
+- **Date:** 2026-12-24
+- **Situation:** Google can tell of changes by itself, but only to an address open to the internet. It can also send only what
+  changed since the last time, which needs a token for each calendar and care when it expires.
+- **Decision:** Every 5 minutes the events from 3 months ago to 12 months ahead are read whole, for the calendars that are
+  turned on. What was read is kept in a file. Repeating events come from Google already spread out over their days.
+- **Reason:** Nothing is open to the outside, and there is no state that can go wrong. A few requests every 5 minutes are far
+  below Google's limit of 600 a minute.
+- **See:** [calendar.md](../tabs/calendar.md#syncing)

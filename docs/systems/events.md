@@ -72,6 +72,12 @@ So does the weather, `weather.rs`, for the primary place; see [weather.md](../ta
 | `strong-wind` | `place`, `offset`, `at`, `speed` | Strong wind is expected within 12 hours |
 | `frost` | `place`, `offset`, `at`, `temperature`, `fahrenheit` | Frost is expected within 12 hours |
 
+The calendar, `calendar.rs`; see [calendar.md](../tabs/calendar.md#events):
+
+| Event | Payload | When |
+|---|---|---|
+| `event-soon` | `key`, `title`, `start`, `minutes`, `join` | A reminder of an event has come, and the event has not started yet |
+
 And the music, `music.rs`; see [music.md](../tabs/music.md#events):
 
 | Event | Payload | When |
@@ -114,17 +120,18 @@ Two readings are forgiving on purpose:
 | Kind | Instant | Kept when missed | Ends | Rank |
 |---|---|---|---|---|
 | `offline` | | Yes | | 0 |
-| `battery-low` | | Yes | | 1 if critical, else 3 |
+| `battery-low` | | Yes | | 1 if critical, else 4 |
 | `timer-set` | | | | 2 |
 | `time-up`, `focus-over` | | Yes | | 2 |
-| `strong-wind`, `frost` | | Yes | | 4 |
-| `online` | | | `offline` | 5 |
-| `charging` | Yes | | `battery-low` | 6 |
-| `caps-lock`, `num-lock` | Yes | | | 6 |
-| `rain` | | Yes | | 6 |
-| `music-started` | | | `music-paused` | 6 |
-| `music-paused` | | | `music-started` | 6 |
-| `missed` | | | | 6 |
+| `event-soon` | | Yes | | 3 |
+| `strong-wind`, `frost` | | Yes | | 5 |
+| `online` | | | `offline` | 6 |
+| `charging` | Yes | | `battery-low` | 7 |
+| `caps-lock`, `num-lock` | Yes | | | 7 |
+| `rain` | | Yes | | 7 |
+| `music-started` | | | `music-paused` | 7 |
+| `music-paused` | | | `music-started` | 7 |
+| `missed` | | | | 7 |
 
 - **Instant:** The answer to something the user just did. It shows at once, covers whatever is on show,
   and is never queued or covered itself. While the island is open it is dropped.
@@ -133,7 +140,7 @@ Two readings are forgiving on purpose:
 - **Ends:** Arriving removes that kind from the screen and the queue: coming back online takes away a
   waiting `offline` capsule.
 - **Rank:** Lower goes first. Equal ranks go in order of arrival.
-- **Important** (`isImportant`): `offline`, the timers' events, and `battery-low` at or below `CRITICAL_BATTERY`. Only these
+- **Important** (`isImportant`): `offline`, the timers' events, `event-soon`, and `battery-low` at or below `CRITICAL_BATTERY`. Only these
   show in quiet hours.
 
 ### 4. Which one shows
@@ -192,7 +199,7 @@ The trace takes the date's place in the notch; see [island.md](island.md).
 
 The missed list keeps at most `MAX_MISSED` events, the oldest dropped first. Each time the island opens
 with anything in it, the list shows first, newest on top, with how long ago each came. It stays until the user
-picks a tab, and its Clear button empties it. The list lives in memory; it is gone when the app quits.
+picks a tab, and its Clear button empties it. A click on a row opens the tab its event is about (`tabOf`). The list lives in memory; it is gone when the app quits.
 Its design is the "Kaçırdıkların" scene on the Open island page in Figma (`17:703`).
 
 ### 7. Turned-off events
@@ -236,11 +243,12 @@ only says so. A button with an action of its own (`act` in `CapsuleButton`) does
 | Event names and payloads | `Event` in `signals.rs` | `Incoming` in `catalogue.ts` |
 | Critical battery limit | `CRITICAL_BATTERY` in `signals.rs` | `CRITICAL_BATTERY` in `catalogue.ts` |
 | Timers | `Timer` in `timers.rs` | `Timer` in `src/timers/state.ts` |
+| The calendar's event | `Told` in `calendar.rs` | `IslandEvent` in `catalogue.ts` |
 | The weather's events | `Event` in `weather.rs` | `IslandEvent` in `catalogue.ts` |
 | The music's events | `Event` in `music.rs` | `IslandEvent` in `catalogue.ts` |
 | Turned-off events | `events_off` in `settings.rs` | `eventsOff` in `settings.ts` |
 
-The low limit (20 %) exists only in Rust, in `Battery::alarm`.
+The low limit (20 %) is in `Battery::alarm` in Rust, and in `src/batteries/state.ts` for the rings of the home page.
 
 ## Testing
 
@@ -259,8 +267,7 @@ dispatchEvent(new CustomEvent("island", { detail: { kind: "offline" } }))
 
 ## Known gaps
 
-- Only the computer's, the timers', the weather's and the music's events exist. Others come with their tabs.
-- Pressing a row in the missed list does not open the event's tab.
+- Only the computer's, the timers', the calendar's, the weather's and the music's events exist. Others come with their tabs.
 - The missed list is lost when the app quits.
 - After a long wait behind the open island, a missed event gets no `missed` capsule when the island
   closes; it shows only in the notch's trace and the missed list.

@@ -8,7 +8,7 @@ import { Choose } from "./Choose.tsx";
 import { LyricsView } from "./LyricsView.tsx";
 import { Connect, MusicSettings } from "./MusicSettings.tsx";
 import { PlayerBar, VIEWS, type View } from "./PlayerBar.tsx";
-import { Progress } from "./Progress.tsx";
+import { Progress } from "../../music/Progress.tsx";
 import { Linked, PlaylistsView, QueueView } from "./SpotifyViews.tsx";
 
 type Screen = "player" | "settings" | "connect" | "choose";

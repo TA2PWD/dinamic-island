@@ -28,10 +28,14 @@ with CSS. Rust does not know the island's shapes; it only knows the boxes the we
 | [`src-tauri/src/keyboard.rs`](../../src-tauri/src/keyboard.rs) | When typing goes to the island | [input.md](input.md) |
 | [`src-tauri/src/shortcuts.rs`](../../src-tauri/src/shortcuts.rs) | Reading shortcuts, telling AltGr from Ctrl+Alt | [input.md](input.md) |
 | [`src-tauri/src/signals.rs`](../../src-tauri/src/signals.rs) | The computer's events | [events.md](events.md) |
+| [`src-tauri/src/batteries.rs`](../../src-tauri/src/batteries.rs) | The batteries of the computer and the connected devices | [home.md](../tabs/home.md) |
 | [`src-tauri/src/timers.rs`](../../src-tauri/src/timers.rs) | The timers, the focus session and the stopwatch | [timer.md](../tabs/timer.md) |
 | [`src-tauri/src/music.rs`](../../src-tauri/src/music.rs) | Which player is shown, its song and cover, and what is told of them | [music.md](../tabs/music.md) |
 | [`src-tauri/src/lyrics.rs`](../../src-tauri/src/lyrics.rs) | The lyrics from LRCLIB, and those kept on disk | [music.md](../tabs/music.md) |
 | [`src-tauri/src/spotify.rs`](../../src-tauri/src/spotify.rs) | The Spotify account: signing in, the queue, the playlists, the heart | [music.md](../tabs/music.md) |
+| [`src-tauri/src/google.rs`](../../src-tauri/src/google.rs) | The Google accounts, for every tab that needs Google | [calendar.md](../tabs/calendar.md#google) |
+| [`src-tauri/src/calendar.rs`](../../src-tauri/src/calendar.rs) | The calendars, their events and the reminders | [calendar.md](../tabs/calendar.md) |
+| [`src-tauri/src/sign_in.rs`](../../src-tauri/src/sign_in.rs) | Signing in on a page of the browser, for Google and Spotify | [calendar.md](../tabs/calendar.md#google) |
 | [`src-tauri/src/web.rs`](../../src-tauri/src/web.rs) | Writing and reading the texts in web addresses | This document |
 | [`src-tauri/src/weather.rs`](../../src-tauri/src/weather.rs) | The places, their forecasts, and what is told of them | [weather.md](../tabs/weather.md) |
 | [`src-tauri/src/files.rs`](../../src-tauri/src/files.rs) | Replacing a file in one step | [settings.md](settings.md#writing) |
@@ -44,8 +48,11 @@ with CSS. Rust does not know the island's shapes; it only knows the boxes the we
 | [`src/island/`](../../src/island/) | Shapes and sizes, opening and closing, the closed and open island | [island.md](island.md) |
 | [`src/events/`](../../src/events/) | Which event shows, the capsule, the notch trace, missed events | [events.md](events.md) |
 | [`src/rustState.ts`](../../src/rustState.ts) | `rustState`: what Rust owns, such as the timers and the weather, as the web side reads and changes it | This document |
+| [`src/batteries/`](../../src/batteries/) | The batteries as the web side reads them | [home.md](../tabs/home.md) |
 | [`src/timers/`](../../src/timers/) | The timers as the web side reads them | [timer.md](../tabs/timer.md) |
 | [`src/music/`](../../src/music/) | The music and Spotify as the web side reads them, and the parts the closed island shares with the tab | [music.md](../tabs/music.md) |
+| [`src/google/`](../../src/google/) | The Google accounts as the web side reads them | [calendar.md](../tabs/calendar.md) |
+| [`src/calendar/`](../../src/calendar/) | The calendar as the web side reads it, and reading a sentence | [calendar.md](../tabs/calendar.md) |
 | [`src/weather/`](../../src/weather/) | The weather as the web side reads it | [weather.md](../tabs/weather.md) |
 | [`src/tabs/`](../../src/tabs/) | The tabs and their registry | [tab-framework.md](tab-framework.md) |
 | [`src/i18n/`](../../src/i18n/) | The interface texts in each language | [language.md](language.md) |
@@ -75,9 +82,11 @@ with CSS. Rust does not know the island's shapes; it only knows the boxes the we
    | Timers | `timers::follow` | Waits for the first `announce`; then until a timer changes, looking at the clock at least every second while one runs |
    | Music | `music::follow` | Rests until Windows tells of a player, or the user asks for something |
    | Weather | `weather::follow` | Waits for the first `announce`; then half an hour, or until the internet, the computer waking or the user wakes it |
+   | Calendar | `calendar::follow` | Reads Google every 5 minutes, or when the user or a change wakes it |
+   | Reminders | `calendar::remind` | Looks at the clock every 5 seconds |
    | Lock keys | `signals::follow_keys` | Looks every `KEYS_EVERY` (100 ms) |
 
-3. The web side starts in `main.tsx`: it asks for the settings, the status, the timers, the weather, the music, Spotify and the language of Windows, then draws
+3. The web side starts in `main.tsx`: it asks for the settings, the status, the timers, the weather, the music, Spotify, the calendar, the Google accounts and the language of Windows, then draws
    `App`, which draws `Island`.
 
 Only one copy of the app runs (`tauri-plugin-single-instance`). Starting it again opens the island and
@@ -103,6 +112,11 @@ The web side calls Rust through commands; Rust tells the web side through events
 | Web → Rust | `act_on_weather` | One `Action`, such as add or remove | The user changes a place or a choice |
 | Web → Rust | `search_places` | A text; the answer is the places with that name | The user types in the search |
 | Web → Rust | `open_location_settings` | | The user presses Open Windows setting |
+| Web → Rust | `batteries` | The batteries | Before the first drawing (`startBatteries`), and again after listening to `island://batteries` |
+| Web → Rust | `act_on_batteries` | `read`: the devices are read again | The home page is shown, and once a minute while it can be seen |
+| Web → Rust | `calendar`, `google` | The calendars with their events; the accounts | Before the first drawing, and again after listening to their events |
+| Web → Rust | `act_on_calendar`, `act_on_google` | One `Action`, such as delete or add | The user does something in the Calendar tab |
+| Web → Rust | `save_event` | A new or changed event; tells whether it was done | The user presses Add or Save |
 | Web → Rust | `announce` | Nothing | Once, after listening to `island://event` |
 | Web → Rust | `set_regions` | The boxes of the drawn parts that take the pointer | Whenever the boxes change; the first ones also let the window show |
 | Web → Rust | `take_keyboard` | Take or give back the keyboard | A text field is pressed, or Esc |
@@ -113,7 +127,9 @@ The web side calls Rust through commands; Rust tells the web side through events
 | Rust → Web | `island://timers` | The timers | Whenever they change; before the event that tells of it |
 | Rust → Web | `island://weather` | The places and their forecasts | Whenever they change; before the event that tells of it |
 | Rust → Web | `island://music`, `island://spotify` | The same as the commands `music` and `spotify` | Whenever they change |
-| Rust → Web | `island://event` | One event from the computer, a timer, the weather or the music | When something changes |
+| Rust → Web | `island://calendar`, `island://google` | The same as the commands `calendar` and `google` | Whenever they change |
+| Rust → Web | `island://batteries` | The batteries | Whenever they change |
+| Rust → Web | `island://event` | One event from the computer, a timer, the weather, the calendar or the music | When something changes |
 
 Events sent before the web side listens are lost. So the web side first listens, then asks:
 `status` returns what is true now, and `announce` makes the signals thread read everything again and tell the
@@ -167,7 +183,7 @@ events set `pointer`, and `Ctrl+Alt+Space` toggles `keyboard`. The settings are 
 - **Rust knows boxes, not shapes.** The web side reports what it draws with `set_regions`; Rust tests the
   pointer against those boxes and nothing else. Outside the window, nothing counts as hit.
 - **Windows API calls only in `win32.rs`.** Rules live in Rust files without Windows calls, so they can
-  be tested: `geometry.rs`, `visibility.rs`, `on_top.rs`, `keyboard.rs`, `shortcuts.rs`, `settings.rs`, `timers.rs`, `weather.rs`, `music.rs`, `lyrics.rs`, `spotify.rs`, `web.rs`,
+  be tested: `geometry.rs`, `visibility.rs`, `on_top.rs`, `keyboard.rs`, `shortcuts.rs`, `settings.rs`, `batteries.rs`, `timers.rs`, `weather.rs`, `music.rs`, `lyrics.rs`, `spotify.rs`, `sign_in.rs`, `google.rs`, `calendar.rs`, `web.rs`,
   and `events` in `signals.rs`. `window.rs` ties them to Windows.
 - **The island never takes the keyboard by itself.** See [input.md](input.md).
 - **Fixed dev port.** Vite serves on port 1430, which `devUrl` in `tauri.conf.json` points to.
@@ -184,10 +200,14 @@ These exist in both halves and must change together.
 | Presence | `Presence` in `visibility.rs` | `Presence` in `shape.ts` |
 | Parts and boxes | `Part`, `Region` in `geometry.rs` | `Part`, `Region` in `shape.ts` |
 | Settings and their defaults | `Settings` in `settings.rs` | `Settings`, `DEFAULTS` in `settings.ts` |
-| Event names | `Event` in `signals.rs`, `timers.rs`, `weather.rs` and `music.rs` | `Incoming` in `catalogue.ts` |
+| Event names | `Event` in `signals.rs`, `timers.rs`, `weather.rs` and `music.rs`, `Told` in `calendar.rs` | `Incoming` in `catalogue.ts` |
 | Timers and what can be done with them, and their limits | `Timers`, `Action` in `timers.rs` | `Timers`, `Action` in `src/timers/state.ts` |
 | Music and Spotify, what can be done with them, and how many playlists show | `Music`, `Spotify`, their `Action`s, `LIKED` and `SHOWN` in `music.rs` and `spotify.rs` | The same in `src/music/state.ts` and `src/music/spotify.ts` |
 | Weather, what can be done with it, and its limits | `Weather`, `Action`, `WET_CHANCE` and the wind limits in `weather.rs` | `Weather`, `Action` and the same limits in `src/weather/state.ts` |
+| Calendar, its events and what can be done with them | `Shown`, `Draft`, `Action`, `COMPUTER` in `calendar.rs` | `Calendars`, `Draft`, `Action`, `COMPUTER` in `src/calendar/state.ts` |
+| Google accounts | `Google`, `Action`, `Page` in `google.rs` | `Google`, `GoogleAction` in `src/google/state.ts` |
+| Batteries | `Batteries`, `Action` in `batteries.rs` | `Batteries`, `Action` in `src/batteries/state.ts` |
+| Low battery limit | `Battery::alarm` in `signals.rs` | `LOW` in `src/batteries/state.ts` |
 | Critical battery limit | `CRITICAL_BATTERY` in `signals.rs` | `CRITICAL_BATTERY` in `catalogue.ts` |
 | Window size | `FRAME_CSS` in `geometry.rs`, `width` and `height` in `tauri.conf.json` | `SIZES` in `shape.ts` must fit inside it |
 

@@ -4,9 +4,6 @@ Home is the open island's first tab. It shows the day at a glance: a large clock
 week on the left, the hourly weather and the playing song on the right. Its cards are shortcuts to the
 tabs they come from.
 
-This document records what the design has decided so far. Everything else is decided when the tab is
-built, and is listed under [Open questions](#open-questions).
-
 ## Purpose
 
 - Answer "what time is it, what is next, what is it like outside, what is playing" in one look.
@@ -14,8 +11,16 @@ built, and is listed under [Open questions](#open-questions).
 
 ## Status
 
-Designed in Figma, not built. The code has a placeholder, [`src/tabs/today/`](../../src/tabs/today/),
-that shows only the time and the long date.
+Built. The parts:
+
+| File | Role |
+|---|---|
+| [`src/tabs/home/`](../../src/tabs/home/) | The tab: `HomePanel` places the parts; `BigClock`, `WeatherCard`, `MusicCard` and `BatteryCard` draw them; `card.ts` decides what the lower card shows |
+| [`src-tauri/src/batteries.rs`](../../src-tauri/src/batteries.rs) | The computer's battery and those of the connected Bluetooth devices. The rules are plain functions with tests |
+| [`src-tauri/src/win32.rs`](../../src-tauri/src/win32.rs) | `battery`, `bluetooth_entries` |
+| [`src/batteries/`](../../src/batteries/) | The batteries on the web side: `state.ts` which rings show, `store.ts` `useBatteries` |
+| [`src/tabs/open.ts`](../../src/tabs/open.ts) | `useOpenTab`, with which a card leads to its tab |
+| [`styles/tabs/home.css`](../../src/assets/styles/tabs/home.css) | The tab's styles |
 
 ## Figma
 
@@ -31,15 +36,25 @@ that shows only the time and the long date.
 |---|---|
 | `Big Clock`: the time, the date with the computer's battery, the "up next" row, and the week | The hourly weather card, and the music card with the playing song |
 
-- The row between the date and the week shows what is next.
+- The row between the date and the week shows what is next: the running timer that ends first, as a ring, its time left and
+  its name, or without a timer the next event of today and how long until it. A click opens the Timer or the Calendar tab.
+  Without either the row is empty and keeps its height.
+- The week runs from Monday to Sunday. Today is a filled circle, and the weekend is in the secondary colour. A dot under a day
+  means it has events, in the colour of the first one; today has none.
+- The weather card shows the temperature now and the next four hours. Without a forecast it says why in a few words.
 - The weather card shows the primary place chosen in the Weather tab, and sums up the weather in one
   sentence, such as when the rain starts.
 
+- The music card shows a video in a browser too, as the Music tab does.
+
 ### While no song plays
 
-- The music card is replaced by the batteries card: the computer, the headphones and the mouse, each as
-  a ring with its charge. A low one is drawn in the warning colour.
-- When a timer is running, the "up next" row shows it.
+- A paused song stays for 5 minutes, as in the notch, so that it can go on. Then the batteries card takes its place.
+- The batteries card has at most three rings: the computer and two connected devices, headphones first, then a mouse, then
+  others. A single ring stands in the middle.
+- A charge of 20 % or less is drawn in the warning colour, but not that of a computer on its charger.
+- Without any battery, such as on a desktop computer, the last song stays, marked "Last played". Without a song either, the
+  card says that nothing is playing.
 
 ### With a clock of 12 hours
 
@@ -50,19 +65,21 @@ secondary colour: before it in Turkish, after it in English.
 
 When the island opens with missed events, the missed list takes the content area: a header with a Clear
 button, then one row per event with how long ago it came. This is the missed list of the event system;
-see [events.md](../systems/events.md).
+see [events.md](../systems/events.md). A click on a row opens the tab its event is about; a row of the computer itself, such as
+a low battery, leads nowhere.
 
 ### With the pointer
 
 | Interaction | Result |
 |---|---|
-| Hover a day in the week | That day's event shows in the "up next" row. A click opens the Calendar tab |
+| Hover a day in the week | That day's event shows in the "up next" row. A click opens the Calendar tab at that day |
 | Click the weather | The card lights up and the Weather tab opens |
-| Click the progress bar | The song jumps to that point, and the time shows |
+| Point at the progress bar | It thickens, and the time shows. A click or a drag jumps to that point |
 | Click the cover | The Music tab opens |
 | A song playing | The progress bar takes the cover's dominant colour |
 
-The rule behind them: each card is a shortcut to its tab.
+The rule behind them: each card is a shortcut to its tab. The clock and the batteries have none, so a click on them does
+nothing.
 
 ## Parts
 
@@ -77,43 +94,65 @@ The tab's own components, in the Parts section on the right of its page:
 | `Music Card` | Playing; the pointer on the cover; seeking |
 | `Battery Card Wide` | The batteries, while no song plays |
 
-Smaller cards are also drawn but not used in a scene yet: `Clock Card`, `Weather Card`,
+Smaller cards are also drawn, for a home page the user can arrange. That is left for later; the layout is fixed now. They are `Clock Card`, `Weather Card`,
 `Next Event Card`, `Timer Card`, `Battery Card`, `Week Calendar Card`, `Month Calendar Card` and
 `Music Card Vertical`. With them are the tab's icons: music controls, arrows, weather, and devices
 (computer, headphones, mouse).
 
 ## Data
 
-What each part shows, and the tab it comes from. Where the data is read is not decided.
+What each part shows, and where it comes from.
 
 | Shows | From |
 |---|---|
 | The time and date | The system clock |
-| The computer's charge | The system |
+| The computer's charge | Windows, which tells of every change |
 | The next event, a day's events | Calendar |
 | A running timer | Timer |
 | The hourly weather and its sentence, for the primary place | Weather |
 | The playing song, its cover and progress | Music |
-| The headphones' and mouse's charge | Not decided |
+| The headphones' and mouse's charge | Windows, for Bluetooth devices that tell it |
+
+### The devices' batteries
+
+- Windows keeps the charge of a Bluetooth device in its device properties, where its own settings read it. They are read on
+  the computer, in about 35 ms, when the tab is shown and once a minute while it can be seen.
+- A device has several entries: the charge can be on one and the connection on another. They are put together by the
+  container Windows gives them.
+- Windows keeps the last charge of a device that is gone, so only connected ones are shown.
+- A mouse with a USB receiver of its own does not tell Windows its charge, and is not shown.
+
+### The colour of the progress bar
+
+`tintOf` in [`state.ts`](../../src/music/state.ts) picks the colour that stands out most in a small copy of the cover. A
+little of a vivid colour counts more than much of a dark one, and a dark one is made lighter. For a grey cover, or without
+one, the bar has the accent colour of the music.
 
 ## Actions
 
 - Jump to a point in the playing song by clicking its progress bar.
 - The music card's previous, pause and next buttons.
-- Open the Calendar, Weather or Music tab from its card.
+- Open the Weather or Music tab from its card, the Timer or Calendar tab from the "up next" row, and the Calendar tab from a
+  day in the week.
 
 ## Events
 
 The tab produces no events of its own. It shows the missed list of every event.
 
+## Testing
+
+- `batteries.rs`: putting a device's entries together, devices that are gone, the order. `the_real_devices` reads the ones of
+  this computer, by hand: `cargo test --lib the_real_devices -- --ignored --nocapture`.
+- `home.test.ts`: the rings, and what the lower card shows. `clock.test.ts`: the week. `music.test.ts`: the colour of the bar.
+- In a plain browser, set the batteries from the console:
+  `dispatchEvent(new CustomEvent("batteries", { detail: { computer: { percent: 87, pluggedIn: false } } }))`
+
+## Known gaps
+
+- A device that is neither headphones nor a mouse has the Bluetooth icon; there is no other in Figma.
+- The sizes `--size-home-*` have no variables in Figma yet.
+- The "what you missed" scene has no description in Figma yet.
+
 ## Open questions
 
-- Where each card's data is read, and how often.
-- Which tab or system part reads the headphones' and mouse's charge.
-- What the small cards (`Clock Card`, `Weather Card` and the others) are for: a home page the user can
-  arrange, or other tabs.
-- Whether the home page can be changed by the user, and how.
-- What shows when a source is missing: no calendar, no weather place, no battery.
-- What a click on the clock, the "up next" row or the batteries does.
-- The placeholder's folder is `today`; whether the tab's id becomes `home`.
-- The "what you missed" scene has no description in Figma yet.
+None.

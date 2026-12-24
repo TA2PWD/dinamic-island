@@ -47,6 +47,13 @@
     font: var(--text-label-small);
   }
 
+  /* A long title does not make the capsule wider than the screen's middle. */
+  .words > * {
+    max-width: var(--size-capsule-words);
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
   .words > span {
     color: var(--color-text-secondary);
     font: var(--text-caption-small);

@@ -2,7 +2,7 @@ import { invoke, isTauri } from "@tauri-apps/api/core";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { rustState } from "../rustState.ts";
 import { NO_SPOTIFY, type Spotify, type SpotifyAction } from "./spotify.ts";
-import { NONE, dimOf, positionAt, type Action, type Line, type Music, type Song } from "./state.ts";
+import { NONE, dimOf, positionAt, tintOf, type Action, type Line, type Music, type Song } from "./state.ts";
 
 /** What is playing, renewed whenever its player tells of a change. */
 export const { use: useMusic, start: startMusic, act } = rustState<Music, Action>("music", NONE);
@@ -26,6 +26,8 @@ export interface Cover {
   url: string;
   /** The same picture, very blurred, for behind the tab. */
   glow: string | null;
+  /** The colour that stands out in it; `null` for a grey one. */
+  tint: string | null;
 }
 
 /** Blurred here, once and in small: a CSS filter would be worked out again for every frame of its movement. */
@@ -45,6 +47,15 @@ async function glowIn(picture: Blob): Promise<string | null> {
   return URL.createObjectURL(await canvas.convertToBlob());
 }
 
+async function tintIn(picture: Blob): Promise<string | null> {
+  const SIZE = 32;
+  const small = await createImageBitmap(picture, { resizeWidth: SIZE, resizeHeight: SIZE, resizeQuality: "medium" });
+  const context = new OffscreenCanvas(SIZE, SIZE).getContext("2d");
+  context?.drawImage(small, 0, 0);
+  small.close();
+  return context && tintOf(context.getImageData(0, 0, SIZE, SIZE).data);
+}
+
 let cover: Cover | null = null;
 let coverOf: number | null = null;
 const coverListeners = new Set<() => void>();
@@ -62,9 +73,10 @@ async function readCover(name: number | null) {
   coverOf = name;
   if (name === null || !isTauri()) return setCover(null);
   const picture = new Blob([await invoke<ArrayBuffer>("music_cover")]);
-  const glow = picture.size ? await glowIn(picture).catch(() => null) : null;
+  const made = (making: (picture: Blob) => Promise<string | null>) => (picture.size ? making(picture).catch(() => null) : null);
+  const [glow, tint] = await Promise.all([made(glowIn), made(tintIn)]);
   // Another song may have come meanwhile. The one before stays until then, so that no empty cover flashes.
-  if (name === coverOf) setCover(picture.size ? { url: URL.createObjectURL(picture), glow } : null);
+  if (name === coverOf) setCover(picture.size ? { url: URL.createObjectURL(picture), glow, tint } : null);
 }
 
 function subscribeCover(listener: () => void) {

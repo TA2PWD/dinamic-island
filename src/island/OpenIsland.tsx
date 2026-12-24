@@ -2,6 +2,7 @@ import { Activity, memo, useCallback, useEffect, useEffectEvent, useId, useState
 import { MissedPanel } from "../events/MissedPanel.tsx";
 import type { Entry } from "../events/queue.ts";
 import { TabBoundary } from "../tabs/TabBoundary.tsx";
+import { OpenTab } from "../tabs/open.ts";
 import { TABS, neighbour, type Tab } from "../tabs/index.ts";
 import { mark } from "../trace.ts";
 import { TabBar } from "./TabBar.tsx";
@@ -99,14 +100,16 @@ export const OpenIsland = memo(function OpenIsland({ open, keyboard, now, wanted
       <section role="tabpanel" id={`${id}-panel`} aria-labelledby={idOf(selected)}>
         {open && showMissed && (
           <div className="panel">
-            <MissedPanel entries={missed} now={now} onClear={onClearMissed} />
+            <MissedPanel entries={missed} now={now} onClear={onClearMissed} onOpen={select} />
           </div>
         )}
-        {TABS.filter((tab) => seen.includes(tab.id)).map((tab) => (
-          <Activity key={tab.id} mode={open && !showMissed && tab.id === selected ? "visible" : "hidden"}>
-            <Panel tab={tab} />
-          </Activity>
-        ))}
+        <OpenTab value={select}>
+          {TABS.filter((tab) => seen.includes(tab.id)).map((tab) => (
+            <Activity key={tab.id} mode={open && !showMissed && tab.id === selected ? "visible" : "hidden"}>
+              <Panel tab={tab} />
+            </Activity>
+          ))}
+        </OpenTab>
       </section>
     </div>
   );

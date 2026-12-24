@@ -3,8 +3,6 @@
 Calendar shows the month on the left and the selected day on the right. The month never moves; the right
 side switches between the day's events, an event's details, the add form, and the Google accounts.
 
-This document records what the design has decided so far. Everything else is decided when the tab is
-built, and is listed under [Open questions](#open-questions).
 
 ## Purpose
 
@@ -15,7 +13,18 @@ built, and is listed under [Open questions](#open-questions).
 
 ## Status
 
-Designed in Figma, not built. There is no folder for it in `src/tabs/` yet.
+Built. Two real Google accounts, one of them of a company, have been connected and show together; changing events still has
+to be tried with the user. The parts:
+
+| File | Role |
+|---|---|
+| [`src-tauri/src/google.rs`](../../src-tauri/src/google.rs) | The Google accounts: signing in, the permissions, asking Google. Shared by every tab that needs Google |
+| [`src-tauri/src/sign_in.rs`](../../src-tauri/src/sign_in.rs) | Signing in on a page of the browser, shared with Spotify |
+| [`src-tauri/src/calendar.rs`](../../src-tauri/src/calendar.rs) | The calendars and events, those of this computer, syncing, and the reminders |
+| [`src/calendar/`](../../src/calendar/) | The calendar on the web side: `state.ts` what can be read from it, `sentence.ts` reading a sentence, `text.ts` its texts, `store.ts` the calendars and the day on show |
+| [`src/google/`](../../src/google/) | The Google accounts on the web side |
+| [`src/tabs/calendar/`](../../src/tabs/calendar/) | The tab: `CalendarPanel` decides what the right side shows; `form.ts` what the form will save; `useDrag` carries an event to a day |
+| [`styles/tabs/calendar.css`](../../src/assets/styles/tabs/calendar.css) | The tab's styles |
 
 ## Figma
 
@@ -27,7 +36,8 @@ Designed in Figma, not built. There is no folder for it in `src/tabs/` yet.
 
 ## Screens
 
-Every scene keeps the month on the left. Only the right side changes.
+Every scene keeps the month on the left. Only the right side changes. The steps to a Google project are the exception: they
+take the whole tab, and are not drawn in Figma.
 
 ### Month
 
@@ -35,7 +45,8 @@ Every scene keeps the month on the left. Only the right side changes.
 - Weeks start on Monday. Days of the next and previous months are dimmed, and weekend days are in the
   secondary text colour.
 - Today is a filled circle. Another selected day has a grey circle.
-- A small dot under a day means it has events. The dot takes the calendar's colour.
+- A small dot under a day means it has events. The dot takes the colour of the day's first event. Today has none: its events
+  are the first view.
 - Clicking a day opens its events on the right.
 
 ### Day
@@ -58,7 +69,7 @@ Opens from the plus button.
 - A text field where the event is written as one sentence, such as "Dentist appointment tomorrow 14.00".
   The app reads the date and time from the sentence and colours that part.
 - Under the field, three chips: the date, the start and end time, and the reminder (such as "10 min
-  before"). Clicking a chip changes it by hand.
+  before"). Clicking a chip changes it by hand; see [The sentence](#the-sentence).
 - A row of calendars, each with its colour dot; one is selected.
 - Cancel and Add buttons.
 - The day the event will go to is selected in the month.
@@ -71,7 +82,8 @@ Opens from the account letters.
   ago".
 - One row per Google account: a letter, the account's name and address, a switch that shows or hides its
   events, and an arrow. Clicking the row opens that account's calendars.
-- A row for this computer: events that belong to no account, with its own switch.
+- A row for this computer: events that belong to no account, with its own switch. It has a single calendar, so it has no
+  arrow, unlike in Figma.
 - A last row to add a Google account. It says that it opens in the browser.
 
 ### With the pointer
@@ -79,9 +91,9 @@ Opens from the account letters.
 | Interaction | Result |
 |---|---|
 | Click an event | Its details open: the title, the date and time, the calendar and its account, and when it reminds. Buttons: Delete, Edit and Join |
-| Delete an event | A row says the event was deleted, with an Undo button. It can be undone for a few seconds |
+| Delete an event | A row says the event was deleted, with an Undo button, for 5 seconds. Only then is it deleted at Google |
 | Drag an event onto a day in the month | The event moves to that day. Its time stays the same |
-| Start typing on an empty day | The add form opens |
+| Start typing in the day's view | The add form opens. A click on an empty day gives the island the keyboard for it |
 | Move to another month | A Today button shows in the month's header. One click returns to today |
 
 ### Special states
@@ -117,21 +129,64 @@ The tab's own components, in the Parts section on the right of its page:
 
 With them are the tab's icons: plus, and computer (for the events of this computer).
 
-## Data
+## Google
 
-What the tab shows. Where it is read is not decided.
+### The connection
 
-| Shows | Notes |
+- As with Spotify, each user brings a Google project of their own
+  ([decision 038](../planning/decisions.md#038-each-user-brings-their-own-google-project)). The steps are in
+  [google.md](../user/google.md), and the tab shows them the first time.
+- The project gives a client ID and a client secret. One pair serves all of the user's accounts, and every tab that uses
+  Google. The ID is in `google.json`; the secret and each account's permission are in Windows Credential Manager, under
+  `Dinamic Island/Google`.
+- Signing in is Google's page in the browser, with PKCE. Its answer comes to a port of this computer that is open only
+  meanwhile.
+- The permissions asked for: the address of the account, reading the list of calendars, and reading and changing events.
+- Removing an account takes the permission back at Google too, and deletes what was kept of it here.
+
+### Syncing
+
+- Every 5 minutes, when the tab is opened, after a change, and when the computer wakes. After a failure, every minute.
+- Read are the events from 3 months ago to 12 months ahead. A day outside of that says so instead of looking empty.
+- What was read last is kept in `google-calendar.json`, so that it shows at once at the start and without internet.
+- When a sync fails, a row under the day says so and the events of Google cannot be changed until one works. Those of this computer
+  always can.
+- An event the user has declined is left out.
+
+### Changing
+
+- An event is only read when someone else organises it, when its calendar is only shared for reading, and when Google made
+  it (a birthday).
+- Of a repeating event, deleting and editing touch only the one that was picked. Making a repeating one is left for later.
+- Guests get no e-mail about a change made here.
+
+## Events of this computer
+
+They are in `calendar.json`, in the island's folder, and need no account. Moving them to an account is left for later.
+
+## The sentence
+
+[`sentence.ts`](../../src/calendar/sentence.ts) reads it on the computer, in the language of the interface.
+
+| Read | Examples |
 |---|---|
-| Events: title, start and end, all day or not, calendar, account | From each Google account that is turned on, and from this computer |
-| Calendars: name, colour, on or off | Per account |
-| Accounts: name, address, on or off, connection state | |
-| A meeting link | For the Join button |
-| The reminder time | For the details and the add form |
-| When the accounts were last synced | Shown in the accounts view |
+| A day | "yarın", "cuma", "haftaya salı", "3 gün sonra", "25 Aralık"; "tomorrow", "next Friday", "in 3 days", "25 December" |
+| A time | "14.00", "saat 9'da", "akşam 8", "9-10", "9.30 - 11", "14.00 2 saat"; "2pm", "at 9", "from 9 to 10", "2pm for 2 hours" |
+| The whole day | "tüm gün"; "all day" |
 
-Home uses this tab's data for its "up next" row and its week; see [home.md](home.md). The Notes tab can
-also show its timed notes here, when the user turns that on; see [notes.md](notes.md).
+- Without a day, it is the day selected in the month. Without a time, the event lasts all day. Without an end, it lasts an hour.
+- An hour from 1 to 6 that says nothing of the time of day is taken as the afternoon; "03.00" is taken as written.
+- When an event is edited, its name is only its name: "Cuma sunumu" does not move it to Friday. The chips change its time.
+- A chip that is changed by hand wins over the sentence. The date and time chips are fields that understand the same
+  words; a click on a day in the month sets the date too. A click on the reminder chip goes to the next choice.
+
+## Choices
+
+- **The calendar of a new event** is the last one used. The first time it is the main one of the first Google account, or this
+  computer without one.
+- **Join** knows Google Meet, Zoom and Microsoft Teams. The link is taken from the event's meeting, its place or its
+  description, and only an address of these services is ever opened. The button shows from 10 minutes before until the end.
+- **The same event in two accounts** has the same identity at Google and the same start. It shows once, with both colours.
 
 ## Actions
 
@@ -145,12 +200,16 @@ also show its timed notes here, when the user turns that on; see [notes.md](note
 
 ## Events
 
-One event, drawn on the Closed island page (`0:1`), in the Notification, calendar and weather group. It is
-not in the event catalogue yet; see [events.md](../systems/events.md).
+One event, drawn on the Closed island page (`0:1`), in the Notification, calendar and weather group; see
+[events.md](../systems/events.md).
 
 | Event | When | Capsule | Time on screen | Trace |
 |---|---|---|---|---|
-| Meeting coming up | 10 min before a meeting | A calendar icon, the meeting's title, and "starts in 10 min" | 5 s | None |
+| `event-soon` | At the event's own reminders: those set in Google, or 10 min before for one made here | A calendar icon, the title, "starts in 10 min", and Join when it has a meeting | 5 s | None |
+
+- An event without a reminder is not told, and neither is one that lasts all day.
+- It shows in quiet hours and during a focus round too: the user asked to be reminded.
+- A reminder that came while the computer was off or asleep is told once it is back, if the event has not started yet.
 
 ## Settings
 
@@ -159,20 +218,25 @@ number of other accounts, and what it is used for: Calendar, Notes and Drive. Th
 credentials are kept in Windows Credential Manager. The tab's own settings (calendars, accounts) are
 inside the tab.
 
+## Testing
+
+- `calendar.rs`: dates and time zones, reading Google's calendars and events, meeting addresses, reminders, accounts that are
+  gone. `google.rs`: the sign-in page, permissions, refusals. `google_refuses_a_made_up_client` asks the real service, by hand:
+  `cargo test --lib google_refuses -- --ignored`.
+- `calendar.test.ts`: the month, the day, the same event twice. `sentence.test.ts`: the sentences in both languages.
+  `form.test.ts`: what the form saves.
+- In a plain browser, set the state from the console, such as
+  `dispatchEvent(new CustomEvent("calendar", { detail: { started: true } }))`, and `"google"` for the accounts.
+
+## Known gaps
+
+- Adding, changing and deleting events of a real Google account has not been tried.
+- A project in "Testing" loses its permission every seven days, and Google publishes one only with a public home page, privacy
+  policy and terms; see [google.md](../user/google.md#connecting-again-every-seven-days).
+- Events that last all day do not remind.
+- An event cannot be moved to another calendar.
+- The sizes `--size-calendar-*` have no variables in Figma yet.
+
 ## Open questions
 
-- How Google is read: the Calendar API, and how often. How the sign-in returns to the app without an
-  endpoint open to the outside.
-- Whether one Google connection is shared by Calendar, Notes and Drive, as the Settings page suggests, and
-  where that shared connection lives in the code.
-- Where the events of this computer are stored, and whether they can be moved to an account later.
-- How the sentence is read for its date and time, and in which languages.
-- Which calendar a new event goes to by default.
-- Where the meeting link comes from, and which meeting services the Join button supports.
-- What an event's click does: the Event Row's description in Figma says it edits the event; the scene says
-  it opens the details.
-- How a duplicate event across two accounts is recognised.
-- Whether a deleted event of a Google account is deleted in Google at once, or only after the undo time.
-- What the tab shows when the sync fails while no account is lost, such as with no internet.
-- The reminder: whether the island raises its own reminder or uses Google's.
-- The tab's folder name in `src/tabs/`.
+None.

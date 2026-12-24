@@ -2,11 +2,19 @@ import { t, useLanguage } from "../i18n/index.ts";
 import { useSettings } from "../settings.ts";
 import { Button } from "../ui/Button.tsx";
 import { ListRow } from "../ui/ListRow.tsx";
+import { tabOf } from "./catalogue.ts";
 import { age, describeMissed } from "./describe.ts";
 import type { Entry } from "./queue.ts";
 
-/** What came while the island was hidden, the newest first. */
-export function MissedPanel({ entries, now, onClear }: { entries: Entry[]; now: Date; onClear: () => void }) {
+interface Props {
+  entries: Entry[];
+  now: Date;
+  onClear: () => void;
+  onOpen: (tab: string) => void;
+}
+
+/** What came while the island was hidden, the newest first. A row opens the tab its event is about. */
+export function MissedPanel({ entries, now, onClear, onOpen }: Props) {
   useLanguage();
   const { hour12 } = useSettings();
   return (
@@ -18,8 +26,9 @@ export function MissedPanel({ entries, now, onClear }: { entries: Entry[]; now: 
       <ul>
         {entries.toReversed().map(({ id, event, at }) => {
           const { icon, tone, title, detail } = describeMissed(event, hour12);
+          const tab = tabOf(event);
           return (
-            <ListRow key={id} icon={icon} tone={tone} title={title} detail={detail}>
+            <ListRow key={id} icon={icon} tone={tone} title={title} detail={detail} onClick={tab ? () => onOpen(tab) : undefined}>
               <time dateTime={new Date(at).toISOString()}>{age(now.getTime() - at)}</time>
             </ListRow>
           );

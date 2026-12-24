@@ -33,6 +33,72 @@
   --size-switch-knob: 14px;
   --size-switch-inset: 3px;
 
+  /* The widest the texts of a capsule become. */
+  --size-capsule-words: 300px;
+
+  /* The home page: its clock, its week and its cards. */
+  --size-home-column-gap: 10px;
+  --size-home-row-gap: 9px;
+  --size-home-card-height: 104px;
+  --size-home-card-padding: 14px;
+  --size-home-clock-top: 7px;
+  --size-home-clock-start: 9px;
+  --size-home-clock-end: 5px;
+  --size-home-date-gap: 5px;
+  --size-home-battery-gap: 3px;
+  --size-home-next-height: 28px;
+  --size-home-next-ring: 16px;
+  --size-home-next-icon: 18px;
+  --size-home-day: 25px;
+  --size-home-now-gap: 7px;
+  --size-home-now-icon: 30px;
+  --size-home-cover: 76px;
+  --size-home-control-gap: 21px;
+  --size-home-batteries-inset: 32px;
+  --size-home-ring: 51px;
+  --size-home-ring-icon: 22px;
+
+  /* The Calendar tab: the month on the left, and the day, the form and the accounts on the right. */
+  --size-calendar-height: 217px;
+  --size-calendar-gap: 10px;
+  --size-calendar-padding: 14px;
+  --size-calendar-icon: 18px;
+  --size-calendar-arrow-gap: 7px;
+  --size-calendar-head: 20px;
+  --size-calendar-chip-small: 18px;
+  --size-calendar-chip: 28px;
+  --size-calendar-chip-padding: 9px;
+  --size-calendar-chip-gap: 6px;
+  --size-calendar-weekdays-top: 4px;
+  --size-calendar-weeks-top: 4px;
+  --size-calendar-weeks: 148px;
+  --size-calendar-day: 25px;
+  --size-calendar-day-small: 23px;
+  --size-calendar-dot: 3px;
+  --size-calendar-dot-bottom: 1px;
+  --size-calendar-inset: 9px;
+  --size-calendar-day-head: 32px;
+  --size-calendar-letter: 32px;
+  --size-calendar-letter-small: 30px;
+  --size-calendar-letter-overlap: -6px;
+  --size-calendar-warning: 9px;
+  --size-calendar-row: 41px;
+  --size-calendar-row-gap: 3px;
+  --size-calendar-row-inner: 10px;
+  --size-calendar-bar: 3px;
+  --size-calendar-bar-height: 28px;
+  --size-calendar-bar-title: 23px;
+  --size-calendar-strip: 39px;
+  --size-calendar-field: 39px;
+  --size-calendar-colour: 8px;
+  --size-calendar-account: 37px;
+  --size-calendar-account-gap: 5px;
+  --size-calendar-choice: 28px;
+  --size-calendar-message: 250px;
+  --size-calendar-spinner: 30px;
+  --size-calendar-step: 38px;
+  --size-calendar-input: 186px;
+
   /* The Timer tab: its large number and its icons, larger than elsewhere. */
   --size-timer-inset: 9px;
   --size-timer-icon: 18px;

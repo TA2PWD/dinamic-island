@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { clockAt, clockDate, clockDay, clockHour, clockPieces, clockTime, clockUntil } from "./clock.ts";
+import { clockAt, clockDate, clockDay, clockHour, clockPieces, clockTime, clockUntil, isWeekend, weekOf } from "./clock.ts";
 
 const now = new Date(2026, 11, 21, 20, 9);
 
@@ -54,4 +54,12 @@ test("the hour alone", () => {
   const nine = new Date(2026, 11, 21, 21);
   assert.deepEqual([clockHour(nine, "tr", false), clockHour(nine, "tr", true), clockHour(nine, "en", true)], ["21", "ÖS 9", "9 pm"]);
   assert.equal(clockHour(new Date(2026, 11, 21, 0), "en", false), "00");
+});
+
+test("the week begins on Monday, also on a Sunday and over the end of a year", () => {
+  const days = (at: Date) => weekOf(at).map((day) => day.getDate());
+  assert.deepEqual(days(now), [21, 22, 23, 24, 25, 26, 27]);
+  assert.deepEqual(days(new Date(2026, 11, 27, 23, 59)), [21, 22, 23, 24, 25, 26, 27]);
+  assert.deepEqual(days(new Date(2027, 0, 1)), [28, 29, 30, 31, 1, 2, 3]);
+  assert.deepEqual(weekOf(now).map(isWeekend), [false, false, false, false, false, true, true]);
 });

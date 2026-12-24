@@ -1,7 +1,7 @@
 import { useState, type CSSProperties, type PointerEvent } from "react";
-import { t, useLanguage } from "../../i18n/index.ts";
-import { digits } from "../../music/state.ts";
-import { act, useMusic, usePosition } from "../../music/store.ts";
+import { t, useLanguage } from "../i18n/index.ts";
+import { digits } from "./state.ts";
+import { act, useMusic, usePosition } from "./store.ts";
 
 /** How far an arrow key jumps, in milliseconds. */
 const STEP = 5_000;
@@ -11,14 +11,21 @@ const shareAt = (event: PointerEvent<HTMLElement>) => {
   return Math.min(1, Math.max(0, (event.clientX - left) / width));
 };
 
-/** `Progress Bar` in Figma. A press or a drag jumps to that point of the song. */
-export function Progress() {
+/**
+ * `Progress Bar` in Figma. A press or a drag jumps to that point of the song. `onHold` tells where the pointer holds
+ * the knob, in milliseconds, and `null` when it lets go.
+ */
+export function Progress({ onHold }: { onHold?: (position: number | null) => void }) {
   useLanguage();
   const { song, here, can } = useMusic();
   const position = usePosition(250);
   /** Where the pointer holds the knob, from 0 to 1. */
   const [held, setHeld] = useState<number | null>(null);
   const length = song?.length ?? 0;
+  const hold = (share: number | null) => {
+    setHeld(share);
+    onHold?.(share === null ? null : share * length);
+  };
   const on = here && can.seek && length > 0;
   const share = held ?? (length ? position / length : 0);
   return (
@@ -36,15 +43,15 @@ export function Progress() {
       onPointerDown={(event) => {
         if (!on || event.button) return;
         event.currentTarget.setPointerCapture(event.pointerId);
-        setHeld(shareAt(event));
+        hold(shareAt(event));
       }}
-      onPointerMove={(event) => held !== null && setHeld(shareAt(event))}
+      onPointerMove={(event) => held !== null && hold(shareAt(event))}
       onPointerUp={(event) => {
         if (held === null) return;
         act({ do: "seek", to: Math.round(shareAt(event) * length) });
-        setHeld(null);
+        hold(null);
       }}
-      onPointerCancel={() => setHeld(null)}
+      onPointerCancel={() => hold(null)}
       onKeyDown={(event) => {
         const by = event.key === "ArrowRight" ? STEP : event.key === "ArrowLeft" ? -STEP : 0;
         if (on && by) act({ do: "seek", to: Math.round(Math.min(length, Math.max(0, position + by))) });

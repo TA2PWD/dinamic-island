@@ -421,43 +421,7 @@
   }
 
   .progress {
-    display: flex;
-    height: var(--size-music-progress-height);
-    flex: none;
-    align-items: center;
     margin: 0 var(--size-music-inset) var(--size-space-xs);
-    outline: 0;
-    touch-action: none;
-
-    --track: var(--size-music-track);
-
-    &::before {
-      width: 100%;
-      height: var(--track);
-      border-radius: var(--size-radius-full);
-      background: linear-gradient(var(--color-accent-music) 0 0) 0 / calc(var(--share) * 100%) 100% no-repeat var(--color-accent-music-soft);
-      content: "";
-    }
-
-    &::after {
-      position: absolute;
-      left: calc(var(--size-music-inset) + var(--share) * (100% - 2 * var(--size-music-inset)));
-      width: var(--size-music-progress-height);
-      height: var(--size-music-progress-height);
-      border-radius: var(--size-radius-full);
-      background: var(--color-text-primary);
-      content: "";
-      opacity: 0;
-      translate: -50% 0;
-    }
-
-    &:not([aria-disabled="true"]):is(:hover, :focus-visible, :active) {
-      --track: var(--size-music-track-hover);
-
-      &::after {
-        opacity: 1;
-      }
-    }
   }
 
   .player {

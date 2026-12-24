@@ -5,6 +5,15 @@ What was done, newest first. One heading per date, a short line for each thing d
 
 ## 2026-12-24
 
+- The Calendar tab: the month and the day, adding an event from a sentence, moving it by dragging, deleting with an undo, and a
+  capsule before it starts, with Join. Events come from this computer and from Google accounts
+  ([decisions 038](decisions.md#038-each-user-brings-their-own-google-project) and
+  [039](decisions.md#039-the-calendar-is-read-whole-every-few-minutes)); how to connect is in [google.md](../user/google.md).
+  Two real accounts, one of them of a company, have been connected and show together; changing events still has to be tried. Home shows the next event and the week's events.
+- The Home tab: the large clock with the week, the running timer, the weather card, the playing song with a bar in the
+  cover's colour, and the batteries of the computer and its connected Bluetooth devices
+  ([decision 037](decisions.md#037-the-batteries-of-devices-come-from-their-windows-properties)). Its cards, and the rows of
+  the missed list, open their tabs.
 - The Music tab: the player for every app that Windows knows of, lyrics that follow the song, two capsules and a trace in
   the notch, and Spotify's heart, queue and playlists ([decisions 034](decisions.md#034-the-music-comes-from-windows-the-lyrics-from-lrclib)
   and [035](decisions.md#035-each-user-brings-their-own-spotify-app)). After the user had

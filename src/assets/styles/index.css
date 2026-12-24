@@ -7,10 +7,11 @@
 @import "./base.css";
 @import "./ui.css";
 @import "./events.css";
+@import "./tabs/calendar.css";
 @import "./tabs/example.css";
+@import "./tabs/home.css";
 @import "./music.css";
 @import "./tabs/music.css";
 @import "./tabs/timer.css";
-@import "./tabs/today.css";
 @import "./tabs/weather.css";
 @import "./island.css";

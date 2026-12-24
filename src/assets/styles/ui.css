@@ -198,6 +198,7 @@
 
 /* `List Row` in Figma. */
 .row {
+  position: relative;
   display: flex;
   height: var(--size-row-height);
   align-items: center;
@@ -239,5 +240,23 @@
 
   > time {
     margin-inline-start: auto;
+  }
+
+  /* Over the whole row. */
+  .press {
+    position: absolute;
+    inset: 0;
+    border: 0;
+    border-radius: var(--size-radius-md);
+    background: none;
+
+    &:hover {
+      background: var(--color-state-hover);
+    }
+
+    &:focus-visible {
+      outline: var(--size-border-focus) solid var(--color-border-focus);
+      outline-offset: calc(-1 * var(--size-border-focus));
+    }
   }
 }

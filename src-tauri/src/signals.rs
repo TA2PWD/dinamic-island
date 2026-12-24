@@ -9,16 +9,17 @@ use std::thread;
 use std::time::Duration;
 
 use serde::Serialize;
-use tauri::{AppHandle, Emitter};
+use tauri::{AppHandle, Emitter, Manager};
 
-use crate::{trace, win32};
+use crate::{batteries, trace, win32};
 
 const KEYS_EVERY: Duration = Duration::from_millis(100);
 /// At or below this charge the battery is critical. The same as `CRITICAL_BATTERY` in
 /// src/events/catalogue.ts.
 pub const CRITICAL_BATTERY: u8 = 10;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Battery {
     pub percent: u8,
     pub plugged_in: bool,
@@ -156,6 +157,7 @@ pub fn follow(app: AppHandle, news: Sender<News>, arriving: Receiver<News>) {
             (News::Keys(caps_lock, num_lock), Some(old)) => (Some(old), Signals { caps_lock, num_lock, ..old }),
         };
         trace::mark("news", format_args!("{news:?} {now:?}"));
+        app.state::<batteries::Keeper>().computer(&app, now.battery);
         for event in events(old, now) {
             let _ = app.emit("island://event", event);
             trace::mark("event", format_args!("{event:?}"));

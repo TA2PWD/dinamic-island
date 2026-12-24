@@ -135,8 +135,8 @@ Inside the tab, the Settings screen has four switches, kept separately for each 
 
 - Which Google permissions are asked for. The design asks for full access to files, though the island
   never deletes; a narrower permission may be enough.
-- How the Google sign-in is shared with the Calendar and Notes tabs, and how the token is kept in
-  Windows Credential Manager.
+- How the permissions for files are asked for when an account is already connected for the calendar. The connection itself
+  is shared: see [calendar.md](calendar.md#google).
 - What Starred shows; its view is not drawn.
 - How the island tells which account a dropped file goes to when there are several.
 - How a file dragged out of a card is downloaded before it is dropped, and where it is kept meanwhile.

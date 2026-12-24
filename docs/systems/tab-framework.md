@@ -53,8 +53,8 @@ only the selected tab in the tab order. Its keys are in [input.md](input.md).
 closes and opens again.
 
 Each time the island opens with missed events, the missed list shows in place of the tab until the user
-picks one; see [events.md](events.md). Opened from the capsule of a timer, the weather or the music, the island shows that tab instead
-(`wanted` in `OpenIsland`).
+picks one; see [events.md](events.md). Opened from the capsule of a timer, the calendar, the weather or the music, the island shows that tab instead
+(`wanted` in `OpenIsland`). A tab leads to another one with `useOpenTab` ([`open.ts`](../../src/tabs/open.ts)), as the cards of the home page do.
 
 ### Keeping a tab
 
@@ -108,10 +108,10 @@ tab bar, every tab gets the same content area, 608×224, as `.panel`. Switching 
 
 - **One folder per tab.** Everything only that tab uses lives in its folder, except its style sheet,
   which is in `src/assets/styles/tabs/`. A tab does not import from another tab.
-- **A tab's styles stay inside it.** Each tab's CSS is nested under its own root class, such as `.today`,
+- **A tab's styles stay inside it.** Each tab's CSS is nested under its own root class, such as `.home`,
   so it cannot change another tab.
 - **No background work inside a tab.** Hidden tabs have no running effects. Work that must continue while
-  the island is closed lives outside the tab. The timers, the weather and the music are the examples: Rust keeps them (`timers.rs`), `rustState` brings them over, and
+  the island is closed lives outside the tab. The timers, the weather, the music and the calendar are the examples: Rust keeps them (`timers.rs`), `rustState` brings them over, and
   [`src/timers/`](../../src/timers/) hands them to the tab, the notch and the capsule.
 - **A failing tab closes only itself.**
 - **No interface text in a component.** Titles and everything a tab shows are in `src/i18n/`. A component that
@@ -124,7 +124,7 @@ that a tab keeps its state: type in its text field, close the island, open it ag
 
 ## Known gaps
 
-- Only Music, Timer and Weather are real tabs. `today`, which shows the time and date, and `example`, a tab to copy, are placeholders. The
+- Only Home, Music, Calendar, Timer and Weather are real tabs. `example`, a tab to copy, is a placeholder. The
   other tabs are designed in Figma and not written yet.
 - The fixed settings tab on the right does not exist.
 - The user cannot turn tabs on or off, or reorder them; `TABS` is fixed in code.

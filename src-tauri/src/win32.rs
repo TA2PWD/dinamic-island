@@ -18,7 +18,12 @@ use windows::Media::Control::{
 };
 use windows::Media::{MediaPlaybackAutoRepeatMode, MediaPlaybackType};
 use windows::Storage::Streams::DataReader;
-use windows::Win32::Foundation::{CloseHandle, E_FAIL, ERROR_NOT_FOUND, HANDLE, HWND, LPARAM, LRESULT, POINT, RECT, WAIT_OBJECT_0, WPARAM};
+use windows::Win32::Devices::DeviceAndDriverInstallation::{
+    CM_GETIDLIST_FILTER_ENUMERATOR, CM_GETIDLIST_FILTER_PRESENT, CM_Get_DevNode_PropertyW, CM_Get_Device_ID_List_SizeW,
+    CM_Get_Device_ID_ListW, CM_LOCATE_DEVNODE_NORMAL, CM_Locate_DevNodeW, CR_SUCCESS,
+};
+use windows::Win32::Devices::Properties::{DEVPKEY_Device_ContainerId, DEVPKEY_NAME, DEVPROPTYPE};
+use windows::Win32::Foundation::{CloseHandle, DEVPROPKEY, E_FAIL, ERROR_NOT_FOUND, HANDLE, HWND, LPARAM, LRESULT, POINT, RECT, WAIT_OBJECT_0, WPARAM};
 use windows::Win32::Globalization::{GetUserPreferredUILanguages, MUI_LANGUAGE_NAME};
 use windows::Win32::Graphics::Dwm::{DWMWA_CLOAKED, DwmGetWindowAttribute};
 use windows::Win32::Graphics::Gdi::{GetMonitorInfoW, MONITOR_DEFAULTTOPRIMARY, MONITORINFO, MonitorFromPoint};
@@ -75,11 +80,12 @@ use windows::Win32::UI::WindowsAndMessaging::{
     SWP_NOMOVE, SWP_NOSIZE, SetForegroundWindow, SetWindowPos, WM_DISPLAYCHANGE, WM_DPICHANGED, WM_HOTKEY, WNDCLASSW, WS_CAPTION,
     WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP, WS_THICKFRAME,
 };
-use windows::core::{BOOL, HSTRING, Interface, PCWSTR, PWSTR, implement, w};
+use windows::core::{BOOL, GUID, HSTRING, Interface, PCWSTR, PWSTR, implement, w};
 
 use crate::geometry::Rect;
 use crate::music::{Can, Command, Reading, Repeat, Sound};
 use crate::shortcuts::{self, Press, Shortcut};
+use crate::batteries::Entry;
 use crate::signals::Battery;
 use crate::visibility::Seen;
 
@@ -232,6 +238,68 @@ pub fn battery() -> Option<Battery> {
         .then_some(Battery { percent: status.BatteryLifePercent, plugged_in: status.ACLineStatus == 1 })
 }
 
+/// The charge of a Bluetooth device, whether it is connected, and what it is. Windows shows them in its settings;
+/// the first two have no name in its headers.
+const BLUETOOTH_BATTERY: DEVPROPKEY = DEVPROPKEY { fmtid: GUID::from_u128(0x104ea319_6ee2_4701_bd47_8ddbf425bbe5), pid: 2 };
+const BLUETOOTH_CONNECTED: DEVPROPKEY = DEVPROPKEY { fmtid: GUID::from_u128(0x83da6326_97a6_4088_9453_a1923f573b29), pid: 15 };
+const DEVICE_CATEGORY: DEVPROPKEY = DEVPROPKEY { fmtid: GUID::from_u128(0x78c34fc8_104a_4aca_9ea4_524d52996e57), pid: 90 };
+
+/// What Windows keeps for the paired Bluetooth devices, the ones that are not connected included.
+pub fn bluetooth_entries() -> Vec<Entry> {
+    ["BTHENUM", "BTHLE"].into_iter().flat_map(device_ids).filter_map(|id| bluetooth_entry(&id)).collect()
+}
+
+fn device_ids(enumerator: &str) -> Vec<String> {
+    let filter = HSTRING::from(enumerator);
+    let which = CM_GETIDLIST_FILTER_ENUMERATOR | CM_GETIDLIST_FILTER_PRESENT;
+    let mut length = 0;
+    if unsafe { CM_Get_Device_ID_List_SizeW(&mut length, &filter, which) } != CR_SUCCESS {
+        return Vec::new();
+    }
+    let mut ids = vec![0; length as usize];
+    if unsafe { CM_Get_Device_ID_ListW(&filter, &mut ids, which) } != CR_SUCCESS {
+        return Vec::new();
+    }
+    ids.split(|&c| c == 0).filter(|id| !id.is_empty()).map(String::from_utf16_lossy).collect()
+}
+
+fn bluetooth_entry(id: &str) -> Option<Entry> {
+    let mut node = 0;
+    if unsafe { CM_Locate_DevNodeW(&mut node, &HSTRING::from(id), CM_LOCATE_DEVNODE_NORMAL) } != CR_SUCCESS {
+        return None;
+    }
+    let text = |key| device_property(node, key).map(|bytes| text_of(&bytes)).unwrap_or_default();
+    let byte = |key| device_property(node, key).and_then(|bytes| bytes.first().copied());
+    let container = device_property(node, &DEVPKEY_Device_ContainerId).unwrap_or_default();
+    Some(Entry {
+        id: id.to_owned(),
+        container: container.iter().map(|byte| format!("{byte:02x}")).collect(),
+        name: text(&DEVPKEY_NAME),
+        category: text(&DEVICE_CATEGORY),
+        percent: byte(&BLUETOOTH_BATTERY),
+        connected: byte(&BLUETOOTH_CONNECTED).is_some_and(|yes| yes != 0),
+    })
+}
+
+/// The bytes of a property; `None` when the device does not have it.
+fn device_property(node: u32, key: &DEVPROPKEY) -> Option<Vec<u8>> {
+    let mut kind = DEVPROPTYPE::default();
+    let mut size = 0;
+    unsafe { CM_Get_DevNode_PropertyW(node, key, &mut kind, None, &mut size, 0) };
+    if size == 0 {
+        return None;
+    }
+    let mut bytes = vec![0; size as usize];
+    let read = unsafe { CM_Get_DevNode_PropertyW(node, key, &mut kind, Some(bytes.as_mut_ptr()), &mut size, 0) };
+    (read == CR_SUCCESS).then_some(bytes)
+}
+
+/// The first text in UTF-16 bytes; a list has more after it.
+fn text_of(bytes: &[u8]) -> String {
+    let units = bytes.as_chunks::<2>().0.iter().map(|pair| u16::from_le_bytes(*pair));
+    String::from_utf16_lossy(&units.take_while(|&unit| unit != 0).collect::<Vec<_>>())
+}
+
 /// Calls `changed` when the charger is plugged in or out and when the charge changes, on a thread of
 /// Windows's own, until the app ends. Also once at the start for each.
 pub fn follow_power(changed: impl Fn() + Send + Sync + 'static) {
@@ -319,7 +387,8 @@ pub fn open_location_settings() {
     unsafe { ShellExecuteW(None, w!("open"), w!("ms-settings:privacy-location"), None, None, SW_SHOWNORMAL) };
 }
 
-/// Opens an address in the app Windows has for it, such as the browser. Only for addresses of our own making.
+/// Opens an address in the app Windows has for it, such as the browser. Only for addresses of our own making, and those
+/// that were checked (`is_meeting` in `calendar.rs`).
 pub fn open_address(address: &str) {
     unsafe { ShellExecuteW(None, w!("open"), &HSTRING::from(address), None, None, SW_SHOWNORMAL) };
 }

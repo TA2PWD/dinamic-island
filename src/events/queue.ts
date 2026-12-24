@@ -91,8 +91,10 @@ function without(state: EventState, gone: (event: IslandEvent) => boolean): Even
 
 const withoutKind = (state: EventState, kind: Kind) => without(state, (event) => event.kind === kind);
 
-/** Two events tell of the same thing; two timers are two things. */
-const same = (a: IslandEvent, b: IslandEvent) => a.kind === b.kind && ("id" in a ? a.id : 0) === ("id" in b ? b.id : 0);
+const thingOf = (event: IslandEvent) => ("id" in event ? event.id : "key" in event ? event.key : null);
+
+/** Two events tell of the same thing; two timers are two things, and so are two events of the calendar. */
+const same = (a: IslandEvent, b: IslandEvent) => a.kind === b.kind && thingOf(a) === thingOf(b);
 
 /** Whether an event of a timer is still so: it runs on, or its end has not been answered. */
 function isStillSo(event: IslandEvent, timers: readonly Timer[]): boolean {

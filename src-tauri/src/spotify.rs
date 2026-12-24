@@ -5,8 +5,6 @@
 //! browser, with PKCE; its answer comes to a port of this computer that is open only meanwhile. The permission
 //! (refresh token) is kept in Windows Credential Manager. See docs/tabs/music.md.
 
-use std::io::{Read, Write};
-use std::net::{Ipv4Addr, TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
@@ -18,6 +16,7 @@ use serde_json::{Value, json};
 use tauri::{AppHandle, Emitter, Manager};
 
 use crate::win32::{self, Answer, Request};
+use crate::sign_in::{self, Ask, NotGranted, redirect};
 use crate::{files, trace, web};
 
 const ACCOUNTS: &str = "https://accounts.spotify.com";
@@ -27,8 +26,6 @@ const SCOPES: &str = "user-read-playback-state user-modify-playback-state playli
 /// The page where the user makes the app.
 const DASHBOARD: &str = "https://developer.spotify.com/dashboard";
 const SECRET: &str = "Dinamic Island/Spotify";
-/// How long the island waits for the user to finish on Spotify's page.
-const SIGN_IN: Duration = Duration::from_secs(5 * 60);
 /// The port in the address the user registers; Spotify asks for one, and then takes any.
 const REGISTERED_PORT: u16 = 8000;
 /// Stands for Liked Songs among the playlists.
@@ -259,57 +256,18 @@ fn same_title(a: &str, b: &str) -> bool {
     plain(a) == plain(b)
 }
 
-fn sign_in_address(client: &str, port: u16, challenge: &str, state: &str) -> String {
+/// The user registers the address with `REGISTERED_PORT`; Spotify takes any port of it with PKCE.
+fn sign_in_address(client: &str, ask: &Ask) -> String {
     let values = [
         ("client_id", client),
         ("response_type", "code"),
-        ("redirect_uri", &*redirect(port)),
-        ("state", state),
+        ("redirect_uri", ask.redirect),
+        ("state", ask.state),
         ("scope", SCOPES),
         ("code_challenge_method", "S256"),
-        ("code_challenge", challenge),
+        ("code_challenge", ask.challenge),
     ];
     format!("{ACCOUNTS}/authorize?{}", web::form(&values))
-}
-
-/// The user registers it with `REGISTERED_PORT`; Spotify takes any port of this address with PKCE.
-fn redirect(port: u16) -> String {
-    format!("http://127.0.0.1:{port}/callback")
-}
-
-/// What the browser brought back: the code, or that the user said no. `None` when it is not Spotify's answer
-/// to this sign-in, such as the browser asking for an icon.
-fn parse_callback(request: &str, state: &str) -> Option<Result<String, Problem>> {
-    let query = request.strip_prefix("GET /callback?")?.split_whitespace().next()?;
-    if web::value(query, "state").as_deref() != Some(state) {
-        return None;
-    }
-    Some(web::value(query, "code").ok_or(Problem::Refused))
-}
-
-/// The answer the browser shows. `text` is one of our own.
-fn page(text: &str) -> String {
-    let body = format!(
-        "<!doctype html><meta charset=\"utf-8\"><title>Dinamic Island</title>\
-         <body style=\"background:#131417;color:#f5f5f7;font:600 20px system-ui;display:grid;place-content:center;height:100vh;margin:0\">{text}"
-    );
-    format!(
-        "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
-        body.len()
-    )
-}
-
-fn answer_browser(mut stream: TcpStream, state: &str, text: &str) -> Option<Result<String, Problem>> {
-    // Accepted from a listener that does not wait; the stream has to.
-    stream.set_nonblocking(false).ok()?;
-    stream.set_read_timeout(Some(Duration::from_secs(2))).ok()?;
-    let mut request = [0u8; 4096];
-    let length = stream.read(&mut request).ok()?;
-    let found = parse_callback(&String::from_utf8_lossy(&request[..length]), state);
-    let answer =
-        if found.is_some() { page(text) } else { "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".into() };
-    let _ = stream.write_all(answer.as_bytes());
-    found
 }
 
 const FILE: &str = "spotify.json";
@@ -496,35 +454,17 @@ impl Keeper {
 
     /// Opens Spotify's page and waits for its answer.
     fn sign_in(&self, client: &str, turn: u32, done: &str) -> Result<(), Problem> {
-        let failed = |_: io::Error| Problem::Service;
-        let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).map_err(failed)?;
-        listener.set_nonblocking(true).map_err(failed)?;
-        let port = listener.local_addr().map_err(failed)?.port();
-        let verifier = web::base64url(&win32::random::<48>().ok_or(Problem::Service)?);
-        let state = web::base64url(&win32::random::<16>().ok_or(Problem::Service)?);
-        let challenge = web::base64url(&win32::sha256(verifier.as_bytes()).ok_or(Problem::Service)?);
-        win32::open_address(&sign_in_address(client, port, &challenge, &state));
-        let end = Instant::now() + SIGN_IN;
-        let code = loop {
-            if Instant::now() > end || self.sign_in.load(Ordering::Relaxed) != turn {
-                return Err(Problem::Refused);
-            }
-            match listener.accept() {
-                Ok((stream, _)) => {
-                    if let Some(found) = answer_browser(stream, &state, done) {
-                        break found?;
-                    }
-                }
-                Err(_) => thread::sleep(Duration::from_millis(200)),
-            }
-        };
-        let redirect = redirect(port);
+        let stopped = || self.sign_in.load(Ordering::Relaxed) != turn;
+        let granted = sign_in::ask(|ask| sign_in_address(client, &ask), done, stopped).map_err(|not| match not {
+            NotGranted::Refused => Problem::Refused,
+            NotGranted::Failed => Problem::Service,
+        })?;
         self.ask_token(&[
             ("grant_type", "authorization_code"),
-            ("code", &code),
-            ("redirect_uri", &redirect),
+            ("code", &granted.code),
+            ("redirect_uri", &granted.redirect),
             ("client_id", client),
-            ("code_verifier", &verifier),
+            ("code_verifier", &granted.verifier),
         ])
         .map_err(|fail| if fail == Fail::Ended { Problem::Refused } else { Problem::Service })
     }
@@ -813,36 +753,10 @@ mod tests {
 
     #[test]
     fn the_sign_in_page_is_asked_with_pkce() {
-        let address = sign_in_address("abc", 5000, "challenge", "state");
+        let address = sign_in_address("abc", &Ask { redirect: &redirect(5000), challenge: "challenge", state: "state" });
         assert!(address.starts_with("https://accounts.spotify.com/authorize?client_id=abc&response_type=code"));
         assert!(address.contains("redirect_uri=http%3A%2F%2F127.0.0.1%3A5000%2Fcallback"));
         assert!(address.contains("code_challenge_method=S256&code_challenge=challenge"));
-    }
-
-    #[test]
-    fn only_the_answer_to_this_sign_in_counts() {
-        let request = |query: &str| format!("GET /callback?{query} HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n");
-        assert_eq!(parse_callback(&request("code=a%2Bb&state=s"), "s"), Some(Ok("a+b".into())));
-        assert_eq!(parse_callback(&request("error=access_denied&state=s"), "s"), Some(Err(Problem::Refused)));
-        assert_eq!(parse_callback(&request("code=ab&state=other"), "s"), None);
-        assert_eq!(parse_callback("GET /favicon.ico HTTP/1.1", "s"), None);
-    }
-
-    #[test]
-    fn the_browser_is_answered() {
-        let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
-        let address = listener.local_addr().unwrap();
-        let browser = thread::spawn(move || {
-            let mut stream = TcpStream::connect(address).unwrap();
-            stream.write_all(b"GET /callback?code=abc&state=s HTTP/1.1\r\n\r\n").unwrap();
-            let mut text = String::new();
-            stream.read_to_string(&mut text).unwrap();
-            text
-        });
-        let (stream, _) = listener.accept().unwrap();
-        assert_eq!(answer_browser(stream, "s", "Bağlandı"), Some(Ok("abc".into())));
-        let text = browser.join().unwrap();
-        assert!(text.starts_with("HTTP/1.1 200 OK") && text.ends_with("Bağlandı"));
     }
 
     #[test]
@@ -931,12 +845,5 @@ mod tests {
         let refused = win32::request(Request { method: "PUT", address: &format!("{API}/me/library?uris=x"), ..Request::default() });
         assert_eq!(refused.map(|answer| answer.status), Ok(401));
         assert_eq!(picture("https://i.scdn.co/image/none"), None);
-    }
-
-    #[test]
-    fn the_hash_of_pkce() {
-        // The example of RFC 7636.
-        let hash = win32::sha256(b"dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk").unwrap();
-        assert_eq!(web::base64url(&hash), "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM");
     }
 }

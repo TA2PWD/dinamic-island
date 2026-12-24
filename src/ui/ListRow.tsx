@@ -9,12 +9,14 @@ interface Props {
   /** A word beside the title. */
   tag?: string;
   detail: string;
+  /** The whole row can be pressed. */
+  onClick?: () => void;
   /** At the right end. */
   children?: ReactNode;
 }
 
 /** One row of a list, 44 px high (`List Row` in Figma). */
-export function ListRow({ icon, tone, title, tag, detail, children }: Props) {
+export function ListRow({ icon, tone, title, tag, detail, onClick, children }: Props) {
   return (
     <li className="row">
       <span className="tile" data-tone={tone}>
@@ -28,6 +30,7 @@ export function ListRow({ icon, tone, title, tag, detail, children }: Props) {
         <span>{detail}</span>
       </span>
       {children}
+      {onClick && <button type="button" className="press" aria-label={title} onClick={onClick} />}
     </li>
   );
 }

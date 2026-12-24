@@ -73,6 +73,7 @@ Inside `docs/`:
 | [`user/usage.md`](user/usage.md) | Using the island |
 | [`user/settings.md`](user/settings.md) | Changing settings |
 | [`user/spotify.md`](user/spotify.md) | Connecting Spotify, step by step |
+| [`user/google.md`](user/google.md) | Connecting Google, step by step |
 
 An empty file is not written yet. Do not guess its content: read the code, and ask.
 
@@ -81,7 +82,7 @@ An empty file is not written yet. Do not guess its content: read the code, and a
 - Add a document only for something that exists or is planned, not for a possible future.
 - Put it in the folder whose description fits; if none fits, ask before adding a folder.
 - Name it in English, lower case, words joined with `-`: `tab-framework.md`.
-- A tab's document is named after the tab's folder in `src/tabs/`: `src/tabs/today/` → `tabs/today.md`.
+- A tab's document is named after the tab's folder in `src/tabs/`: `src/tabs/home/` → `tabs/home.md`.
 - Add it to the index above in the same change.
 
 ## Keeping documents true

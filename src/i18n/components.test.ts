@@ -55,7 +55,7 @@ test("the check finds a text written in a component", () => {
   assert.deepEqual(found(`<p title="Merhaba">Bir <b>{on ? "Açık" : t("locks.off")}</b></p>`).sort(), ["Açık", "Bir ", "Merhaba"]);
   assert.deepEqual(found("const a = { detail: `${n} olay` }"), [" olay"]);
   assert.deepEqual(found(`<p className="open" title={t("missed.show")}>{t("missed.heading")} · 5</p>`), []);
-  assert.deepEqual(found(`const tab = { id: "today", title: "tabs.today" }`), []);
+  assert.deepEqual(found(`const tab = { id: "home", title: "tabs.home" }`), []);
 });
 
 test("no interface text is written in the code", () => {

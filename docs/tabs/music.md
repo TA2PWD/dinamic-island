@@ -113,7 +113,7 @@ The settings button opens the settings; the back button returns to the player.
 | Component in Figma | In the code |
 |---|---|
 | `Player Bar`, `Player Controls` | [`PlayerBar.tsx`](../../src/tabs/music/PlayerBar.tsx) |
-| `Progress Bar` | [`Progress.tsx`](../../src/tabs/music/Progress.tsx) |
+| `Progress Bar` | [`Progress.tsx`](../../src/music/Progress.tsx), shared with the home page |
 | `Lyrics` | [`LyricsView.tsx`](../../src/tabs/music/LyricsView.tsx) |
 | `Playlist Card`, `Song Row` | [`SpotifyViews.tsx`](../../src/tabs/music/SpotifyViews.tsx) |
 | `Glow` | [`MusicPanel.tsx`](../../src/tabs/music/MusicPanel.tsx), with the three views |
@@ -128,6 +128,7 @@ Outside the tab, in [`src/music/`](../../src/music/), because the closed island 
 | `state.ts` | What is playing, its position, the rows of the lyrics, how much a cover is dimmed. Pure |
 | `spotify.ts` | What Spotify tells. Pure |
 | `store.ts` | Both as they are now; the cover, the pictures, the lyrics and the volume from Rust |
+| `Progress.tsx` | The progress bar |
 | `Live.tsx` | The cover, the cover with its ring, and the moving bars |
 
 In Rust: [`music.rs`](../../src-tauri/src/music.rs) (the players), [`lyrics.rs`](../../src-tauri/src/lyrics.rs),

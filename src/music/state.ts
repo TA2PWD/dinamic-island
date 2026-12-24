@@ -142,6 +142,45 @@ export const rowAt = (rows: readonly Row[], position: number) => Math.max(0, row
 /** White words must stay readable on the light of a cover, whatever its colours. */
 const BRIGHTEST = 0.6;
 
+/** Colours are gathered in this many parts of the colour circle. */
+const HUES = 24;
+/** Less colour than this, and a picture counts as grey. */
+const GREY = 0.002;
+/** The lightness a line needs to be seen on the dark card. */
+const LIGHTEST = 0.82;
+const DARKEST = 0.6;
+
+/**
+ * The colour that stands out most in a picture, light enough for a thin line; `null` for a grey one. A little of a vivid
+ * colour counts more than much of a dull or a dark one. `pixels` is RGBA.
+ */
+export function tintOf(pixels: ArrayLike<number>): string | null {
+  const parts = Array.from({ length: HUES }, () => ({ weight: 0, r: 0, g: 0, b: 0 }));
+  for (let i = 0; i + 3 < pixels.length; i += 4) {
+    const [r, g, b] = [pixels[i] / 255, pixels[i + 1] / 255, pixels[i + 2] / 255];
+    const most = Math.max(r, g, b);
+    const chroma = most - Math.min(r, g, b);
+    if (!chroma) continue;
+    const sixth = most === r ? (g - b) / chroma + 6 : most === g ? (b - r) / chroma + 2 : (r - g) / chroma + 4;
+    const part = parts[Math.floor(((sixth % 6) / 6) * HUES)];
+    const weight = (chroma * most) ** 2;
+    part.weight += weight;
+    part.r += r * weight;
+    part.g += g * weight;
+    part.b += b * weight;
+  }
+  const best = parts.reduce((a, b) => (b.weight > a.weight ? b : a));
+  if (best.weight <= (GREY * pixels.length) / 4) return null;
+  const colour = [best.r, best.g, best.b].map((sum) => sum / best.weight);
+  const light = (Math.max(...colour) + Math.min(...colour)) / 2;
+  const wanted = Math.min(LIGHTEST, Math.max(DARKEST, light));
+  // As bright as it goes without fading, or darker; what is still missing comes from white.
+  const scale = Math.min(wanted / light, 1 / Math.max(...colour));
+  const white = Math.max(0, (wanted - light * scale) / (1 - light * scale));
+  const shown = colour.map((value) => value * scale * (1 - white) + white);
+  return `rgb(${shown.map((value) => Math.round(value * 255)).join(" ")})`;
+}
+
 /** How much of its light a picture keeps behind the words, from 0 to 1. `pixels` is RGBA. */
 export function dimOf(pixels: ArrayLike<number>): number {
   let brightest = 0;

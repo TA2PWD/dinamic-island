@@ -27,6 +27,8 @@ features = [
   "Foundation",
   "Media_Control",
   "Storage_Streams",
+  "Win32_Devices_DeviceAndDriverInstallation",
+  "Win32_Devices_Properties",
   "Win32_Foundation",
   "Win32_Globalization",
   "Win32_Graphics_Dwm",

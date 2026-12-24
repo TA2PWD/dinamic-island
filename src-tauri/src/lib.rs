@@ -4,14 +4,18 @@
 //! reach it or the app below. The web side (`src/`) draws the island, decides
 //! when it opens, and reports the areas it takes with `set_regions`.
 
+mod batteries;
+mod calendar;
 mod files;
 mod geometry;
+mod google;
 mod keyboard;
 mod lyrics;
 mod music;
 mod on_top;
 mod settings;
 mod shortcuts;
+mod sign_in;
 mod signals;
 mod spotify;
 mod texts;
@@ -35,6 +39,7 @@ use tauri::menu::{Menu, MenuItem};
 use tauri::tray::TrayIconBuilder;
 use tauri::{AppHandle, Emitter, Manager, State, WindowEvent, Wry};
 
+use batteries::Batteries;
 use geometry::{Part, Region};
 use keyboard::Ask;
 use music::{Music, Song};
@@ -129,11 +134,52 @@ fn trace(at: f64, name: String, detail: String) {
 
 /// The web side has begun to listen and wants to hear what is wrong already.
 #[tauri::command]
-fn announce(island: State<Island>, keeper: State<Keeper>, weather: State<weather::Keeper>) {
+fn announce(island: State<Island>, keeper: State<Keeper>, weather: State<weather::Keeper>, calendar: State<calendar::Keeper>) {
+    calendar.announce();
     keeper.wake(timers::Wake::Announce);
     weather.wake(weather::Wake::Announce);
     // Fails only once the signals thread has ended, and then there is nothing to tell.
     let _ = island.news.send(News::Announce);
+}
+
+#[tauri::command]
+fn batteries(keeper: State<batteries::Keeper>) -> Batteries {
+    keeper.batteries()
+}
+
+/// Off the main thread: it asks Windows about every Bluetooth device.
+#[tauri::command(async)]
+fn act_on_batteries(action: batteries::Action, app: AppHandle) {
+    app.state::<batteries::Keeper>().act(&app, action);
+}
+
+#[tauri::command]
+fn calendar(keeper: State<calendar::Keeper>) -> calendar::Shown {
+    keeper.shown()
+}
+
+/// Off the main thread: it writes a file and may wait for the internet.
+#[tauri::command(async)]
+fn act_on_calendar(action: calendar::Action, app: AppHandle) {
+    app.state::<calendar::Keeper>().act(&app, action);
+}
+
+/// Adds or changes an event, and tells whether it was done. Off the main thread: it may wait for the internet.
+#[tauri::command(async)]
+fn save_event(draft: calendar::Draft, app: AppHandle) -> bool {
+    app.state::<calendar::Keeper>().save(&app, draft)
+}
+
+#[tauri::command]
+fn google(keeper: State<google::Keeper>) -> google::Google {
+    keeper.google()
+}
+
+/// Off the main thread: it writes a file and may wait for the internet.
+#[tauri::command(async)]
+fn act_on_google(action: google::Action, app: AppHandle) {
+    let done = texts::text(language(&app.state::<Island>().settings.lock().unwrap()), "google.done");
+    app.state::<google::Keeper>().act(&app, action, done);
 }
 
 #[tauri::command]
@@ -240,15 +286,22 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _, _| ask_keyboard(app, Ask::Take)))
         .invoke_handler(tauri::generate_handler![
+            act_on_batteries,
+            act_on_calendar,
+            act_on_google,
             act_on_music,
             act_on_spotify,
             act_on_timers,
             act_on_weather,
             announce,
+            batteries,
+            calendar,
+            google,
             lyrics,
             music,
             music_cover,
             open_location_settings,
+            save_event,
             search_places,
             set_regions,
             settings,
@@ -286,6 +339,10 @@ pub fn run() {
             let (music_wake, music_wakes) = mpsc::channel();
             app.manage(music::Keeper::new(app.path().app_local_data_dir()?, music_wake));
             app.manage(spotify::Keeper::new(app.path().app_local_data_dir()?));
+            app.manage(batteries::Keeper::new());
+            let (calendar_wake, calendar_wakes) = mpsc::channel();
+            app.manage(calendar::Keeper::new(app.path().app_local_data_dir()?, calendar_wake));
+            app.manage(google::Keeper::new(app.path().app_local_data_dir()?, |app| app.state::<calendar::Keeper>().accounts_changed(app)));
             app.manage(Island {
                 regions: Mutex::new(Vec::new()),
                 drawn: AtomicBool::new(false),
@@ -336,6 +393,10 @@ pub fn run() {
                 let settings = reading.clone();
                 weather::follow(reading, weather_wakes, || language(&settings.state::<Island>().settings.lock().unwrap()));
             });
+            let syncing = app.clone();
+            thread::spawn(move || calendar::follow(syncing, calendar_wakes));
+            let reminding = app.clone();
+            thread::spawn(move || calendar::remind(reminding));
             let playing = app.clone();
             thread::spawn(move || music::follow(playing, music_wakes));
             thread::spawn(move || signals::follow(app, news, arriving));

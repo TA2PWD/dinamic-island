@@ -13,7 +13,7 @@ This document is the plan of the tab, agreed with the user.
 
 ## Status
 
-Built, except for the card on Home. The parts:
+Built. The parts:
 
 | File | Role |
 |---|---|
@@ -196,7 +196,7 @@ The services' names stand at the right of the settings screen's top row.
 
 ## Scope
 
-The weather card on Home is built with the Home tab. This tab only keeps the data it will show.
+The weather card on Home belongs to the Home tab; see [home.md](home.md).
 
 ## Testing
 

@@ -49,7 +49,7 @@ Every value is a CSS variable named after its Figma variable or style: `color/st
 | Variables | From | In |
 |---|---|---|
 | `--color-*`, `--elevation-*` | The Figma "Color" collection and the elevation styles | The theme file |
-| `--size-radius-*`, `--size-space-*`, `--size-border-*`, `--size-button-*`, `--size-row-*`, `--size-icon-tile-*`, `--size-icon-button-*`, `--size-switch-*`, `--size-tag-*`, `--size-timer-*`, `--size-weather-*`, `--size-music-*`, `--size-equaliser-*` | The Figma "Size" collection | `base.css` |
+| `--size-radius-*`, `--size-space-*`, `--size-border-*`, `--size-button-*`, `--size-row-*`, `--size-icon-tile-*`, `--size-icon-button-*`, `--size-switch-*`, `--size-tag-*`, `--size-timer-*`, `--size-weather-*`, `--size-music-*`, `--size-home-*`, `--size-calendar-*`, `--size-equaliser-*` | The Figma "Size" collection | `base.css` |
 | `--size-notch-*`, `--size-capsule-*`, `--size-line-*`, `--size-side-*`, `--size-panel-*`, `--size-tab-*`, `--size-tip-*`, `--size-shoulder` | The Figma "Size" collection | `island.ts` |
 | `--font-*`, `--text-*` | The Figma text styles | `base.css` |
 | `--motion-*` | The Timings sections of the Closed island and Open island pages | `motion.css` |
@@ -111,6 +111,8 @@ The files have English names. The Figma names they come from:
 
 `shuffle`, `repeat`, `lyrics`, `queue`, `playlists`, `heart` and `heart-filled` come from the Music page's Parts section
 (`27:704`: `karışık`, `döngü`, `sözler`, `sıra`, `listeler`, `kalp`), `previous` and `next` from its `Player Controls`, `follow` from `müzik/eşitle`.
+
+`computer`, `headphones` and `mouse` come from the Home page's Parts section (`23:703`).
 
 `location`, `star`, `wind` and `frost` come from the Weather page (`112:1498`: `konum`, `birincil`, `rüzgâr`, `don`), `drop`
 and `open` from the Clipboard page (`pano/renk`, `pano/aç`), `back` from the Notes page (`notlar/geri`). `search` and
@@ -193,8 +195,8 @@ For how it looks, compare with Figma in a plain browser (`npm run dev`).
 
 ## Known gaps
 
-- The ruler's sizes, `--size-timer-*`, `--size-weather-*`, `--size-music-*`, `--size-equaliser-*`, `--size-switch-*`, `--size-icon-button-size` and `size/notch/ring` are measured from the Timer and
-  Closed island pages; Figma has no variables for them yet.
+- The ruler's sizes, `--size-timer-*`, `--size-weather-*`, `--size-music-*`, `--size-home-*`, `--size-calendar-*`, `--size-equaliser-*`, `--size-switch-*`, `--size-icon-button-size`
+  and `size/notch/ring` are measured from the pages of their tabs and the Closed island page; Figma has no variables for them yet.
 - There is only the dark theme, and no setting to choose a theme.
 - The selected tab icons draw their cut-outs in the surface colour, not as holes. On the selected tab's
   lighter fill they are slightly darker than the fill around them.

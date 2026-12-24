@@ -1,4 +1,4 @@
-/* What the closed island and the Music tab share: the cover and the moving bars. */
+/* What the closed island, the Music tab and the home page share: the cover, the moving bars and the progress bar. */
 
 .cover {
   display: grid;
@@ -96,11 +96,46 @@
   .sign {
     color: var(--tone);
   }
+}
 
-  /* A long title does not make the capsule wider than the screen's middle. */
-  .words:has(+ .sign) > * {
-    max-width: var(--size-music-field-width);
-    overflow: hidden;
-    text-overflow: ellipsis;
+/* Its colours can be set from around it with `--progress`. */
+.progress {
+  --track: var(--size-music-track);
+  --played: var(--progress, var(--color-accent-music));
+
+  position: relative;
+  display: flex;
+  height: var(--size-music-progress-height);
+  flex: none;
+  align-items: center;
+  outline: 0;
+  touch-action: none;
+
+  &::before {
+    width: 100%;
+    height: var(--track);
+    border-radius: var(--size-radius-full);
+    background: linear-gradient(var(--played) 0 0) 0 / calc(var(--share) * 100%) 100% no-repeat rgb(from var(--played) r g b / 0.32);
+    content: "";
+  }
+
+  &::after {
+    position: absolute;
+    left: calc(var(--share) * 100%);
+    width: var(--size-music-progress-height);
+    height: var(--size-music-progress-height);
+    border-radius: var(--size-radius-full);
+    background: var(--color-text-primary);
+    content: "";
+    opacity: 0;
+    translate: -50% 0;
+  }
+
+  &:not([aria-disabled="true"]):is(:hover, :focus-visible, :active) {
+    --track: var(--size-music-track-hover);
+
+    &::after {
+      opacity: 1;
+    }
   }
 }

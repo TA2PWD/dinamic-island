@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { isClient, moved } from "./spotify.ts";
-import { GAP_MS, NONE, PAUSED_TRACE_MS, digits, dimOf, musicTrace, positionAt, rowAt, rowsOf, shareOf, type Line, type Music, type Row } from "./state.ts";
+import { GAP_MS, NONE, PAUSED_TRACE_MS, digits, dimOf, musicTrace, positionAt, rowAt, rowsOf, shareOf, tintOf, type Line, type Music, type Row } from "./state.ts";
 
 const song = { title: "Sürahi", artist: "Sagopa Kajmer", album: "", length: 200_000 };
 const music: Music = { ...NONE, song, here: true, playing: true, position: 10_000, at: 1_000 };
@@ -68,4 +68,22 @@ test("a client ID, and a playlist moved to another place", () => {
   assert.ok(!isClient("0123456789abcdef"));
   assert.deepEqual(moved(["a", "b", "c"], 0, 2), ["b", "c", "a"]);
   assert.deepEqual(moved(["a", "b", "c"], 2, 0), ["c", "a", "b"]);
+});
+
+/** A picture of so many pixels of each colour. */
+const picture = (...parts: [count: number, r: number, g: number, b: number][]) =>
+  parts.flatMap(([count, r, g, b]) => Array.from({ length: count }, () => [r, g, b, 255]).flat());
+
+test("the progress bar takes the colour that stands out in the cover", () => {
+  // The covers in the design: a small pink sun on dark purple, and light green on dark green.
+  assert.equal(tintOf(picture([45, 58, 47, 134], [40, 29, 31, 85], [15, 255, 125, 156])), "rgb(255 125 156)");
+  const [r, g, b] = tintOf(picture([60, 15, 61, 58], [20, 77, 209, 181], [20, 247, 227, 161]))!.match(/\d+/g)!.map(Number);
+  assert.ok(g > r && g > b);
+});
+
+test("a dark colour is made light enough to be seen, and a grey cover has none", () => {
+  const [r, g, b] = tintOf(picture([10, 120, 0, 0]))!.match(/\d+/g)!.map(Number);
+  assert.ok(r === 255 && g > 40 && g === b);
+  assert.equal(tintOf(picture([5, 10, 10, 10], [5, 240, 240, 240])), null);
+  assert.equal(tintOf([]), null);
 });

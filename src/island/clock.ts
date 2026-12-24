@@ -14,6 +14,9 @@ function formatsOf(language: Language) {
     longWeekday: format({ weekday: "long" }),
     day: format({ day: "numeric", month: "short" }),
     date: format({ weekday: "long", day: "numeric", month: "long" }),
+    longDay: format({ day: "numeric", month: "long" }),
+    shortDate: format({ weekday: "short", day: "numeric", month: "short" }),
+    month: format({ month: "long" }),
   };
 }
 
@@ -81,6 +84,14 @@ export function clockDay(now: Date, language: Language): string {
   return `${weekday.format(now)} ${day.format(now)}`;
 }
 
+/** The seven days of the week `now` is in, from Monday, each at noon. */
+export function weekOf(now: Date): Date[] {
+  const monday = now.getDate() - ((now.getDay() + 6) % 7);
+  return Array.from({ length: 7 }, (_, i) => new Date(now.getFullYear(), now.getMonth(), monday + i, 12));
+}
+
+export const isWeekend = (day: Date) => day.getDay() % 6 === 0;
+
 /** "21 Aralık Pazartesi", "Monday 21 December" */
 export const clockDate = (now: Date, language: Language) => formats(language).date.format(now);
 
@@ -89,3 +100,12 @@ export const clockWeekday = (now: Date, language: Language) => formats(language)
 
 /** "Pazartesi", "Monday" */
 export const clockLongWeekday = (now: Date, language: Language) => formats(language).longWeekday.format(now);
+
+/** "21 Aralık", "21 December" */
+export const clockLongDay = (now: Date, language: Language) => formats(language).longDay.format(now);
+
+/** "22 Ara Sal", "Tue, 22 Dec" */
+export const clockShortDate = (now: Date, language: Language) => formats(language).shortDate.format(now);
+
+/** "Aralık", "December" */
+export const clockMonth = (now: Date, language: Language) => formats(language).month.format(now);

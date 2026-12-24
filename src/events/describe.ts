@@ -17,6 +17,8 @@ export interface CapsuleButton {
   tone?: Tone;
   /** What it does to the timers. Without it, it only opens the island. */
   act?: Action;
+  /** The event of the calendar whose meeting it opens. */
+  join?: string;
 }
 
 export interface Description {
@@ -65,6 +67,14 @@ export function describe(event: IslandEvent, hour12 = false): Description {
     case "strong-wind":
     case "frost":
       return { ...weather(event, hour12), buttons: [{ label: t("weather.event.show") }] };
+    case "event-soon":
+      return {
+        icon: "calendar",
+        tone: "notification",
+        title: event.title || t("calendar.untitled"),
+        detail: event.minutes > 0 ? t("calendar.eventSoon", { span: span(event.minutes * 60_000) }) : t("calendar.eventNow"),
+        buttons: event.join ? [{ label: t("calendar.join"), join: event.key }] : undefined,
+      };
     case "music-started":
       return { icon: "play", tone: "music", title: event.title, detail: event.artist };
     case "music-paused":
@@ -136,9 +146,10 @@ function focusOver(timer: Timer): Description {
   };
 }
 
-/** In the missed list, what happened comes before the number. */
+/** In the missed list, what happened comes before the number, and "starts in 10 min" is no longer true. */
 export function describeMissed(event: IslandEvent, hour12 = false): Description {
   const seen = describe(event, hour12);
+  if (event.kind === "event-soon") return { ...seen, detail: event.minutes > 0 ? t("calendar.eventWas", { span: span(event.minutes * 60_000) }) : seen.detail };
   return event.kind === "battery-low" ? { ...seen, title: seen.detail, detail: seen.title } : seen;
 }
 

@@ -186,3 +186,14 @@ test("the trace of the music comes last, and goes with its event", () => {
   assert.equal(traceOf(EMPTY, [], "playing", ["music-started"]), null);
   assert.deepEqual(traceOf(get(EMPTY, offline, 0), [], "playing"), { kind: "offline" });
 });
+
+test("two events of the calendar both have their turn, in quiet hours too", () => {
+  const soon = (key: string): IslandEvent => ({ kind: "event-soon", key, title: key, start: 600_000, minutes: 10, join: false });
+  let state = changeMode(EMPTY, "quiet", 0);
+  state = get(get(get(state, soon("a"), 0), soon("b"), 0), soon("b"), 0);
+  assert.equal(shown(state), "event-soon");
+  assert.equal(state.waiting.length, 1);
+  // It is not an event of a timer: a change of those leaves it alone.
+  assert.equal(shown(settle(state, [], 0)), "event-soon");
+  assert.equal(shown(tick(tick(state, 5_000), 10_000)), null);
+});

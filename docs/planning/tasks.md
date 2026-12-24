@@ -6,13 +6,18 @@ are done; see [performance.md](performance.md) and [language.md](../systems/lang
 
 ## Tabs
 
-- [ ] The other tabs, one by one; Music, Timer and Weather are done. For each: everything open is discussed with the user, its document in
+- [ ] The other tabs, one by one; Home, Music, Calendar, Timer and Weather are done. For each: everything open is discussed with the user, its document in
   [`docs/tabs/`](../tabs/) is updated, then it is written.
+- [ ] Home: its sizes as variables in Figma.
+- [ ] Calendar: try adding, changing and deleting with a real Google account. Decide on
+  public pages, so that the Google project can be published and the permission does not end every seven days. Draw the steps to a Google project in Figma,
+  and add its sizes as variables. See [calendar.md](../tabs/calendar.md#known-gaps).
 - [ ] Music: see whether Liked Songs can be played as a whole, with an account that has some, and measure the bars in the notch. See [music.md](../tabs/music.md#known-gaps).
 - [ ] Timer: draw in Figma what was added while writing it (the chips under the mode picker, the break-finished capsule),
   and add its sizes as variables.
-- [ ] Weather: its card on Home, with the Home tab; its sizes as variables in Figma.
+- [ ] Weather: its sizes as variables in Figma.
 
 ## Later
 
+- [ ] A home page the user can arrange, from the small cards drawn in Figma.
 - [ ] The user documents in [`docs/user/`](../user/): written when the app is finished or close to it.
