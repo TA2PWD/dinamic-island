@@ -69,6 +69,8 @@ The first view.
 - At the top: a back button, the tag chip, the time chip, then buttons to add a file and to delete, and a
   Done button.
 - On the left, the title and the text.
+- Clicking the time chip shows a box over the note: the time, typed as in a new note, the repeats, and Remove time. A time
+  that cannot be read shows a warning, and the note keeps the one it had.
 - On the right, the files. A photo shows as a preview; other files show as rows with their type, name
   and size. Clicking a file opens it in its own app.
 
@@ -101,6 +103,7 @@ are ready here.
 | Scene | What shows |
 |---|---|
 | First connection | "Where should the notes live?" The notes live in one place, chosen here: a Google account, or this computer (then they do not show on the phone). A row adds a Google account in the browser. A side panel says what is used: a "Notes" calendar in Google Calendar for timed notes and their tags, and a "Dinamic Island" folder in Drive for plain notes and files. It says the app cannot see the rest of Drive. A Connect button |
+| Only on this computer | The computer is chosen. The side panel says that reminders ring here and do not show on the phone. Choosing an account brings the Connect button |
 | Connected | The same choice, with when it last synced, and a switch to also show timed notes in the Calendar tab |
 | Changing the account | It asks first; nothing moves before the user agrees. The question says how many notes and files move to the other account. For a work account it warns that the company manages it, and the notes may be lost on leaving the job. Cancel and Move buttons |
 
@@ -240,8 +243,6 @@ Drive. Where the notes live is chosen inside the tab.
 
 ## Known gaps
 
-- Once, after the time of a note that does not repeat was changed in Google Calendar on the phone, the user saw two events. Google had
-  one when it was looked at, and it did not happen again. The steps of each sync are in the timing marks (`ISLAND_TRACE`).
 - Changing or deleting a single day of a repeating note on the phone has no effect here.
 - A repeat the tab does not have, such as every two weeks or one with an end, comes as a note without a repeat.
 - A tag without notes does not reach Google.

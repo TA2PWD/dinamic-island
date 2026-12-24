@@ -167,16 +167,16 @@ export function Preview({ copy, missing, side, onOver, onPastePlain, onPasted, o
       {body[kind]}
       <footer>
         {button[kind]}
-        {pictureFile && <IconButton icon="open" label={t("clipboard.showInFolder")} disabled={missing} onClick={() => act({ do: "show-in-folder", id })} />}
-        {(kind === "text" || kind === "link") && (
-          <IconButton icon="text" label={t("clipboard.makeNote")} onClick={() => void makeNote().catch(console.error)} />
-        )}
         <IconButton
           icon="pin"
           label={t(pinned ? "clipboard.unpin" : "clipboard.pin")}
           aria-pressed={pinned}
           onClick={() => act({ do: "pin", id, pinned: !pinned })}
         />
+        {pictureFile && <IconButton icon="open" label={t("clipboard.showInFolder")} disabled={missing} onClick={() => act({ do: "show-in-folder", id })} />}
+        {(kind === "text" || kind === "link") && (
+          <IconButton icon="text" label={t("clipboard.makeNote")} onClick={() => void makeNote().catch(console.error)} />
+        )}
         <IconButton icon="bin" label={t("clipboard.delete")} onClick={() => act({ do: "delete", id })} />
       </footer>
     </aside>

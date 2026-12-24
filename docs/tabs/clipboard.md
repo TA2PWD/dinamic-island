@@ -142,5 +142,4 @@ Clear all deletes everything but the pinned copies.
 
 ## Known gaps
 
-- The button that makes a note of a text or a link is not drawn in Figma. A copied file or picture cannot become a note.
-- The button that shows a picture file in its folder is not drawn in Figma.
+- A copied file or picture cannot become a note.
