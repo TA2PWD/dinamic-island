@@ -25,7 +25,7 @@ export interface Settings {
   /** The kinds of events that are turned off. */
   eventsOff: string[];
   /** Followed by the Rust side, in every app. Written like "Ctrl+Alt+Space"; empty for none. */
-  shortcuts: { open: string };
+  shortcuts: { open: string; clipboard: string };
 }
 
 const DEFAULTS: Settings = {
@@ -36,7 +36,7 @@ const DEFAULTS: Settings = {
   hour12: false,
   quiet: { on: false, from: "22:00", to: "08:00", whileFocusing: true },
   eventsOff: [],
-  shortcuts: { open: "Ctrl+Alt+Space" },
+  shortcuts: { open: "Ctrl+Alt+Space", clipboard: "Ctrl+Alt+P" },
 };
 
 /** For the tabs, which are given no props. */

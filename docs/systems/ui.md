@@ -20,6 +20,7 @@ few shared components tabs build with. What the colours mean and how things shou
 | [`src/ui/Switch.tsx`](../../src/ui/Switch.tsx) | `SwitchRow` |
 | [`src/ui/ListRow.tsx`](../../src/ui/ListRow.tsx) | `ListRow` |
 | [`src/ui/Swap.tsx`](../../src/ui/Swap.tsx) | `Swap` |
+| [`src/ui/useCardMoves.ts`](../../src/ui/useCardMoves.ts) | `useCardMoves`: moves the cards of a grid to their new places |
 | [`src/ui/Icon.tsx`](../../src/ui/Icon.tsx) | `Icon`, `TabIcon` and `WeatherIcon` |
 | [`src/ui/tone.ts`](../../src/ui/tone.ts) | `Tone` |
 | [`src/assets/styles/ui.css`](../../src/assets/styles/ui.css) | The tones and the shared components' styles |
@@ -68,11 +69,11 @@ tone means a line in `Tone` and a rule in `ui.css`.
 
 | Component | Figma | What it is | Used in |
 |---|---|---|---|
-| `Button` | `Button` | A pill with a light fill, or white with `primary`; with an icon if given one. Takes every `<button>` prop | Missed list, `TabBoundary`, Calendar, Timer, Weather, Music |
-| `IconButton` | `Timer Icon Button` | A round button with only an icon; its `label` shows under the pointer | Timer, Weather, Music |
-| `SwitchRow` | `Switch` in a row | A setting that is on or off, with an optional remark; the whole row turns it | Weather, Music |
+| `Button` | `Button` | A pill with a light fill, or white with `primary`; with an icon if given one. Takes every `<button>` prop | Missed list, `TabBoundary`, Calendar, Clipboard, Timer, Weather, Music |
+| `IconButton` | `Timer Icon Button` | A round button with only an icon; its `label` shows under the pointer | Clipboard, Timer, Weather, Music |
+| `SwitchRow` | `Switch` in a row | A setting that is on or off, with an optional remark; the whole row turns it | Clipboard, Weather, Music |
 | `ListRow` | `List Row` | A 44 px row: an icon on a soft tile, a title with an optional tag and a detail line, and an optional element at the right end, such as a time. With `onClick` the whole row can be pressed | Missed list, Weather |
-| `Swap` | None | Shows one thing at a time: when its `id` changes, the new one slides in and the old one out, by their `place` | Home, Calendar |
+| `Swap` | None | Shows one thing at a time: when its `id` changes, the new one slides in and the old one out, by their `place` | Home, Calendar, Clipboard |
 | `Icon` | The `ikon/` icons on the Foundations and components page | A small icon, drawn in the text's colour, picked by `IconName` | Notch, capsule, `ListRow` |
 | `WeatherIcon` | The `hava/` weather icons | The weather in its own colours, picked by `WeatherIconName` | Notch, Home, Weather |
 | `TabIcon` | The `sekme/` and `sekme-dolu/` icons | A tab icon, in its outline or selected version, picked by `TabIconName` | The tab bar |

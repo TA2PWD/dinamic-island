@@ -1,0 +1,666 @@
+/* A top row, and under it the cards with the preview over one half of them, or a screen of the tab. */
+.clipboard-tab {
+  height: 100%;
+}
+
+.clipboard {
+  --size-icon-button-size: var(--size-button-height);
+  --size-switch-row-height: var(--size-clipboard-setting-height);
+
+  position: relative;
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  gap: var(--size-space-sm);
+
+  small,
+  p {
+    color: var(--color-text-secondary);
+    font: var(--text-caption-medium);
+  }
+
+  header {
+    display: flex;
+    height: var(--size-button-height);
+    flex: none;
+    align-items: center;
+    gap: var(--size-space-sm);
+
+    h2 {
+      padding-inline-start: var(--size-space-xs);
+      font: var(--text-heading-medium);
+    }
+
+    .line > small {
+      flex: none;
+      margin-inline-start: auto;
+      padding-inline-end: var(--size-space-xs);
+    }
+  }
+
+  .right {
+    display: flex;
+    flex: none;
+    gap: var(--size-space-sm);
+    margin-inline-start: auto;
+  }
+
+  header > .swap {
+    height: 100%;
+    flex: 1;
+  }
+
+  .line {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: var(--size-space-sm);
+  }
+
+  .stage {
+    position: relative;
+    min-height: 0;
+    flex: 1;
+  }
+
+  .icon-button,
+  .chips .button[aria-pressed="false"] {
+    background-color: var(--color-background-card);
+  }
+
+  .icon-button .icon {
+    width: var(--size-button-icon);
+    height: var(--size-button-icon);
+  }
+
+  .icon-button[aria-pressed="true"] {
+    background-color: var(--color-text-primary);
+    color: var(--color-background-surface);
+  }
+
+  .button[data-tone] {
+    background-color: var(--tone-soft);
+    color: var(--tone);
+  }
+
+  /* One thing to say in place of the filters. */
+  .say {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: var(--size-clipboard-inset);
+    padding-inline-start: var(--size-clipboard-inset);
+
+    strong {
+      overflow: hidden;
+      font: var(--text-body-medium-strong);
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    > .icon {
+      width: var(--size-clipboard-icon);
+      height: var(--size-clipboard-icon);
+    }
+
+    i {
+      width: var(--size-clipboard-dot);
+      height: var(--size-clipboard-dot);
+      flex: none;
+      border-radius: var(--size-radius-full);
+      background: var(--tone);
+    }
+  }
+
+  .search {
+    display: flex;
+    height: 100%;
+    flex: 1;
+    align-items: center;
+    gap: var(--size-space-sm);
+    padding-inline: var(--size-space-md);
+    border-radius: var(--size-radius-full);
+    background: var(--color-fill-selected);
+
+    .icon {
+      color: var(--color-text-secondary);
+    }
+
+    input {
+      min-width: 0;
+      flex: 1;
+      padding: 0;
+      border: 0;
+      outline: 0;
+      background: none;
+      color: inherit;
+      font: var(--text-label-medium);
+    }
+  }
+
+  .nothing {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    animation: panel-in var(--motion-view-in) backwards;
+    align-content: center;
+    justify-items: center;
+    gap: var(--size-space-xs);
+    text-align: center;
+
+    strong {
+      font: var(--text-body-medium-strong);
+    }
+  }
+
+  .copies {
+    position: relative;
+    height: 100%;
+  }
+
+  /* Over the cards: those on their way out, and the preview. Beside it the cards take the pointer. */
+  .gone,
+  .over {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    border-radius: var(--size-radius-lg);
+    pointer-events: none;
+  }
+
+  /* As wide as in the grid it comes from. */
+  .gone .copy {
+    width: calc((100% - 3 * var(--size-space-sm)) / 4);
+  }
+
+  .cards {
+    display: grid;
+    height: 100%;
+    align-content: start;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--size-clipboard-inset) var(--size-space-sm);
+    overflow-y: auto;
+    border-radius: var(--size-radius-lg);
+    scrollbar-width: none;
+  }
+
+  .copy {
+    position: relative;
+    display: flex;
+    align-items: start;
+    height: var(--size-clipboard-card-height);
+    padding: var(--size-clipboard-card-top) var(--size-space-md) 0;
+    overflow: hidden;
+    border: 0;
+    border-radius: var(--size-radius-lg);
+    /* Opaque: cards cross each other on their way. */
+    background: linear-gradient(var(--color-background-card), var(--color-background-card)) var(--color-background-surface);
+    color: var(--color-text-primary);
+    content-visibility: auto;
+    text-align: start;
+    transition: scale var(--motion-press);
+
+    &:active {
+      scale: 0.97;
+    }
+
+    /* Over a picture too. */
+    &::after {
+      position: absolute;
+      inset: 0;
+      border: var(--size-clipboard-line) solid transparent;
+      border-radius: inherit;
+      content: "";
+      transition: border-color var(--motion-hover);
+    }
+
+    &:is(:hover, :focus-visible)::after,
+    .cards:not(:hover, :focus-within) &[data-first]::after {
+      border-color: var(--color-text-primary);
+    }
+
+    &:focus-visible {
+      outline: 0;
+    }
+
+    strong {
+      display: -webkit-box;
+      overflow: hidden;
+      font: var(--text-label-medium);
+      overflow-wrap: anywhere;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+    }
+
+    .what {
+      min-width: 0;
+    }
+
+    em {
+      display: block;
+      overflow: hidden;
+      margin-top: var(--size-space-2xs);
+      color: var(--color-text-secondary);
+      font: var(--text-caption-medium);
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    &[data-named] strong {
+      -webkit-line-clamp: 1;
+    }
+
+    small {
+      position: absolute;
+      bottom: var(--size-clipboard-card-bottom);
+      left: var(--size-space-md);
+      display: flex;
+      max-width: var(--size-clipboard-from-width);
+      align-items: center;
+      gap: var(--size-space-xs);
+
+      span {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .icon {
+        width: var(--size-button-icon);
+        height: var(--size-button-icon);
+      }
+    }
+
+    .marks {
+      position: absolute;
+      right: var(--size-clipboard-mark-inset);
+      bottom: var(--size-clipboard-mark-inset);
+      display: flex;
+      align-items: center;
+      gap: var(--size-space-xs);
+
+      .icon {
+        width: var(--size-button-icon);
+        height: var(--size-button-icon);
+        margin: var(--size-space-xs);
+        transition: scale var(--motion-pin-in);
+
+        /* Pinned just now. */
+        @starting-style {
+          scale: 0;
+        }
+      }
+
+      b {
+        display: grid;
+        width: var(--size-clipboard-mark);
+        height: var(--size-clipboard-mark);
+        place-items: center;
+        border-radius: var(--size-radius-sm);
+        background: var(--color-background-surface);
+        font: var(--text-label-medium);
+      }
+    }
+
+    &[data-kind="link"]:not([data-named]) strong,
+    &[data-kind="link"] em {
+      color: var(--color-status-info);
+    }
+
+    &[data-kind="colour"] {
+      padding-top: var(--size-clipboard-code-top);
+      background:
+        linear-gradient(var(--copied) var(--size-clipboard-swatch), var(--color-background-card) 0)
+        var(--color-background-surface);
+
+      small {
+        bottom: var(--size-space-xs);
+      }
+    }
+
+    &[data-kind="image"] {
+      padding: 0;
+
+      /* Readable on any picture. */
+      small,
+      .marks .icon {
+        padding: var(--size-space-xs);
+        margin: 0;
+        border-radius: var(--size-radius-sm);
+        background: var(--color-fill-over-cover);
+        color: var(--color-text-primary);
+      }
+
+      small {
+        bottom: var(--size-clipboard-mark-inset);
+        left: var(--size-clipboard-mark-inset);
+        font: var(--text-label-medium);
+      }
+
+      .marks .icon {
+        width: var(--size-clipboard-mark);
+        height: var(--size-clipboard-mark);
+      }
+    }
+
+    &[data-missing],
+    &[data-dragged] {
+      opacity: 0.4;
+    }
+  }
+
+  .picture {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--color-background-card);
+
+    img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      animation: panel-in var(--motion-hover);
+    }
+  }
+
+  .preview {
+    display: flex;
+    width: var(--size-clipboard-preview-width);
+    height: 100%;
+    flex-direction: column;
+    gap: var(--size-space-sm);
+    padding: var(--size-clipboard-inset);
+    border: var(--size-clipboard-border) solid var(--color-border-divider);
+    border-radius: var(--size-radius-lg);
+    background: linear-gradient(var(--color-background-card), var(--color-background-card)) var(--color-background-surface);
+    /* No edge of the cards behind it shows at its corners. */
+    box-shadow: 0 0 0 var(--size-clipboard-border) var(--color-background-surface);
+    pointer-events: auto;
+
+    &[data-side="end"] {
+      justify-self: end;
+    }
+
+    /* The copy of it on its way out. */
+    &[inert] {
+      pointer-events: none;
+    }
+
+    > :not(footer, .name) {
+      min-height: 0;
+      flex: 1;
+    }
+
+    .picture {
+      border-radius: var(--size-radius-md);
+      background: none;
+
+      img {
+        object-fit: contain;
+      }
+    }
+
+    footer {
+      display: flex;
+      flex: none;
+      gap: var(--size-space-sm);
+
+      > .button {
+        margin-inline-end: auto;
+      }
+    }
+  }
+
+  .name {
+    height: var(--size-button-height);
+    flex: none;
+    padding-inline: var(--size-space-md);
+    border: 0;
+    border-radius: var(--size-radius-full);
+    outline: 0;
+    background: var(--color-fill-selected);
+    color: var(--color-text-primary);
+    font: var(--text-label-medium);
+
+    &::placeholder {
+      color: var(--color-text-secondary);
+    }
+  }
+
+  .whole {
+    padding: var(--size-space-2xs) var(--size-space-xs);
+    overflow-y: auto;
+    color: var(--color-text-primary);
+    font: var(--text-body-medium);
+    overflow-wrap: anywhere;
+    scrollbar-width: none;
+    white-space: pre-wrap;
+  }
+
+  .link {
+    display: grid;
+    align-content: start;
+    gap: var(--size-space-sm);
+    padding: var(--size-space-xs);
+
+    strong,
+    span {
+      display: -webkit-box;
+      overflow: hidden;
+      overflow-wrap: anywhere;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+    }
+
+    strong {
+      font: var(--text-body-medium-strong);
+    }
+
+    span {
+      color: var(--color-status-info);
+      font: var(--text-label-medium);
+    }
+  }
+
+  .codes {
+    display: flex;
+    gap: var(--size-space-lg);
+
+    > i {
+      width: var(--size-clipboard-colour);
+      flex: none;
+      border-radius: var(--size-radius-md);
+      background: var(--copied);
+    }
+
+    dl {
+      display: grid;
+      flex: 1;
+      align-content: space-evenly;
+
+      div {
+        display: flex;
+        align-items: center;
+      }
+    }
+
+    dt {
+      width: var(--size-clipboard-code-name);
+      color: var(--color-text-secondary);
+      font: var(--text-caption-medium);
+    }
+
+    dd {
+      font: var(--text-label-medium);
+    }
+
+    .plain {
+      margin-inline-start: auto;
+      padding: var(--size-space-xs);
+      border: 0;
+      border-radius: var(--size-radius-sm);
+      background: none;
+      color: var(--color-text-secondary);
+
+      &:hover {
+        background: var(--color-state-hover);
+        color: var(--color-text-primary);
+      }
+
+      &:focus-visible {
+        outline: var(--size-border-focus) solid var(--color-border-focus);
+      }
+
+      .icon {
+        width: var(--size-button-icon);
+        height: var(--size-button-icon);
+      }
+    }
+  }
+
+  .file {
+    display: flex;
+    align-items: center;
+    gap: var(--size-space-lg);
+    padding-inline: var(--size-clipboard-inset);
+
+    .tile {
+      display: grid;
+      width: var(--size-clipboard-file-width);
+      height: var(--size-clipboard-file-height);
+      flex: none;
+      place-items: center;
+      border-radius: var(--size-radius-md);
+      background: var(--color-status-error-soft);
+      font: var(--text-heading-medium);
+    }
+
+    > div {
+      display: grid;
+      min-width: 0;
+      gap: var(--size-space-xs);
+    }
+
+    strong {
+      display: -webkit-box;
+      overflow: hidden;
+      font: var(--text-body-medium-strong);
+      overflow-wrap: anywhere;
+      white-space: pre-line;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 3;
+    }
+
+    small {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+
+      &[data-tone] {
+        color: var(--tone);
+      }
+    }
+  }
+
+  .reading {
+    display: grid;
+    min-height: 0;
+    flex: 1;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--size-space-sm);
+
+    .picture {
+      background: none;
+
+      img {
+        object-fit: contain;
+      }
+    }
+
+    > div {
+      display: flex;
+      min-width: 0;
+      flex-direction: column;
+      gap: var(--size-space-sm);
+      padding: var(--size-space-md) var(--size-space-lg);
+      border-radius: var(--size-radius-lg);
+      background: var(--color-background-card);
+    }
+
+    textarea {
+      opacity: 0;
+      transition: opacity var(--motion-tab-in);
+
+      &:not(:read-only) {
+        opacity: 1;
+      }
+
+      flex: 1;
+      padding: 0;
+      border: 0;
+      outline: 0;
+      background: none;
+      color: var(--color-text-primary);
+      font: var(--text-body-medium);
+      resize: none;
+      scrollbar-width: none;
+    }
+  }
+
+  .settings {
+    display: flex;
+    flex-direction: column;
+    gap: var(--size-clipboard-setting-gap);
+  }
+
+  /* What a setting does stands beside its name, as in the rows below it. */
+  .switch-row {
+    span {
+      margin-inline-end: 0;
+    }
+
+    i {
+      margin-inline-start: auto;
+    }
+  }
+
+  .setting {
+    display: flex;
+    height: var(--size-clipboard-setting-height);
+    align-items: center;
+    gap: var(--size-space-md);
+    padding-inline: var(--size-space-md) var(--size-clipboard-setting-gap);
+    border-radius: var(--size-radius-md);
+    background: var(--color-background-card);
+    font: var(--text-label-medium);
+    white-space: nowrap;
+
+    > div {
+      display: flex;
+      min-width: 0;
+      gap: var(--size-clipboard-chip-gap);
+      margin-inline-start: auto;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .button:not([aria-pressed="true"]) {
+      background-color: var(--color-background-card);
+    }
+  }
+
+  .note {
+    padding-inline: var(--size-space-sm);
+  }
+
+  .apps {
+    display: flex;
+    min-height: 0;
+    flex-wrap: wrap;
+    gap: var(--size-space-sm);
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
+}

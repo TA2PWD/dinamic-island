@@ -33,6 +33,8 @@
   --motion-glow-in: 900ms ease-out;
   --motion-tip-in: 120ms;
   --motion-hover: 120ms;
+  --motion-press: 90ms ease-out;
+  --motion-pin-in: 320ms var(--motion-spring);
 
   /* The number of a timer whose time is up. */
   --motion-blink: 1s steps(1) infinite;

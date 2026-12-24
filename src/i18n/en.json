@@ -8,6 +8,7 @@
     "music": "Music",
     "calendar": "Calendar",
     "timer": "Timer",
+    "clipboard": "Clipboard",
     "weather": "Weather",
     "example": "Example",
     "failed": "This tab could not be opened",
@@ -428,6 +429,98 @@
       "partial": "Tick every permission asked for on Google's page",
       "service": "Google did not answer"
     }
+  },
+  "clipboard": {
+    "back": "Back",
+    "search": "Search the clipboard",
+    "closeSearch": "Close the search",
+    "nothingFound": "No matching copies",
+    "filters": {
+      "label": "Filters",
+      "all": "All",
+      "pinned": "Pinned",
+      "text": "Text",
+      "link": "Link",
+      "image": "Image",
+      "file": "File"
+    },
+    "empty": "The clipboard is empty",
+    "emptyDetail": "Everything you copy is kept here, on this computer only.",
+    "noneHere": "No copies of this kind",
+    "target": "Will be pasted into \"{{window}}\"",
+    "noTarget": "What you pick is copied",
+    "keys": "1–8 picks, Esc closes",
+    "paused": "Recording paused",
+    "continue": "Continue",
+    "deletedOne": "Copy deleted",
+    "deletedMany": "{{count}} copies deleted",
+    "undo": "Undo",
+    "onlyCopied": "Only copied, paste it with Ctrl + V",
+    "files": "{{count}} files",
+    "gone": "The file is gone",
+    "pages_one": "{{count}} page",
+    "pages_other": "{{count}} pages",
+    "ago": "{{age}} ago",
+    "justNow": "just now",
+    "name": "Give it a name",
+    "copyCode": "Copy {{code}}",
+    "pastePlain": "Paste as plain text",
+    "openLink": "Open link",
+    "toText": "Turn into text",
+    "pasteRgb": "Paste RGB",
+    "showInFolder": "Show in folder",
+    "pin": "Pin",
+    "unpin": "Unpin",
+    "delete": "Delete",
+    "image": {
+      "title": "Text in the image",
+      "paste": "Paste",
+      "note": "The text can be corrected. It never leaves the computer.",
+      "reading": "Reading…",
+      "none": "No text was found in this image.",
+      "failed": "It could not be read. Windows may lack the text recognition pack for your language."
+    },
+    "settings": {
+      "title": "Clipboard settings",
+      "clear": "Clear all",
+      "keep": "Save copies",
+      "keepDetail": "When off, new copies are not kept",
+      "days": "Keeping time",
+      "daysDetail": "Pinned copies stay",
+      "always": "Always",
+      "skipped": "Skipped apps",
+      "skippedDetail": "Password managers always are",
+      "skip": "Skip an app",
+      "unskip": "Save copies from {{app}} again",
+      "skipDetail": "New copies from the app you pick are not kept.",
+      "noApps": "The apps your copies came from show here. There are none yet.",
+      "shortcut": "Shortcut",
+      "shortcutDetail": "Opens the clipboard from anywhere"
+    }
+  },
+  "shortcuts": {
+    "names": {
+      "open": "Open the island",
+      "clipboard": "Clipboard"
+    },
+    "titles": {
+      "open": "Shortcut to open the island",
+      "clipboard": "Clipboard shortcut"
+    },
+    "give": {
+      "open": "Give to the island",
+      "clipboard": "Give to Clipboard"
+    },
+    "none": "None",
+    "cancel": "Cancel",
+    "save": "Save",
+    "press": "Press the new shortcut",
+    "hint": "Current: {{keys}}. Delete removes the shortcut, Esc cancels.",
+    "taken": "This shortcut is taken",
+    "usedBy": "\"{{job}}\" uses it. If you give it away, that one is left without a shortcut.",
+    "usedElsewhere": "Another app uses it. Press another shortcut.",
+    "failed": "The shortcut could not be saved. Press another one.",
+    "another": "Choose another"
   },
   "age": {
     "now": "now",

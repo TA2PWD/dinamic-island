@@ -6,7 +6,7 @@ are done; see [performance.md](performance.md) and [language.md](../systems/lang
 
 ## Tabs
 
-- [ ] The other tabs, one by one; Home, Music, Calendar, Timer and Weather are done. For each: everything open is discussed with the user, its document in
+- [ ] The other tabs, one by one; Home, Music, Calendar, Timer, Clipboard and Weather are done. For each: everything open is discussed with the user, its document in
   [`docs/tabs/`](../tabs/) is updated, then it is written.
 - [ ] Home: its sizes as variables in Figma.
 - [ ] Calendar: try adding, changing and deleting with a real Google account. Decide on

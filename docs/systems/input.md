@@ -10,7 +10,8 @@ app below, and taking them only when the user means the island. Where the window
 - Tell whether the pointer is on the island, and let every click beside it through to the app below.
 - Keep the keyboard in the user's app, and move it to the island only when asked: the shortcut, a press
   on a text field, or starting the app again. Give it back to the same window afterwards.
-- Follow the shortcut in every app, without breaking typing on keyboards that use AltGr.
+- Follow the shortcuts in every app, without breaking typing on keyboards that use AltGr.
+- Paste into the window the user was typing in.
 
 ## Files
 
@@ -21,7 +22,9 @@ app below, and taking them only when the user means the island. Where the window
 | [`src-tauri/src/keyboard.rs`](../../src-tauri/src/keyboard.rs) | `Keyboard` and `Ask`: whether typing goes to the island |
 | [`src-tauri/src/shortcuts.rs`](../../src-tauri/src/shortcuts.rs) | `parse`: reads a shortcut from the settings; `press`: tells AltGr from Ctrl+Alt |
 | [`src-tauri/src/lib.rs`](../../src-tauri/src/lib.rs) | `take_keyboard`, `set_regions`; the shortcut thread; second start; Alt+F4 |
-| [`src-tauri/src/win32.rs`](../../src-tauri/src/win32.rs) | `pointer`, `button_down`, `focused_window`, `focus_window`, `follow_shortcut`, `type_space` |
+| [`src-tauri/src/win32.rs`](../../src-tauri/src/win32.rs) | `pointer`, `button_down`, `focused_window`, `focus_window`, `follow_shortcuts`, `type_space`, `type_paste` |
+| [`src-tauri/src/paste.rs`](../../src-tauri/src/paste.rs) | `paste`, `target`: into the window the user was typing in |
+| [`src/shortcuts/`](../../src/shortcuts/) | A tab's own shortcut; the screen that changes one |
 | [`src/island/shape.ts`](../../src/island/shape.ts) | `regionsFor`: the boxes the web side reports |
 | [`src/island/useIsland.ts`](../../src/island/useIsland.ts) | Sends the boxes; `takeKeyboard` |
 | [`src/island/useStatus.ts`](../../src/island/useStatus.ts) | Receives `pointer` and `keyboard`; stands in for Rust in a plain browser |
@@ -92,9 +95,10 @@ of the shortcut and Esc (see [performance.md](../planning/performance.md) and
 to the selected tab's button, unless a text field inside the island already has it. Giving the
 keyboard back closes the island; see [island.md](island.md).
 
-### The shortcut
+### The shortcuts
 
-At start-up, `parse` reads `shortcuts.open` from the settings, for example `Ctrl+Alt+Space`:
+`settings.json` has them under `shortcuts`: `open` opens the island (`Ctrl+Alt+Space`), and `clipboard` opens it on the
+Clipboard tab (`Ctrl+Alt+P`). `parse` reads each:
 
 - Modifiers `Ctrl`, `Alt`, `Shift` and `Win`, and one key: a letter, a digit, `Space`, or `F1` to `F24`.
 - Any case, spaces around `+` allowed.
@@ -102,8 +106,16 @@ At start-up, `parse` reads `shortcuts.open` from the settings, for example `Ctrl
   are the exception.
 - An empty or unreadable value means no shortcut.
 
-A thread of its own registers it with Windows (`follow_shortcut`) and waits for presses. If another app
-already has the shortcut, the thread ends and writes a line to the console.
+One thread registers them all with Windows (`follow_shortcuts`) and waits for presses. When the settings change,
+`shortcuts_changed` wakes it, and it registers them anew. If another app already has one, a line goes to the console.
+
+`open` toggles the keyboard. A tab's own shortcut takes it, and `island://shortcut` tells the web side the tab's name.
+`Island.tsx` then shows the tab; pressed again, it gives the keyboard back. A tab knows by `useByShortcut` that it was
+opened this way, and what has `data-takes-focus` in it gets the focus instead of the tab's button.
+
+`ChangeShortcut` in [`src/shortcuts/`](../../src/shortcuts/) is the screen that changes one. While it is open the
+shortcuts rest (`rest_shortcuts`), so that their keys reach it. `change_shortcut` refuses keys that another app has, and
+those of another shortcut of the island unless the user gives them away; that one is then left without.
 
 Windows reports AltGr as Ctrl+Alt. So for a shortcut with both Ctrl and Alt, `press` checks whether
 the right Alt key is down:
@@ -113,6 +125,15 @@ the right Alt key is down:
 | Up | Any | The shortcut: the island toggles the keyboard |
 | Down | `Space` | Typing: the space is typed again into the app below (`type_space`) |
 | Down | Other | Typing: nothing happens |
+
+### Pasting
+
+`paste.rs` pastes for any tab. It puts the thing on the clipboard and types Ctrl+V into the window the user was typing
+in: `Island.typing`, which the window loop keeps. When the island has the keyboard it gives it back first, and waits up to
+0.6 s until that window has it. What was pasted stays on the clipboard.
+
+Windows drops what the island types into a window that runs as administrator, without telling. `can_type_into` finds that out
+before; then the thing is only copied, and the tab says so (`Outcome`).
 
 ### Keys in the open island
 
@@ -154,7 +175,8 @@ set `pointer`, and `Ctrl+Alt+Space` toggles `keyboard`. `takeKeyboard` sets `key
 |---|---|---|
 | Parts and boxes | `Part`, `Region` in `geometry.rs` | `Part`, `Region` in `shape.ts` |
 | Pointer and keyboard state | `pointer`, `keyboard` in `Status` in `lib.rs` | The same in `useStatus.ts` |
-| The shortcut | `shortcuts.open` in `settings.rs` | `shortcuts.open` in `settings.ts` |
+| The shortcuts | `Shortcuts`, `SHORTCUTS` in `settings.rs`; `Refused` in `lib.rs` | `shortcuts` in `settings.ts`; `Refused` in `src/shortcuts/store.ts` |
+| What became of a paste | `Outcome` in `paste.rs` | `Outcome` in `src/paste.ts` |
 
 ## Testing
 
@@ -174,7 +196,6 @@ Only the real app (`npm run app:dev`) can show:
 
 ## Known gaps
 
-- Only one shortcut exists: the one that opens the island.
-- A changed shortcut takes effect only after the app starts again.
-- When another app already has the shortcut, the user is not told; only the console gets a line.
+- The shortcut that opens the island can only be changed in `settings.json`, until the Settings tab exists.
+- When another app already has a shortcut at the start, the user is not told; only the console gets a line.
 - In a plain browser the stand-in shortcut is always `Ctrl+Alt+Space`, whatever the settings say.

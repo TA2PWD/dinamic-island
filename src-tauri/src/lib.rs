@@ -6,13 +6,16 @@
 
 mod batteries;
 mod calendar;
+mod clipboard;
 mod files;
+mod formats;
 mod geometry;
 mod google;
 mod keyboard;
 mod lyrics;
 mod music;
 mod on_top;
+mod paste;
 mod settings;
 mod shortcuts;
 mod sign_in;
@@ -29,7 +32,7 @@ mod window;
 
 use std::path::Path;
 use std::sync::Mutex;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicIsize, AtomicU32, Ordering};
 use std::sync::mpsc::{self, Sender};
 use std::thread;
 
@@ -43,7 +46,8 @@ use batteries::Batteries;
 use geometry::{Part, Region};
 use keyboard::Ask;
 use music::{Music, Song};
-use settings::Settings;
+use paste::Outcome;
+use settings::{SHORTCUTS, Settings};
 use signals::News;
 use spotify::Spotify;
 use timers::{Action, Keeper, Timers};
@@ -75,6 +79,12 @@ struct Island {
     news: Sender<News>,
     /// A window of another app has changed since the window loop last looked at them.
     windows_changed: AtomicBool,
+    /// The window that typing goes to, or went to before the island took the keyboard.
+    typing: AtomicIsize,
+    /// The thread that follows the shortcuts.
+    shortcuts: AtomicU32,
+    /// They are not followed now; see `rest_shortcuts`.
+    shortcuts_rest: AtomicBool,
 }
 
 /// The areas the web side draws now, for telling when the pointer is on one. The first ones also tell
@@ -168,6 +178,120 @@ fn act_on_calendar(action: calendar::Action, app: AppHandle) {
 #[tauri::command(async)]
 fn save_event(draft: calendar::Draft, app: AppHandle) -> bool {
     app.state::<calendar::Keeper>().save(&app, draft)
+}
+
+#[tauri::command]
+fn clipboard(keeper: State<clipboard::Keeper>) -> clipboard::Shown {
+    keeper.shown()
+}
+
+/// Off the main thread: it writes a file.
+#[tauri::command(async)]
+fn act_on_clipboard(action: clipboard::Action, app: AppHandle) {
+    app.state::<clipboard::Keeper>().act(&app, &action);
+}
+
+/// The small picture of a copy; empty without one.
+#[tauri::command(async)]
+fn clipboard_picture(id: u32, app: AppHandle) -> Response {
+    Response::new(app.state::<clipboard::Keeper>().picture(id, false).unwrap_or_default())
+}
+
+/// The copies whose files are gone. Off the main thread: a file may be on another computer.
+#[tauri::command(async)]
+fn missing_copies(app: AppHandle) -> Vec<u32> {
+    app.state::<clipboard::Keeper>().missing()
+}
+
+/// The pages of a copied PDF file.
+#[tauri::command(async)]
+fn copy_pages(id: u32, app: AppHandle) -> Option<u32> {
+    app.state::<clipboard::Keeper>().pages(id)
+}
+
+/// The text in a copied picture. Off the main thread: reading takes a moment.
+#[tauri::command(async)]
+fn copy_text(id: u32, app: AppHandle) -> Result<String, String> {
+    let picture = app.state::<clipboard::Keeper>().picture(id, true).ok_or("the picture is gone")?;
+    win32::text_in(&picture)
+}
+
+/// Pastes a copy where the user was typing. Off the main thread: it waits for the keyboard to go back.
+#[tauri::command(async)]
+fn paste_copy(id: u32, plain: bool, app: AppHandle) -> Result<Outcome, String> {
+    paste::paste(&app, app.state::<clipboard::Keeper>().shapes(id, plain).as_deref())
+}
+
+#[tauri::command(async)]
+fn paste_text(text: String, app: AppHandle) -> Result<Outcome, String> {
+    paste::paste(&app, Some(&[(formats::Format::Text, formats::write_text(&text))]))
+}
+
+/// Where a paste would go.
+#[tauri::command(async)]
+fn paste_target(app: AppHandle) -> Option<String> {
+    paste::target(&app)
+}
+
+/// The pointer carries a copy out of the island, until its button is let go.
+#[tauri::command(async)]
+fn drag_copy(id: u32, app: AppHandle) -> Result<(), String> {
+    let Some(shapes) = app.state::<clipboard::Keeper>().dragged(id) else { return Ok(()) };
+    // The thread of the window the button was pressed in.
+    let (done, ended) = mpsc::channel();
+    let carry = move || {
+        let _ = done.send(win32::drag(&shapes));
+    };
+    app.run_on_main_thread(carry).map_err(|error| error.to_string())?;
+    ended.recv().map_err(|error| error.to_string())?
+}
+
+/// While a new shortcut is being pressed, the old ones reach the island like any other keys.
+#[tauri::command]
+fn rest_shortcuts(rest: bool, island: State<Island>) {
+    island.shortcuts_rest.store(rest, Ordering::Relaxed);
+    win32::shortcuts_changed(island.shortcuts.load(Ordering::Relaxed));
+}
+
+/// Why a shortcut was not changed.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "kebab-case")]
+enum Refused {
+    /// It has no key, or would be lost for typing.
+    Unreadable,
+    /// Another shortcut of the island is the same.
+    Own,
+    /// Another app has it.
+    Other,
+    Unwritten,
+}
+
+/// Changes a shortcut in the settings' file; `settings_changed` takes it up. With `take`, the other one that has the same
+/// keys is left without.
+#[tauri::command(async)]
+fn change_shortcut(name: String, keys: String, take: bool, app: AppHandle) -> Result<(), Refused> {
+    let mut new = app.state::<Island>().settings.lock().unwrap().clone();
+    let wanted = shortcuts::parse(&keys);
+    let was = new.shortcuts.get(&name).and_then(shortcuts::parse);
+    if wanted.is_none() && !keys.is_empty() {
+        return Err(Refused::Unreadable);
+    }
+    if let Some(shortcut) = wanted.filter(|shortcut| was != Some(*shortcut)) {
+        let others = SHORTCUTS.into_iter().filter(|other| *other != name);
+        let same = others.filter(|other| new.shortcuts.get(other).and_then(shortcuts::parse) == wanted).collect::<Vec<_>>();
+        if same.is_empty() && !win32::is_free(shortcut) {
+            return Err(Refused::Other);
+        }
+        if !same.is_empty() && !take {
+            return Err(Refused::Own);
+        }
+        for other in same {
+            new.shortcuts.set(other, String::new());
+        }
+    }
+    new.shortcuts.set(&name, keys);
+    let folder = app.path().app_config_dir().map_err(|_| Refused::Unwritten)?;
+    settings::save(&folder, &new).map_err(|_| Refused::Unwritten)
 }
 
 #[tauri::command]
@@ -268,8 +392,7 @@ fn language(settings: &Settings) -> &'static str {
     texts::choose(&settings.language, win32::display_language().as_deref())
 }
 
-/// Something changed in the settings' folder. The window loop reads the settings at every turn by itself;
-/// the shortcut stays as it was until the app starts again.
+/// Something changed in the settings' folder. The window loop reads the settings at every turn by itself.
 fn settings_changed(app: &AppHandle, folder: &Path, quit: &MenuItem<Wry>) {
     let Some(new) = settings::reload(folder) else { return };
     let island = app.state::<Island>();
@@ -277,8 +400,33 @@ fn settings_changed(app: &AppHandle, folder: &Path, quit: &MenuItem<Wry>) {
     if old == new {
         return;
     }
+    if old.shortcuts != new.shortcuts {
+        win32::shortcuts_changed(island.shortcuts.load(Ordering::Relaxed));
+    }
     let _ = quit.set_text(texts::text(language(&new), "tray.quit"));
     let _ = app.emit("island://settings", new);
+}
+
+/// Follows the shortcuts of the settings until the app ends.
+fn follow_shortcuts(app: &AppHandle) {
+    let island = app.state::<Island>();
+    let wanted = || {
+        let shortcuts = island.settings.lock().unwrap().shortcuts.clone();
+        let rest = island.shortcuts_rest.load(Ordering::Relaxed);
+        SHORTCUTS.iter().map(|name| shortcuts::parse(shortcuts.get(name).filter(|_| !rest)?)).collect()
+    };
+    let pressed = |at: usize| {
+        trace::mark("shortcut", SHORTCUTS[at]);
+        if SHORTCUTS[at] == "open" {
+            ask_keyboard(app, Ask::Toggle);
+        } else {
+            // The web side shows the tab, and gives the keyboard back at the second press.
+            let _ = app.emit("island://shortcut", SHORTCUTS[at]);
+            ask_keyboard(app, Ask::Take);
+        }
+    };
+    let taken = |at: usize| eprintln!("another app already has the shortcut for {:?}", SHORTCUTS[at]);
+    win32::follow_shortcuts(|thread| island.shortcuts.store(thread, Ordering::Relaxed), wanted, pressed, taken);
 }
 
 pub fn run() {
@@ -288,6 +436,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             act_on_batteries,
             act_on_calendar,
+            act_on_clipboard,
             act_on_google,
             act_on_music,
             act_on_spotify,
@@ -296,11 +445,22 @@ pub fn run() {
             announce,
             batteries,
             calendar,
+            change_shortcut,
+            clipboard,
+            clipboard_picture,
+            copy_pages,
+            copy_text,
+            drag_copy,
             google,
             lyrics,
+            missing_copies,
             music,
             music_cover,
             open_location_settings,
+            paste_copy,
+            paste_target,
+            paste_text,
+            rest_shortcuts,
             save_event,
             search_places,
             set_regions,
@@ -326,7 +486,6 @@ pub fn run() {
         .setup(|app| {
             let folder = app.path().app_config_dir()?;
             let settings = settings::load(&folder);
-            let open = shortcuts::parse(&settings.shortcuts.open);
             let first_language = language(&settings);
             let (wake, wakes) = mpsc::channel();
             let (news, arriving) = mpsc::channel();
@@ -340,6 +499,7 @@ pub fn run() {
             app.manage(music::Keeper::new(app.path().app_local_data_dir()?, music_wake));
             app.manage(spotify::Keeper::new(app.path().app_local_data_dir()?));
             app.manage(batteries::Keeper::new());
+            app.manage(clipboard::Keeper::new(&app.path().app_local_data_dir()?));
             let (calendar_wake, calendar_wakes) = mpsc::channel();
             app.manage(calendar::Keeper::new(app.path().app_local_data_dir()?, calendar_wake));
             app.manage(google::Keeper::new(app.path().app_local_data_dir()?, |app| app.state::<calendar::Keeper>().accounts_changed(app)));
@@ -351,6 +511,9 @@ pub fn run() {
                 wake,
                 news: news.clone(),
                 windows_changed: AtomicBool::new(true),
+                typing: AtomicIsize::new(0),
+                shortcuts: AtomicU32::new(0),
+                shortcuts_rest: AtomicBool::new(false),
             });
 
             let quit = MenuItem::with_id(app, "quit", texts::text(first_language, "tray.quit"), true, None::<&str>)?;
@@ -372,16 +535,12 @@ pub fn run() {
             let app = app.handle().clone();
             let watched = app.clone();
             thread::spawn(move || window::follow(watched, window, hwnd, wakes));
-            if let Some(shortcut) = open {
-                let app = app.clone();
-                thread::spawn(move || {
-                    win32::follow_shortcut(shortcut, || {
-                        trace::mark("shortcut", "");
-                        ask_keyboard(&app, Ask::Toggle);
-                    });
-                    eprintln!("another app already has the shortcut that opens the island");
-                });
-            }
+            let pressing = app.clone();
+            thread::spawn(move || follow_shortcuts(&pressing));
+            let copying = app.clone();
+            thread::spawn(move || clipboard::follow(&copying));
+            let tidying = app.clone();
+            thread::spawn(move || clipboard::tidy(&tidying));
             let changes = app.clone();
             thread::spawn(move || {
                 win32::follow_windows(move || changes.state::<Island>().windows_changed.store(true, Ordering::Relaxed));

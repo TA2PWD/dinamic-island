@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useState, type CSSProperties } from "react";
 import { Capsule } from "../events/Capsule.tsx";
 import { tabOf } from "../events/catalogue.ts";
 import { describeTrace } from "../events/describe.ts";
@@ -8,6 +8,7 @@ import { Cover, Sound } from "../music/Live.tsx";
 import { musicTrace } from "../music/state.ts";
 import { useMusic } from "../music/store.ts";
 import type { Settings } from "../settings.ts";
+import { followShortcuts, type ByShortcut } from "../shortcuts/store.ts";
 import { Left, Ring } from "../timers/Live.tsx";
 import { useTimers } from "../timers/store.ts";
 import { mark as traceMark, markFrame, markFrames } from "../trace.ts";
@@ -24,6 +25,9 @@ import { useWidth } from "./useWidth.ts";
 
 /** Where a press means that typing should follow; `data-asks-text` is a button that opens a text field. */
 const TEXT_FIELDS = "input, textarea, [contenteditable], [data-asks-text]";
+
+/** How long a tab still counts as opened by its shortcut without the keyboard. */
+const BY_SHORTCUT_MS = 800;
 
 export function Island({ settings, start }: { settings: Settings; start: Status }) {
   const language = useLanguage();
@@ -42,6 +46,22 @@ export function Island({ settings, start }: { settings: Settings; start: Status 
     if (tab) setWanted({ tab });
     openNow();
   };
+
+  // A tab's own shortcut opens the island on it, and pressed again closes it.
+  const [byShortcut, setByShortcut] = useState<ByShortcut | null>(null);
+  const onShortcut = useEffectEvent((tab: string) => {
+    if (keyboard && byShortcut?.tab === tab) return takeKeyboard(false);
+    setWanted({ tab });
+    setByShortcut({ tab });
+    takeKeyboard(true);
+  });
+  useEffect(() => followShortcuts((tab) => onShortcut(tab)), []);
+  // Only once the island has closed, so that nothing jumps while it fades; the keyboard comes just after the press.
+  useEffect(() => {
+    if (keyboard || !byShortcut) return;
+    const timer = setTimeout(() => setByShortcut(null), BY_SHORTCUT_MS);
+    return () => clearTimeout(timer);
+  }, [keyboard, byShortcut]);
 
   // Screen readers and capital letters go by it.
   useLayoutEffect(() => {
@@ -105,6 +125,7 @@ export function Island({ settings, start }: { settings: Settings; start: Status 
           keyboard={keyboard}
           now={now}
           wanted={wanted}
+          byShortcut={byShortcut}
           missed={events.missed}
           onClearMissed={clearMissed}
           onEscape={giveKeyboardBack}

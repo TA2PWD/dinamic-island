@@ -35,6 +35,9 @@ with CSS. Rust does not know the island's shapes; it only knows the boxes the we
 | [`src-tauri/src/spotify.rs`](../../src-tauri/src/spotify.rs) | The Spotify account: signing in, the queue, the playlists, the heart | [music.md](../tabs/music.md) |
 | [`src-tauri/src/google.rs`](../../src-tauri/src/google.rs) | The Google accounts, for every tab that needs Google | [calendar.md](../tabs/calendar.md#google) |
 | [`src-tauri/src/calendar.rs`](../../src-tauri/src/calendar.rs) | The calendars, their events and the reminders | [calendar.md](../tabs/calendar.md) |
+| [`src-tauri/src/clipboard.rs`](../../src-tauri/src/clipboard.rs) | The copies, what is kept of them and for how long | [clipboard.md](../tabs/clipboard.md) |
+| [`src-tauri/src/formats.rs`](../../src-tauri/src/formats.rs) | The shapes of texts, files and pictures on the clipboard | [clipboard.md](../tabs/clipboard.md) |
+| [`src-tauri/src/paste.rs`](../../src-tauri/src/paste.rs) | Pasting into the window the user was typing in | [input.md](input.md#pasting) |
 | [`src-tauri/src/sign_in.rs`](../../src-tauri/src/sign_in.rs) | Signing in on a page of the browser, for Google and Spotify | [calendar.md](../tabs/calendar.md#google) |
 | [`src-tauri/src/web.rs`](../../src-tauri/src/web.rs) | Writing and reading the texts in web addresses | This document |
 | [`src-tauri/src/weather.rs`](../../src-tauri/src/weather.rs) | The places, their forecasts, and what is told of them | [weather.md](../tabs/weather.md) |
@@ -183,7 +186,7 @@ events set `pointer`, and `Ctrl+Alt+Space` toggles `keyboard`. The settings are 
 - **Rust knows boxes, not shapes.** The web side reports what it draws with `set_regions`; Rust tests the
   pointer against those boxes and nothing else. Outside the window, nothing counts as hit.
 - **Windows API calls only in `win32.rs`.** Rules live in Rust files without Windows calls, so they can
-  be tested: `geometry.rs`, `visibility.rs`, `on_top.rs`, `keyboard.rs`, `shortcuts.rs`, `settings.rs`, `batteries.rs`, `timers.rs`, `weather.rs`, `music.rs`, `lyrics.rs`, `spotify.rs`, `sign_in.rs`, `google.rs`, `calendar.rs`, `web.rs`,
+  be tested: `geometry.rs`, `visibility.rs`, `on_top.rs`, `keyboard.rs`, `shortcuts.rs`, `settings.rs`, `batteries.rs`, `timers.rs`, `weather.rs`, `music.rs`, `lyrics.rs`, `spotify.rs`, `sign_in.rs`, `google.rs`, `calendar.rs`, `clipboard.rs`, `formats.rs`, `web.rs`,
   and `events` in `signals.rs`. `window.rs` ties them to Windows.
 - **The island never takes the keyboard by itself.** See [input.md](input.md).
 - **Fixed dev port.** Vite serves on port 1430, which `devUrl` in `tauri.conf.json` points to.
@@ -205,6 +208,7 @@ These exist in both halves and must change together.
 | Music and Spotify, what can be done with them, and how many playlists show | `Music`, `Spotify`, their `Action`s, `LIKED` and `SHOWN` in `music.rs` and `spotify.rs` | The same in `src/music/state.ts` and `src/music/spotify.ts` |
 | Weather, what can be done with it, and its limits | `Weather`, `Action`, `WET_CHANCE` and the wind limits in `weather.rs` | `Weather`, `Action` and the same limits in `src/weather/state.ts` |
 | Calendar, its events and what can be done with them | `Shown`, `Draft`, `Action`, `COMPUTER` in `calendar.rs` | `Calendars`, `Draft`, `Action`, `COMPUTER` in `src/calendar/state.ts` |
+| Copies and what can be done with them | `Shown`, `Copy`, `Choices`, `Action` in `clipboard.rs` | `Clipboard`, `Copy`, `Choices`, `Action` in `src/clipboard/state.ts` |
 | Google accounts | `Google`, `Action`, `Page` in `google.rs` | `Google`, `GoogleAction` in `src/google/state.ts` |
 | Batteries | `Batteries`, `Action` in `batteries.rs` | `Batteries`, `Action` in `src/batteries/state.ts` |
 | Low battery limit | `Battery::alarm` in `signals.rs` | `LOW` in `src/batteries/state.ts` |

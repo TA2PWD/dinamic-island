@@ -8,6 +8,7 @@
     "music": "Müzik",
     "calendar": "Takvim",
     "timer": "Zamanlayıcı",
+    "clipboard": "Pano",
     "weather": "Hava durumu",
     "example": "Örnek",
     "failed": "Bu sekme açılamadı",
@@ -428,6 +429,98 @@
       "partial": "Google sayfasında istenen izinlerin hepsini işaretle",
       "service": "Google yanıt vermedi"
     }
+  },
+  "clipboard": {
+    "back": "Geri",
+    "search": "Panoda ara",
+    "closeSearch": "Aramayı kapat",
+    "nothingFound": "Eşleşen kopya yok",
+    "filters": {
+      "label": "Süzgeçler",
+      "all": "Tümü",
+      "pinned": "Sabit",
+      "text": "Metin",
+      "link": "Bağlantı",
+      "image": "Görsel",
+      "file": "Dosya"
+    },
+    "empty": "Pano boş",
+    "emptyDetail": "Kopyaladığın her şey burada birikir, yalnızca bu bilgisayarda durur.",
+    "noneHere": "Bu türde kopya yok",
+    "target": "\"{{window}}\" penceresine yapıştırılacak",
+    "noTarget": "Seçtiğin panoya kopyalanacak",
+    "keys": "1–8 seçer, Esc kapatır",
+    "paused": "Kayıt duraklatıldı",
+    "continue": "Devam et",
+    "deletedOne": "Kopya silindi",
+    "deletedMany": "{{count}} kopya silindi",
+    "undo": "Geri al",
+    "onlyCopied": "Yalnızca kopyalandı, Ctrl + V ile yapıştır",
+    "files": "{{count}} dosya",
+    "gone": "Dosya yerinde yok",
+    "pages_one": "{{count}} sayfa",
+    "pages_other": "{{count}} sayfa",
+    "ago": "{{age}} önce",
+    "justNow": "az önce",
+    "name": "Ad ver",
+    "copyCode": "{{code}} kopyala",
+    "pastePlain": "Biçimsiz yapıştır",
+    "openLink": "Bağlantıyı aç",
+    "toText": "Yazıya çevir",
+    "pasteRgb": "RGB yapıştır",
+    "showInFolder": "Klasörde göster",
+    "pin": "Sabitle",
+    "unpin": "Sabitlemeyi kaldır",
+    "delete": "Sil",
+    "image": {
+      "title": "Görseldeki yazı",
+      "paste": "Yapıştır",
+      "note": "Yazı düzeltilebilir. Bilgisayardan dışarı çıkmaz.",
+      "reading": "Okunuyor…",
+      "none": "Bu görselde yazı bulunamadı.",
+      "failed": "Okunamadı. Windows'ta dilinin yazı tanıma paketi kurulu olmayabilir."
+    },
+    "settings": {
+      "title": "Pano ayarları",
+      "clear": "Hepsini temizle",
+      "keep": "Kopyaları kaydet",
+      "keepDetail": "Kapatınca yeni kopyalar birikmez",
+      "days": "Saklama süresi",
+      "daysDetail": "Sabitlenenler silinmez",
+      "always": "Hep",
+      "skipped": "Atlanan uygulamalar",
+      "skippedDetail": "Şifre yöneticileri hep atlanır",
+      "skip": "Uygulama atla",
+      "unskip": "{{app}} kopyalarını yine kaydet",
+      "skipDetail": "Seçtiğin uygulamadan yeni kopya kaydedilmez.",
+      "noApps": "Kopyaların geldiği uygulamalar burada görünür. Şimdilik yok.",
+      "shortcut": "Kısayol",
+      "shortcutDetail": "Panoyu her yerden açar"
+    }
+  },
+  "shortcuts": {
+    "names": {
+      "open": "Adayı açma",
+      "clipboard": "Pano"
+    },
+    "titles": {
+      "open": "Adayı açma kısayolu",
+      "clipboard": "Pano kısayolu"
+    },
+    "give": {
+      "open": "Adayı açmaya ver",
+      "clipboard": "Panoya ver"
+    },
+    "none": "Yok",
+    "cancel": "Vazgeç",
+    "save": "Kaydet",
+    "press": "Yeni kısayola bas",
+    "hint": "Şimdiki: {{keys}}. Delete kısayolu kaldırır, Esc vazgeçer.",
+    "taken": "Bu kısayol dolu",
+    "usedBy": "Bunu \"{{job}}\" kullanıyor. Verirsen o iş kısayolsuz kalır.",
+    "usedElsewhere": "Bunu başka bir uygulama kullanıyor. Başka bir kısayola bas.",
+    "failed": "Kısayol kaydedilemedi. Başka bir kısayola bas.",
+    "another": "Başka seç"
   },
   "age": {
     "now": "şimdi",

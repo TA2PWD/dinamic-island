@@ -127,6 +127,7 @@ pub fn follow(app: AppHandle, window: WebviewWindow, hwnd: isize, wakes: Receive
             trace::mark("keyboard-here", "");
         }
         now.keyboard = keyboard != Keyboard::Elsewhere;
+        island.typing.store(if focused == hwnd { previous } else { focused }, Ordering::Relaxed);
         let coming = now.keyboard && had == Keyboard::Elsewhere;
         changed |= island.windows_changed.swap(false, Ordering::Relaxed);
         // Going full screen or maximised sends no event the hook listens for.

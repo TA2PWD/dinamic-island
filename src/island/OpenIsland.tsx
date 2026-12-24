@@ -1,4 +1,5 @@
 import { Activity, memo, useCallback, useEffect, useEffectEvent, useId, useState } from "react";
+import { ByShortcutContext, type ByShortcut } from "../shortcuts/store.ts";
 import { MissedPanel } from "../events/MissedPanel.tsx";
 import type { Entry } from "../events/queue.ts";
 import { TabBoundary } from "../tabs/TabBoundary.tsx";
@@ -18,6 +19,8 @@ interface Props {
   keyboard: boolean;
   now: Date;
   wanted: Wanted | null;
+  /** The press of a tab's own shortcut, while it is open by it. */
+  byShortcut: ByShortcut | null;
   missed: Entry[];
   onClearMissed: () => void;
   onEscape: () => void;
@@ -38,7 +41,7 @@ const Panel = memo(function Panel({ tab }: { tab: Tab }) {
  * The tab bar and the selected tab. Stays mounted while the island is closed, but is not drawn again for
  * what does not concern it, such as the pointer or a capsule: its props must stay the same then.
  */
-export const OpenIsland = memo(function OpenIsland({ open, keyboard, now, wanted, missed, onClearMissed, onEscape }: Props) {
+export const OpenIsland = memo(function OpenIsland({ open, keyboard, now, wanted, byShortcut, missed, onClearMissed, onEscape }: Props) {
   const id = useId();
   const idOf = useCallback((tabId: string) => `${id}-${tabId}`, [id]);
 
@@ -67,14 +70,18 @@ export const OpenIsland = memo(function OpenIsland({ open, keyboard, now, wanted
     setPicked(true);
   }, []);
 
-  // Opened with the shortcut, the arrow keys work right away. A pressed text field keeps the focus.
+  // Opened with the shortcut, the arrow keys work right away. A pressed text field keeps the focus. A tab with a
+  // shortcut of its own may have something better to focus.
   const focusTab = useEffectEvent(() => {
-    if (!document.activeElement?.closest(".open")) document.getElementById(idOf(selected))?.focus();
+    const own = byShortcut ? document.getElementById(`${id}-panel`)?.querySelectorAll<HTMLElement>("[data-takes-focus]") : [];
+    const first = [...(own ?? [])].find((element) => element.checkVisibility());
+    if (first) first.focus();
+    else if (!document.activeElement?.closest(".open")) document.getElementById(idOf(selected))?.focus();
     mark("tab-focused");
   });
   useEffect(() => {
     if (keyboard && open) focusTab();
-  }, [keyboard, open]);
+  }, [keyboard, open, byShortcut]);
 
   const onKey = useEffectEvent((event: KeyboardEvent) => {
     if (event.key === "Escape" && !event.isComposing) {
@@ -104,11 +111,13 @@ export const OpenIsland = memo(function OpenIsland({ open, keyboard, now, wanted
           </div>
         )}
         <OpenTab value={select}>
-          {TABS.filter((tab) => seen.includes(tab.id)).map((tab) => (
-            <Activity key={tab.id} mode={open && !showMissed && tab.id === selected ? "visible" : "hidden"}>
-              <Panel tab={tab} />
-            </Activity>
-          ))}
+          <ByShortcutContext value={byShortcut}>
+            {TABS.filter((tab) => seen.includes(tab.id)).map((tab) => (
+              <Activity key={tab.id} mode={open && !showMissed && tab.id === selected ? "visible" : "hidden"}>
+                <Panel tab={tab} />
+              </Activity>
+            ))}
+          </ByShortcutContext>
         </OpenTab>
       </section>
     </div>

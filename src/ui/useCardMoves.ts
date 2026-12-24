@@ -1,0 +1,80 @@
+import { useLayoutEffect, useRef } from "react";
+import { CARDS } from "../assets/theme/island.ts";
+import { curve, isStill } from "./motion.ts";
+
+interface Place {
+  card: HTMLElement;
+  left: number;
+  /** From the top of what can be seen, not of the whole list. */
+  top: number;
+  /** On its way there, and from how far. */
+  moving: { animation: Animation; x: number; y: number } | null;
+}
+
+/** Where a card is seen now, also in the middle of a movement. */
+function seenAt({ left, top, moving }: Place): [number, number] {
+  if (!moving || moving.animation.playState !== "running") return [left, top];
+  const rest = 1 - (moving.animation.effect?.getComputedTiming().progress ?? 1);
+  return [left + moving.x * rest, top + moving.y * rest];
+}
+
+/**
+ * Moves the cards of a grid whenever it changes: those that stay glide to their new places, one that is gone shrinks away
+ * and a new one grows in. `cards` is the grid that scrolls, each card with a `data-key`; `gone` lies over it and holds
+ * those on their way out. Another `list`, such as another filter, starts from the top.
+ */
+export function useCardMoves<Cards extends HTMLElement, Gone extends HTMLElement>(list: string) {
+  const cards = useRef<Cards>(null);
+  const gone = useRef<Gone>(null);
+  const places = useRef(new Map<string, Place>());
+  const shown = useRef(list);
+
+  useLayoutEffect(() => {
+    const grid = cards.current;
+    if (!grid) return;
+    if (shown.current !== list) grid.scrollTop = 0;
+    shown.current = list;
+    const before = places.current;
+    const now = new Map<string, Place>();
+    for (const card of grid.children as Iterable<HTMLElement>) {
+      const key = card.dataset.key ?? "";
+      now.set(key, { card, left: card.offsetLeft, top: card.offsetTop - grid.scrollTop, moving: null });
+    }
+    places.current = now;
+    if (!before.size || isStill()) return;
+
+    const canBeSeen = (top: number, card: HTMLElement) => top < grid.clientHeight && top + (card.offsetHeight || CARDS.step) > 0;
+    for (const [key, place] of before) {
+      const [left, top] = seenAt(place);
+      if (now.has(key) || !gone.current || !canBeSeen(top, place.card)) continue;
+      const copy = place.card.cloneNode(true) as HTMLElement;
+      Object.assign(copy.style, { position: "absolute", left: `${left}px`, top: `${top}px` });
+      gone.current.append(copy);
+      const leaving = copy.animate({ opacity: [1, 0], scale: ["1", CARDS.small] }, { duration: CARDS.outMs, easing: "ease-out", fill: "forwards" });
+      leaving.onfinish = leaving.oncancel = () => copy.remove();
+    }
+    const easing = curve("--motion-spring");
+    for (const [key, place] of now) {
+      const { card, left, top } = place;
+      const old = before.get(key);
+      if (!old) {
+        if (canBeSeen(top, card)) card.animate({ opacity: [0, 1], scale: [CARDS.small, "1"] }, { duration: CARDS.ms, easing });
+        continue;
+      }
+      if (old.left === left && old.top === top) {
+        // Nothing new for it: a movement goes on.
+        place.moving = old.moving;
+        continue;
+      }
+      const [fromLeft, fromTop] = seenAt(old);
+      if (!canBeSeen(top, card) && !canBeSeen(fromTop, card)) continue;
+      old.moving?.animation.cancel();
+      const [x, y] = [fromLeft - left, fromTop - top];
+      place.moving = { animation: card.animate({ translate: [`${x}px ${y}px`, "0px 0px"] }, { duration: CARDS.ms, easing }), x, y };
+    }
+  });
+
+  // What changes while the tab is hidden does not move once it shows.
+  useLayoutEffect(() => () => places.current.clear(), []);
+  return [cards, gone] as const;
+}

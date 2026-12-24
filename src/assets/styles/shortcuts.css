@@ -1,0 +1,52 @@
+/* Changing a shortcut: a screen of its own, in any tab. */
+.change-shortcut {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  gap: var(--size-space-sm);
+
+  header {
+    display: flex;
+    height: var(--size-button-height);
+    flex: none;
+    align-items: center;
+    gap: var(--size-space-sm);
+  }
+
+  h2 {
+    margin-inline: var(--size-space-sm) auto;
+    font: var(--text-heading-medium);
+  }
+
+  .keys {
+    display: grid;
+    flex: 1;
+    align-content: center;
+    justify-items: center;
+    gap: var(--size-space-sm);
+    padding: var(--size-space-lg);
+    border-radius: var(--size-radius-lg);
+    background: var(--color-background-card);
+    text-align: center;
+
+    > span:first-child,
+    p {
+      color: var(--color-text-secondary);
+      font: var(--text-caption-medium);
+    }
+
+    strong {
+      font: var(--text-heading-large);
+    }
+
+    &[data-tone] strong {
+      color: var(--tone);
+    }
+  }
+
+  .actions {
+    display: flex;
+    gap: var(--size-space-sm);
+    margin-top: var(--size-space-xs);
+  }
+}

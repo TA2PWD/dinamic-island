@@ -81,5 +81,8 @@ export const GLIDE_MS = 450;
 /** One thing giving way to another in its place, such as a day of the calendar to the next (`Swap`). `step`: how far they slide, in pixels. */
 export const SWAP = { ms: 220, outMs: 140, step: 16 } as const;
 
+/** The cards of a grid taking new places (`useCardMoves`); one comes from this size and leaves to it. `step`: for one whose height is not known. */
+export const CARDS = { ms: 380, outMs: 140, small: "0.9", step: 88 } as const;
+
 /** The songs of the queue moving up; a new list comes in one song after the other. */
 export const QUEUE = { ms: 450, step: 35 } as const;

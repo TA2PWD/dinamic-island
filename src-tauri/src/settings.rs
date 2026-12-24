@@ -36,12 +36,37 @@ impl Default for Quiet {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Shortcuts {
+    /// Opens the island.
     pub open: String,
+    /// Opens it on the Clipboard tab, for pasting.
+    pub clipboard: String,
+}
+
+/// Their names, in the order in which they are followed.
+pub const SHORTCUTS: [&str; 2] = ["open", "clipboard"];
+
+impl Shortcuts {
+    pub fn get(&self, name: &str) -> Option<&str> {
+        match name {
+            "open" => Some(&self.open),
+            "clipboard" => Some(&self.clipboard),
+            _ => None,
+        }
+    }
+
+    /// An unknown name changes nothing.
+    pub fn set(&mut self, name: &str, keys: String) {
+        match name {
+            "open" => self.open = keys,
+            "clipboard" => self.clipboard = keys,
+            _ => {}
+        }
+    }
 }
 
 impl Default for Shortcuts {
     fn default() -> Self {
-        Self { open: "Ctrl+Alt+Space".into() }
+        Self { open: "Ctrl+Alt+Space".into(), clipboard: "Ctrl+Alt+P".into() }
     }
 }
 
@@ -172,6 +197,17 @@ mod tests {
         assert_eq!(settings.language, "system");
         assert!(!settings.hour12);
         assert_eq!(settings.shortcuts, Shortcuts::default());
+    }
+
+    #[test]
+    fn every_shortcut_has_its_name() {
+        let mut shortcuts = Shortcuts::default();
+        for name in SHORTCUTS {
+            shortcuts.set(name, "F9".into());
+            assert_eq!(shortcuts.get(name), Some("F9"));
+        }
+        assert_eq!(shortcuts, Shortcuts { open: "F9".into(), clipboard: "F9".into() });
+        assert_eq!(shortcuts.get("other"), None);
     }
 
     #[test]

@@ -115,8 +115,9 @@ The files have English names. The Figma names they come from:
 
 `computer`, `headphones` and `mouse` come from the Home page's Parts section (`23:703`).
 
-`location`, `star`, `wind` and `frost` come from the Weather page (`112:1498`: `konum`, `birincil`, `rüzgâr`, `don`), `drop`
-and `open` from the Clipboard page (`pano/renk`, `pano/aç`), `back` from the Notes page (`notlar/geri`). `search` and
+`location`, `star`, `wind` and `frost` come from the Weather page (`112:1498`: `konum`, `birincil`, `rüzgâr`, `don`), `drop`,
+`open`, `text`, `link`, `file`, `image`, `pin`, `copy`, `to-text` and `plain` from the Clipboard page (`51:757`: `renk`, `aç`,
+`metin`, `bağlantı`, `dosya`, `görsel`, `sabitle`, `kopyala`, `yazıya çevir`, `biçimsiz`), `bin` and `back` from the Notes page (`notlar/sil`, `notlar/geri`). `search` and
 `settings` are the tab icons at 16×16, for buttons.
 
 | Weather icon | Figma | Weather icon | Figma |

@@ -5,6 +5,12 @@ What was done, newest first. One heading per date, a short line for each thing d
 
 ## 2026-12-24
 
+- The Clipboard tab: the history of copies, pins with names, the large preview, the search, text from images, and its
+  settings ([decisions 040](decisions.md#040-the-copies-are-kept-sealed-on-the-disk) and
+  [041](decisions.md#041-pasting-goes-through-the-clipboard-and-ctrlv)). The user has tried recording, pasting,
+  dragging out and the shortcut in the real app. Tabs can have a shortcut of their own from now on, and a changed shortcut
+  takes effect at once. After that: a copied picture file counts as an image, the name of a pinned copy is its card's title, and
+  the cards, the preview and the screens move.
 - The Music tab starts with the song in large, without a player bar; the lyrics, the queue and the playlists open in its
   place, and a second click on their button closes them. A video has a wide cover, and other players than Spotify have
   10 s back and forward in place of shuffle and repeat ([music.md](../tabs/music.md#the-song-in-large)).

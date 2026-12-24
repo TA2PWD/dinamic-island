@@ -7,7 +7,9 @@
 @import "./base.css";
 @import "./ui.css";
 @import "./events.css";
+@import "./shortcuts.css";
 @import "./tabs/calendar.css";
+@import "./tabs/clipboard.css";
 @import "./tabs/example.css";
 @import "./tabs/home.css";
 @import "./music.css";

@@ -467,3 +467,25 @@ Decisions taken before this file existed carry the date it was written, 2026-12-
 - **Reason:** Nothing is open to the outside, and there is no state that can go wrong. A few requests every 5 minutes are far
   below Google's limit of 600 a minute.
 - **See:** [calendar.md](../tabs/calendar.md#syncing)
+
+## 040: The copies are kept sealed on the disk
+
+- **Date:** 2026-12-24
+- **Situation:** What people copy is private: addresses, messages, sometimes a password. A history only in memory would be lost at
+  every start, and pinned copies with it.
+- **Decision:** The list and the contents are files that Windows seals for the user (DPAPI). Copies that their app marks as not
+  for a history, and those of known password managers, are never kept. The title of a link is not asked from its page.
+- **Reason:** No password or key to look after, and nothing readable for another user or on a copied disk. It does not protect
+  against a program the user runs, which could read the clipboard itself anyway.
+- **See:** [clipboard.md](../tabs/clipboard.md#on-the-disk)
+
+## 041: Pasting goes through the clipboard and Ctrl+V
+
+- **Date:** 2026-12-24
+- **Situation:** A card has to reach any app with its font, picture or files. Typing the letters works only for plain text, and
+  apps have no common way to be given anything else.
+- **Decision:** The copy is put on the clipboard and Ctrl+V is typed into the window the user was typing in. It stays on the
+  clipboard. Into a window that runs as administrator it is only copied, and the tab says so.
+- **Reason:** It works wherever the user's own Ctrl+V does. Putting the clipboard back afterwards would need a guess at when the
+  app has read it, and a wrong guess pastes the wrong thing.
+- **See:** [input.md](../systems/input.md#pasting)

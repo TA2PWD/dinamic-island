@@ -99,6 +99,29 @@
   --size-calendar-step: 38px;
   --size-calendar-input: 186px;
 
+  /* The Clipboard tab: its cards, the large preview and its settings. */
+  --size-clipboard-inset: 9px;
+  --size-clipboard-icon: 18px;
+  --size-clipboard-dot: 9px;
+  --size-clipboard-line: 1.5px;
+  --size-clipboard-border: 1px;
+  --size-clipboard-card-height: 88px;
+  --size-clipboard-card-top: 11px;
+  --size-clipboard-card-bottom: 9px;
+  --size-clipboard-from-width: 78px;
+  --size-clipboard-mark: 21px;
+  --size-clipboard-mark-inset: 7px;
+  --size-clipboard-swatch: 46px;
+  --size-clipboard-code-top: 53px;
+  --size-clipboard-preview-width: 300px;
+  --size-clipboard-colour: 111px;
+  --size-clipboard-code-name: 37px;
+  --size-clipboard-file-width: 64px;
+  --size-clipboard-file-height: 78px;
+  --size-clipboard-setting-height: 41px;
+  --size-clipboard-setting-gap: 6px;
+  --size-clipboard-chip-gap: 5px;
+
   /* The Timer tab: its large number and its icons, larger than elsewhere. */
   --size-timer-inset: 9px;
   --size-timer-icon: 18px;

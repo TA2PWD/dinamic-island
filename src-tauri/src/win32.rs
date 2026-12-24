@@ -1,7 +1,7 @@
 //! The few things the island asks Windows: where the pointer is, which windows
 //! someone can see, keeping the island above them, where typing goes, shortcuts, the
 //! computer's own signals and its language, where the computer is, the players of music and their volume,
-//! requests to the internet, and secrets.
+//! requests to the internet, secrets, the clipboard, and pictures.
 
 use std::ffi::c_void;
 use std::path::Path;
@@ -10,23 +10,36 @@ use std::sync::{Arc, mpsc};
 use std::thread;
 use std::time::Duration;
 
+use windows::Data::Pdf::PdfDocument;
 use windows::Devices::Geolocation::{GeolocationAccessStatus, Geolocator};
 use windows::Foundation::{TimeSpan, TypedEventHandler};
+use windows::Graphics::Imaging::BitmapDecoder;
 use windows::Media::Control::{
     GlobalSystemMediaTransportControlsSession as Session, GlobalSystemMediaTransportControlsSessionManager as Sessions,
     GlobalSystemMediaTransportControlsSessionPlaybackStatus as PlaybackStatus,
 };
+use windows::Media::Ocr::OcrEngine;
 use windows::Media::{MediaPlaybackAutoRepeatMode, MediaPlaybackType};
-use windows::Storage::Streams::DataReader;
+use windows::Storage::StorageFile;
+use windows::Storage::Streams::{DataReader, DataWriter, InMemoryRandomAccessStream};
 use windows::Win32::Devices::DeviceAndDriverInstallation::{
     CM_GETIDLIST_FILTER_ENUMERATOR, CM_GETIDLIST_FILTER_PRESENT, CM_Get_DevNode_PropertyW, CM_Get_Device_ID_List_SizeW,
     CM_Get_Device_ID_ListW, CM_LOCATE_DEVNODE_NORMAL, CM_Locate_DevNodeW, CR_SUCCESS,
 };
 use windows::Win32::Devices::Properties::{DEVPKEY_Device_ContainerId, DEVPKEY_NAME, DEVPROPTYPE};
-use windows::Win32::Foundation::{CloseHandle, DEVPROPKEY, E_FAIL, ERROR_NOT_FOUND, HANDLE, HWND, LPARAM, LRESULT, POINT, RECT, WAIT_OBJECT_0, WPARAM};
+use windows::Win32::Foundation::{
+    CloseHandle, DEVPROPKEY, DRAGDROP_S_CANCEL, DRAGDROP_S_DROP, DRAGDROP_S_USEDEFAULTCURSORS, E_FAIL, ERROR_NOT_FOUND, GlobalFree, HANDLE,
+    HGLOBAL, HLOCAL, HWND, LPARAM, LRESULT, LocalFree, POINT, RECT, S_OK, WAIT_OBJECT_0, WPARAM,
+};
 use windows::Win32::Globalization::{GetUserPreferredUILanguages, MUI_LANGUAGE_NAME};
 use windows::Win32::Graphics::Dwm::{DWMWA_CLOAKED, DwmGetWindowAttribute};
 use windows::Win32::Graphics::Gdi::{GetMonitorInfoW, MONITOR_DEFAULTTOPRIMARY, MONITORINFO, MonitorFromPoint};
+use windows::Win32::Graphics::Imaging::{
+    CLSID_WICImagingFactory, GUID_ContainerFormatBmp, GUID_ContainerFormatPng, GUID_WICPixelFormat24bppBGR, GUID_WICPixelFormat32bppBGRA,
+    IWICBitmapSource, IWICImagingFactory, WICBitmapCacheOnLoad, WICBitmapEncoderNoCache, WICBitmapInterpolationModeFant,
+    WICBitmapTransformRotate90, WICBitmapTransformRotate180, WICBitmapTransformRotate270, WICConvertBitmapSource,
+    WICDecodeMetadataCacheOnDemand,
+};
 use windows::Win32::Media::Audio::{
     IAudioSessionControl2, IAudioSessionManager2, IMMDeviceEnumerator, ISimpleAudioVolume, MMDeviceEnumerator, PlaySoundW, SND_ASYNC,
     SND_MEMORY, SND_NODEFAULT, eMultimedia, eRender,
@@ -42,37 +55,54 @@ use windows::Win32::Networking::WinHttp::{
 use windows::Win32::Security::Credentials::{
     CRED_PERSIST_LOCAL_MACHINE, CRED_TYPE_GENERIC, CREDENTIALW, CredDeleteW, CredFree, CredReadW, CredWriteW,
 };
-use windows::Win32::Security::Cryptography::{BCRYPT_SHA256_ALG_HANDLE, BCRYPT_USE_SYSTEM_PREFERRED_RNG, BCryptGenRandom, BCryptHash};
+use windows::Win32::Security::Cryptography::{
+    BCRYPT_SHA256_ALG_HANDLE, BCRYPT_USE_SYSTEM_PREFERRED_RNG, BCryptGenRandom, BCryptHash, CRYPT_INTEGER_BLOB, CRYPTPROTECT_UI_FORBIDDEN,
+    CryptProtectData, CryptUnprotectData,
+};
+use windows::Win32::Security::{GetTokenInformation, TOKEN_ELEVATION, TOKEN_QUERY, TokenElevation};
 use windows::Win32::Storage::FileSystem::{
     FILE_NOTIFY_CHANGE_FILE_NAME, FILE_NOTIFY_CHANGE_LAST_WRITE, FindFirstChangeNotificationW, FindNextChangeNotification,
+    GetFileVersionInfoSizeW, GetFileVersionInfoW, VerQueryValueW,
 };
 use windows::Win32::Storage::Packaging::Appx::GetApplicationUserModelId;
+use windows::Win32::System::Com::StructuredStorage::PROPVARIANT;
 use windows::Win32::System::Com::{
-    CLSCTX_ALL, COINIT_MULTITHREADED, CoCreateInstance, CoInitializeEx, IConnectionPoint, IConnectionPointContainer,
+    CLSCTX_ALL, COINIT_MULTITHREADED, CoCreateInstance, CoInitializeEx, CoTaskMemFree, DVASPECT_CONTENT, FORMATETC, IConnectionPoint,
+    IConnectionPointContainer, IDataObject, STGMEDIUM, STGMEDIUM_0, STREAM_SEEK_END, STREAM_SEEK_SET, TYMED_HGLOBAL,
 };
-use windows::Win32::System::DataExchange::{CloseClipboard, EmptyClipboard, OpenClipboard, SetClipboardData};
-use windows::Win32::System::Memory::{GMEM_MOVEABLE, GlobalAlloc, GlobalLock, GlobalUnlock};
-use windows::Win32::System::Ole::CF_UNICODETEXT;
+use windows::Win32::System::DataExchange::{
+    AddClipboardFormatListener, CloseClipboard, EmptyClipboard, GetClipboardData, GetClipboardOwner, IsClipboardFormatAvailable, OpenClipboard,
+    RegisterClipboardFormatW, SetClipboardData,
+};
+use windows::Win32::System::Memory::{GMEM_MOVEABLE, GlobalAlloc, GlobalLock, GlobalSize, GlobalUnlock};
+use windows::Win32::System::Ole::{
+    CF_DIB, CF_HDROP, CF_UNICODETEXT, DROPEFFECT, DROPEFFECT_COPY, DROPEFFECT_NONE, DoDragDrop, IDropSource, IDropSource_Impl, OleInitialize,
+};
 use windows::Win32::System::Power::{
     DEVICE_NOTIFY_SUBSCRIBE_PARAMETERS, GetSystemPowerStatus, PowerRegisterSuspendResumeNotification, PowerSettingRegisterNotification,
     SYSTEM_POWER_STATUS,
 };
-use windows::Win32::System::SystemServices::{GUID_ACDC_POWER_SOURCE, GUID_BATTERY_PERCENTAGE_REMAINING};
+use windows::Win32::System::SystemServices::{GUID_ACDC_POWER_SOURCE, GUID_BATTERY_PERCENTAGE_REMAINING, MK_LBUTTON, MODIFIERKEYS_FLAGS};
 use windows::Win32::System::Threading::{
-    INFINITE, OpenProcess, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION, QueryFullProcessImageNameW, WaitForSingleObject,
+    GetCurrentProcess, GetCurrentThreadId, INFINITE, OpenProcess, OpenProcessToken, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
+    QueryFullProcessImageNameW, WaitForSingleObject,
 };
 use windows::Win32::UI::Accessibility::{HWINEVENTHOOK, SetWinEventHook};
 use windows::Win32::UI::HiDpi::{GetDpiForMonitor, MDT_EFFECTIVE_DPI};
 use windows::Win32::UI::Input::KeyboardAndMouse::{
     GetAsyncKeyState, GetKeyState, HOT_KEY_MODIFIERS, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBD_EVENT_FLAGS, KEYBDINPUT, KEYEVENTF_KEYUP,
-    KEYEVENTF_UNICODE, MOD_ALT, MOD_CONTROL, MOD_NOREPEAT, MOD_SHIFT, MOD_WIN, RegisterHotKey, SendInput, VIRTUAL_KEY, VK_CAPITAL,
-    VK_LBUTTON, VK_NUMLOCK, VK_RBUTTON, VK_RMENU,
+    KEYEVENTF_UNICODE, MOD_ALT, MOD_CONTROL, MOD_NOREPEAT, MOD_SHIFT, MOD_WIN, RegisterHotKey, SendInput, UnregisterHotKey,
+    VIRTUAL_KEY, VK_CAPITAL, VK_CONTROL, VK_LBUTTON, VK_LMENU, VK_LSHIFT, VK_LWIN, VK_NUMLOCK, VK_RBUTTON, VK_RMENU, VK_RSHIFT, VK_RWIN, VK_V,
 };
-use windows::Win32::UI::Shell::ShellExecuteW;
+use windows::Win32::UI::Shell::{SHCreateDataObject, SHCreateMemStream, SHOpenFolderAndSelectItems, SHParseDisplayName, ShellExecuteW};
 use windows::Win32::UI::WindowsAndMessaging::{
     CHILDID_SELF, DEVICE_NOTIFY_CALLBACK, DispatchMessageW, EVENT_OBJECT_CLOAKED, EVENT_OBJECT_HIDE, EVENT_OBJECT_SHOW,
     EVENT_OBJECT_UNCLOAKED, EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_MINIMIZEEND, EVENT_SYSTEM_MINIMIZESTART, GA_ROOT, GetAncestor,
     OBJID_WINDOW, PBT_APMRESUMEAUTOMATIC, SW_SHOWNORMAL, WINEVENT_OUTOFCONTEXT, WINEVENT_SKIPOWNPROCESS,
+};
+use windows::Win32::UI::WindowsAndMessaging::{
+    GetWindowTextW, GetWindowThreadProcessId, HWND_MESSAGE, PM_NOREMOVE, PeekMessageW, PostThreadMessageW, WINDOW_EX_STYLE, WINDOW_STYLE, WM_APP,
+    WM_CLIPBOARDUPDATE,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DefWindowProcW, EnumWindows, GWL_EXSTYLE, GWL_STYLE, GetClassNameW, GetCursorPos, GetForegroundWindow, GetMessageW,
@@ -80,8 +110,10 @@ use windows::Win32::UI::WindowsAndMessaging::{
     SWP_NOMOVE, SWP_NOSIZE, SetForegroundWindow, SetWindowPos, WM_DISPLAYCHANGE, WM_DPICHANGED, WM_HOTKEY, WNDCLASSW, WS_CAPTION,
     WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP, WS_THICKFRAME,
 };
-use windows::core::{BOOL, GUID, HSTRING, Interface, PCWSTR, PWSTR, implement, w};
+use windows::core::{BOOL, GUID, HRESULT, HSTRING, Interface, PCWSTR, PWSTR, implement, w};
 
+use crate::clipboard::{App, Clip};
+use crate::formats::{self, Format};
 use crate::geometry::Rect;
 use crate::music::{Can, Command, Reading, Repeat, Sound};
 use crate::shortcuts::{self, Press, Shortcut};
@@ -184,42 +216,94 @@ pub fn focus_window(hwnd: isize) {
     let _ = unsafe { SetForegroundWindow(HWND(hwnd as *mut c_void)) };
 }
 
-/// Calls `pressed` at every press, in any app, and keeps the calling thread for it.
-/// Returns only if another app already has the shortcut.
-pub fn follow_shortcut(shortcut: Shortcut, pressed: impl Fn()) {
+fn register(id: i32, shortcut: Shortcut) -> bool {
     let with = |on: bool, key: HOT_KEY_MODIFIERS| if on { key } else { HOT_KEY_MODIFIERS(0) };
     let modifiers = MOD_NOREPEAT
         | with(shortcut.ctrl, MOD_CONTROL)
         | with(shortcut.alt, MOD_ALT)
         | with(shortcut.shift, MOD_SHIFT)
         | with(shortcut.win, MOD_WIN);
-    if unsafe { RegisterHotKey(None, 1, modifiers, u32::from(shortcut.key)) }.is_err() {
-        return;
+    unsafe { RegisterHotKey(None, id, modifiers, u32::from(shortcut.key)) }.is_ok()
+}
+
+/// Whether no app, this one included, follows the shortcut now.
+pub fn is_free(shortcut: Shortcut) -> bool {
+    /// Not one of those `follow_shortcuts` gives.
+    const TRIAL: i32 = 0xB000;
+    let free = register(TRIAL, shortcut);
+    if free {
+        let _ = unsafe { UnregisterHotKey(None, TRIAL) };
     }
+    free
+}
+
+/// Tells the thread of `follow_shortcuts` to ask for the wanted ones again.
+pub fn shortcuts_changed(thread: u32) {
+    let _ = unsafe { PostThreadMessageW(thread, WM_APP, WPARAM(0), LPARAM(0)) };
+}
+
+/// Calls `pressed` with its place in `wanted` at every press of a shortcut, in any app, and `taken` for those another
+/// app already has. Gives `ready` the thread for `shortcuts_changed`, and keeps the calling thread.
+pub fn follow_shortcuts(ready: impl FnOnce(u32), wanted: impl Fn() -> Vec<Option<Shortcut>>, pressed: impl Fn(usize), taken: impl Fn(usize)) {
     let mut message = MSG::default();
-    while unsafe { GetMessageW(&mut message, None, 0, 0) }.0 > 0 {
-        if message.message != WM_HOTKEY {
-            continue;
+    // Without a queue, which the first look makes, a message to the thread would be lost.
+    let _ = unsafe { PeekMessageW(&mut message, None, WM_APP, WM_APP, PM_NOREMOVE) };
+    ready(unsafe { GetCurrentThreadId() });
+    let mut now: Vec<Option<Shortcut>> = Vec::new();
+    loop {
+        let new = wanted();
+        if new != now {
+            for id in 0..now.len() {
+                let _ = unsafe { UnregisterHotKey(None, id as i32) };
+            }
+            for (id, shortcut) in new.iter().enumerate() {
+                if shortcut.is_some_and(|shortcut| !register(id as i32, shortcut)) {
+                    taken(id);
+                }
+            }
+            now = new;
         }
-        // AltGr is the right Alt key; see `shortcuts::press`.
-        let alt_gr_down = unsafe { GetAsyncKeyState(i32::from(VK_RMENU.0)) } < 0;
-        match shortcuts::press(shortcut, alt_gr_down) {
-            Press::Shortcut => pressed(),
-            Press::TypeSpace => type_space(),
-            Press::Ignore => {}
+        loop {
+            if unsafe { GetMessageW(&mut message, None, 0, 0) }.0 <= 0 {
+                return;
+            }
+            if message.message == WM_APP {
+                break;
+            }
+            let Some(shortcut) = now.get(message.wParam.0).copied().flatten().filter(|_| message.message == WM_HOTKEY) else { continue };
+            // AltGr is the right Alt key; see `shortcuts::press`.
+            match shortcuts::press(shortcut, is_down(VK_RMENU)) {
+                Press::Shortcut => pressed(message.wParam.0),
+                Press::TypeSpace => type_space(),
+                Press::Ignore => {}
+            }
         }
     }
 }
 
+fn is_down(key: VIRTUAL_KEY) -> bool {
+    unsafe { GetAsyncKeyState(i32::from(key.0)) < 0 }
+}
+
+fn type_keys(keys: &[KEYBDINPUT]) {
+    let keys: Vec<INPUT> = keys.iter().map(|key| INPUT { r#type: INPUT_KEYBOARD, Anonymous: INPUT_0 { ki: *key } }).collect();
+    unsafe { SendInput(&keys, size_of::<INPUT>() as i32) };
+}
+
 fn type_space() {
-    let key = |flags: KEYBD_EVENT_FLAGS| INPUT {
-        r#type: INPUT_KEYBOARD,
-        Anonymous: INPUT_0 {
-            ki: KEYBDINPUT { wVk: VIRTUAL_KEY(0), wScan: u16::from(b' '), dwFlags: KEYEVENTF_UNICODE | flags, time: 0, dwExtraInfo: 0 },
-        },
-    };
-    let keys = [key(KEYBD_EVENT_FLAGS(0)), key(KEYEVENTF_KEYUP)];
-    unsafe { SendInput(&keys, std::mem::size_of::<INPUT>() as i32) };
+    let key = |flags| KEYBDINPUT { wScan: u16::from(b' '), dwFlags: KEYEVENTF_UNICODE | flags, ..Default::default() };
+    type_keys(&[key(KEYBD_EVENT_FLAGS(0)), key(KEYEVENTF_KEYUP)]);
+}
+
+/// Types Ctrl+V into the window that has the keyboard.
+pub fn type_paste() {
+    let key = |key, flags| KEYBDINPUT { wVk: key, dwFlags: flags, ..Default::default() };
+    // Still held from a shortcut, these would make it another one.
+    let held = [VK_LMENU, VK_RMENU, VK_LSHIFT, VK_RSHIFT, VK_LWIN, VK_RWIN].into_iter().filter(|held| is_down(*held));
+    let mut keys: Vec<_> = held.map(|held| key(held, KEYEVENTF_KEYUP)).collect();
+    let down = KEYBD_EVENT_FLAGS(0);
+    keys.extend([key(VK_CONTROL, down), key(VK_V, down), key(VK_V, KEYEVENTF_KEYUP), key(VK_CONTROL, KEYEVENTF_KEYUP)]);
+    type_keys(&keys);
 }
 
 /// Whether Caps Lock and Num Lock are on.
@@ -393,27 +477,454 @@ pub fn open_address(address: &str) {
     unsafe { ShellExecuteW(None, w!("open"), &HSTRING::from(address), None, None, SW_SHOWNORMAL) };
 }
 
+/// The clipboard, open for this thread. Only one app has it at a time, and each only for a moment.
+struct Clipboard;
+
+impl Drop for Clipboard {
+    fn drop(&mut self) {
+        let _ = unsafe { CloseClipboard() };
+    }
+}
+
+impl Clipboard {
+    fn open() -> windows::core::Result<Self> {
+        let mut tries = 0;
+        loop {
+            match unsafe { OpenClipboard(None) } {
+                Ok(()) => return Ok(Self),
+                Err(error) if tries == 20 => return Err(error),
+                Err(_) => tries += 1,
+            }
+            thread::sleep(Duration::from_millis(15));
+        }
+    }
+
+    fn has(&self, format: u32) -> bool {
+        unsafe { IsClipboardFormatAvailable(format) }.is_ok()
+    }
+
+    fn take(&self, format: u32) -> Option<Vec<u8>> {
+        if !self.has(format) {
+            return None;
+        }
+        unsafe {
+            let memory = HGLOBAL(GetClipboardData(format).ok()?.0);
+            let place = GlobalLock(memory).cast::<u8>();
+            if place.is_null() {
+                return None;
+            }
+            let bytes = std::slice::from_raw_parts(place, GlobalSize(memory)).to_vec();
+            let _ = GlobalUnlock(memory);
+            Some(bytes)
+        }
+    }
+}
+
+fn named_format(name: PCWSTR) -> u32 {
+    unsafe { RegisterClipboardFormatW(name) }
+}
+
+fn number_of(format: Format) -> u32 {
+    match format {
+        Format::Text => CF_UNICODETEXT.0.into(),
+        Format::Files => CF_HDROP.0.into(),
+        Format::Bitmap => CF_DIB.0.into(),
+        Format::Html => named_format(w!("HTML Format")),
+        Format::Rtf => named_format(w!("Rich Text Format")),
+        Format::Png => named_format(w!("PNG")),
+    }
+}
+
+/// Marks what the island itself put there.
+fn own_format() -> u32 {
+    named_format(w!("Dinamic Island"))
+}
+
+/// Memory as the clipboard and a drag take it. Whoever is given it frees it.
+fn memory_of(bytes: &[u8]) -> windows::core::Result<HGLOBAL> {
+    unsafe {
+        let memory = GlobalAlloc(GMEM_MOVEABLE, bytes.len())?;
+        let place = GlobalLock(memory).cast::<u8>();
+        if place.is_null() {
+            let error = windows::core::Error::from_thread();
+            let _ = GlobalFree(Some(memory));
+            return Err(error);
+        }
+        place.copy_from_nonoverlapping(bytes.as_ptr(), bytes.len());
+        let _ = GlobalUnlock(memory);
+        Ok(memory)
+    }
+}
+
+/// Puts something on the clipboard, in place of what lies there.
+pub fn put_on_clipboard(shapes: &[(Format, Vec<u8>)]) -> Result<(), String> {
+    let put = || {
+        let _clipboard = Clipboard::open()?;
+        unsafe { EmptyClipboard() }?;
+        let all = shapes.iter().map(|(format, bytes)| (number_of(*format), &**bytes)).chain([(own_format(), &[1][..])]);
+        for (format, bytes) in all {
+            let memory = memory_of(bytes)?;
+            // The memory belongs to the clipboard from here on, unless this fails.
+            if let Err(error) = unsafe { SetClipboardData(format, Some(HANDLE(memory.0))) } {
+                let _ = unsafe { GlobalFree(Some(memory)) };
+                return Err(error);
+            }
+        }
+        Ok(())
+    };
+    put().map_err(|error: windows::core::Error| error.to_string())
+}
+
 /// Puts a text on the clipboard. The web side cannot: its window does not have the focus.
 pub fn copy(text: &str) -> Result<(), String> {
-    let text: Vec<u16> = text.encode_utf16().chain([0]).collect();
-    let copied = unsafe {
-        OpenClipboard(None).and_then(|()| {
-            let copied = EmptyClipboard().and_then(|()| {
-                let memory = GlobalAlloc(GMEM_MOVEABLE, size_of_val(text.as_slice()))?;
-                let place = GlobalLock(memory).cast::<u16>();
-                if place.is_null() {
-                    return Err(windows::core::Error::from_thread());
-                }
-                place.copy_from_nonoverlapping(text.as_ptr(), text.len());
-                let _ = GlobalUnlock(memory);
-                // The memory belongs to the clipboard from here on.
-                SetClipboardData(CF_UNICODETEXT.0.into(), Some(HANDLE(memory.0)))
-            });
-            let _ = CloseClipboard();
-            copied.map(|_| ())
-        })
+    put_on_clipboard(&[(Format::Text, formats::write_text(text))])
+}
+
+/// Calls `copied` whenever something was put on the clipboard. Keeps the calling thread; returns only if Windows does
+/// not tell of it.
+pub fn follow_clipboard(copied: impl Fn()) {
+    let made = unsafe {
+        CreateWindowExW(WINDOW_EX_STYLE(0), w!("STATIC"), None, WINDOW_STYLE(0), 0, 0, 0, 0, Some(HWND_MESSAGE), None, None, None)
+            .and_then(|window| AddClipboardFormatListener(window))
     };
-    copied.map_err(|e| e.to_string())
+    if let Err(error) = made {
+        eprintln!("Windows does not tell of the clipboard: {error}");
+        return;
+    }
+    let mut message = MSG::default();
+    while unsafe { GetMessageW(&mut message, None, 0, 0) }.0 > 0 {
+        if message.message == WM_CLIPBOARDUPDATE {
+            copied();
+        } else {
+            unsafe { DispatchMessageW(&message) };
+        }
+    }
+}
+
+/// What lies on the clipboard, in the first of these forms it has. `None` for what the island itself put there, for
+/// what must not be kept, such as a password, and for anything else.
+pub fn read_clipboard() -> Option<Clip> {
+    let clipboard = Clipboard::open().ok()?;
+    let secret = [w!("ExcludeClipboardContentFromMonitorProcessing"), w!("Clipboard Viewer Ignore")];
+    if clipboard.has(own_format()) || secret.into_iter().any(|name| clipboard.has(named_format(name))) {
+        return None;
+    }
+    // Zero: the app asks that it goes into no history.
+    if clipboard.take(named_format(w!("CanIncludeInClipboardHistory"))).is_some_and(|allowed| allowed.iter().all(|byte| *byte == 0)) {
+        return None;
+    }
+    let take = |format| clipboard.take(number_of(format));
+    let files = take(Format::Files).map(|bytes| formats::read_files(&bytes)).unwrap_or_default();
+    if !files.is_empty() {
+        return Some(Clip::Files(files));
+    }
+    let text = take(Format::Text).map(|bytes| formats::read_text(&bytes)).unwrap_or_default();
+    if !text.trim().is_empty() {
+        // Both end with a zero, which is put back when they are pasted.
+        let rich = |format| take(format).and_then(|bytes| String::from_utf8(bytes).ok()).map(|text| text.trim_end_matches('\0').to_string());
+        return Some(Clip::Text { text, html: rich(Format::Html), rtf: rich(Format::Rtf) });
+    }
+    take(Format::Png).or_else(|| formats::bmp_of(&take(Format::Bitmap)?)).map(Clip::Picture)
+}
+
+/// The app that put something on the clipboard last, or else the one in front.
+pub fn clipboard_app() -> Option<App> {
+    let owner = unsafe { GetClipboardOwner() }.ok().map(|owner| owner.0 as isize);
+    owner.and_then(app_of).or_else(|| app_of(focused_window()))
+}
+
+fn process_of(window: isize) -> Option<u32> {
+    let mut process = 0;
+    unsafe { GetWindowThreadProcessId(HWND(window as *mut c_void), Some(&mut process)) };
+    (process != 0).then_some(process)
+}
+
+/// The app a window belongs to.
+pub fn app_of(window: isize) -> Option<App> {
+    let path = unsafe {
+        let handle = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, process_of(window)?).ok()?;
+        let path = path_of(handle);
+        let _ = CloseHandle(handle);
+        path?
+    };
+    let file = path.rsplit('\\').next().unwrap_or_default();
+    let stem = file.rsplit_once('.').map_or(file, |(stem, _)| stem);
+    Some(App { exe: file.to_lowercase(), name: description(&path).unwrap_or_else(|| stem.into()) })
+}
+
+unsafe fn path_of(process: HANDLE) -> Option<String> {
+    let (mut path, mut length) = ([0u16; 1024], 1024);
+    unsafe { QueryFullProcessImageNameW(process, PROCESS_NAME_WIN32, PWSTR(path.as_mut_ptr()), &mut length) }.ok()?;
+    Some(String::from_utf16_lossy(&path[..length as usize]))
+}
+
+/// What a program calls itself in the details of its file, like "Google Chrome".
+fn description(path: &str) -> Option<String> {
+    let path = HSTRING::from(path);
+    let mut block = vec![0u8; unsafe { GetFileVersionInfoSizeW(&path, None) } as usize];
+    if block.is_empty() {
+        return None;
+    }
+    unsafe { GetFileVersionInfoW(&path, None, block.len() as u32, block.as_mut_ptr().cast()) }.ok()?;
+    let find = |name: &str| {
+        let (mut place, mut length) = (std::ptr::null_mut(), 0);
+        let found = unsafe { VerQueryValueW(block.as_ptr().cast(), &HSTRING::from(name), &mut place, &mut length) };
+        (found.as_bool() && !place.is_null() && length > 0).then_some((place.cast::<u16>(), length as usize))
+    };
+    // The length of the languages is in bytes, that of a text in letters.
+    let (languages, _) = find(r"\VarFileInfo\Translation").filter(|(_, bytes)| *bytes >= 4)?;
+    let (language, page) = unsafe { (*languages, *languages.add(1)) };
+    let (name, length) = find(&format!(r"\StringFileInfo\{language:04x}{page:04x}\FileDescription"))?;
+    let name = String::from_utf16_lossy(unsafe { std::slice::from_raw_parts(name, length) });
+    let name = name.trim_end_matches('\0').trim();
+    (!name.is_empty()).then(|| name.to_string())
+}
+
+/// The title of a window; `None` for the desktop and the taskbar.
+pub fn title_of(window: isize) -> Option<String> {
+    let hwnd = HWND(window as *mut c_void);
+    if hwnd.is_invalid() || unsafe { is_shell(hwnd) } {
+        return None;
+    }
+    let mut title = [0u16; 256];
+    let length = unsafe { GetWindowTextW(hwnd, &mut title) } as usize;
+    Some(String::from_utf16_lossy(&title[..length]))
+}
+
+/// Whether what the island types reaches a window. Windows drops it, without a word, for one that runs as administrator
+/// while the island does not.
+pub fn can_type_into(window: isize) -> bool {
+    let above = process_of(window).and_then(|process| unsafe {
+        let handle = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, process).ok()?;
+        let above = is_administrator(handle);
+        let _ = CloseHandle(handle);
+        above
+    });
+    // One that does not even let itself be asked is above.
+    above == Some(false) || unsafe { is_administrator(GetCurrentProcess()) } == Some(true)
+}
+
+unsafe fn is_administrator(process: HANDLE) -> Option<bool> {
+    unsafe {
+        let mut token = HANDLE::default();
+        OpenProcessToken(process, TOKEN_QUERY, &mut token).ok()?;
+        let (mut elevation, mut length) = (TOKEN_ELEVATION::default(), 0);
+        let size = size_of::<TOKEN_ELEVATION>() as u32;
+        let asked = GetTokenInformation(token, TokenElevation, Some((&raw mut elevation).cast()), size, &mut length);
+        let _ = CloseHandle(token);
+        asked.ok().map(|()| elevation.TokenIsElevated != 0)
+    }
+}
+
+/// Where something is dragged from: the mouse button that is down carries it, and letting go drops it.
+#[implement(IDropSource)]
+struct Dragging;
+
+impl IDropSource_Impl for Dragging_Impl {
+    fn QueryContinueDrag(&self, escape: BOOL, keys: MODIFIERKEYS_FLAGS) -> HRESULT {
+        if escape.as_bool() {
+            DRAGDROP_S_CANCEL
+        } else if keys.0 & MK_LBUTTON.0 == 0 {
+            DRAGDROP_S_DROP
+        } else {
+            S_OK
+        }
+    }
+
+    fn GiveFeedback(&self, _: DROPEFFECT) -> HRESULT {
+        DRAGDROP_S_USEDEFAULTCURSORS
+    }
+}
+
+/// Lets the pointer carry something into another app, until the button is let go. Only on the thread of the window the
+/// button was pressed in.
+pub fn drag(shapes: &[(Format, Vec<u8>)]) -> Result<(), String> {
+    let drag = || unsafe {
+        // Not an error when it was done before on this thread.
+        let _ = OleInitialize(None);
+        let data: IDataObject = SHCreateDataObject(None, None, None)?;
+        for (format, bytes) in shapes {
+            let shape = FORMATETC {
+                cfFormat: number_of(*format) as u16,
+                ptd: std::ptr::null_mut(),
+                dwAspect: DVASPECT_CONTENT.0,
+                lindex: -1,
+                tymed: TYMED_HGLOBAL.0 as u32,
+            };
+            let medium = STGMEDIUM { tymed: TYMED_HGLOBAL.0 as u32, u: STGMEDIUM_0 { hGlobal: memory_of(bytes)? }, ..Default::default() };
+            data.SetData(&shape, &medium, true)?;
+        }
+        let source: IDropSource = Dragging.into();
+        let mut done = DROPEFFECT_NONE;
+        DoDragDrop(&data, &source, DROPEFFECT_COPY, &mut done).ok()
+    };
+    drag().map_err(|error: windows::core::Error| error.to_string())
+}
+
+/// Opens the folder of a file with the file selected.
+pub fn show_in_folder(path: &Path) {
+    unsafe {
+        let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
+        let mut item = std::ptr::null_mut();
+        if SHParseDisplayName(&HSTRING::from(path), None, &mut item, 0, None).is_ok() {
+            let _ = SHOpenFolderAndSelectItems(item, None, 0);
+            CoTaskMemFree(Some(item.cast()));
+        }
+    }
+}
+
+/// Makes bytes unreadable for everyone but this user of Windows.
+pub fn seal(bytes: &[u8]) -> Option<Vec<u8>> {
+    protected(bytes, |open, sealed| unsafe { CryptProtectData(open, None, None, None, None, CRYPTPROTECT_UI_FORBIDDEN, sealed) })
+}
+
+pub fn unseal(bytes: &[u8]) -> Option<Vec<u8>> {
+    protected(bytes, |sealed, open| unsafe { CryptUnprotectData(sealed, None, None, None, None, CRYPTPROTECT_UI_FORBIDDEN, open) })
+}
+
+fn protected(
+    bytes: &[u8],
+    turn: impl FnOnce(&CRYPT_INTEGER_BLOB, &mut CRYPT_INTEGER_BLOB) -> windows::core::Result<()>,
+) -> Option<Vec<u8>> {
+    let given = CRYPT_INTEGER_BLOB { cbData: bytes.len().try_into().ok()?, pbData: bytes.as_ptr().cast_mut() };
+    let mut made = CRYPT_INTEGER_BLOB::default();
+    turn(&given, &mut made).ok()?;
+    unsafe {
+        let bytes = std::slice::from_raw_parts(made.pbData, made.cbData as usize).to_vec();
+        LocalFree(Some(HLOCAL(made.pbData.cast())));
+        Some(bytes)
+    }
+}
+
+pub struct Picture {
+    pub bytes: Vec<u8>,
+    /// Of the picture that was given.
+    pub width: u32,
+    pub height: u32,
+}
+
+/// A picture as a PNG file, no wider than `widest`.
+pub fn png_of(picture: &[u8], widest: Option<u32>) -> Result<Picture, String> {
+    encode(picture, widest, &GUID_ContainerFormatPng, &GUID_WICPixelFormat32bppBGRA).map_err(|e| e.to_string())
+}
+
+/// A picture as a `.bmp` file, without its transparency.
+pub fn bmp_of(picture: &[u8]) -> Result<Picture, String> {
+    encode(picture, None, &GUID_ContainerFormatBmp, &GUID_WICPixelFormat24bppBGR).map_err(|e| e.to_string())
+}
+
+fn encode(picture: &[u8], widest: Option<u32>, container: &GUID, pixels: &GUID) -> windows::core::Result<Picture> {
+    let nothing = || windows::core::Error::from(E_FAIL);
+    unsafe {
+        let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
+        let factory: IWICImagingFactory = CoCreateInstance(&CLSID_WICImagingFactory, None, CLSCTX_ALL)?;
+        let given = SHCreateMemStream(Some(picture)).ok_or_else(nothing)?;
+        let frame = factory.CreateDecoderFromStream(&given, std::ptr::null(), WICDecodeMetadataCacheOnDemand)?.GetFrame(0)?;
+        let (mut width, mut height) = (0, 0);
+        frame.GetSize(&mut width, &mut height)?;
+        let mut source: IWICBitmapSource = frame.cast()?;
+        if let Some(widest) = widest.filter(|widest| *widest < width) {
+            let scaler = factory.CreateBitmapScaler()?;
+            scaler.Initialize(&source, widest, (height * widest / width).max(1), WICBitmapInterpolationModeFant)?;
+            source = scaler.cast()?;
+        }
+        // A camera that was held upright stores the picture lying, with a note of how to turn it.
+        let turn = frame.GetMetadataQueryReader().and_then(|notes| {
+            let mut value = PROPVARIANT::default();
+            notes.GetMetadataByName(w!("/app1/ifd/{ushort=274}"), &mut value)?;
+            u16::try_from(&value)
+        });
+        let turn = match turn {
+            Ok(3) => Some(WICBitmapTransformRotate180),
+            Ok(6) => Some(WICBitmapTransformRotate90),
+            Ok(8) => Some(WICBitmapTransformRotate270),
+            _ => None,
+        };
+        if let Some(turn) = turn {
+            let turner = factory.CreateBitmapFlipRotator()?;
+            // Kept in memory: read sideways from the file, it would be decoded again and again.
+            turner.Initialize(&factory.CreateBitmapFromSource(&source, WICBitmapCacheOnLoad)?, turn)?;
+            source = turner.cast()?;
+            if turn != WICBitmapTransformRotate180 {
+                (width, height) = (height, width);
+            }
+        }
+        let source = WICConvertBitmapSource(pixels, &source)?;
+        let made = SHCreateMemStream(None).ok_or_else(nothing)?;
+        let encoder = factory.CreateEncoder(container, std::ptr::null())?;
+        encoder.Initialize(&made, WICBitmapEncoderNoCache)?;
+        let mut page = None;
+        encoder.CreateNewFrame(&mut page, std::ptr::null_mut())?;
+        let page = page.ok_or_else(nothing)?;
+        page.Initialize(None)?;
+        page.WriteSource(&source, std::ptr::null())?;
+        page.Commit()?;
+        encoder.Commit()?;
+        let mut size = 0;
+        made.Seek(0, STREAM_SEEK_END, Some(&mut size))?;
+        made.Seek(0, STREAM_SEEK_SET, None)?;
+        let mut bytes = vec![0; size as usize];
+        let mut read = 0;
+        made.Read(bytes.as_mut_ptr().cast(), size as u32, Some(&mut read)).ok()?;
+        bytes.truncate(read as usize);
+        Ok(Picture { bytes, width, height })
+    }
+}
+
+const READING_WAIT: Duration = Duration::from_secs(20);
+
+/// The text in a picture, read on this computer with the languages the user has in Windows.
+pub fn text_in(picture: &[u8]) -> Result<String, String> {
+    let text = |e: windows::core::Error| e.to_string();
+    let _ = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) };
+    let stream = InMemoryRandomAccessStream::new().map_err(text)?;
+    let writer = DataWriter::CreateDataWriter(&stream).map_err(text)?;
+    writer.WriteBytes(picture).map_err(text)?;
+    wait(READING_WAIT, |done| {
+        writer.StoreAsync()?.cast::<windows_future::IAsyncOperation<u32>>()?.when(move |result| {
+            let _ = done.send(result);
+        })
+    })?;
+    stream.Seek(0).map_err(text)?;
+    let decoder = wait(READING_WAIT, |done| {
+        BitmapDecoder::CreateAsync(&stream)?.when(move |result| {
+            let _ = done.send(result);
+        })
+    })?;
+    let bitmap = wait(READING_WAIT, |done| {
+        decoder.GetSoftwareBitmapAsync()?.when(move |result| {
+            let _ = done.send(result);
+        })
+    })?;
+    // Fails when Windows has no reader for any of the user's languages.
+    let reader = OcrEngine::TryCreateFromUserProfileLanguages().map_err(text)?;
+    let found = wait(READING_WAIT, |done| {
+        reader.RecognizeAsync(&bitmap)?.when(move |result| {
+            let _ = done.send(result);
+        })
+    })?;
+    let lines = found.Lines().map_err(text)?.into_iter().filter_map(|line| Some(line.Text().ok()?.to_string()));
+    Ok(lines.collect::<Vec<_>>().join("\n"))
+}
+
+/// How many pages a PDF file has.
+pub fn pages_of(path: &Path) -> Option<u32> {
+    let _ = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) };
+    let document = wait(MEDIA_WAIT, |done| {
+        // The file may not go to another thread, so it is opened in the answer.
+        StorageFile::GetFileFromPathAsync(&HSTRING::from(path))?.when(move |file| {
+            let failed = done.clone();
+            let opening = file.and_then(|file| PdfDocument::LoadFromFileAsync(&file)).and_then(|opening| {
+                opening.when(move |result| {
+                    let _ = done.send(result);
+                })
+            });
+            if let Err(error) = opening {
+                let _ = failed.send(Err(error));
+            }
+        })
+    });
+    document.ok()?.PageCount().ok()
 }
 
 /// A request to an `https://` address.
@@ -770,15 +1281,12 @@ pub fn turn_volume(by: i32, is: impl Fn(&Sound) -> bool) -> Option<u8> {
 fn sound_of(process: u32) -> Option<Sound> {
     unsafe {
         let handle = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, process).ok()?;
-        let (mut path, mut length) = ([0u16; 1024], 1024);
-        let named = QueryFullProcessImageNameW(handle, PROCESS_NAME_WIN32, PWSTR(path.as_mut_ptr()), &mut length);
+        let path = path_of(handle);
         let (mut app, mut app_length) = ([0u16; 256], 256);
         let packaged = GetApplicationUserModelId(handle, &mut app_length, Some(PWSTR(app.as_mut_ptr()))).is_ok();
         let _ = CloseHandle(handle);
-        named.ok()?;
-        let path = String::from_utf16_lossy(&path[..length as usize]);
         Some(Sound {
-            program: path.rsplit('\\').next().unwrap_or_default().to_string(),
+            program: path?.rsplit('\\').next().unwrap_or_default().to_string(),
             app: packaged.then(|| String::from_utf16_lossy(&app[..(app_length as usize).saturating_sub(1)])),
         })
     }

@@ -2,6 +2,7 @@ import type { ComponentType } from "react";
 import type { TabIconName } from "../assets/icons/index.ts";
 import type { TextKey } from "../i18n/index.ts";
 import { CalendarPanel } from "./calendar/CalendarPanel.tsx";
+import { ClipboardPanel } from "./clipboard/ClipboardPanel.tsx";
 import { ExamplePanel } from "./example/ExamplePanel.tsx";
 import { HomePanel } from "./home/HomePanel.tsx";
 import { MusicPanel } from "./music/MusicPanel.tsx";
@@ -24,6 +25,7 @@ export const TABS: [Tab, ...Tab[]] = [
   { id: "music", title: "tabs.music", icon: "music", Panel: MusicPanel },
   { id: "calendar", title: "tabs.calendar", icon: "calendar", Panel: CalendarPanel },
   { id: "timer", title: "tabs.timer", icon: "timer", Panel: TimerPanel },
+  { id: "clipboard", title: "tabs.clipboard", icon: "clipboard", Panel: ClipboardPanel },
   { id: "weather", title: "tabs.weather", icon: "weather", Panel: WeatherPanel },
   { id: "example", title: "tabs.example", icon: "tools", Panel: ExamplePanel },
 ];

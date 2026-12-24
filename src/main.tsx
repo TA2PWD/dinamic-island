@@ -5,6 +5,7 @@ import { islandVariables } from "./assets/theme/island.ts";
 import { startBatteries } from "./batteries/store.ts";
 import { turnOffBrowserDefaults } from "./browserDefaults.ts";
 import { startCalendar } from "./calendar/store.ts";
+import { startClipboard } from "./clipboard/store.ts";
 import { startGoogle } from "./google/store.ts";
 import { chooseLanguage, setLanguage } from "./i18n/index.ts";
 import { loadStatus } from "./island/useStatus.ts";
@@ -38,6 +39,7 @@ const [settings, start, windowsLanguage] = await Promise.all([
   startSpotify(),
   startCalendar(),
   startGoogle(),
+  startClipboard(),
   fonts,
 ]);
 // Before the first drawing, so that it is not in another language for a moment.

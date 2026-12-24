@@ -56,8 +56,8 @@ is used.
 
 Windows tells when something in the folder changes. `settings_changed` then reads the file again with `reload`,
 and if the settings are different, it keeps them, changes the tray's text and sends them to the web side as
-`island://settings`. `App` hands them to the island and the tabs. Every setting takes effect at once but
-`shortcuts`, which is read only at start-up.
+`island://settings`. `App` hands them to the island and the tabs. Every setting takes effect at once, the
+shortcuts included.
 
 A file that cannot be read now is left where it is, and the settings stay as they were: an editor may still be
 writing it. Only the next start sets a broken file aside.
@@ -88,7 +88,7 @@ in `settings.rs` and `DEFAULTS` in `settings.ts`.
 | `hour12` | `true` or `false` | Web, `clockTime` | A clock of 12 hours instead of 24 |
 | `quiet` | `{ on, from, to, whileFocusing }` | Web, `isQuiet` | Quiet hours, as `"22:00"`; only important events show; see [events.md](events.md). `whileFocusing` makes a running focus round quiet too, even with `on` off |
 | `eventsOff` | List of event kinds | Web, the event queue | Events turned off; see [events.md](events.md) |
-| `shortcuts` | `{ open }` | Rust, at start-up | The shortcut that opens the island, as `"Ctrl+Alt+Space"`; empty for none; see [input.md](input.md) |
+| `shortcuts` | `{ open, clipboard }` | Rust, the shortcut thread | The shortcuts that open the island and its Clipboard tab, as `"Ctrl+Alt+Space"`; empty for none; see [input.md](input.md) |
 
 Quiet hours start at `from` and end just before `to`. When `from` is later than `to`, they run past
 midnight: `22:00` to `08:00` is the night.
