@@ -15,7 +15,13 @@ export interface Settings {
   /** "8:09 pm" instead of "20:09". */
   hour12: boolean;
   /** Only important events show between these times, e.g. "22:00" and "08:00". */
-  quiet: { on: boolean; from: string; to: string };
+  quiet: {
+    on: boolean;
+    from: string;
+    to: string;
+    /** Also while a focus round runs, whether or not `on` is set. */
+    whileFocusing: boolean;
+  };
   /** The kinds of events that are turned off. */
   eventsOff: string[];
   /** Followed by the Rust side, in every app. Written like "Ctrl+Alt+Space"; empty for none. */
@@ -28,7 +34,7 @@ const DEFAULTS: Settings = {
   overMaximised: "line",
   showDate: true,
   hour12: false,
-  quiet: { on: false, from: "22:00", to: "08:00" },
+  quiet: { on: false, from: "22:00", to: "08:00", whileFocusing: true },
   eventsOff: [],
   shortcuts: { open: "Ctrl+Alt+Space" },
 };
@@ -86,7 +92,8 @@ function minutes(time: string): number {
   return h * 60 + m;
 }
 
-export function isQuiet({ on, from, to }: Settings["quiet"], now: Date): boolean {
+export function isQuiet({ on, from, to, whileFocusing }: Settings["quiet"], now: Date, focusing: boolean): boolean {
+  if (focusing && whileFocusing) return true;
   if (!on) return false;
   const [start, end, at] = [minutes(from), minutes(to), now.getHours() * 60 + now.getMinutes()];
   // Past midnight, the quiet time is what lies outside "to" and "from".

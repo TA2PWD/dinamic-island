@@ -1,16 +1,27 @@
 import { t } from "../i18n/index.ts";
-import type { IconName } from "../ui/Icon.tsx";
+import { isBreak, isLastRound, type Action, type Timer } from "../timers/state.ts";
+import { digits, nameOf, span } from "../timers/text.ts";
+import type { IconName } from "../assets/icons/names.ts";
 import type { Tone } from "../ui/tone.ts";
 import type { IslandEvent } from "./catalogue.ts";
 import type { Trace } from "./queue.ts";
+
+export interface CapsuleButton {
+  label: string;
+  /** Drawn in place of the label. */
+  icon?: IconName;
+  /** Grey instead of the event's colour, or the colour of what it starts. */
+  tone?: Tone;
+  /** What it does to the timers. Without it, it only opens the island. */
+  act?: Action;
+}
 
 export interface Description {
   icon: IconName;
   tone: Tone;
   title: string;
   detail: string;
-  /** The label of the capsule's button. */
-  action?: string;
+  buttons?: CapsuleButton[];
 }
 
 export function describe(event: IslandEvent): Description {
@@ -27,15 +38,60 @@ export function describe(event: IslandEvent): Description {
       return { icon: "caps", tone: "neutral", title: t("locks.caps"), detail: t(event.on ? "locks.on" : "locks.off") };
     case "num-lock":
       return { icon: "num", tone: "neutral", title: t("locks.num"), detail: t(event.on ? "locks.on" : "locks.off") };
+    case "timer-set":
+      return {
+        icon: "bell",
+        tone: isBreak(event.timer) ? "success" : "progress",
+        title: digits(Math.round(event.timer.length / 1000)),
+        detail: t("timer.withLength", { name: nameOf(event.timer), length: span(event.timer.length) }),
+      };
+    case "time-up":
+      return {
+        icon: "bell",
+        tone: "progress",
+        ...timeUp(event.timer, event.late),
+        // The round after a break still waits: that one is not put away here.
+        buttons:
+          event.timer.focus?.phase === "shortBreak"
+            ? [{ label: t("timer.start"), tone: "progress", act: { do: "next-round", id: event.id } }]
+            : [{ label: t("timer.close"), icon: "close", tone: "neutral", act: { do: "stop", id: event.id } }],
+      };
+    case "focus-over":
+      return focusOver(event.timer);
     case "missed":
       return {
         icon: "bell",
         tone: "notification",
         title: t("missed.title", { count: event.count }),
         detail: t("missed.detail"),
-        action: t("missed.show"),
+        buttons: [{ label: t("missed.show") }],
       };
   }
+}
+
+function timeUp(timer: Timer, late: number): { title: string; detail: string } {
+  const { focus } = timer;
+  const title = focus ? t("timer.over", { name: nameOf(timer) }) : t("timer.timeUp");
+  if (focus?.phase === "shortBreak") return { title, detail: t("timer.roundReady", { round: focus.round + 1 }) };
+  let length = span(timer.length);
+  if (late) length = late < 60_000 ? t("timer.justNow") : t("timer.ago", { age: age(late) });
+  return { title, detail: focus ? length : t("timer.withLength", { name: nameOf(timer), length }) };
+}
+
+function focusOver(timer: Timer): Description {
+  const { id, focus } = timer;
+  const last = focus !== null && isLastRound(focus);
+  const minutes = focus ? (last ? focus.setup.longBreak : focus.setup.shortBreak) : 0;
+  return {
+    icon: "bell",
+    tone: "progress",
+    title: t("timer.over", { name: nameOf(timer) }),
+    detail: t(last ? "timer.capsuleLongQuestion" : "timer.capsuleQuestion"),
+    buttons: [
+      { label: t(last ? "timer.stop" : "timer.skip"), tone: "neutral", act: { do: last ? "stop" : "next-round", id } },
+      { label: t("timer.takeBreak", { length: span(minutes * 60_000) }), tone: "success", act: { do: "take-break", id } },
+    ],
+  };
 }
 
 /** In the missed list, what happened comes before the number. */
@@ -44,12 +100,17 @@ export function describeMissed(event: IslandEvent): Description {
   return event.kind === "battery-low" ? { ...seen, title: seen.detail, detail: seen.title } : seen;
 }
 
-export function describeTrace(trace: Trace): { icon: IconName; tone: Tone; label?: string } {
+/** `timer`: the notch draws a ring for it in place of the icon, and without a label the time it has left. */
+export function describeTrace(trace: Trace): { icon: IconName; tone: Tone; label?: string; timer?: Timer } {
   switch (trace.kind) {
     case "offline":
       return { icon: "wifi-off", tone: "warning" };
     case "battery":
       return { icon: "battery-low", tone: "warning", label: t("battery.percent", { percent: trace.percent }) };
+    case "break-question":
+      return { icon: "bell", tone: "progress", label: t("timer.trace"), timer: trace.timer };
+    case "timer":
+      return { icon: "bell", tone: isBreak(trace.timer) ? "success" : "progress", timer: trace.timer };
     case "missed":
       return { icon: "bell", tone: "notification", label: t("missed.trace", { count: trace.count }) };
   }

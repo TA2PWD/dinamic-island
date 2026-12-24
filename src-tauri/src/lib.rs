@@ -4,6 +4,7 @@
 //! reach it or the app below. The web side (`src/`) draws the island, decides
 //! when it opens, and reports the areas it takes with `set_regions`.
 
+mod files;
 mod geometry;
 mod keyboard;
 mod on_top;
@@ -11,6 +12,7 @@ mod settings;
 mod shortcuts;
 mod signals;
 mod texts;
+mod timers;
 mod trace;
 mod visibility;
 mod win32;
@@ -31,6 +33,7 @@ use geometry::{Part, Region};
 use keyboard::Ask;
 use settings::Settings;
 use signals::News;
+use timers::{Action, Keeper, Timers};
 use visibility::Presence;
 use window::Wake;
 
@@ -117,9 +120,21 @@ fn trace(at: f64, name: String, detail: String) {
 
 /// The web side has begun to listen and wants to hear what is wrong already.
 #[tauri::command]
-fn announce(island: State<Island>) {
+fn announce(island: State<Island>, keeper: State<Keeper>) {
+    keeper.wake(timers::Wake::Announce);
     // Fails only once the signals thread has ended, and then there is nothing to tell.
     let _ = island.news.send(News::Announce);
+}
+
+#[tauri::command]
+fn timers(keeper: State<Keeper>) -> Timers {
+    keeper.timers()
+}
+
+/// Off the main thread: it writes a file.
+#[tauri::command(async)]
+fn act_on_timers(action: Action, app: AppHandle) {
+    app.state::<Keeper>().act(&app, action);
 }
 
 fn language(settings: &Settings) -> &'static str {
@@ -143,7 +158,18 @@ pub fn run() {
     trace::mark("start", "");
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _, _| ask_keyboard(app, Ask::Take)))
-        .invoke_handler(tauri::generate_handler![announce, set_regions, settings, status, take_keyboard, trace, trace_on, windows_language])
+        .invoke_handler(tauri::generate_handler![
+            act_on_timers,
+            announce,
+            set_regions,
+            settings,
+            status,
+            take_keyboard,
+            timers,
+            trace,
+            trace_on,
+            windows_language
+        ])
         .on_window_event(|window, event| {
             // Alt+F4 while typing in the island closes only the island.
             if let WindowEvent::CloseRequested { api, .. } = event {
@@ -158,6 +184,10 @@ pub fn run() {
             let language = language(&settings);
             let (wake, wakes) = mpsc::channel();
             let (news, arriving) = mpsc::channel();
+            let (timer_wake, timer_wakes) = mpsc::channel();
+            app.manage(Keeper::new(app.path().app_local_data_dir()?, timer_wake, || {
+                (texts::text(language, "timer.tea"), texts::text(language, "timer.pasta"))
+            }));
             app.manage(Island {
                 regions: Mutex::new(Vec::new()),
                 drawn: AtomicBool::new(false),
@@ -201,6 +231,8 @@ pub fn run() {
             thread::spawn(move || {
                 win32::follow_windows(move || changes.state::<Island>().windows_changed.store(true, Ordering::Relaxed));
             });
+            let ticking = app.clone();
+            thread::spawn(move || timers::follow(ticking, timer_wakes));
             thread::spawn(move || signals::follow(app, news, arriving));
             Ok(())
         })

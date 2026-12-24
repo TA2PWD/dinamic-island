@@ -8,6 +8,7 @@
  */
 
 import { CRITICAL_BATTERY, RULES, isImportant, rank, type Incoming, type IslandEvent, type Kind } from "./catalogue.ts";
+import { asksForBreak, soonest, type Timer } from "../timers/state.ts";
 
 /**
  * - `show`: capsules appear.
@@ -23,7 +24,13 @@ export interface Entry {
   at: number;
 }
 
-export type Trace = { kind: "offline" } | { kind: "battery"; percent: number } | { kind: "missed"; count: number };
+export type Trace =
+  | { kind: "offline" }
+  | { kind: "battery"; percent: number }
+  /** The question after a focus round, still without an answer. */
+  | { kind: "break-question"; timer: Timer }
+  | { kind: "timer"; timer: Timer }
+  | { kind: "missed"; count: number };
 
 export interface EventState {
   mode: Mode;
@@ -72,12 +79,34 @@ function next(state: EventState, now: number): EventState {
   return first ? show(after, first, now) : after;
 }
 
-function withoutKind(state: EventState, kind: Kind): EventState {
+function without(state: EventState, gone: (event: IslandEvent) => boolean): EventState {
   return {
     ...state,
-    current: state.current?.event.kind === kind ? null : state.current,
-    waiting: state.waiting.filter((e) => e.event.kind !== kind),
+    current: state.current && gone(state.current.event) ? null : state.current,
+    waiting: state.waiting.filter((e) => !gone(e.event)),
   };
+}
+
+const withoutKind = (state: EventState, kind: Kind) => without(state, (event) => event.kind === kind);
+
+/** Two events tell of the same thing; two timers are two things. */
+const same = (a: IslandEvent, b: IslandEvent) => a.kind === b.kind && ("id" in a ? a.id : 0) === ("id" in b ? b.id : 0);
+
+/** Whether an event of a timer is still so: it runs on, or its end has not been answered. */
+function isStillSo(event: IslandEvent, timers: readonly Timer[]): boolean {
+  if (!("id" in event)) return true;
+  const { run } = event.timer;
+  const now = timers.find((timer) => timer.id === event.id)?.run;
+  if (run.state === "over") return now?.state === "over" && now.at === run.at;
+  return now?.state === "running";
+}
+
+/** The timers have changed: what is no longer so leaves the screen and the queue. */
+export function settle(state: EventState, timers: readonly Timer[], now: number): EventState {
+  return next(
+    without(state, (event) => !isStillSo(event, timers)),
+    now,
+  );
 }
 
 /** The lasting facts behind the traces; they change even when no capsule is shown. */
@@ -103,7 +132,7 @@ export function receive(before: EventState, event: Incoming, now: number, off: r
   // Turning an event off hides its trace as well, but what it ends still ends.
   if (off.includes(event.kind)) return next(ends ? withFacts(state, event) : state, now);
 
-  state = withoutKind(withFacts(state, event), event.kind);
+  state = without(withFacts(state, event), (older) => same(older, event));
   const entry: Entry = { id: state.nextId, event, at: now };
   state = { ...state, nextId: state.nextId + 1 };
 
@@ -158,9 +187,13 @@ export function clearMissed(state: EventState): EventState {
 }
 
 /** The one trace the notch has room for. */
-export function traceOf(state: EventState): Trace | null {
+export function traceOf(state: EventState, timers: readonly Timer[] = []): Trace | null {
   if (state.offline) return { kind: "offline" };
   if (state.battery !== null) return { kind: "battery", percent: state.battery };
+  const question = timers.find(asksForBreak);
+  if (question) return { kind: "break-question", timer: question };
+  const running = soonest(timers);
+  if (running) return { kind: "timer", timer: running };
   if (state.missed.length) return { kind: "missed", count: state.missed.length };
   return null;
 }

@@ -4,7 +4,7 @@
  * The order of the tab icons is the order of the Tab icons page in Figma.
  */
 
-/** The small icons, from the `ikon/` components in Figma; `num` is not in Figma yet. */
+/** The small icons, from the `ikon/` components in Figma and, for the timer, the `zamanlayıcı/` ones; `num` is not in Figma yet. */
 export const ICON_NAMES = [
   "battery",
   "battery-low",
@@ -17,10 +17,18 @@ export const ICON_NAMES = [
   "charging",
   "check",
   "close",
+  "lap",
   "loading",
   "microphone",
   "num",
+  "pause",
   "paused",
+  "play",
+  "plus",
+  "restart",
+  "sound",
+  "sound-off",
+  "stop",
   "volume",
   "wifi",
   "wifi-off",

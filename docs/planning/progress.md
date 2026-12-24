@@ -5,6 +5,8 @@ What was done, newest first. One heading per date, a short line for each thing d
 
 ## 2026-12-24
 
+- The Timer tab: timers, focus rounds with breaks, and a stopwatch, with their capsules, their ring in the notch and the
+  quiet during focus ([decision 032](decisions.md#032-rust-keeps-the-timers)). It is the first real tab.
 - A change in `settings.json` takes effect while the app runs, the language and the tray's menu included; only the
   shortcut still waits for the next start ([decision 030](decisions.md#030-the-settings-file-is-followed)).
 - The clock of 12 hours designed in Figma, on the Closed island and Home pages, and the home page's clock drawn after

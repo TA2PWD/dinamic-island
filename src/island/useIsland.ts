@@ -4,6 +4,8 @@ import { CLOSE_DELAY_MS } from "../assets/theme/island.ts";
 import type { EventState, Mode } from "../events/queue.ts";
 import { useEvents } from "../events/useEvents.ts";
 import { isQuiet, type Settings } from "../settings.ts";
+import { isFocusing } from "../timers/state.ts";
+import { useTimers } from "../timers/store.ts";
 import { regionsFor, shapeFor, type Part, type Shape, type Widths } from "./shape.ts";
 import { useStatus, type Status } from "./useStatus.ts";
 
@@ -13,6 +15,8 @@ interface IslandState {
   clearMissed: () => void;
   /** Opens the island at once, from a press on a capsule. */
   openNow: () => void;
+  /** Something on the capsule was answered: the island does not open under the pointer still resting there. */
+  stayClosed: () => void;
   onPointer: (part: Part | null) => void;
   keyboard: boolean;
   /** For text fields; giving it back closes the island. Always the same function. */
@@ -43,10 +47,11 @@ export function useIsland(settings: Settings, start: Status, now: Date, widths: 
     else if (!onIsland) setDismissed(false);
   }, [keyboard, presence, onIsland]);
 
-  let mode: Mode = isQuiet(settings.quiet, now) ? "quiet" : "show";
+  const { timers } = useTimers();
+  let mode: Mode = isQuiet(settings.quiet, now, isFocusing(timers)) ? "quiet" : "show";
   if (open) mode = "open";
   if (presence === "hidden") mode = "hidden";
-  const [events, clearMissed] = useEvents(mode, onIsland, settings.eventsOff);
+  const [events, clearMissed] = useEvents(mode, onIsland, settings.eventsOff, timers);
 
   const shape = shapeFor(presence, open, events.current !== null);
   // Resting on a capsule holds it, so that its button can be pressed; only a press opens the island.
@@ -82,6 +87,7 @@ export function useIsland(settings: Settings, start: Status, now: Date, widths: 
     events,
     clearMissed,
     openNow: () => setByPointer(true),
+    stayClosed: useCallback(() => setDismissed(true), []),
     onPointer: (part) => setStatus({ pointer: part }),
     keyboard,
     takeKeyboard,

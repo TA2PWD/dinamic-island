@@ -106,6 +106,16 @@
     color: var(--tone);
   }
 
+  .ring {
+    width: var(--size-notch-ring);
+    height: var(--size-notch-ring);
+    stroke-width: 4.2;
+
+    circle {
+      r: 13.9px;
+    }
+  }
+
   strong {
     font: var(--text-body-small-strong);
   }

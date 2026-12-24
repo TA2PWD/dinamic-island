@@ -53,8 +53,8 @@ margins. With `prefers-reduced-motion`, every animation and transition is turned
 
 ### Tones
 
-A tone is a colour chosen by meaning. `Tone` lists the tones in use: `neutral`, `success`, `warning`
-and `notification`. An element with `data-tone` gets two variables from `ui.css`:
+A tone is a colour chosen by meaning. `Tone` lists the tones in use: `neutral`, `success`, `error`,
+`warning`, `progress` and `notification`. An element with `data-tone` gets two variables from `ui.css`:
 
 - `--tone`: the colour, for icons and coloured text,
 - `--tone-soft`: its soft version, for the background behind an icon.
@@ -66,7 +66,8 @@ tone means a line in `Tone` and a rule in `ui.css`.
 
 | Component | Figma | What it is | Used in |
 |---|---|---|---|
-| `Button` | `Button` | The secondary button: a pill with a light fill. Takes every `<button>` prop | Missed list, `TabBoundary` |
+| `Button` | `Button` | A pill with a light fill, or white with `primary`; with an icon if given one. Takes every `<button>` prop | Missed list, `TabBoundary`, Timer |
+| `IconButton` | `Timer Icon Button` | A round button with only an icon; its `label` shows under the pointer | Timer |
 | `ListRow` | `List Row` | A 44 px row: an icon on a soft tile, a title and a detail line, and an optional element at the right end, such as a time | Missed list |
 | `Icon` | The `ikon/` icons on the Foundations and components page | A small icon, drawn in the text's colour, picked by `IconName` | Notch, capsule, `ListRow` |
 | `TabIcon` | The `sekme/` and `sekme-dolu/` icons | A tab icon, in its outline or selected version, picked by `TabIconName` | The tab bar |
@@ -98,7 +99,6 @@ There are no tests for these. Compare with Figma in the real app or in a plain b
 
 ## Known gaps
 
-- Of the Figma components, only `Button`, `List Row` and the icons exist in code.
-- `Button` has only its secondary version, and only its hover and focus states: no primary button, and
-  no pressed, loading or disabled state.
-- `Tone` covers four meanings. The error, progress, info, music and note colours have tokens but no tone.
+- Of the Figma components, only `Button`, the icon button, `List Row` and the icons exist in code.
+- `Button` has no loading state.
+- `Tone` covers six meanings. The info, music and note colours have tokens but no tone.

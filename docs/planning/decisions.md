@@ -371,3 +371,15 @@ Decisions taken before this file existed carry the date it was written, 2026-12-
 - **Reason:** A text missing in one language is seen only by the people who use that language, so the tests ask for
   both. Drawing every screen twice in Figma would be more work than it is worth.
 - **See:** [language.md](../systems/language.md)
+
+## 032: Rust keeps the timers
+
+- **Date:** 2026-12-24
+- **Situation:** Nothing inside a tab runs while the island is closed, but a timer must go on, also while the computer
+  sleeps and after the app is closed.
+- **Decision:** Rust keeps the timers and the stopwatch as end and start times in `timers.json`, and tells the web side
+  the whole state whenever it changes. The web side only draws it and sends what the user does. A time that ended more
+  than 10 seconds ago plays no sound.
+- **Reason:** An end time stays right without counting. One owner means the tab, the notch and the capsule can never
+  disagree. An old sound would only be puzzling.
+- **See:** [timer.md](../tabs/timer.md#background-work)

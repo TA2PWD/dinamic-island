@@ -6,7 +6,10 @@ are done; see [performance.md](performance.md) and [language.md](../systems/lang
 
 ## Tabs
 
-- [ ] Start the tabs. Each tab is planned with the user first; its document in [`docs/tabs/`](../tabs/) is the plan.
+- [ ] The other tabs, one by one; Timer is done. For each: everything open is discussed with the user, its document in
+  [`docs/tabs/`](../tabs/) is updated, then it is written.
+- [ ] Timer: draw in Figma what was added while writing it (the chips under the mode picker, the break-finished capsule),
+  and add its sizes as variables.
 
 ## Later
 

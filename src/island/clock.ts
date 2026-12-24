@@ -29,6 +29,19 @@ export function clockTime(now: Date, language: Language, hour12: boolean): strin
   return (hour12 ? time12 : time).format(now);
 }
 
+/** The Turkish ending for "at", by the last number said: "20.22'de", "21.29'da", "20.40'ta". */
+const ONES = ["da", "de", "de", "te", "te", "te", "da", "de", "de", "da"];
+const TENS = ["da", "da", "de", "da", "ta", "de"];
+
+/** The time as it is written inside a sentence: "20.22'de", "20:22". */
+export function clockAt(now: Date, language: Language, hour12: boolean): string {
+  const time = clockTime(now, language, hour12);
+  if (language !== "tr") return time;
+  const hour = hour12 ? now.getHours() % 12 || 12 : now.getHours();
+  const said = now.getMinutes() || hour;
+  return `${time.replace(":", ".")}'${said % 10 ? ONES[said % 10] : TENS[said / 10]}`;
+}
+
 /** The clock of 12 hours in pieces, for drawing the sign for the half of the day smaller: "ÖS" first, or "pm" last. */
 export function clockPieces(now: Date, language: Language): { text: string; sign: boolean }[] {
   const pieces: { text: string; sign: boolean }[] = [];

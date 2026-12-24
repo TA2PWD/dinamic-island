@@ -37,6 +37,10 @@
     border-radius: var(--size-radius-full);
     background: var(--tone-soft);
     color: var(--tone);
+
+    &:has(.ring) {
+      background: none;
+    }
   }
 
   strong {
@@ -48,14 +52,35 @@
     font: var(--text-caption-small);
   }
 
+  .buttons {
+    display: flex;
+    gap: var(--size-space-xs);
+  }
+
   button {
+    display: grid;
+    min-width: var(--size-capsule-button-height);
     height: var(--size-capsule-button-height);
     padding-inline: var(--size-capsule-button-padding);
+    place-items: center;
     border: 0;
     border-radius: var(--size-radius-full);
     background: var(--tone);
     color: var(--color-background-surface);
     font: var(--text-label-small);
+
+    &[data-tone="neutral"] {
+      background: var(--tone-soft);
+      color: var(--tone);
+    }
+
+    &:has(.icon) {
+      padding: 0;
+    }
+
+    &:hover {
+      background-image: linear-gradient(var(--color-state-hover), var(--color-state-hover));
+    }
   }
 }
 

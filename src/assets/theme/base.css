@@ -24,6 +24,16 @@
   --size-row-height: 44px;
   --size-row-header-height: 32px;
   --size-icon-tile-size: 28px;
+  --size-icon-button-size: 37px;
+
+  /* The Timer tab: its large number and its icons, larger than elsewhere. */
+  --size-timer-inset: 9px;
+  --size-timer-icon: 18px;
+  --size-timer-chip-height: 28px;
+  --size-timer-round-width: 25px;
+  --size-timer-round-height: 5px;
+  --size-timer-lap-height: 53px;
+  --size-timer-name-width: 150px;
 
   /* Text styles, for the `font` property. The two Display styles also take their letter spacing. */
   --font-sans: "Geist Variable", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;

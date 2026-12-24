@@ -54,6 +54,16 @@ what changed. See [decision 024](../planning/decisions.md#024-windows-tells-of-t
 | `charging` | `percent` | The charger is plugged in |
 | `caps-lock`, `num-lock` | `on` | The key is pressed |
 
+The timers have a source of their own, `timers.rs`, which sends these on the same `island://event`:
+
+| Event | Payload | When |
+|---|---|---|
+| `timer-set` | `id`, `timer` | A timer, a round or a break starts |
+| `time-up` | `id`, `timer`, `late` | A timer or a break ends |
+| `focus-over` | `id`, `timer`, `late` | A focus round ends |
+
+`late` is how long ago it ended, in milliseconds, when the computer slept or the app was closed then; else 0.
+
 Each event goes to the web side as `island://event`, as JSON with a `kind` in kebab case:
 `{"kind":"battery-low","percent":9}`.
 
@@ -78,7 +88,7 @@ Two readings are forgiving on purpose:
 | Mode | When | Capsules |
 |---|---|---|
 | `show` | Usually | Appear |
-| `quiet` | In quiet hours (the `quiet` setting) | Only important events appear |
+| `quiet` | In quiet hours and during a focus round (the `quiet` setting) | Only important events appear |
 | `open` | The island is open | Wait until it closes |
 | `hidden` | The island is hidden (full screen) | Go to the missed list |
 
@@ -89,11 +99,13 @@ Two readings are forgiving on purpose:
 | Kind | Instant | Kept when missed | Ends | Rank |
 |---|---|---|---|---|
 | `offline` | | Yes | | 0 |
-| `battery-low` | | Yes | | 1 if critical, else 2 |
-| `online` | | | `offline` | 3 |
-| `charging` | Yes | | `battery-low` | 4 |
-| `caps-lock`, `num-lock` | Yes | | | 4 |
-| `missed` | | | | 4 |
+| `battery-low` | | Yes | | 1 if critical, else 3 |
+| `timer-set` | | | | 2 |
+| `time-up`, `focus-over` | | Yes | | 2 |
+| `online` | | | `offline` | 4 |
+| `charging` | Yes | | `battery-low` | 5 |
+| `caps-lock`, `num-lock` | Yes | | | 5 |
+| `missed` | | | | 5 |
 
 - **Instant:** The answer to something the user just did. It shows at once, covers whatever is on show,
   and is never queued or covered itself. While the island is open it is dropped.
@@ -101,14 +113,15 @@ Two readings are forgiving on purpose:
 - **Ends:** Arriving removes that kind from the screen and the queue: coming back online takes away a
   waiting `offline` capsule.
 - **Rank:** Lower goes first. Equal ranks go in order of arrival.
-- **Important** (`isImportant`): `offline`, and `battery-low` at or below `CRITICAL_BATTERY`. Only these
+- **Important** (`isImportant`): `offline`, the timers' events, and `battery-low` at or below `CRITICAL_BATTERY`. Only these
   show in quiet hours.
 
 ### 4. Which one shows
 
 When an event arrives (`receive`):
 
-1. The kind it ends, and any older event of its own kind, are removed.
+1. The kind it ends, and any older event of the same thing, are removed: one of its own kind and, for a timer, of the
+   same timer.
 2. If the island is hidden, or it is quiet hours and the event is not important, the event goes to the
    missed list if it is kept.
 3. If the island is open, the event waits; an instant one is dropped.
@@ -121,6 +134,9 @@ has waited longer than `MAX_WAIT_MS` goes to the missed list instead.
 
 While the pointer rests on a capsule, its time stops. When the pointer leaves, it stays at least
 `AFTER_HOVER_MS` more (`release`). A press on the capsule opens the island; see [island.md](island.md).
+
+When the timers change (`settle`), a timer's event that is no longer so leaves the screen and the queue: its timer was
+answered in the tab, paused or stopped.
 
 When the mode changes (`changeMode`):
 
@@ -139,7 +155,12 @@ one trace (`traceOf`), in this order:
 1. Offline: from `offline` until `online`.
 2. The charge, while it is critical: from `battery-low` at or below `CRITICAL_BATTERY`, updated by
    `battery-level`, until `charging`.
-3. The number of missed events, until the list is cleared.
+3. The question after a focus round, until it is answered.
+4. The running timer that ends first: a ring and the time left. It is drawn again only when its text changes, once a
+   minute, and every second in the last minute.
+5. The number of missed events, until the list is cleared.
+
+The timers' two are read from the timers themselves, not from events, so they are right after a restart too.
 
 The trace takes the date's place in the notch; see [island.md](island.md).
 
@@ -160,7 +181,8 @@ the offline trace.
 
 `describe` gives each event an icon, a tone, a title and a detail line in the chosen language; for `offline`, the
 title says there is no internet and the detail that the connection was lost. A `missed` capsule also has
-a Show button. A press anywhere on the capsule opens the island; the button only says so. `describeTrace` and
+a Show button. A press anywhere on the capsule opens the island, at the Timer tab for a timer's event; the Show button
+only says so. A button with an action of its own (`act` in `CapsuleButton`) does it and leaves the island closed. `describeTrace` and
 `describeMissed` do the same for the notch and the missed list.
 
 ## Adding an event
@@ -177,7 +199,7 @@ a Show button. A press anywhere on the capsule opens the island; the button only
 - **The queue is pure.** `queue.ts` takes the time as an argument and calls nothing outside, so every
   rule has a test.
 - **Tell changes, not states.** Rust sends an event only when a reading changes. At the start, only trouble.
-- **One capsule at a time.** Nothing is shown twice: an event replaces an older one of its kind.
+- **One capsule at a time.** Nothing is shown twice: an event replaces an older one of the same thing.
 - **An instant event is never in the way.** It answers what the user just did, so it shows at once and is
   never queued; it is not worth keeping for later.
 - **Nothing important is lost.** Kept events that cannot be shown go to the missed list and are told when
@@ -189,6 +211,7 @@ a Show button. A press anywhere on the capsule opens the island; the button only
 |---|---|---|
 | Event names and payloads | `Event` in `signals.rs` | `Incoming` in `catalogue.ts` |
 | Critical battery limit | `CRITICAL_BATTERY` in `signals.rs` | `CRITICAL_BATTERY` in `catalogue.ts` |
+| Timers | `Timer` in `timers.rs` | `Timer` in `src/timers/state.ts` |
 | Turned-off events | `events_off` in `settings.rs` | `eventsOff` in `settings.ts` |
 
 The low limit (20 %) exists only in Rust, in `Battery::alarm`.
@@ -198,7 +221,8 @@ The low limit (20 %) exists only in Rust, in `Battery::alarm`.
 - `signals.rs`: at the start only trouble is told; the battery is told at the low and critical limits
   only; plugging in and out; a computer without a battery; the connection and the lock keys; the JSON names.
 - `queue.test.ts`: duration, rank, covering, instant events, replacing, traces, `ends`, the hidden and
-  quiet modes, waiting while open and being missed, turned-off events, and the pointer holding a capsule.
+  quiet modes, waiting while open and being missed, turned-off events, the pointer holding a capsule, and the timers' events and traces.
+- `timers.test.ts`: what the capsule of a timer says, and what its buttons do.
 
 In a plain browser (`npm run dev`), send an event from the console:
 
@@ -208,7 +232,7 @@ dispatchEvent(new CustomEvent("island", { detail: { kind: "offline" } }))
 
 ## Known gaps
 
-- Only the computer's own events exist. Others come with their tabs.
+- Only the computer's and the timers' events exist. Others come with their tabs.
 - Pressing a row in the missed list does not open the event's tab.
 - The missed list is lost when the app quits.
 - After a long wait behind the open island, a missed event gets no `missed` capsule when the island

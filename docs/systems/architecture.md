@@ -9,7 +9,7 @@ document, linked below.
 
 - **Rust ([`src-tauri/`](../../src-tauri/), Tauri 2):** Places the window, hides it over full-screen
   apps, tells whether the pointer is on the island, moves the keyboard to the island and back, follows
-  the shortcut, and watches the computer for events (battery, internet, lock keys). It never draws.
+  the shortcut, watches the computer for events (battery, internet, lock keys), and keeps the timers. It never draws.
 - **Web ([`src/`](../../src/), React 19, Vite 8, TypeScript 7):** Draws every state of the island,
   decides when it opens and closes, decides which event shows, and runs the tabs. It never calls Windows.
 
@@ -28,6 +28,8 @@ with CSS. Rust does not know the island's shapes; it only knows the boxes the we
 | [`src-tauri/src/keyboard.rs`](../../src-tauri/src/keyboard.rs) | When typing goes to the island | [input.md](input.md) |
 | [`src-tauri/src/shortcuts.rs`](../../src-tauri/src/shortcuts.rs) | Reading shortcuts, telling AltGr from Ctrl+Alt | [input.md](input.md) |
 | [`src-tauri/src/signals.rs`](../../src-tauri/src/signals.rs) | The computer's events | [events.md](events.md) |
+| [`src-tauri/src/timers.rs`](../../src-tauri/src/timers.rs) | The timers, the focus session and the stopwatch | [timer.md](../tabs/timer.md) |
+| [`src-tauri/src/files.rs`](../../src-tauri/src/files.rs) | Replacing a file in one step | [settings.md](settings.md#writing) |
 | [`src-tauri/src/settings.rs`](../../src-tauri/src/settings.rs) | The settings file | [settings.md](settings.md) |
 | [`src-tauri/src/texts.rs`](../../src-tauri/src/texts.rs) | The tray's text in the chosen language | [language.md](language.md) |
 | [`src-tauri/src/win32.rs`](../../src-tauri/src/win32.rs) | Every Windows API call | The document of the part that uses it |
@@ -36,6 +38,7 @@ with CSS. Rust does not know the island's shapes; it only knows the boxes the we
 | [`src/App.tsx`](../../src/App.tsx) | Gives the island the settings and the language as they are now | [settings.md](settings.md) |
 | [`src/island/`](../../src/island/) | Shapes and sizes, opening and closing, the closed and open island | [island.md](island.md) |
 | [`src/events/`](../../src/events/) | Which event shows, the capsule, the notch trace, missed events | [events.md](events.md) |
+| [`src/timers/`](../../src/timers/) | The timers as the web side reads them | [timer.md](../tabs/timer.md) |
 | [`src/tabs/`](../../src/tabs/) | The tabs and their registry | [tab-framework.md](tab-framework.md) |
 | [`src/i18n/`](../../src/i18n/) | The interface texts in each language | [language.md](language.md) |
 | [`src/ui/`](../../src/ui/) | Shared components | [ui.md](ui.md) |
@@ -51,7 +54,7 @@ with CSS. Rust does not know the island's shapes; it only knows the boxes the we
 
 1. `run()` in `lib.rs` loads `settings.json`, keeps the shared state (`Island`) and adds the tray icon,
    whose only item is Quit.
-2. It starts five threads, each running until the app ends; the window thread starts one more that only
+2. It starts six threads, each running until the app ends; the window thread starts one more that only
    keeps its pace, and the signals thread one for the lock keys:
 
    | Thread | Function | Pace |
@@ -61,9 +64,10 @@ with CSS. Rust does not know the island's shapes; it only knows the boxes the we
    | Shortcut | `win32::follow_shortcut` | Waits for Windows to report the shortcut |
    | Settings | `win32::follow_folder` | Waits for Windows to tell of a change in the settings' folder |
    | Signals | `signals::follow` | Waits for `News`: Windows tells of the battery and the connection, on threads of its own |
+   | Timers | `timers::follow` | Waits for the first `announce`; then until a timer changes, looking at the clock at least every second while one runs |
    | Lock keys | `signals::follow_keys` | Looks every `KEYS_EVERY` (100 ms) |
 
-3. The web side starts in `main.tsx`: it asks for the settings, the status and the language of Windows, then draws
+3. The web side starts in `main.tsx`: it asks for the settings, the status, the timers and the language of Windows, then draws
    `App`, which draws `Island`.
 
 Only one copy of the app runs (`tauri-plugin-single-instance`). Starting it again opens the island and
@@ -78,6 +82,8 @@ The web side calls Rust through commands; Rust tells the web side through events
 | Web → Rust | `settings` | The settings | Before the first drawing (`loadSettings`), and again after listening to `island://settings` |
 | Web → Rust | `windows_language` | The display language of Windows | Once, at start-up |
 | Web → Rust | `status` | The current `Status` | Before the first drawing (`loadStatus`), and again after listening to `island://status` |
+| Web → Rust | `timers` | The timers | Before the first drawing (`startTimers`), and again after listening to `island://timers` |
+| Web → Rust | `act_on_timers` | One `Action`, such as start or pause | The user does something with a timer |
 | Web → Rust | `announce` | Nothing | Once, after listening to `island://event` |
 | Web → Rust | `set_regions` | The boxes of the drawn parts that take the pointer | Whenever the boxes change; the first ones also let the window show |
 | Web → Rust | `take_keyboard` | Take or give back the keyboard | A text field is pressed, or Esc |
@@ -85,7 +91,8 @@ The web side calls Rust through commands; Rust tells the web side through events
 | Web → Rust | `trace` | One timing mark, with the time it was made | At each mark, only while tracing is on |
 | Rust → Web | `island://status` | `Status`: presence, the part under the pointer, whether the island has the keyboard | Whenever it changes |
 | Rust → Web | `island://settings` | The settings | When `settings.json` has changed; see [settings.md](settings.md#while-the-app-runs) |
-| Rust → Web | `island://event` | One event from the computer | When something changes |
+| Rust → Web | `island://timers` | The timers | Whenever they change; before the event that tells of it |
+| Rust → Web | `island://event` | One event from the computer or a timer | When something changes |
 
 Events sent before the web side listens are lost. So the web side first listens, then asks:
 `status` returns what is true now, and `announce` makes the signals thread read everything again and tell the
@@ -139,8 +146,8 @@ events set `pointer`, and `Ctrl+Alt+Space` toggles `keyboard`. The settings are 
 - **Rust knows boxes, not shapes.** The web side reports what it draws with `set_regions`; Rust tests the
   pointer against those boxes and nothing else. Outside the window, nothing counts as hit.
 - **Windows API calls only in `win32.rs`.** Rules live in Rust files without Windows calls, so they can
-  be tested: `geometry.rs`, `visibility.rs`, `on_top.rs`, `keyboard.rs`, `shortcuts.rs`, `settings.rs`, and `events`
-  in `signals.rs`. `window.rs` ties them to Windows.
+  be tested: `geometry.rs`, `visibility.rs`, `on_top.rs`, `keyboard.rs`, `shortcuts.rs`, `settings.rs`, `timers.rs`,
+  and `events` in `signals.rs`. `window.rs` ties them to Windows.
 - **The island never takes the keyboard by itself.** See [input.md](input.md).
 - **Fixed dev port.** Vite serves on port 1430, which `devUrl` in `tauri.conf.json` points to.
 - **Fonts are files.** The content security policy allows fonts only as files, so Vite inlines nothing
@@ -156,7 +163,8 @@ These exist in both halves and must change together.
 | Presence | `Presence` in `visibility.rs` | `Presence` in `shape.ts` |
 | Parts and boxes | `Part`, `Region` in `geometry.rs` | `Part`, `Region` in `shape.ts` |
 | Settings and their defaults | `Settings` in `settings.rs` | `Settings`, `DEFAULTS` in `settings.ts` |
-| Event names | `Event` in `signals.rs` | `Incoming` in `catalogue.ts` |
+| Event names | `Event` in `signals.rs` and `timers.rs` | `Incoming` in `catalogue.ts` |
+| Timers and what can be done with them, and their limits | `Timers`, `Action` in `timers.rs` | `Timers`, `Action` in `src/timers/state.ts` |
 | Critical battery limit | `CRITICAL_BATTERY` in `signals.rs` | `CRITICAL_BATTERY` in `catalogue.ts` |
 | Window size | `FRAME_CSS` in `geometry.rs`, `width` and `height` in `tauri.conf.json` | `SIZES` in `shape.ts` must fit inside it |
 

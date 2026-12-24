@@ -1,9 +1,14 @@
 /** Every event the island can show, and the rules of each ("Kapalı ada" in Figma). */
 
+import type { Timer } from "../timers/state.ts";
+
 export type IslandEvent =
   | { kind: "offline" | "online" }
   | { kind: "battery-low" | "charging"; percent: number }
   | { kind: "caps-lock" | "num-lock"; on: boolean }
+  | { kind: "timer-set"; id: number; timer: Timer }
+  /** `late`: how long ago it ended, in milliseconds, if the computer slept or the app was closed then; else 0. */
+  | { kind: "time-up" | "focus-over"; id: number; timer: Timer; late: number }
   /** Made by the queue: what came while the island could not show it. */
   | { kind: "missed"; count: number };
 
@@ -29,15 +34,20 @@ export const RULES: Record<Kind, Rule> = {
   charging: { seconds: 3, instant: true, ends: "battery-low" },
   "caps-lock": { seconds: 1, instant: true },
   "num-lock": { seconds: 1, instant: true },
+  "timer-set": { seconds: 4 },
+  "time-up": { seconds: 30, kept: true },
+  "focus-over": { seconds: 30, kept: true },
   missed: { seconds: 8 },
 };
 
 /** The same as `CRITICAL_BATTERY` in src-tauri/src/signals.rs. */
 export const CRITICAL_BATTERY = 10;
 
+const isTimer = (event: IslandEvent) => event.kind === "timer-set" || event.kind === "time-up" || event.kind === "focus-over";
+
 /** Shown in quiet hours too. */
 export function isImportant(event: IslandEvent): boolean {
-  return event.kind === "offline" || (event.kind === "battery-low" && event.percent <= CRITICAL_BATTERY);
+  return isTimer(event) || event.kind === "offline" || (event.kind === "battery-low" && event.percent <= CRITICAL_BATTERY);
 }
 
 /** Lower goes first. */
@@ -46,10 +56,14 @@ export function rank(event: IslandEvent): number {
     case "offline":
       return 0;
     case "battery-low":
-      return isImportant(event) ? 1 : 2;
+      return isImportant(event) ? 1 : 3;
+    case "timer-set":
+    case "time-up":
+    case "focus-over":
+      return 2;
     case "online":
-      return 3;
-    default:
       return 4;
+    default:
+      return 5;
   }
 }

@@ -6,11 +6,17 @@ import { TABS, neighbour, type Tab } from "../tabs/index.ts";
 import { mark } from "../trace.ts";
 import { TabBar } from "./TabBar.tsx";
 
+/** A tab to show; each new object asks once. */
+export interface Wanted {
+  tab: string;
+}
+
 interface Props {
   open: boolean;
   /** Typing goes to the island. */
   keyboard: boolean;
   now: Date;
+  wanted: Wanted | null;
   missed: Entry[];
   onClearMissed: () => void;
   onEscape: () => void;
@@ -31,7 +37,7 @@ const Panel = memo(function Panel({ tab }: { tab: Tab }) {
  * The tab bar and the selected tab. Stays mounted while the island is closed, but is not drawn again for
  * what does not concern it, such as the pointer or a capsule: its props must stay the same then.
  */
-export const OpenIsland = memo(function OpenIsland({ open, keyboard, now, missed, onClearMissed, onEscape }: Props) {
+export const OpenIsland = memo(function OpenIsland({ open, keyboard, now, wanted, missed, onClearMissed, onEscape }: Props) {
   const id = useId();
   const idOf = useCallback((tabId: string) => `${id}-${tabId}`, [id]);
 
@@ -41,6 +47,14 @@ export const OpenIsland = memo(function OpenIsland({ open, keyboard, now, missed
   useEffect(() => {
     if (!open) setPicked(false);
   }, [open]);
+  const [followed, setFollowed] = useState(wanted);
+  if (wanted !== followed) {
+    setFollowed(wanted);
+    if (wanted) {
+      setSelected(wanted.tab);
+      setPicked(true);
+    }
+  }
   const showMissed = missed.length > 0 && !picked;
 
   // A tab once seen stays mounted, so that a half-written text outlives the island closing.

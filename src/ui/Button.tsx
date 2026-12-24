@@ -1,6 +1,27 @@
 import type { ComponentProps } from "react";
+import { Icon, type IconName } from "./Icon.tsx";
 
-/** The secondary button of the open island (`Button` in Figma). */
-export function Button(props: ComponentProps<"button">) {
-  return <button type="button" className="button" {...props} />;
+interface Props extends ComponentProps<"button"> {
+  /** The light one: the main thing to do. There is one at a time, on the right. */
+  primary?: boolean;
+  icon?: IconName;
+}
+
+/** The buttons of the open island (`Button` in Figma): the secondary one unless told otherwise. */
+export function Button({ primary, icon, children, ...props }: Props) {
+  return (
+    <button type="button" className="button" data-primary={primary || undefined} {...props}>
+      {icon && <Icon name={icon} />}
+      {children}
+    </button>
+  );
+}
+
+/** A round button with only an icon; `label` is read by screen readers and shown under the pointer. */
+export function IconButton({ icon, label, ...props }: ComponentProps<"button"> & { icon: IconName; label: string }) {
+  return (
+    <button type="button" className="icon-button" aria-label={label} title={label} {...props}>
+      <Icon name={icon} />
+    </button>
+  );
 }

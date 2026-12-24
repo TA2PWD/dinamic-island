@@ -4,10 +4,12 @@ import { describeTrace } from "../events/describe.ts";
 import { traceOf } from "../events/queue.ts";
 import { useLanguage } from "../i18n/index.ts";
 import type { Settings } from "../settings.ts";
+import { Left, Ring } from "../timers/Live.tsx";
+import { useTimers } from "../timers/store.ts";
 import { mark as traceMark, markFrame, markFrames } from "../trace.ts";
 import { Icon } from "../ui/Icon.tsx";
 import { clockDay, clockTime } from "./clock.ts";
-import { OpenIsland } from "./OpenIsland.tsx";
+import { OpenIsland, type Wanted } from "./OpenIsland.tsx";
 import { SIZES, sizeOf } from "./shape.ts";
 import { useIsland } from "./useIsland.ts";
 import { useNow } from "./useNow.ts";
@@ -23,9 +25,16 @@ export function Island({ settings, start }: { settings: Settings; start: Status 
   const [closed, idle] = useWidth<HTMLDivElement>(SIZES.idle.width);
   const [capsule, capsuleWidth] = useWidth<HTMLDivElement>(SIZES.capsule.width);
   const widths = { idle, capsule: capsuleWidth };
-  const { shape, events, clearMissed, openNow, onPointer, keyboard, takeKeyboard } = useIsland(settings, start, now, widths);
+  const { shape, events, clearMissed, openNow, stayClosed, onPointer, keyboard, takeKeyboard } = useIsland(settings, start, now, widths);
   const { width, height, radius } = sizeOf(shape, widths);
   const giveKeyboardBack = useCallback(() => takeKeyboard(false), [takeKeyboard]);
+
+  // Opened from a capsule, the island shows the tab the event came from.
+  const [wanted, setWanted] = useState<Wanted | null>(null);
+  const openCapsule = () => {
+    if (last && "timer" in last.event) setWanted({ tab: "timer" });
+    openNow();
+  };
 
   // Screen readers and capital letters go by it.
   useLayoutEffect(() => {
@@ -42,7 +51,8 @@ export function Island({ settings, start }: { settings: Settings; start: Status 
   const [last, setLast] = useState(events.current);
   if (events.current && events.current !== last) setLast(events.current);
 
-  const trace = traceOf(events);
+  const { timers } = useTimers();
+  const trace = traceOf(events, timers);
   const mark = trace && describeTrace(trace);
 
   return (
@@ -61,17 +71,23 @@ export function Island({ settings, start }: { settings: Settings; start: Status 
     >
       <div className="body">
         <div className="closed" ref={closed} data-tone={mark?.tone} aria-hidden={shape !== "idle"}>
-          {mark && <Icon name={mark.icon} />}
+          {mark && (mark.timer ? <Ring timer={mark.timer} /> : <Icon name={mark.icon} />)}
           <time dateTime={now.toISOString()}>{clockTime(now, language, settings.hour12)}</time>
+          {mark?.timer && !mark.label && (
+            <strong>
+              <Left timer={mark.timer} />
+            </strong>
+          )}
           {mark ? mark.label && <strong>{mark.label}</strong> : settings.showDate && <span>{clockDay(now, language)}</span>}
         </div>
-        <div className="capsule" ref={capsule} role="status" onClick={openNow}>
-          {last && <Capsule key={last.id} event={last.event} />}
+        <div className="capsule" ref={capsule} role="status" onClick={openCapsule}>
+          {last && <Capsule key={last.id} event={last.event} onAnswer={stayClosed} />}
         </div>
         <OpenIsland
           open={shape === "open"}
           keyboard={keyboard}
           now={now}
+          wanted={wanted}
           missed={events.missed}
           onClearMissed={clearMissed}
           onEscape={giveKeyboardBack}

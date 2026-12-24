@@ -6,6 +6,8 @@ use std::{fs, io};
 
 use serde::{Deserialize, Serialize};
 
+use crate::files;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum OverMaximised {
@@ -20,11 +22,13 @@ pub struct Quiet {
     pub on: bool,
     pub from: String,
     pub to: String,
+    /// Also while a focus round runs, whether or not `on` is set.
+    pub while_focusing: bool,
 }
 
 impl Default for Quiet {
     fn default() -> Self {
-        Self { on: false, from: "22:00".into(), to: "08:00".into() }
+        Self { on: false, from: "22:00".into(), to: "08:00".into(), while_focusing: true }
     }
 }
 
@@ -110,14 +114,11 @@ pub fn load(dir: &Path) -> Settings {
 /// Keeps the previous file as a backup. The new one replaces it in a single step,
 /// so a crash cannot leave half a file behind.
 pub fn save(dir: &Path, settings: &Settings) -> io::Result<()> {
-    fs::create_dir_all(dir)?;
     let file = dir.join(FILE);
-    let new = dir.join("settings.new.json");
-    fs::write(&new, serde_json::to_string_pretty(settings)?)?;
     if file.exists() {
         fs::copy(&file, dir.join(BACKUP))?;
     }
-    fs::rename(&new, &file)
+    files::replace(dir, FILE, &serde_json::to_string_pretty(settings)?)
 }
 
 #[cfg(test)]

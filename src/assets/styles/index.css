@@ -8,5 +8,6 @@
 @import "./ui.css";
 @import "./events.css";
 @import "./tabs/example.css";
+@import "./tabs/timer.css";
 @import "./tabs/today.css";
 @import "./island.css";

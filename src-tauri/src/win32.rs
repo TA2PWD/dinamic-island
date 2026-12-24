@@ -11,6 +11,7 @@ use windows::Win32::Foundation::{HANDLE, HWND, LPARAM, LRESULT, POINT, RECT, WAI
 use windows::Win32::Globalization::{GetUserPreferredUILanguages, MUI_LANGUAGE_NAME};
 use windows::Win32::Graphics::Dwm::{DWMWA_CLOAKED, DwmGetWindowAttribute};
 use windows::Win32::Graphics::Gdi::{GetMonitorInfoW, MONITOR_DEFAULTTOPRIMARY, MONITORINFO, MonitorFromPoint};
+use windows::Win32::Media::Audio::{PlaySoundW, SND_ASYNC, SND_MEMORY, SND_NODEFAULT};
 use windows::Win32::Networking::NetworkListManager::{
     INetworkListManager, INetworkListManagerEvents, INetworkListManagerEvents_Impl, NLM_CONNECTIVITY, NetworkListManager,
 };
@@ -43,7 +44,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
     SWP_NOMOVE, SWP_NOSIZE, SetForegroundWindow, SetWindowPos, WM_DISPLAYCHANGE, WM_DPICHANGED, WM_HOTKEY, WNDCLASSW, WS_CAPTION,
     WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP, WS_THICKFRAME,
 };
-use windows::core::{BOOL, HSTRING, Interface, PWSTR, implement, w};
+use windows::core::{BOOL, HSTRING, Interface, PCWSTR, PWSTR, implement, w};
 
 use crate::geometry::Rect;
 use crate::shortcuts::{self, Press, Shortcut};
@@ -70,6 +71,12 @@ pub fn follow_folder(folder: &Path, changed: impl Fn()) {
             return;
         }
     }
+}
+
+/// Plays a WAV file that is built into the app, without waiting for its end.
+pub fn play(sound: &'static [u8]) {
+    // In memory, the "name" is the address of the file; it must stay there while it plays.
+    let _ = unsafe { PlaySoundW(PCWSTR(sound.as_ptr().cast()), None, SND_MEMORY | SND_ASYNC | SND_NODEFAULT) };
 }
 
 /// The display language of Windows, like "tr-TR".

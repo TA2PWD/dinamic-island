@@ -7,7 +7,7 @@
  * The window must have room for the largest: `FRAME_CSS` in src-tauri/src/geometry.rs.
  */
 export const ISLAND = {
-  notch: { height: 32, radius: 16, padding: 14, statusGap: 10 },
+  notch: { height: 32, radius: 16, padding: 14, statusGap: 10, ring: 16 },
   capsule: {
     height: 36,
     radius: 18,

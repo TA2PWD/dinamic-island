@@ -1,26 +1,50 @@
 import { memo } from "react";
 import { useLanguage } from "../i18n/index.ts";
+import { Left, Ring } from "../timers/Live.tsx";
+import { act } from "../timers/store.ts";
 import { Icon } from "../ui/Icon.tsx";
 import type { IslandEvent } from "./catalogue.ts";
 import { describe } from "./describe.ts";
 
-export const Capsule = memo(function Capsule({ event }: { event: IslandEvent }) {
+interface Props {
+  event: IslandEvent;
+  /** A button did what it says; the island stays closed. */
+  onAnswer: () => void;
+}
+
+export const Capsule = memo(function Capsule({ event, onAnswer }: Props) {
   useLanguage();
-  const { icon, tone, title, detail, action } = describe(event);
+  const { icon, tone, title, detail, buttons } = describe(event);
+  const timer = event.kind === "timer-set" ? event.timer : null;
   return (
     <>
       <span className="medallion" data-tone={tone}>
-        <Icon name={icon} />
+        {timer ? <Ring timer={timer} seconds /> : <Icon name={icon} />}
       </span>
       <span className="words">
-        <strong>{title}</strong>
+        <strong>{timer ? <Left timer={timer} seconds /> : title}</strong>
         <span>{detail}</span>
       </span>
-      {/* A press anywhere on the capsule opens the island; the button says so. */}
-      {action && (
-        <button type="button" data-tone={tone}>
-          {action}
-        </button>
+      {buttons && (
+        <span className="buttons">
+          {buttons.map(({ label, icon, tone: own, act: action }) => (
+            <button
+              key={label}
+              type="button"
+              data-tone={own ?? tone}
+              aria-label={icon && label}
+              onClick={(press) => {
+                // A press anywhere else on the capsule opens the island, and so does a button that does nothing itself.
+                if (!action) return;
+                press.stopPropagation();
+                act(action);
+                onAnswer();
+              }}
+            >
+              {icon ? <Icon name={icon} /> : label}
+            </button>
+          ))}
+        </span>
       )}
     </>
   );

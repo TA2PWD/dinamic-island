@@ -24,6 +24,7 @@ and Figma exports, which the app does not use.
 | [`theme/motion.css`](../../src/assets/theme/motion.css) | Every duration, delay and curve, including the spring |
 | [`theme/themes/dark.css`](../../src/assets/theme/themes/dark.css) | The dark theme: colours and shadows. It is the default |
 | [`theme/island.ts`](../../src/assets/theme/island.ts) | The island's sizes and the close delay, as numbers, and `islandVariables` |
+| [`theme/ruler.ts`](../../src/assets/theme/ruler.ts) | The Timer tab's ruler, as numbers, because it is drawn and dragged by them |
 | [`styles/index.css`](../../src/assets/styles/index.css) | Every style sheet, in order. `main.tsx` imports it after the theme |
 | [`styles/base.css`](../../src/assets/styles/base.css) | The page: transparent, no margins, no selection, reduced motion |
 | [`styles/island.css`](../../src/assets/styles/island.css) | The island, its shoulders, the closed and open island, the tab bar |
@@ -47,7 +48,7 @@ Every value is a CSS variable named after its Figma variable or style: `color/st
 | Variables | From | In |
 |---|---|---|
 | `--color-*`, `--elevation-*` | The Figma "Color" collection and the elevation styles | The theme file |
-| `--size-radius-*`, `--size-space-*`, `--size-border-*`, `--size-button-*`, `--size-row-*`, `--size-icon-tile-*` | The Figma "Size" collection | `base.css` |
+| `--size-radius-*`, `--size-space-*`, `--size-border-*`, `--size-button-*`, `--size-row-*`, `--size-icon-tile-*`, `--size-icon-button-*`, `--size-timer-*` | The Figma "Size" collection | `base.css` |
 | `--size-notch-*`, `--size-capsule-*`, `--size-line-*`, `--size-side-*`, `--size-panel-*`, `--size-tab-*`, `--size-tip-*`, `--size-shoulder` | The Figma "Size" collection | `island.ts` |
 | `--font-*`, `--text-*` | The Figma text styles | `base.css` |
 | `--motion-*` | The Timings sections of the Closed island and Open island pages | `motion.css` |
@@ -102,6 +103,9 @@ The files have English names. The Figma names they come from:
 | `camera` | `ikon/kamera` | `wifi-off` | `ikon/internet yok` |
 | `caps` | `ikon/büyük harf` | `num` | Not in Figma |
 | `charging` | `ikon/şarj` | `check` | `ikon/tik` |
+
+`play`, `pause`, `restart`, `stop`, `sound`, `sound-off`, `lap` and `plus` come from the Timer page's Parts section
+(`37:703`).
 
 | Tab icon | Figma | Tab icon | Figma |
 |---|---|---|---|
@@ -171,6 +175,8 @@ For how it looks, compare with Figma in a plain browser (`npm run dev`).
 
 ## Known gaps
 
+- The ruler's sizes, `--size-timer-*`, `--size-icon-button-size` and `size/notch/ring` are measured from the Timer and
+  Closed island pages; Figma has no variables for them yet.
 - There is only the dark theme, and no setting to choose a theme.
 - The selected tab icons draw their cut-outs in the surface colour, not as holes. On the selected tab's
   lighter fill they are slightly darker than the fill around them.

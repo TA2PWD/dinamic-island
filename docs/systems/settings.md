@@ -33,7 +33,7 @@ The file is `settings.json` in the app's config folder, which Tauri gives as `ap
 | `settings.json` | The settings |
 | `settings.backup.json` | The previous `settings.json`, kept by every write |
 | `settings.broken.json` | A `settings.json` that could not be read, set aside |
-| `settings.new.json` | Exists only for a moment during a write |
+| `settings.json.new` | Exists only for a moment during a write |
 
 ### Reading
 
@@ -66,9 +66,11 @@ writing it. Only the next start sets a broken file aside.
 
 `save` writes in three steps, so a crash cannot leave half a file behind:
 
-1. Write the new settings to `settings.new.json`.
-2. Copy the current `settings.json` to `settings.backup.json`.
-3. Rename `settings.new.json` to `settings.json`, replacing it in one step.
+1. Copy the current `settings.json` to `settings.backup.json`.
+2. Write the new settings to `settings.json.new`.
+3. Rename `settings.json.new` to `settings.json`, replacing it in one step.
+
+The last two are `replace` in [`files.rs`](../../src-tauri/src/files.rs), which the timers' file uses too.
 
 Today `save` runs only when the file does not exist yet. Nothing else writes the settings.
 
@@ -84,7 +86,7 @@ in `settings.rs` and `DEFAULTS` in `settings.ts`.
 | `overMaximised` | `line`, `notch` or `hidden` | Rust, `as_wanted` | What the island becomes over a maximised window; see [window.md](window.md) |
 | `showDate` | `true` or `false` | Web, `Island` | The date beside the time in the notch |
 | `hour12` | `true` or `false` | Web, `clockTime` | A clock of 12 hours instead of 24 |
-| `quiet` | `{ on, from, to }` | Web, `isQuiet` | Quiet hours, as `"22:00"`; only important events show; see [events.md](events.md) |
+| `quiet` | `{ on, from, to, whileFocusing }` | Web, `isQuiet` | Quiet hours, as `"22:00"`; only important events show; see [events.md](events.md). `whileFocusing` makes a running focus round quiet too, even with `on` off |
 | `eventsOff` | List of event kinds | Web, the event queue | Events turned off; see [events.md](events.md) |
 | `shortcuts` | `{ open }` | Rust, at start-up | The shortcut that opens the island, as `"Ctrl+Alt+Space"`; empty for none; see [input.md](input.md) |
 
@@ -122,7 +124,7 @@ browser than in the real app.
 - `settings.rs`: the first start writes the defaults; what is saved is loaded and the old file is backed
   up; a missing setting takes its default, with a byte order mark in front; a broken file is set aside, but a
   half-written one is left alone while the app runs.
-- `settings.test.ts`: quiet hours within a day and past midnight.
+- `settings.test.ts`: quiet hours within a day and past midnight, and during a focus round.
 
 ## Known gaps
 

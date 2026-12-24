@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import type { Timer } from "../timers/state.ts";
 import type { Incoming, IslandEvent } from "./catalogue.ts";
-import { EMPTY, MAX_WAIT_MS, changeMode, clearMissed, receive, release, tick, traceOf, type EventState } from "./queue.ts";
+import { EMPTY, MAX_WAIT_MS, changeMode, clearMissed, receive, release, settle, tick, traceOf, type EventState } from "./queue.ts";
 
 const offline: IslandEvent = { kind: "offline" };
 const online: IslandEvent = { kind: "online" };
@@ -111,4 +112,45 @@ test("a capsule stays a moment after the pointer leaves it", () => {
   const state = release(get(EMPTY, caps, 0), 5_000);
   assert.equal(shown(tick(state, 5_999)), "caps-lock");
   assert.equal(shown(tick(state, 6_000)), null);
+});
+
+const timer = (id: number, run: Timer["run"], phase?: "work" | "shortBreak"): Timer => ({
+  id,
+  name: null,
+  set: 60_000,
+  length: 60_000,
+  run,
+  focus: phase ? { phase, round: 1, setup: { focus: 25, shortBreak: 5, longBreak: 15, rounds: 4 } } : null,
+});
+const upEvent = (t: Timer): IslandEvent => ({ kind: "time-up", id: t.id, timer: t, late: 0 });
+
+test("two timers that end together are told one after the other", () => {
+  const [one, two] = [timer(1, { state: "over", at: 0 }), timer(2, { state: "over", at: 0 })];
+  let state = get(get(EMPTY, upEvent(one), 0), upEvent(two), 10);
+  assert.equal(state.waiting.length, 1);
+  state = settle(state, [two], 1_000);
+  assert.deepEqual(state.current?.event, upEvent(two), "the first was answered");
+  assert.equal(shown(settle(state, [], 2_000)), null);
+});
+
+test("a timer that was set is no news once it has stopped", () => {
+  const set = timer(1, { state: "running", ends: 60_000 });
+  const state = get({ ...EMPTY, mode: "open" }, { kind: "timer-set", id: 1, timer: set }, 0);
+  assert.equal(shown(changeMode(settle(state, [set], 5), "show", 10)), "timer-set");
+  assert.equal(shown(changeMode(settle(state, [timer(1, { state: "paused", left: 5 })], 5), "show", 10)), null);
+});
+
+test("a timer that ends is told in quiet hours, and kept when the island is hidden", () => {
+  const over = upEvent(timer(1, { state: "over", at: 0 }));
+  assert.equal(shown(get({ ...EMPTY, mode: "quiet" }, over, 0)), "time-up");
+  assert.equal(get({ ...EMPTY, mode: "hidden" }, over, 0).missed.length, 1);
+});
+
+test("the notch shows the question about the break, then the timer that ends first", () => {
+  const question = timer(1, { state: "over", at: 0 }, "work");
+  const [late, soon] = [timer(2, { state: "running", ends: 900 }), timer(3, { state: "running", ends: 500 })];
+  assert.deepEqual(traceOf(EMPTY, [late, question, soon]), { kind: "break-question", timer: question });
+  assert.deepEqual(traceOf(EMPTY, [late, soon]), { kind: "timer", timer: soon });
+  assert.equal(traceOf(get(EMPTY, offline, 0), [soon])?.kind, "offline");
+  assert.equal(traceOf(EMPTY, [timer(1, { state: "over", at: 0 }, "shortBreak"), timer(2, { state: "paused", left: 5 })]), null);
 });

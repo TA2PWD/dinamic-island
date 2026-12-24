@@ -28,4 +28,7 @@
   --motion-tab-in: 220ms ease-out;
   --motion-tip-in: 120ms;
   --motion-hover: 120ms;
+
+  /* The number of a timer whose time is up. */
+  --motion-blink: 1s steps(1) infinite;
 }

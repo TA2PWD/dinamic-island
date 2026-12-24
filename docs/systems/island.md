@@ -60,7 +60,8 @@ The pointer opens and closes it with a timer:
 1. While the pointer is on the island, after `openDelayMs` (a setting) the island opens.
 2. When the pointer leaves, after `CLOSE_DELAY_MS` it closes. Coming back before that keeps it open.
 3. Resting on a capsule does not open the island, so the capsule's own button can be pressed. A press on
-   the capsule opens it at once.
+   the capsule opens it at once. A button that answers the event keeps it closed under the resting pointer
+   (`stayClosed`).
 
 The keyboard overrides the pointer:
 
@@ -91,7 +92,7 @@ The notch shows:
 - the time (`clockTime`), as `20:09`, or `8:09 pm` when the `hour12` setting is on,
 - the date (`clockDay`), as the short weekday, the day and the short month, when the `showDate`
   setting is on; the weekday comes first, which Turkish formatting alone would not do,
-- in place of the date, the trace of an event, such as the battery's charge; see [events.md](events.md).
+- in place of the date, the trace of an event, such as the battery's charge or a timer's ring; see [events.md](events.md).
 
 `useNow` renews the time just after each minute begins.
 

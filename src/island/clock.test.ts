@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { clockDate, clockDay, clockPieces, clockTime } from "./clock.ts";
+import { clockAt, clockDate, clockDay, clockPieces, clockTime } from "./clock.ts";
 
 const now = new Date(2026, 11, 21, 20, 9);
 
@@ -34,4 +34,12 @@ test("the sign for the half of the day stands apart, on the side its language pu
     { text: "8:09", sign: false },
     { text: "pm", sign: true },
   ]);
+});
+
+test("a time inside a sentence takes the Turkish ending of the last number said", () => {
+  const at = (h: number, m: number, hour12 = false) => clockAt(new Date(2026, 11, 21, h, m), "tr", hour12);
+  assert.deepEqual([at(20, 22), at(21, 29), at(20, 12), at(9, 40), at(9, 5)], ["20.22'de", "21.29'da", "20.12'de", "09.40'ta", "09.05'te"]);
+  assert.deepEqual([at(20, 0), at(0, 0), at(19, 0), at(20, 30), at(20, 50)], ["20.00'de", "00.00'da", "19.00'da", "20.30'da", "20.50'de"]);
+  assert.match(at(20, 0, true), /8\.00'de$/);
+  assert.equal(clockAt(new Date(2026, 11, 21, 20, 22), "en", false), "20:22");
 });
