@@ -6,6 +6,7 @@
     "label": "Sekmeler",
     "today": "Ana sayfa",
     "timer": "Zamanlayıcı",
+    "weather": "Hava durumu",
     "example": "Örnek",
     "failed": "Bu sekme açılamadı",
     "retry": "Yeniden dene"
@@ -111,6 +112,116 @@
     "lap": "Tur",
     "lapRunning": "{{lap}}. tur, sürüyor",
     "lapDone": "{{lap}}. tur"
+  },
+  "weather": {
+    "now": "Şimdi",
+    "today": "Bugün",
+    "week": "7 gün",
+    "here": "Konumum",
+    "primary": "Birincil",
+    "second": "İkinci yer",
+    "degrees": "{{degrees}}°",
+    "percent": "%{{percent}}",
+    "speed": "{{speed}} km/sa",
+    "feels": "Hissedilen",
+    "wind": "Rüzgâr",
+    "humidity": "Nem",
+    "range": "En yüksek {{high}}, en düşük {{low}}",
+    "condition": {
+      "clear": "Açık",
+      "partly": "Parçalı bulutlu",
+      "cloudy": "Bulutlu",
+      "fog": "Sisli",
+      "drizzle": "Çiseleyen yağmur",
+      "rain": "Yağmurlu",
+      "snow": "Karlı",
+      "thunder": "Gök gürültülü"
+    },
+    "starts": {
+      "rain": "Yağmur {{time}} başlıyor",
+      "snow": "Kar {{time}} başlıyor"
+    },
+    "stops": {
+      "rain": "Yağmur {{time}} duruyor",
+      "snow": "Kar {{time}} duruyor"
+    },
+    "goesOn": {
+      "rain": "Yağmur gün boyu sürüyor",
+      "snow": "Kar gün boyu sürüyor"
+    },
+    "frostAt": "{{time}} don bekleniyor",
+    "frostNow": "Don var",
+    "windAt": "{{time}} kuvvetli rüzgâr",
+    "windNow": "Kuvvetli rüzgâr var",
+    "allDay": {
+      "clear": "Gün boyu açık",
+      "partly": "Gün boyu parçalı bulutlu",
+      "cloudy": "Gün boyu bulutlu",
+      "fog": "Gün boyu sisli"
+    },
+    "onDay": {
+      "rain": "{{day}} yağmur bekleniyor",
+      "snow": "{{day}} kar bekleniyor",
+      "frost": "{{day}} don bekleniyor"
+    },
+    "onToday": {
+      "rain": "Bugün yağmur bekleniyor",
+      "snow": "Bugün kar bekleniyor",
+      "frost": "Bugün don bekleniyor"
+    },
+    "allWeek": {
+      "clear": "Haftanın çoğu açık",
+      "partly": "Haftanın çoğu parçalı bulutlu",
+      "cloudy": "Haftanın çoğu bulutlu",
+      "fog": "Haftanın çoğu sisli"
+    },
+    "event": {
+      "wind": "Kuvvetli rüzgâr",
+      "windDetail": "{{place}}, {{time}} {{speed}}",
+      "frost": "Don bekleniyor",
+      "frostDetail": "{{place}}, {{time}} {{degrees}}",
+      "until": "{{place}}, {{time}} kadar",
+      "untilMorning": "{{place}}, sabaha kadar",
+      "show": "Göster"
+    },
+    "add": "Yer ekle",
+    "places": "Yerler",
+    "settings": "Ayarlar",
+    "back": "Geri",
+    "close": "Kapat",
+    "offline": "İnternet yok, son bilgi {{time}}",
+    "old": "Yenilenemedi, son bilgi {{time}}",
+    "loading": "Hava durumu alınıyor",
+    "loadingDetail": "Birkaç saniye sürer.",
+    "locationNotice": "Yaklaşık konumun hava ve yer adı servislerine gönderilir.",
+    "failed": "Hava durumu alınamadı",
+    "failedDetail": "Az sonra kendiliğinden yeniden denenir.",
+    "retry": "Yeniden dene",
+    "locationOff": "Konumuna ulaşılamıyor",
+    "locationOffDetail": "Windows'ta konum kapalı. Yeri elle de seçebilirsin.",
+    "openSettings": "Windows ayarını aç",
+    "find": "Yer ara",
+    "useLocation": "Birincil yer için konumumu kullan",
+    "fromLocation": "Konumundan alınıyor, ana sayfada görünür",
+    "lastLocation": "Konumuna ulaşılamıyor, son bilinen yer",
+    "byHand": "Elle seçildi",
+    "byHandPrimary": "Elle seçildi, ana sayfada görünür",
+    "remove": "Kaldır",
+    "makePrimary": "Birincil yap",
+    "addThis": "Ekle",
+    "atMost": "En fazla iki yer.",
+    "swapNote": "En fazla iki yer. {{second}} birincil olursa {{first}} ikinci yer olur.",
+    "swapNoteLocation": "En fazla iki yer. {{second}} birincil olursa konum kapanır, {{first}} ikinci yer olarak kalır.",
+    "searchHint": "Bir şehir ya da ilçe yaz",
+    "searching": "Aranıyor",
+    "nothingFound": "Bu adla bir yer bulunamadı",
+    "searchFailed": "Arama yapılamadı. İnternet bağlantını denetle.",
+    "replaceNote": "İki yer doluysa seçilen yer, ikinci yerin yerine geçer.",
+    "tellRain": "Yağmur başlamadan haber ver",
+    "tellWindAndFrost": "Kuvvetli rüzgâr ve don için haber ver",
+    "inNotch": "Sıcaklığı çentikte göster",
+    "fahrenheit": "Sıcaklığı Fahrenheit göster",
+    "source": "Hava: Open-Meteo, yer adı: BigDataCloud"
   },
   "age": {
     "now": "şimdi",

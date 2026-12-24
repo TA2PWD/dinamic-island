@@ -6,10 +6,11 @@ are done; see [performance.md](performance.md) and [language.md](../systems/lang
 
 ## Tabs
 
-- [ ] The other tabs, one by one; Timer is done. For each: everything open is discussed with the user, its document in
+- [ ] The other tabs, one by one; Timer and Weather are done. For each: everything open is discussed with the user, its document in
   [`docs/tabs/`](../tabs/) is updated, then it is written.
 - [ ] Timer: draw in Figma what was added while writing it (the chips under the mode picker, the break-finished capsule),
   and add its sizes as variables.
+- [ ] Weather: its card on Home, with the Home tab; its sizes as variables in Figma.
 
 ## Later
 

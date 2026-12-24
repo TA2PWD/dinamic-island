@@ -34,8 +34,9 @@ and Figma exports, which the app does not use.
 | [`fonts/`](../../src/assets/fonts/) | Geist and Geist Mono as `.woff2` files, `fonts.css`, and their licences |
 | [`icons/ui/`](../../src/assets/icons/ui/) | The small icons, one SVG each |
 | [`icons/tabs/`](../../src/assets/icons/tabs/) | The tab icons: `<name>.svg` and `<name>-selected.svg` |
-| [`icons/names.ts`](../../src/assets/icons/names.ts) | `ICON_NAMES`, `TAB_ICON_NAMES`, and their types |
-| [`icons/index.ts`](../../src/assets/icons/index.ts) | Loads every icon as a component: `iconSvg`, `tabIconSvg` |
+| [`icons/weather/`](../../src/assets/icons/weather/) | The weather icons, one SVG each, in the theme's colours |
+| [`icons/names.ts`](../../src/assets/icons/names.ts) | `ICON_NAMES`, `TAB_ICON_NAMES`, `WEATHER_ICON_NAMES`, and their types |
+| [`icons/index.ts`](../../src/assets/icons/index.ts) | Loads every icon as a component: `iconSvg`, `tabIconSvg`, `weatherIconSvg` |
 | [`scripts/clean-figma-icons.mjs`](../../scripts/clean-figma-icons.mjs) | Turns Figma's SVG exports into the files above |
 
 ## How it works
@@ -48,7 +49,7 @@ Every value is a CSS variable named after its Figma variable or style: `color/st
 | Variables | From | In |
 |---|---|---|
 | `--color-*`, `--elevation-*` | The Figma "Color" collection and the elevation styles | The theme file |
-| `--size-radius-*`, `--size-space-*`, `--size-border-*`, `--size-button-*`, `--size-row-*`, `--size-icon-tile-*`, `--size-icon-button-*`, `--size-timer-*` | The Figma "Size" collection | `base.css` |
+| `--size-radius-*`, `--size-space-*`, `--size-border-*`, `--size-button-*`, `--size-row-*`, `--size-icon-tile-*`, `--size-icon-button-*`, `--size-switch-*`, `--size-tag-*`, `--size-timer-*`, `--size-weather-*` | The Figma "Size" collection | `base.css` |
 | `--size-notch-*`, `--size-capsule-*`, `--size-line-*`, `--size-side-*`, `--size-panel-*`, `--size-tab-*`, `--size-tip-*`, `--size-shoulder` | The Figma "Size" collection | `island.ts` |
 | `--font-*`, `--text-*` | The Figma text styles | `base.css` |
 | `--motion-*` | The Timings sections of the Closed island and Open island pages | `motion.css` |
@@ -82,13 +83,14 @@ and Cascadia Mono.
 Each icon is an SVG file exported from Figma, drawn in `currentColor` so it takes the colour of its text
 or tone. In the selected tab icons, the parts cut out of the filled shape are drawn in
 `var(--color-background-surface)`. `vite-plugin-svgr` turns a `file.svg?react` import into a React
-component; `icons/index.ts` loads them all and looks them up by name. Draw them with `Icon` and
-`TabIcon` from [`src/ui/Icon.tsx`](../../src/ui/Icon.tsx).
+component; `icons/index.ts` loads them all and looks them up by name. Draw them with `Icon`,
+`TabIcon` and `WeatherIcon` from [`src/ui/Icon.tsx`](../../src/ui/Icon.tsx).
 
 | Folder | Figma components | Size |
 |---|---|---|
 | `icons/ui/` | `ikon/<name>` on the Foundations and components page | 16×16, except `paused` at 14×14 |
 | `icons/tabs/` | `sekme/<name>` (normal) and `sekme-dolu/<name>` (selected) | 20×20 |
+| `icons/weather/` | `hava/<name>` on the Weather and Home pages | 24×24 |
 
 The files have English names. The Figma names they come from:
 
@@ -106,6 +108,18 @@ The files have English names. The Figma names they come from:
 
 `play`, `pause`, `restart`, `stop`, `sound`, `sound-off`, `lap` and `plus` come from the Timer page's Parts section
 (`37:703`).
+
+`location`, `star`, `wind` and `frost` come from the Weather page (`112:1498`: `konum`, `birincil`, `rüzgâr`, `don`), `drop`
+and `open` from the Clipboard page (`pano/renk`, `pano/aç`), `back` from the Notes page (`notlar/geri`). `search` and
+`settings` are the tab icons at 16×16, for buttons.
+
+| Weather icon | Figma | Weather icon | Figma |
+|---|---|---|---|
+| `clear-day` | `güneş` | `clear-night` | `ay` |
+| `partly-day` | `güneş ve bulut` | `partly-night` | `ay ve bulut` |
+| `cloudy` | `bulut` | `fog` | `sis` |
+| `rain` | `yağmur` | `snow` | `kar` |
+| `thunder` | `gök gürültüsü` | | |
 
 | Tab icon | Figma | Tab icon | Figma |
 |---|---|---|---|
@@ -156,7 +170,8 @@ The files have English names. The Figma names they come from:
 - **Figma names.** A value has the name of its Figma variable or style.
 - **Icons from Figma.** Icons are exported from Figma and cleaned with the script, never drawn by hand.
 - **Icons use `currentColor`.** No colour is fixed inside an icon file, apart from the surface colour of
-  a selected tab icon's cut-outs.
+  a selected tab icon's cut-outs and the weather icons, which take several colours of the theme through its variables. The
+  script does not make those: put the variables in by hand.
 
 ## Shared with the other side
 
@@ -175,7 +190,7 @@ For how it looks, compare with Figma in a plain browser (`npm run dev`).
 
 ## Known gaps
 
-- The ruler's sizes, `--size-timer-*`, `--size-icon-button-size` and `size/notch/ring` are measured from the Timer and
+- The ruler's sizes, `--size-timer-*`, `--size-weather-*`, `--size-switch-*`, `--size-icon-button-size` and `size/notch/ring` are measured from the Timer and
   Closed island pages; Figma has no variables for them yet.
 - There is only the dark theme, and no setting to choose a theme.
 - The selected tab icons draw their cut-outs in the surface colour, not as holes. On the selected tab's

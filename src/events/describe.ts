@@ -1,8 +1,11 @@
-import { t } from "../i18n/index.ts";
+import { currentLanguage, t } from "../i18n/index.ts";
+import { clockAt, clockUntil } from "../island/clock.ts";
 import { isBreak, isLastRound, type Action, type Timer } from "../timers/state.ts";
 import { digits, nameOf, span } from "../timers/text.ts";
 import type { IconName } from "../assets/icons/names.ts";
 import type { Tone } from "../ui/tone.ts";
+import { placeTime } from "../weather/state.ts";
+import { degrees, nameOf as placeOf, speed } from "../weather/text.ts";
 import type { IslandEvent } from "./catalogue.ts";
 import type { Trace } from "./queue.ts";
 
@@ -24,7 +27,7 @@ export interface Description {
   buttons?: CapsuleButton[];
 }
 
-export function describe(event: IslandEvent): Description {
+export function describe(event: IslandEvent, hour12 = false): Description {
   switch (event.kind) {
     case "offline":
       return { icon: "wifi-off", tone: "warning", title: t("connection.lost"), detail: t("connection.lostDetail") };
@@ -58,6 +61,10 @@ export function describe(event: IslandEvent): Description {
       };
     case "focus-over":
       return focusOver(event.timer);
+    case "rain":
+    case "strong-wind":
+    case "frost":
+      return { ...weather(event, hour12), buttons: [{ label: t("weather.event.show") }] };
     case "missed":
       return {
         icon: "bell",
@@ -65,6 +72,37 @@ export function describe(event: IslandEvent): Description {
         title: t("missed.title", { count: event.count }),
         detail: t("missed.detail"),
         buttons: [{ label: t("missed.show") }],
+      };
+  }
+}
+
+/** Rain that lasts until one of these hours is said to last until morning. */
+const MORNING = { from: 5, to: 10 };
+
+function weather(event: Extract<IslandEvent, { kind: "rain" | "strong-wind" | "frost" }>, hour12: boolean): Description {
+  const place = placeOf({ name: event.place });
+  const at = (seconds: number) => clockAt(placeTime(seconds, event.offset), currentLanguage(), hour12);
+  switch (event.kind) {
+    case "rain": {
+      const end = event.end === null ? null : placeTime(event.end, event.offset);
+      let detail = place;
+      if (end && end.getHours() >= MORNING.from && end.getHours() <= MORNING.to) detail = t("weather.event.untilMorning", { place });
+      else if (end) detail = t("weather.event.until", { place, time: clockUntil(end, currentLanguage(), hour12) });
+      return { icon: "drop", tone: "info", title: t(`weather.starts.${event.snow ? "snow" : "rain"}`, { time: at(event.start) }), detail };
+    }
+    case "strong-wind":
+      return {
+        icon: "wind",
+        tone: "warning",
+        title: t("weather.event.wind"),
+        detail: t("weather.event.windDetail", { place, time: at(event.at), speed: speed(event.speed) }),
+      };
+    case "frost":
+      return {
+        icon: "frost",
+        tone: "warning",
+        title: t("weather.event.frost"),
+        detail: t("weather.event.frostDetail", { place, time: at(event.at), degrees: degrees(event.temperature, event.fahrenheit) }),
       };
   }
 }
@@ -95,8 +133,8 @@ function focusOver(timer: Timer): Description {
 }
 
 /** In the missed list, what happened comes before the number. */
-export function describeMissed(event: IslandEvent): Description {
-  const seen = describe(event);
+export function describeMissed(event: IslandEvent, hour12 = false): Description {
+  const seen = describe(event, hour12);
   return event.kind === "battery-low" ? { ...seen, title: seen.detail, detail: seen.title } : seen;
 }
 

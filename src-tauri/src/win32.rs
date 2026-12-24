@@ -1,19 +1,27 @@
 //! The few things the island asks Windows: where the pointer is, which windows
-//! someone can see, keeping the island above them, where typing goes, shortcuts, and
-//! the computer's own signals and its language.
+//! someone can see, keeping the island above them, where typing goes, shortcuts, the
+//! computer's own signals and its language, where the computer is, and requests to the internet.
 
 use std::ffi::c_void;
 use std::path::Path;
+use std::sync::mpsc;
 use std::thread;
 use std::time::Duration;
 
-use windows::Win32::Foundation::{HANDLE, HWND, LPARAM, LRESULT, POINT, RECT, WAIT_OBJECT_0, WPARAM};
+use windows::Devices::Geolocation::{GeolocationAccessStatus, Geolocator};
+use windows::Foundation::TimeSpan;
+use windows::Win32::Foundation::{E_FAIL, HANDLE, HWND, LPARAM, LRESULT, POINT, RECT, WAIT_OBJECT_0, WPARAM};
 use windows::Win32::Globalization::{GetUserPreferredUILanguages, MUI_LANGUAGE_NAME};
 use windows::Win32::Graphics::Dwm::{DWMWA_CLOAKED, DwmGetWindowAttribute};
 use windows::Win32::Graphics::Gdi::{GetMonitorInfoW, MONITOR_DEFAULTTOPRIMARY, MONITORINFO, MonitorFromPoint};
 use windows::Win32::Media::Audio::{PlaySoundW, SND_ASYNC, SND_MEMORY, SND_NODEFAULT};
 use windows::Win32::Networking::NetworkListManager::{
     INetworkListManager, INetworkListManagerEvents, INetworkListManagerEvents_Impl, NLM_CONNECTIVITY, NetworkListManager,
+};
+use windows::Win32::Networking::WinHttp::{
+    INTERNET_DEFAULT_HTTPS_PORT, WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_FLAG_SECURE, WINHTTP_QUERY_FLAG_NUMBER,
+    WINHTTP_QUERY_STATUS_CODE, WinHttpCloseHandle, WinHttpConnect, WinHttpOpen, WinHttpOpenRequest, WinHttpQueryHeaders, WinHttpReadData,
+    WinHttpReceiveResponse, WinHttpSendRequest, WinHttpSetTimeouts,
 };
 use windows::Win32::Storage::FileSystem::{
     FILE_NOTIFY_CHANGE_FILE_NAME, FILE_NOTIFY_CHANGE_LAST_WRITE, FindFirstChangeNotificationW, FindNextChangeNotification,
@@ -22,7 +30,8 @@ use windows::Win32::System::Com::{
     CLSCTX_ALL, COINIT_MULTITHREADED, CoCreateInstance, CoInitializeEx, IConnectionPoint, IConnectionPointContainer,
 };
 use windows::Win32::System::Power::{
-    DEVICE_NOTIFY_SUBSCRIBE_PARAMETERS, GetSystemPowerStatus, PowerSettingRegisterNotification, SYSTEM_POWER_STATUS,
+    DEVICE_NOTIFY_SUBSCRIBE_PARAMETERS, GetSystemPowerStatus, PowerRegisterSuspendResumeNotification, PowerSettingRegisterNotification,
+    SYSTEM_POWER_STATUS,
 };
 use windows::Win32::System::SystemServices::{GUID_ACDC_POWER_SOURCE, GUID_BATTERY_PERCENTAGE_REMAINING};
 use windows::Win32::System::Threading::{INFINITE, WaitForSingleObject};
@@ -33,10 +42,11 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{
     KEYEVENTF_UNICODE, MOD_ALT, MOD_CONTROL, MOD_NOREPEAT, MOD_SHIFT, MOD_WIN, RegisterHotKey, SendInput, VIRTUAL_KEY, VK_CAPITAL,
     VK_LBUTTON, VK_NUMLOCK, VK_RBUTTON, VK_RMENU,
 };
+use windows::Win32::UI::Shell::ShellExecuteW;
 use windows::Win32::UI::WindowsAndMessaging::{
     CHILDID_SELF, DEVICE_NOTIFY_CALLBACK, DispatchMessageW, EVENT_OBJECT_CLOAKED, EVENT_OBJECT_HIDE, EVENT_OBJECT_SHOW,
     EVENT_OBJECT_UNCLOAKED, EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_MINIMIZEEND, EVENT_SYSTEM_MINIMIZESTART, GA_ROOT, GetAncestor,
-    OBJID_WINDOW, WINEVENT_OUTOFCONTEXT, WINEVENT_SKIPOWNPROCESS,
+    OBJID_WINDOW, PBT_APMRESUMEAUTOMATIC, SW_SHOWNORMAL, WINEVENT_OUTOFCONTEXT, WINEVENT_SKIPOWNPROCESS,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DefWindowProcW, EnumWindows, GWL_EXSTYLE, GWL_STYLE, GetClassNameW, GetCursorPos, GetForegroundWindow, GetMessageW,
@@ -225,6 +235,130 @@ unsafe extern "system" fn on_power_change(context: *const c_void, _: u32, _: *co
     let changed = unsafe { &*(context as *const PowerChanged) };
     changed();
     0
+}
+
+/// Calls `woke` when the computer wakes from sleep, on a thread of Windows's own, until the app ends.
+pub fn follow_resume(woke: impl Fn() + Send + Sync + 'static) {
+    // Kept until the app ends, as Windows keeps calling it; the parameters too, as they are not copied.
+    let woke: PowerChanged = Box::new(woke);
+    let woke: &'static PowerChanged = Box::leak(Box::new(woke));
+    let ask = Box::leak(Box::new(DEVICE_NOTIFY_SUBSCRIBE_PARAMETERS {
+        Callback: Some(on_resume),
+        Context: woke as *const PowerChanged as *mut c_void,
+    }));
+    let mut registration = std::ptr::null_mut();
+    let recipient = HANDLE(ask as *const _ as *mut c_void);
+    let done = unsafe { PowerRegisterSuspendResumeNotification(DEVICE_NOTIFY_CALLBACK, recipient, &mut registration) };
+    if done.is_err() {
+        eprintln!("Windows does not tell when the computer wakes: {done:?}");
+    }
+}
+
+unsafe extern "system" fn on_resume(context: *const c_void, what: u32, _: *const c_void) -> u32 {
+    if what == PBT_APMRESUMEAUTOMATIC {
+        // SAFETY: `follow_resume` passes this pointer and never frees it.
+        let woke = unsafe { &*(context as *const PowerChanged) };
+        woke();
+    }
+    0
+}
+
+/// Why there is no location.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum NoLocation {
+    /// It is turned off in the Windows settings, for everyone or for desktop apps.
+    Denied,
+    Failed,
+}
+
+/// Where the computer is: latitude and longitude. Waits for it, and for the user if Windows asks them.
+pub fn location() -> Result<(f64, f64), NoLocation> {
+    let access = wait(Duration::from_secs(60), |done| {
+        Geolocator::RequestAccessAsync()?.when(move |result| {
+            let _ = done.send(result);
+        })
+    });
+    match access {
+        Ok(GeolocationAccessStatus::Allowed) => {}
+        Ok(_) => return Err(NoLocation::Denied),
+        Err(_) => return Err(NoLocation::Failed),
+    }
+    let seconds = |seconds: i64| TimeSpan { Duration: seconds * 10_000_000 };
+    let found = wait(Duration::from_secs(30), |done| {
+        Geolocator::new()?.GetGeopositionAsyncWithAgeAndTimeout(seconds(600), seconds(20))?.when(move |result| {
+            let _ = done.send(result.and_then(|found| found.Coordinate()?.Point()?.Position()));
+        })
+    });
+    found.map(|at| (at.Latitude, at.Longitude)).map_err(|_| NoLocation::Failed)
+}
+
+/// Opens the page of the Windows settings where the location is turned on.
+pub fn open_location_settings() {
+    unsafe { ShellExecuteW(None, w!("open"), w!("ms-settings:privacy-location"), None, None, SW_SHOWNORMAL) };
+}
+
+/// The text at an `https://` address, through Windows's own client: it knows the user's proxy and
+/// certificates. Anything but a success is an error.
+///
+/// WinHTTP, because `Windows.Web.Http` and WinINet cannot agree on a secure connection with
+/// api.open-meteo.com (0x80072F8F), while this and the browsers can.
+pub fn fetch(address: &str) -> Result<String, String> {
+    let (host, path) = address.strip_prefix("https://").and_then(|rest| rest.split_once('/')).ok_or("not an https address")?;
+    get(&HSTRING::from(host), &HSTRING::from(format!("/{path}"))).map_err(|e| e.to_string())
+}
+
+/// A handle of WinHTTP, closed at the end.
+struct Http(*mut c_void);
+
+impl Http {
+    fn new(handle: *mut c_void) -> windows::core::Result<Self> {
+        if handle.is_null() { Err(windows::core::Error::from_thread()) } else { Ok(Self(handle)) }
+    }
+}
+
+impl Drop for Http {
+    fn drop(&mut self) {
+        let _ = unsafe { WinHttpCloseHandle(self.0) };
+    }
+}
+
+fn get(host: &HSTRING, path: &HSTRING) -> windows::core::Result<String> {
+    const OK: u32 = 200;
+    const TIMEOUT_MS: i32 = 10_000;
+    unsafe {
+        // Without a name for the client: the services need to know nothing of it.
+        let session = Http::new(WinHttpOpen(None, WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, None, None, 0))?;
+        WinHttpSetTimeouts(session.0, TIMEOUT_MS, TIMEOUT_MS, TIMEOUT_MS, TIMEOUT_MS)?;
+        let connection = Http::new(WinHttpConnect(session.0, host, INTERNET_DEFAULT_HTTPS_PORT, 0))?;
+        let request = Http::new(WinHttpOpenRequest(connection.0, w!("GET"), path, None, None, std::ptr::null(), WINHTTP_FLAG_SECURE))?;
+        WinHttpSendRequest(request.0, None, None, 0, 0, 0)?;
+        WinHttpReceiveResponse(request.0, std::ptr::null_mut())?;
+
+        let (mut status, mut size) = (0u32, size_of::<u32>() as u32);
+        let what = WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER;
+        WinHttpQueryHeaders(request.0, what, None, Some((&raw mut status).cast()), &mut size, std::ptr::null_mut())?;
+        if status != OK {
+            return Err(windows::core::Error::new(E_FAIL, format!("the answer was {status}")));
+        }
+        let (mut text, mut part) = (Vec::new(), [0u8; 8192]);
+        loop {
+            let mut read = 0;
+            WinHttpReadData(request.0, part.as_mut_ptr().cast(), part.len() as u32, &mut read)?;
+            if read == 0 {
+                return Ok(String::from_utf8_lossy(&text).into_owned());
+            }
+            text.extend_from_slice(&part[..read as usize]);
+        }
+    }
+}
+
+type Done<T> = mpsc::Sender<windows::core::Result<T>>;
+
+/// Starts something that Windows ends on another thread, and waits for it, but no longer than `most`.
+fn wait<T>(most: Duration, start: impl FnOnce(Done<T>) -> windows::core::Result<()>) -> Result<T, String> {
+    let (done, answer) = mpsc::channel();
+    start(done).map_err(|e| e.to_string())?;
+    answer.recv_timeout(most).map_err(|e| e.to_string())?.map_err(|e| e.to_string())
 }
 
 /// Windows's own view of the internet connection. Belongs to the thread that made it.

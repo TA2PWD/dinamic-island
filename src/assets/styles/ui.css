@@ -23,12 +23,18 @@
   --tone-soft: var(--color-status-progress-soft);
 }
 
+[data-tone="info"] {
+  --tone: var(--color-status-info);
+  --tone-soft: var(--color-status-info-soft);
+}
+
 [data-tone="notification"] {
   --tone: var(--color-accent-notification);
   --tone-soft: var(--color-accent-notification-soft);
 }
 
-.icon {
+.icon,
+.weather-icon {
   display: block;
   flex: none;
   overflow: visible;
@@ -115,6 +121,76 @@
   padding: 0;
 }
 
+.button .icon {
+  width: var(--size-button-icon);
+  height: var(--size-button-icon);
+}
+
+/* A setting with a `Switch` of Figma at its end; the whole row is the button. */
+.switch-row {
+  display: flex;
+  width: 100%;
+  height: var(--size-switch-row-height);
+  flex: none;
+  align-items: center;
+  gap: var(--size-space-md);
+  padding-inline: var(--size-space-md);
+  border: 0;
+  border-radius: var(--size-radius-md);
+  background: var(--color-background-card);
+  color: var(--color-text-primary);
+  font: var(--text-label-medium);
+  text-align: start;
+  white-space: nowrap;
+
+  &:hover {
+    background-image: linear-gradient(var(--color-state-hover), var(--color-state-hover));
+  }
+
+  &:focus-visible {
+    outline: var(--size-border-focus) solid var(--color-border-focus);
+    outline-offset: calc(-1 * var(--size-border-focus));
+  }
+
+  span {
+    margin-inline-end: auto;
+  }
+
+  small {
+    color: var(--color-text-secondary);
+    font: var(--text-caption-medium);
+  }
+
+  i {
+    width: var(--size-switch-width);
+    height: var(--size-switch-height);
+    flex: none;
+    padding: var(--size-switch-inset);
+    border-radius: var(--size-radius-full);
+    background: var(--color-fill-selected);
+    transition: background var(--motion-hover);
+
+    &::before {
+      display: block;
+      width: var(--size-switch-knob);
+      height: var(--size-switch-knob);
+      border-radius: var(--size-radius-full);
+      background: var(--color-text-secondary);
+      content: "";
+      transition: translate var(--motion-hover);
+    }
+  }
+
+  &[aria-checked="true"] i {
+    background: var(--color-text-primary);
+
+    &::before {
+      background: var(--color-background-surface);
+      translate: calc(var(--size-switch-width) - var(--size-switch-knob) - 2 * var(--size-switch-inset));
+    }
+  }
+}
+
 /* `List Row` in Figma. */
 .row {
   display: flex;
@@ -135,7 +211,19 @@
   }
 
   strong {
+    display: flex;
+    align-items: center;
+    gap: var(--size-space-sm);
     font: var(--text-label-medium);
+  }
+
+  .tag {
+    height: var(--size-tag-height);
+    padding-inline: var(--size-space-sm);
+    border-radius: var(--size-radius-xs);
+    background: var(--color-fill-selected);
+    color: var(--color-text-secondary);
+    font: var(--text-caption-medium);
   }
 
   .words > span,

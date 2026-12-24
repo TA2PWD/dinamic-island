@@ -70,7 +70,7 @@ writing it. Only the next start sets a broken file aside.
 2. Write the new settings to `settings.json.new`.
 3. Rename `settings.json.new` to `settings.json`, replacing it in one step.
 
-The last two are `replace` in [`files.rs`](../../src-tauri/src/files.rs), which the timers' file uses too.
+The last two are `replace` in [`files.rs`](../../src-tauri/src/files.rs), which the files of the timers and the weather use too.
 
 Today `save` runs only when the file does not exist yet. Nothing else writes the settings.
 

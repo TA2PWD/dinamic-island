@@ -383,3 +383,18 @@ Decisions taken before this file existed carry the date it was written, 2026-12-
 - **Reason:** An end time stays right without counting. One owner means the tab, the notch and the capsule can never
   disagree. An old sound would only be puzzling.
 - **See:** [timer.md](../tabs/timer.md#background-work)
+
+## 033: The weather, its services and the location
+
+- **Date:** 2026-12-24
+- **Situation:** The weather needs a forecast service, a location and the location's name. Windows gives coordinates but no
+  name, and the forecast service has no names for coordinates. Friends should not need an account or a key.
+- **Decision:** Open-Meteo gives the forecast and the search, BigDataCloud the name of the user's own location; both are
+  free without a key. The user's location is the primary place from the start, without asking first. It is
+  rounded to about 1 km before it is sent, and the loading and Places screens say that it is sent. Rust makes the requests,
+  through WinHTTP.
+- **Reason:** The tab is useful at the first start, and the place is easily changed. Windows still decides whether the app
+  gets the location. Rust tells of rain while the island is closed, and the content security policy keeps the web side off
+  the internet. `Windows.Web.Http` was tried first: it fails at the secure connection with api.open-meteo.com
+  (0x80072F8F), while WinHTTP, which checks the certificate just the same, does not. It also needs no new library.
+- **See:** [weather.md](../tabs/weather.md#where-it-comes-from)

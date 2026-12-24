@@ -25,6 +25,13 @@
   --size-row-header-height: 32px;
   --size-icon-tile-size: 28px;
   --size-icon-button-size: 37px;
+  --size-button-icon: 14px;
+  --size-tag-height: 16px;
+  --size-switch-row-height: 39px;
+  --size-switch-width: 32px;
+  --size-switch-height: 20px;
+  --size-switch-knob: 14px;
+  --size-switch-inset: 3px;
 
   /* The Timer tab: its large number and its icons, larger than elsewhere. */
   --size-timer-inset: 9px;
@@ -34,6 +41,22 @@
   --size-timer-round-height: 5px;
   --size-timer-lap-height: 53px;
   --size-timer-name-width: 150px;
+
+  /* The Weather tab: its cards, the columns of hours and days, and its icons. */
+  --size-weather-now-width: 196px;
+  --size-weather-card-gap: 10px;
+  --size-weather-column-gap: 6px;
+  --size-weather-hour-width: 42px;
+  --size-weather-day-width: 60px;
+  --size-weather-day-width-small: 33px;
+  --size-weather-today-width-small: 38px;
+  --size-weather-sentence-width: 118px;
+  --size-weather-icon: 22px;
+  --size-weather-icon-large: 28px;
+  --size-weather-icon-notch: 18px;
+  --size-weather-message-top: 30px;
+  --size-weather-medallion: 51px;
+  --size-weather-medallion-icon: 26px;
 
   /* Text styles, for the `font` property. The two Display styles also take their letter spacing. */
   --font-sans: "Geist Variable", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;

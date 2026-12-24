@@ -6,20 +6,25 @@ interface Props {
   icon: IconName;
   tone: Tone;
   title: string;
+  /** A word beside the title. */
+  tag?: string;
   detail: string;
   /** At the right end. */
   children?: ReactNode;
 }
 
 /** One row of a list, 44 px high (`List Row` in Figma). */
-export function ListRow({ icon, tone, title, detail, children }: Props) {
+export function ListRow({ icon, tone, title, tag, detail, children }: Props) {
   return (
     <li className="row">
       <span className="tile" data-tone={tone}>
         <Icon name={icon} />
       </span>
       <span className="words">
-        <strong>{title}</strong>
+        <strong>
+          {title}
+          {tag && <span className="tag">{tag}</span>}
+        </strong>
         <span>{detail}</span>
       </span>
       {children}

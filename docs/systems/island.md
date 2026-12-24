@@ -92,7 +92,8 @@ The notch shows:
 - the time (`clockTime`), as `20:09`, or `8:09 pm` when the `hour12` setting is on,
 - the date (`clockDay`), as the short weekday, the day and the short month, when the `showDate`
   setting is on; the weekday comes first, which Turkish formatting alone would not do,
-- in place of the date, the trace of an event, such as the battery's charge or a timer's ring; see [events.md](events.md).
+- in place of the date, the trace of an event, such as the battery's charge or a timer's ring; see [events.md](events.md). Without a trace,
+  the weather's icon and the temperature, if the Weather tab's setting is on.
 
 `useNow` renews the time just after each minute begins.
 

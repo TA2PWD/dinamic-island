@@ -6,6 +6,7 @@
     "label": "Tabs",
     "today": "Home",
     "timer": "Timer",
+    "weather": "Weather",
     "example": "Example",
     "failed": "This tab could not be opened",
     "retry": "Try again"
@@ -111,6 +112,116 @@
     "lap": "Lap",
     "lapRunning": "Lap {{lap}}, running",
     "lapDone": "Lap {{lap}}"
+  },
+  "weather": {
+    "now": "Now",
+    "today": "Today",
+    "week": "7 days",
+    "here": "My location",
+    "primary": "Primary",
+    "second": "Second place",
+    "degrees": "{{degrees}}°",
+    "percent": "{{percent}}%",
+    "speed": "{{speed}} km/h",
+    "feels": "Feels like",
+    "wind": "Wind",
+    "humidity": "Humidity",
+    "range": "High {{high}}, low {{low}}",
+    "condition": {
+      "clear": "Clear",
+      "partly": "Partly cloudy",
+      "cloudy": "Cloudy",
+      "fog": "Fog",
+      "drizzle": "Drizzle",
+      "rain": "Rain",
+      "snow": "Snow",
+      "thunder": "Thunderstorm"
+    },
+    "starts": {
+      "rain": "Rain starts at {{time}}",
+      "snow": "Snow starts at {{time}}"
+    },
+    "stops": {
+      "rain": "Rain stops at {{time}}",
+      "snow": "Snow stops at {{time}}"
+    },
+    "goesOn": {
+      "rain": "Rain all day",
+      "snow": "Snow all day"
+    },
+    "frostAt": "Frost expected at {{time}}",
+    "frostNow": "Frost now",
+    "windAt": "Strong wind at {{time}}",
+    "windNow": "Strong wind now",
+    "allDay": {
+      "clear": "Clear all day",
+      "partly": "Partly cloudy all day",
+      "cloudy": "Cloudy all day",
+      "fog": "Fog all day"
+    },
+    "onDay": {
+      "rain": "Rain expected on {{day}}",
+      "snow": "Snow expected on {{day}}",
+      "frost": "Frost expected on {{day}}"
+    },
+    "onToday": {
+      "rain": "Rain expected today",
+      "snow": "Snow expected today",
+      "frost": "Frost expected today"
+    },
+    "allWeek": {
+      "clear": "Clear most of the week",
+      "partly": "Partly cloudy most of the week",
+      "cloudy": "Cloudy most of the week",
+      "fog": "Fog most of the week"
+    },
+    "event": {
+      "wind": "Strong wind",
+      "windDetail": "{{place}}, {{speed}} at {{time}}",
+      "frost": "Frost expected",
+      "frostDetail": "{{place}}, {{degrees}} at {{time}}",
+      "until": "{{place}}, until {{time}}",
+      "untilMorning": "{{place}}, until morning",
+      "show": "Show"
+    },
+    "add": "Add place",
+    "places": "Places",
+    "settings": "Settings",
+    "back": "Back",
+    "close": "Close",
+    "offline": "No internet, last update {{time}}",
+    "old": "Not updated, last update {{time}}",
+    "loading": "Getting the weather",
+    "loadingDetail": "It takes a few seconds.",
+    "locationNotice": "Your approximate location is sent to the weather and place-name services.",
+    "failed": "The weather could not be read",
+    "failedDetail": "It is tried again by itself soon.",
+    "retry": "Try again",
+    "locationOff": "Your location cannot be reached",
+    "locationOffDetail": "Location is off in Windows. You can also choose a place by hand.",
+    "openSettings": "Open Windows setting",
+    "find": "Search place",
+    "useLocation": "Use my location for the primary place",
+    "fromLocation": "From your location, shown on Home",
+    "lastLocation": "Your location cannot be reached, last known place",
+    "byHand": "Chosen by hand",
+    "byHandPrimary": "Chosen by hand, shown on Home",
+    "remove": "Remove",
+    "makePrimary": "Make primary",
+    "addThis": "Add",
+    "atMost": "At most two places.",
+    "swapNote": "At most two places. If {{second}} becomes primary, {{first}} becomes the second place.",
+    "swapNoteLocation": "At most two places. If {{second}} becomes primary, the location turns off and {{first}} stays as the second place.",
+    "searchHint": "Type a city or a district",
+    "searching": "Searching",
+    "nothingFound": "No place with this name",
+    "searchFailed": "The search did not work. Check your internet connection.",
+    "replaceNote": "When there are two places, the chosen one takes the second place's spot.",
+    "tellRain": "Tell me before rain starts",
+    "tellWindAndFrost": "Tell me about strong wind and frost",
+    "inNotch": "Show the temperature in the notch",
+    "fahrenheit": "Show the temperature in Fahrenheit",
+    "source": "Weather: Open-Meteo, place name: BigDataCloud"
   },
   "age": {
     "now": "now",

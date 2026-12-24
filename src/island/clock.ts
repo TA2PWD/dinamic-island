@@ -8,7 +8,10 @@ function formatsOf(language: Language) {
   return {
     time: format({ hour: "2-digit", minute: "2-digit", hourCycle: "h23" }),
     time12: format({ hour: "numeric", minute: "2-digit", hourCycle: "h12" }),
+    hour: format({ hour: "2-digit", hourCycle: "h23" }),
+    hour12: format({ hour: "numeric", hourCycle: "h12" }),
     weekday: format({ weekday: "short" }),
+    longWeekday: format({ weekday: "long" }),
     day: format({ day: "numeric", month: "short" }),
     date: format({ weekday: "long", day: "numeric", month: "long" }),
   };
@@ -29,17 +32,34 @@ export function clockTime(now: Date, language: Language, hour12: boolean): strin
   return (hour12 ? time12 : time).format(now);
 }
 
-/** The Turkish ending for "at", by the last number said: "20.22'de", "21.29'da", "20.40'ta". */
-const ONES = ["da", "de", "de", "te", "te", "te", "da", "de", "de", "da"];
-const TENS = ["da", "da", "de", "da", "ta", "de"];
+/** The Turkish endings for "at" and "until", by the last number said: "20.22'de", "21.29'da", "20.40'ta"; "02.00'ye". */
+const AT = { ones: ["da", "de", "de", "te", "te", "te", "da", "de", "de", "da"], tens: ["da", "da", "de", "da", "ta", "de"] };
+const UNTIL = { ones: ["a", "e", "ye", "e", "e", "e", "ya", "ye", "e", "a"], tens: ["a", "a", "ye", "a", "a", "ye"] };
 
-/** The time as it is written inside a sentence: "20.22'de", "20:22". */
-export function clockAt(now: Date, language: Language, hour12: boolean): string {
+/** The time inside a sentence: "20.22", "20:22". */
+export function clockSaid(now: Date, language: Language, hour12: boolean): string {
   const time = clockTime(now, language, hour12);
+  return language === "tr" ? time.replace(":", ".") : time;
+}
+
+function withEnding(now: Date, language: Language, hour12: boolean, { ones, tens }: typeof AT): string {
+  const time = clockSaid(now, language, hour12);
   if (language !== "tr") return time;
   const hour = hour12 ? now.getHours() % 12 || 12 : now.getHours();
   const said = now.getMinutes() || hour;
-  return `${time.replace(":", ".")}'${said % 10 ? ONES[said % 10] : TENS[said / 10]}`;
+  return `${time}'${said % 10 ? ones[said % 10] : tens[said / 10]}`;
+}
+
+/** Something happens then: "20.22'de", "20:22". */
+export const clockAt = (now: Date, language: Language, hour12: boolean) => withEnding(now, language, hour12, AT);
+
+/** Something lasts until then: "02.00'ye", "02:00". */
+export const clockUntil = (now: Date, language: Language, hour12: boolean) => withEnding(now, language, hour12, UNTIL);
+
+/** Only the hour: "21"; with `hour12` "ÖS 9", "9 pm". */
+export function clockHour(now: Date, language: Language, hour12: boolean): string {
+  const { hour, hour12: half } = formats(language);
+  return (hour12 ? half : hour).format(now);
 }
 
 /** The clock of 12 hours in pieces, for drawing the sign for the half of the day smaller: "ÖS" first, or "pm" last. */
@@ -63,3 +83,9 @@ export function clockDay(now: Date, language: Language): string {
 
 /** "21 Aralık Pazartesi", "Monday 21 December" */
 export const clockDate = (now: Date, language: Language) => formats(language).date.format(now);
+
+/** "Pzt", "Mon" */
+export const clockWeekday = (now: Date, language: Language) => formats(language).weekday.format(now);
+
+/** "Pazartesi", "Monday" */
+export const clockLongWeekday = (now: Date, language: Language) => formats(language).longWeekday.format(now);

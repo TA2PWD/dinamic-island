@@ -96,9 +96,14 @@
     color: var(--color-text-secondary);
   }
 
-  /* With the trace of an event in place of the date. */
-  &[data-tone] {
+  /* With the trace of an event, or the temperature, in place of the date. */
+  &:is([data-tone], [data-weather]) {
     gap: var(--size-notch-status-gap);
+  }
+
+  .weather-icon {
+    width: var(--size-weather-icon-notch);
+    height: var(--size-weather-icon-notch);
   }
 
   .icon,

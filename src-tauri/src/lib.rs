@@ -15,6 +15,7 @@ mod texts;
 mod timers;
 mod trace;
 mod visibility;
+mod weather;
 mod win32;
 mod window;
 
@@ -35,6 +36,7 @@ use settings::Settings;
 use signals::News;
 use timers::{Action, Keeper, Timers};
 use visibility::Presence;
+use weather::Weather;
 use window::Wake;
 
 /// Sent to the web side as `island://status` whenever it changes; the same as in
@@ -120,8 +122,9 @@ fn trace(at: f64, name: String, detail: String) {
 
 /// The web side has begun to listen and wants to hear what is wrong already.
 #[tauri::command]
-fn announce(island: State<Island>, keeper: State<Keeper>) {
+fn announce(island: State<Island>, keeper: State<Keeper>, weather: State<weather::Keeper>) {
     keeper.wake(timers::Wake::Announce);
+    weather.wake(weather::Wake::Announce);
     // Fails only once the signals thread has ended, and then there is nothing to tell.
     let _ = island.news.send(News::Announce);
 }
@@ -135,6 +138,29 @@ fn timers(keeper: State<Keeper>) -> Timers {
 #[tauri::command(async)]
 fn act_on_timers(action: Action, app: AppHandle) {
     app.state::<Keeper>().act(&app, action);
+}
+
+#[tauri::command]
+fn weather(keeper: State<weather::Keeper>) -> Weather {
+    keeper.weather()
+}
+
+/// Off the main thread: it writes a file.
+#[tauri::command(async)]
+fn act_on_weather(action: weather::Action, app: AppHandle) {
+    app.state::<weather::Keeper>().act(&app, action);
+}
+
+/// Off the main thread: it waits for the internet.
+#[tauri::command(async)]
+fn search_places(text: String, island: State<Island>) -> Option<Vec<weather::Found>> {
+    let language = language(&island.settings.lock().unwrap());
+    weather::search(&text, language)
+}
+
+#[tauri::command]
+fn open_location_settings() {
+    win32::open_location_settings();
 }
 
 fn language(settings: &Settings) -> &'static str {
@@ -160,7 +186,10 @@ pub fn run() {
         .plugin(tauri_plugin_single_instance::init(|app, _, _| ask_keyboard(app, Ask::Take)))
         .invoke_handler(tauri::generate_handler![
             act_on_timers,
+            act_on_weather,
             announce,
+            open_location_settings,
+            search_places,
             set_regions,
             settings,
             status,
@@ -168,6 +197,7 @@ pub fn run() {
             timers,
             trace,
             trace_on,
+            weather,
             windows_language
         ])
         .on_window_event(|window, event| {
@@ -181,13 +211,15 @@ pub fn run() {
             let folder = app.path().app_config_dir()?;
             let settings = settings::load(&folder);
             let open = shortcuts::parse(&settings.shortcuts.open);
-            let language = language(&settings);
+            let first_language = language(&settings);
             let (wake, wakes) = mpsc::channel();
             let (news, arriving) = mpsc::channel();
             let (timer_wake, timer_wakes) = mpsc::channel();
             app.manage(Keeper::new(app.path().app_local_data_dir()?, timer_wake, || {
-                (texts::text(language, "timer.tea"), texts::text(language, "timer.pasta"))
+                (texts::text(first_language, "timer.tea"), texts::text(first_language, "timer.pasta"))
             }));
+            let (weather_wake, weather_wakes) = mpsc::channel();
+            app.manage(weather::Keeper::new(app.path().app_local_data_dir()?, weather_wake));
             app.manage(Island {
                 regions: Mutex::new(Vec::new()),
                 drawn: AtomicBool::new(false),
@@ -198,7 +230,7 @@ pub fn run() {
                 windows_changed: AtomicBool::new(true),
             });
 
-            let quit = MenuItem::with_id(app, "quit", texts::text(language, "tray.quit"), true, None::<&str>)?;
+            let quit = MenuItem::with_id(app, "quit", texts::text(first_language, "tray.quit"), true, None::<&str>)?;
             let mut tray =
                 TrayIconBuilder::new().tooltip("Dinamic Island").menu(&Menu::with_items(app, &[&quit])?).on_menu_event(|app, event| {
                     if event.id() == "quit" {
@@ -233,6 +265,11 @@ pub fn run() {
             });
             let ticking = app.clone();
             thread::spawn(move || timers::follow(ticking, timer_wakes));
+            let reading = app.clone();
+            thread::spawn(move || {
+                let settings = reading.clone();
+                weather::follow(reading, weather_wakes, || language(&settings.state::<Island>().settings.lock().unwrap()));
+            });
             thread::spawn(move || signals::follow(app, news, arriving));
             Ok(())
         })

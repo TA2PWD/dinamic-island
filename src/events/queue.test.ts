@@ -154,3 +154,13 @@ test("the notch shows the question about the break, then the timer that ends fir
   assert.equal(traceOf(get(EMPTY, offline, 0), [soon])?.kind, "offline");
   assert.equal(traceOf(EMPTY, [timer(1, { state: "over", at: 0 }, "shortBreak"), timer(2, { state: "paused", left: 5 })]), null);
 });
+
+test("wind and frost go before coming back online, and rain is missed in quiet hours", () => {
+  const frost: IslandEvent = { kind: "frost", place: null, offset: 0, at: 0, temperature: -2, fahrenheit: false };
+  const rain: IslandEvent = { kind: "rain", place: null, offset: 0, snow: false, start: 0, end: null };
+  assert.equal(shown(get(get(EMPTY, online, 0), frost, 1)), "frost");
+  assert.equal(shown(get(get(EMPTY, online, 0), rain, 1)), "online");
+  const quiet = get(changeMode(EMPTY, "quiet", 0), rain, 1);
+  assert.equal(shown(quiet), null);
+  assert.deepEqual(quiet.missed.map((entry) => entry.event.kind), ["rain"]);
+});

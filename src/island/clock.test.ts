@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { clockAt, clockDate, clockDay, clockPieces, clockTime } from "./clock.ts";
+import { clockAt, clockDate, clockDay, clockHour, clockPieces, clockTime, clockUntil } from "./clock.ts";
 
 const now = new Date(2026, 11, 21, 20, 9);
 
@@ -42,4 +42,16 @@ test("a time inside a sentence takes the Turkish ending of the last number said"
   assert.deepEqual([at(20, 0), at(0, 0), at(19, 0), at(20, 30), at(20, 50)], ["20.00'de", "00.00'da", "19.00'da", "20.30'da", "20.50'de"]);
   assert.match(at(20, 0, true), /8\.00'de$/);
   assert.equal(clockAt(new Date(2026, 11, 21, 20, 22), "en", false), "20:22");
+});
+
+test("until a time has a Turkish ending of its own", () => {
+  const until = (h: number, m = 0) => clockUntil(new Date(2026, 11, 21, h, m), "tr", false);
+  assert.deepEqual([until(2), until(0), until(20), until(6), until(9), until(23, 30)], ["02.00'ye", "00.00'a", "20.00'ye", "06.00'ya", "09.00'a", "23.30'a"]);
+  assert.equal(clockUntil(new Date(2026, 11, 21, 2), "en", false), "02:00");
+});
+
+test("the hour alone", () => {
+  const nine = new Date(2026, 11, 21, 21);
+  assert.deepEqual([clockHour(nine, "tr", false), clockHour(nine, "tr", true), clockHour(nine, "en", true)], ["21", "ÖS 9", "9 pm"]);
+  assert.equal(clockHour(new Date(2026, 11, 21, 0), "en", false), "00");
 });

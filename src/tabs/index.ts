@@ -4,6 +4,7 @@ import type { TextKey } from "../i18n/index.ts";
 import { ExamplePanel } from "./example/ExamplePanel.tsx";
 import { TimerPanel } from "./timer/TimerPanel.tsx";
 import { TodayPanel } from "./today/TodayPanel.tsx";
+import { WeatherPanel } from "./weather/WeatherPanel.tsx";
 
 export interface Tab {
   id: string;
@@ -19,6 +20,7 @@ export interface Tab {
 export const TABS: [Tab, ...Tab[]] = [
   { id: "today", title: "tabs.today", icon: "home", Panel: TodayPanel },
   { id: "timer", title: "tabs.timer", icon: "timer", Panel: TimerPanel },
+  { id: "weather", title: "tabs.weather", icon: "weather", Panel: WeatherPanel },
   { id: "example", title: "tabs.example", icon: "tools", Panel: ExamplePanel },
 ];
 

@@ -5,6 +5,9 @@ What was done, newest first. One heading per date, a short line for each thing d
 
 ## 2026-12-24
 
+- The Weather tab: the user's location or up to two chosen places, today and seven days, the search, and capsules before rain,
+  strong wind and frost ([decision 033](decisions.md#033-the-weather-its-services-and-the-location)). The temperature can
+  stand in the notch. The card on Home is left for the Home tab.
 - The Timer tab: timers, focus rounds with breaks, and a stopwatch, with their capsules, their ring in the notch and the
   quiet during focus ([decision 032](decisions.md#032-rust-keeps-the-timers)). It is the first real tab.
 - A change in `settings.json` takes effect while the app runs, the language and the tray's menu included; only the

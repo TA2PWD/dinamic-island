@@ -17,8 +17,9 @@ few shared components tabs build with. What the colours mean and how things shou
 | [`src/assets/styles/`](../../src/assets/styles/) | Every style sheet; see [theme.md](theme.md) |
 | [`src/main.tsx`](../../src/main.tsx) | Loads the theme and the style sheets |
 | [`src/ui/Button.tsx`](../../src/ui/Button.tsx) | `Button` |
+| [`src/ui/Switch.tsx`](../../src/ui/Switch.tsx) | `SwitchRow` |
 | [`src/ui/ListRow.tsx`](../../src/ui/ListRow.tsx) | `ListRow` |
-| [`src/ui/Icon.tsx`](../../src/ui/Icon.tsx) | `Icon` and `TabIcon` |
+| [`src/ui/Icon.tsx`](../../src/ui/Icon.tsx) | `Icon`, `TabIcon` and `WeatherIcon` |
 | [`src/ui/tone.ts`](../../src/ui/tone.ts) | `Tone` |
 | [`src/assets/styles/ui.css`](../../src/assets/styles/ui.css) | The tones and the shared components' styles |
 
@@ -54,7 +55,7 @@ margins. With `prefers-reduced-motion`, every animation and transition is turned
 ### Tones
 
 A tone is a colour chosen by meaning. `Tone` lists the tones in use: `neutral`, `success`, `error`,
-`warning`, `progress` and `notification`. An element with `data-tone` gets two variables from `ui.css`:
+`warning`, `progress`, `info` and `notification`. An element with `data-tone` gets two variables from `ui.css`:
 
 - `--tone`: the colour, for icons and coloured text,
 - `--tone-soft`: its soft version, for the background behind an icon.
@@ -66,13 +67,15 @@ tone means a line in `Tone` and a rule in `ui.css`.
 
 | Component | Figma | What it is | Used in |
 |---|---|---|---|
-| `Button` | `Button` | A pill with a light fill, or white with `primary`; with an icon if given one. Takes every `<button>` prop | Missed list, `TabBoundary`, Timer |
-| `IconButton` | `Timer Icon Button` | A round button with only an icon; its `label` shows under the pointer | Timer |
-| `ListRow` | `List Row` | A 44 px row: an icon on a soft tile, a title and a detail line, and an optional element at the right end, such as a time | Missed list |
+| `Button` | `Button` | A pill with a light fill, or white with `primary`; with an icon if given one. Takes every `<button>` prop | Missed list, `TabBoundary`, Timer, Weather |
+| `IconButton` | `Timer Icon Button` | A round button with only an icon; its `label` shows under the pointer | Timer, Weather |
+| `SwitchRow` | `Switch` in a row | A setting that is on or off, with an optional remark; the whole row turns it | Weather |
+| `ListRow` | `List Row` | A 44 px row: an icon on a soft tile, a title with an optional tag and a detail line, and an optional element at the right end, such as a time | Missed list, Weather |
 | `Icon` | The `ikon/` icons on the Foundations and components page | A small icon, drawn in the text's colour, picked by `IconName` | Notch, capsule, `ListRow` |
+| `WeatherIcon` | The `hava/` weather icons | The weather in its own colours, picked by `WeatherIconName` | Notch, Weather |
 | `TabIcon` | The `sekme/` and `sekme-dolu/` icons | A tab icon, in its outline or selected version, picked by `TabIconName` | The tab bar |
 
-Both draw the SVG files in [`src/assets/icons/`](../../src/assets/icons/).
+They draw the SVG files in [`src/assets/icons/`](../../src/assets/icons/).
 
 ## Adding a component
 
@@ -99,6 +102,6 @@ There are no tests for these. Compare with Figma in the real app or in a plain b
 
 ## Known gaps
 
-- Of the Figma components, only `Button`, the icon button, `List Row` and the icons exist in code.
+- Of the Figma components, only `Button`, the icon button, `Switch`, `List Row` and the icons exist in code.
 - `Button` has no loading state.
-- `Tone` covers six meanings. The info, music and note colours have tokens but no tone.
+- `Tone` covers seven meanings. The music and note colours have tokens but no tone.

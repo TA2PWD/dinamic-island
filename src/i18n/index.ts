@@ -67,6 +67,9 @@ export function setLanguage(next: Language) {
   for (const listener of listeners) listener();
 }
 
+/** For what is not a component; a component calls `useLanguage`. */
+export const currentLanguage = (): Language => language;
+
 function subscribe(listener: () => void) {
   listeners.add(listener);
   return () => void listeners.delete(listener);

@@ -1,5 +1,6 @@
 import { useCallback, useLayoutEffect, useState, type CSSProperties } from "react";
 import { Capsule } from "../events/Capsule.tsx";
+import { tabOf } from "../events/catalogue.ts";
 import { describeTrace } from "../events/describe.ts";
 import { traceOf } from "../events/queue.ts";
 import { useLanguage } from "../i18n/index.ts";
@@ -7,7 +8,9 @@ import type { Settings } from "../settings.ts";
 import { Left, Ring } from "../timers/Live.tsx";
 import { useTimers } from "../timers/store.ts";
 import { mark as traceMark, markFrame, markFrames } from "../trace.ts";
-import { Icon } from "../ui/Icon.tsx";
+import { Icon, WeatherIcon } from "../ui/Icon.tsx";
+import { useWeather } from "../weather/store.ts";
+import { degrees, iconOf } from "../weather/text.ts";
 import { clockDay, clockTime } from "./clock.ts";
 import { OpenIsland, type Wanted } from "./OpenIsland.tsx";
 import { SIZES, sizeOf } from "./shape.ts";
@@ -16,8 +19,8 @@ import { useNow } from "./useNow.ts";
 import type { Status } from "./useStatus.ts";
 import { useWidth } from "./useWidth.ts";
 
-/** Where a press means that typing should follow. */
-const TEXT_FIELDS = "input, textarea, [contenteditable]";
+/** Where a press means that typing should follow; `data-asks-text` is a button that opens a text field. */
+const TEXT_FIELDS = "input, textarea, [contenteditable], [data-asks-text]";
 
 export function Island({ settings, start }: { settings: Settings; start: Status }) {
   const language = useLanguage();
@@ -32,7 +35,8 @@ export function Island({ settings, start }: { settings: Settings; start: Status 
   // Opened from a capsule, the island shows the tab the event came from.
   const [wanted, setWanted] = useState<Wanted | null>(null);
   const openCapsule = () => {
-    if (last && "timer" in last.event) setWanted({ tab: "timer" });
+    const tab = last && tabOf(last.event);
+    if (tab) setWanted({ tab });
     openNow();
   };
 
@@ -54,6 +58,9 @@ export function Island({ settings, start }: { settings: Settings; start: Status 
   const { timers } = useTimers();
   const trace = traceOf(events, timers);
   const mark = trace && describeTrace(trace);
+  // Without a trace, the temperature can stand in the date's place.
+  const { places, choices } = useWeather();
+  const outside = (!mark && choices.inNotch && places[0]?.forecast?.now) || null;
 
   return (
     <main
@@ -70,15 +77,18 @@ export function Island({ settings, start }: { settings: Settings; start: Status 
       }}
     >
       <div className="body">
-        <div className="closed" ref={closed} data-tone={mark?.tone} aria-hidden={shape !== "idle"}>
+        <div className="closed" ref={closed} data-tone={mark?.tone} data-weather={outside ? "" : undefined} aria-hidden={shape !== "idle"}>
           {mark && (mark.timer ? <Ring timer={mark.timer} /> : <Icon name={mark.icon} />)}
+          {outside && <WeatherIcon name={iconOf(outside.code, outside.day)} />}
           <time dateTime={now.toISOString()}>{clockTime(now, language, settings.hour12)}</time>
           {mark?.timer && !mark.label && (
             <strong>
               <Left timer={mark.timer} />
             </strong>
           )}
-          {mark ? mark.label && <strong>{mark.label}</strong> : settings.showDate && <span>{clockDay(now, language)}</span>}
+          {mark?.label && <strong>{mark.label}</strong>}
+          {outside && <span>{degrees(outside.temperature, choices.fahrenheit)}</span>}
+          {!mark && !outside && settings.showDate && <span>{clockDay(now, language)}</span>}
         </div>
         <div className="capsule" ref={capsule} role="status" onClick={openCapsule}>
           {last && <Capsule key={last.id} event={last.event} onAnswer={stayClosed} />}

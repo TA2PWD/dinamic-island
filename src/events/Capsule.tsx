@@ -1,5 +1,6 @@
 import { memo } from "react";
 import { useLanguage } from "../i18n/index.ts";
+import { useSettings } from "../settings.ts";
 import { Left, Ring } from "../timers/Live.tsx";
 import { act } from "../timers/store.ts";
 import { Icon } from "../ui/Icon.tsx";
@@ -14,7 +15,7 @@ interface Props {
 
 export const Capsule = memo(function Capsule({ event, onAnswer }: Props) {
   useLanguage();
-  const { icon, tone, title, detail, buttons } = describe(event);
+  const { icon, tone, title, detail, buttons } = describe(event, useSettings().hour12);
   const timer = event.kind === "timer-set" ? event.timer : null;
   return (
     <>

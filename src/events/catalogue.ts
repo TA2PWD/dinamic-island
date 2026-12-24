@@ -9,6 +9,10 @@ export type IslandEvent =
   | { kind: "timer-set"; id: number; timer: Timer }
   /** `late`: how long ago it ended, in milliseconds, if the computer slept or the app was closed then; else 0. */
   | { kind: "time-up" | "focus-over"; id: number; timer: Timer; late: number }
+  /** Of the primary place, whose name may be unknown. Times are in seconds since the Unix epoch, `offset` is the place's. */
+  | { kind: "rain"; place: string | null; offset: number; snow: boolean; start: number; end: number | null }
+  | { kind: "strong-wind"; place: string | null; offset: number; at: number; speed: number }
+  | { kind: "frost"; place: string | null; offset: number; at: number; temperature: number; fahrenheit: boolean }
   /** Made by the queue: what came while the island could not show it. */
   | { kind: "missed"; count: number };
 
@@ -37,6 +41,9 @@ export const RULES: Record<Kind, Rule> = {
   "timer-set": { seconds: 4 },
   "time-up": { seconds: 30, kept: true },
   "focus-over": { seconds: 30, kept: true },
+  rain: { seconds: 6, kept: true },
+  "strong-wind": { seconds: 6, kept: true },
+  frost: { seconds: 6, kept: true },
   missed: { seconds: 8 },
 };
 
@@ -61,9 +68,18 @@ export function rank(event: IslandEvent): number {
     case "time-up":
     case "focus-over":
       return 2;
-    case "online":
+    case "strong-wind":
+    case "frost":
       return 4;
-    default:
+    case "online":
       return 5;
+    default:
+      return 6;
   }
+}
+
+/** The tab an event is about, which a press on its capsule opens. */
+export function tabOf(event: IslandEvent): string | null {
+  if (isTimer(event)) return "timer";
+  return event.kind === "rain" || event.kind === "strong-wind" || event.kind === "frost" ? "weather" : null;
 }

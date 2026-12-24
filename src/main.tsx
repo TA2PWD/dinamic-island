@@ -8,6 +8,7 @@ import { loadStatus } from "./island/useStatus.ts";
 import { loadSettings, loadWindowsLanguage } from "./settings.ts";
 import { startTimers } from "./timers/store.ts";
 import { mark, markFrames, startTrace } from "./trace.ts";
+import { startWeather } from "./weather/store.ts";
 import "./assets/theme/index.css";
 import "./assets/styles/index.css";
 
@@ -27,6 +28,7 @@ const [settings, start, windowsLanguage] = await Promise.all([
   loadWindowsLanguage(),
   startTrace(),
   startTimers(),
+  startWeather(),
   fonts,
 ]);
 // Before the first drawing, so that it is not in another language for a moment.

@@ -64,6 +64,14 @@ The timers have a source of their own, `timers.rs`, which sends these on the sam
 
 `late` is how long ago it ended, in milliseconds, when the computer slept or the app was closed then; else 0.
 
+So does the weather, `weather.rs`, for the primary place; see [weather.md](../tabs/weather.md#events):
+
+| Event | Payload | When |
+|---|---|---|
+| `rain` | `place`, `offset`, `snow`, `start`, `end` | Rain or snow starts within 3 hours |
+| `strong-wind` | `place`, `offset`, `at`, `speed` | Strong wind is expected within 12 hours |
+| `frost` | `place`, `offset`, `at`, `temperature`, `fahrenheit` | Frost is expected within 12 hours |
+
 Each event goes to the web side as `island://event`, as JSON with a `kind` in kebab case:
 `{"kind":"battery-low","percent":9}`.
 
@@ -102,10 +110,12 @@ Two readings are forgiving on purpose:
 | `battery-low` | | Yes | | 1 if critical, else 3 |
 | `timer-set` | | | | 2 |
 | `time-up`, `focus-over` | | Yes | | 2 |
-| `online` | | | `offline` | 4 |
-| `charging` | Yes | | `battery-low` | 5 |
-| `caps-lock`, `num-lock` | Yes | | | 5 |
-| `missed` | | | | 5 |
+| `strong-wind`, `frost` | | Yes | | 4 |
+| `online` | | | `offline` | 5 |
+| `charging` | Yes | | `battery-low` | 6 |
+| `caps-lock`, `num-lock` | Yes | | | 6 |
+| `rain` | | Yes | | 6 |
+| `missed` | | | | 6 |
 
 - **Instant:** The answer to something the user just did. It shows at once, covers whatever is on show,
   and is never queued or covered itself. While the island is open it is dropped.
@@ -162,6 +172,8 @@ one trace (`traceOf`), in this order:
 
 The timers' two are read from the timers themselves, not from events, so they are right after a restart too.
 
+Without a trace, the temperature can stand in the same place, if the Weather tab's setting is on.
+
 The trace takes the date's place in the notch; see [island.md](island.md).
 
 ### 6. The missed list
@@ -181,7 +193,7 @@ the offline trace.
 
 `describe` gives each event an icon, a tone, a title and a detail line in the chosen language; for `offline`, the
 title says there is no internet and the detail that the connection was lost. A `missed` capsule also has
-a Show button. A press anywhere on the capsule opens the island, at the Timer tab for a timer's event; the Show button
+a Show button. A press anywhere on the capsule opens the island, at the tab the event is about (`tabOf`); the Show button
 only says so. A button with an action of its own (`act` in `CapsuleButton`) does it and leaves the island closed. `describeTrace` and
 `describeMissed` do the same for the notch and the missed list.
 
@@ -212,6 +224,7 @@ only says so. A button with an action of its own (`act` in `CapsuleButton`) does
 | Event names and payloads | `Event` in `signals.rs` | `Incoming` in `catalogue.ts` |
 | Critical battery limit | `CRITICAL_BATTERY` in `signals.rs` | `CRITICAL_BATTERY` in `catalogue.ts` |
 | Timers | `Timer` in `timers.rs` | `Timer` in `src/timers/state.ts` |
+| The weather's events | `Event` in `weather.rs` | `IslandEvent` in `catalogue.ts` |
 | Turned-off events | `events_off` in `settings.rs` | `eventsOff` in `settings.ts` |
 
 The low limit (20 %) exists only in Rust, in `Battery::alarm`.
@@ -222,6 +235,7 @@ The low limit (20 %) exists only in Rust, in `Battery::alarm`.
   only; plugging in and out; a computer without a battery; the connection and the lock keys; the JSON names.
 - `queue.test.ts`: duration, rank, covering, instant events, replacing, traces, `ends`, the hidden and
   quiet modes, waiting while open and being missed, turned-off events, the pointer holding a capsule, and the timers' events and traces.
+- `weather.test.ts`: what the capsules of the weather say.
 - `timers.test.ts`: what the capsule of a timer says, and what its buttons do.
 
 In a plain browser (`npm run dev`), send an event from the console:
@@ -232,7 +246,7 @@ dispatchEvent(new CustomEvent("island", { detail: { kind: "offline" } }))
 
 ## Known gaps
 
-- Only the computer's and the timers' events exist. Others come with their tabs.
+- Only the computer's, the timers' and the weather's events exist. Others come with their tabs.
 - Pressing a row in the missed list does not open the event's tab.
 - The missed list is lost when the app quits.
 - After a long wait behind the open island, a missed event gets no `missed` capsule when the island
