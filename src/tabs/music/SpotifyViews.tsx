@@ -93,9 +93,8 @@ function Songs({ queue, old }: { queue: readonly Track[]; old: boolean }) {
 
 export function QueueView() {
   useLanguage();
-  const { song, here, spotify } = useMusic();
+  const { song, here } = useMusic();
   const { queue, from, playlists, song: of, problem } = useSpotify();
-  if (here && !spotify) return <Message title={t("music.queueOther")} detail={t("music.queueOtherDetail")} />;
   if (problem && !queue.length) return <Problem onRetry={() => askSpotify({ do: "look", title: song?.title ?? "" })} />;
   if (!here || (of === song?.title && !queue.length)) return <Message title={t("music.queueNothing")} detail={t("music.queueNothingDetail")} />;
   const playlist = playlists.find((one) => one.id === from);

@@ -1,15 +1,17 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { GLOW } from "../../assets/theme/island.ts";
 import { t, useLanguage } from "../../i18n/index.ts";
-import { askSpotify, useCover, useLyrics, useMusic, useSpotify, type Cover } from "../../music/store.ts";
+import { askSpotify, useCover, useLyrics, useMusic, useSpotify, type Cover, type Lyrics } from "../../music/store.ts";
 import { IconButton } from "../../ui/Button.tsx";
 import { isStill, wave } from "../../ui/motion.ts";
 import { Choose } from "./Choose.tsx";
 import { LyricsView } from "./LyricsView.tsx";
 import { Connect, MusicSettings } from "./MusicSettings.tsx";
-import { PlayerBar, VIEWS, type View } from "./PlayerBar.tsx";
-import { Progress } from "../../music/Progress.tsx";
+import { NowPlaying } from "./NowPlaying.tsx";
+import { PlayerBar } from "./PlayerBar.tsx";
 import { Linked, PlaylistsView, QueueView } from "./SpotifyViews.tsx";
+import { SAID } from "./controls.tsx";
+import { VIEWS, shownOf, viewsOf, type View } from "./views.ts";
 
 type Screen = "player" | "settings" | "connect" | "choose";
 
@@ -32,12 +34,31 @@ function useReading() {
   }, [link]);
 }
 
-function Player({ onScreen }: { onScreen: (screen: Screen) => void }) {
+/** Whether the song has lyrics. While they are looked for it stays as it was, so that the tab does not change twice. */
+function useHasLyrics(state: Lyrics["state"]): boolean {
+  const [has, setHas] = useState(state === "found");
+  const now = state === "loading" ? has : state === "found";
+  if (now !== has) setHas(now);
+  return now;
+}
+
+interface PlayerProps {
+  /** Only the user changes it, and it stays while the island is closed. `null`: the song in large. */
+  chosen: View | null;
+  onChoose: (view: View | null) => void;
+  onScreen: (screen: Screen) => void;
+}
+
+function Player({ chosen, onChoose, onScreen }: PlayerProps) {
   useLanguage();
-  const { song, here } = useMusic();
+  const music = useMusic();
   const lyrics = useLyrics();
-  /** Only the user changes it, and it stays while the island is closed. */
-  const [view, setView] = useState<View>(song && here ? "lyrics" : "playlists");
+  const offered = viewsOf(music);
+  const shown = shownOf(chosen, offered, useHasLyrics(lyrics.state));
+  /** The view that was open last keeps its place while the song shows in large. */
+  const [last, setLast] = useState<View>("lyrics");
+  if (shown && shown !== last) setLast(shown);
+  const view = shown ?? last;
 
   const connect = () => onScreen("connect");
   const views: Record<View, ReactNode> = {
@@ -49,23 +70,32 @@ function Player({ onScreen }: { onScreen: (screen: Screen) => void }) {
     ),
     playlists: (
       <Linked onConnect={connect}>
-        <PlaylistsView seen={view === "playlists"} onChoose={() => onScreen("choose")} />
+        <PlaylistsView seen={shown === "playlists"} onChoose={() => onScreen("choose")} />
       </Linked>
     ),
   };
+  const buttons = { shown, offered, lyrics: lyrics.state, onView: onChoose };
+  const settings = <IconButton icon="settings" label={t("music.settings")} onClick={() => onScreen("settings")} />;
+  const note = !music.song ? null : !music.here ? t("music.lastPlayed") : chosen === "lyrics" && music.isMusic && lyrics.state !== "found" ? t(SAID[lyrics.state]) : null;
   return (
     <>
-      <div className="view">
-        {/* All of them stay, each on its own side of the one on show, so that they can slide. */}
-        {VIEWS.map((name, i) => (
-          <div key={name} className="page" inert={name !== view} style={{ "--side": Math.sign(i - VIEWS.indexOf(view)) } as CSSProperties}>
-            {views[name]}
-          </div>
-        ))}
-        <IconButton icon="settings" label={t("music.settings")} onClick={() => onScreen("settings")} />
+      {!shown && (
+        <NowPlaying note={note} {...buttons}>
+          {settings}
+        </NowPlaying>
+      )}
+      <div className="opened" inert={!shown}>
+        <div className="view">
+          {/* All of them stay, each on its own side of the one on show, so that they can slide. */}
+          {VIEWS.map((name, i) => (
+            <div key={name} className="page" inert={name !== view} style={{ "--side": Math.sign(i - VIEWS.indexOf(view)) } as CSSProperties}>
+              {views[name]}
+            </div>
+          ))}
+          {settings}
+        </div>
+        {shown && <PlayerBar {...buttons} />}
       </div>
-      <Progress />
-      <PlayerBar view={view} onView={setView} />
     </>
   );
 }
@@ -92,11 +122,12 @@ function Glow() {
 export function MusicPanel() {
   const { choices } = useMusic();
   const [screen, setScreen] = useState<Screen>("player");
+  const [chosen, setChosen] = useState<View | null>(null);
   const toPlayer = useCallback(() => setScreen("player"), []);
   const toSettings = () => setScreen("settings");
   useReading();
   const screens: Record<Screen, () => ReactNode> = {
-    player: () => <Player onScreen={setScreen} />,
+    player: () => <Player chosen={chosen} onChoose={setChosen} onScreen={setScreen} />,
     settings: () => <MusicSettings onBack={toPlayer} onConnect={() => setScreen("connect")} onChoose={() => setScreen("choose")} />,
     connect: () => <Connect onBack={toSettings} onDone={toPlayer} />,
     choose: () => <Choose onBack={toSettings} />,

@@ -110,7 +110,8 @@ The files have English names. The Figma names they come from:
 (`37:703`).
 
 `shuffle`, `repeat`, `lyrics`, `queue`, `playlists`, `heart` and `heart-filled` come from the Music page's Parts section
-(`27:704`: `karışık`, `döngü`, `sözler`, `sıra`, `listeler`, `kalp`), `previous` and `next` from its `Player Controls`, `follow` from `müzik/eşitle`.
+(`27:704`: `karışık`, `döngü`, `sözler`, `sıra`, `listeler`, `kalp`), `previous` and `next` from its `Player Controls`, `follow` from `müzik/eşitle`, `back-10` and `forward-10` from
+`müzik/10 sn geri` and `müzik/10 sn ileri`.
 
 `computer`, `headphones` and `mouse` come from the Home page's Parts section (`23:703`).
 

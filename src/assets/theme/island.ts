@@ -75,5 +75,8 @@ export const LYRICS = { gap: 9, above: 31, below: 64, small: 14 / 24, next: 16 /
 /** The cover behind the tab wanders: once there and back takes `ms`. As with the bars, only so many times a second. */
 export const GLOW = { ms: 48_000, frameMs: 100 } as const;
 
+/** The song in large becoming the player bar, and the other way round. */
+export const GLIDE_MS = 450;
+
 /** The songs of the queue moving up; a new list comes in one song after the other. */
 export const QUEUE = { ms: 450, step: 35 } as const;

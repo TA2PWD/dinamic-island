@@ -1,11 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { LYRICS } from "../../assets/theme/island.ts";
 import { t, useLanguage } from "../../i18n/index.ts";
-import { Cover } from "../../music/Live.tsx";
 import { digits, positionAt, rowAt, rowsOf, type Line, type Row } from "../../music/state.ts";
 import { act, useMusic, type Lyrics } from "../../music/store.ts";
 import { IconButton } from "../../ui/Button.tsx";
-import { Message } from "./parts.tsx";
 
 const DOTS = 3;
 const DOTS_STEP_MS = 500;
@@ -135,22 +133,8 @@ function Lines({ lines }: { lines: readonly Line[] }) {
   return rows.length ? <Strip key={`${rows.length} ${rows[0].at} ${rows[0].text} ${rows.at(-1)?.text}`} rows={rows} /> : null;
 }
 
-const SAID = { off: "music.lyricsOff", loading: "music.searching", none: "music.noLyrics", failed: "music.lyricsFailed" } as const;
-
-/** The lyrics, or without them the song in large. */
+/** The lyrics. Without them the song shows in large instead, once that is known. */
 export function LyricsView({ lyrics }: { lyrics: Lyrics }) {
   useLanguage();
-  const { song, here, isMusic } = useMusic();
-  if (!song) return <Message title={t("music.nothing")} detail={t("music.nothingDetail")} />;
-  if (lyrics.state === "found") return <Lines lines={lyrics.lines} />;
-  return (
-    <div className="large">
-      <Cover />
-      <span className="words">
-        <strong>{song.title}</strong>
-        <span>{song.artist}</span>
-        {isMusic && <small>{t(here ? SAID[lyrics.state] : "music.lastPlayed")}</small>}
-      </span>
-    </div>
-  );
+  return lyrics.state === "found" ? <Lines lines={lyrics.lines} /> : <p className="quiet">{t("music.searching")}</p>;
 }

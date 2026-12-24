@@ -5,6 +5,9 @@ What was done, newest first. One heading per date, a short line for each thing d
 
 ## 2026-12-24
 
+- The Music tab starts with the song in large, without a player bar; the lyrics, the queue and the playlists open in its
+  place, and a second click on their button closes them. A video has a wide cover, and other players than Spotify have
+  10 s back and forward in place of shuffle and repeat ([music.md](../tabs/music.md#the-song-in-large)).
 - The Calendar tab: the month and the day, adding an event from a sentence, moving it by dragging, deleting with an undo, and a
   capsule before it starts, with Join. Events come from this computer and from Google accounts
   ([decisions 038](decisions.md#038-each-user-brings-their-own-google-project) and

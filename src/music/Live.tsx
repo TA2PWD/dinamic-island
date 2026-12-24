@@ -8,7 +8,7 @@ import { useCover, useMusic, usePosition } from "./store.ts";
 /** The cover of the song on show, or a note without one. Its size comes from around it. */
 export function Cover() {
   const cover = useCover();
-  return <span className="cover">{cover ? <img src={cover.url} alt="" draggable={false} /> : <TabIcon name="music" selected />}</span>;
+  return <span className="cover">{cover ? <img src={cover.url} alt="" draggable={false} decoding="sync" /> : <TabIcon name="music" selected />}</span>;
 }
 
 /** The cover with a ring of how much has been played; the ring rests while it is not `seen`. */

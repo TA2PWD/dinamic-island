@@ -1,7 +1,7 @@
 # Music
 
-Music is the open island's player. The player bar always stays at the bottom; the area above it switches
-between three views: the playing song's lyrics, the queue, and the pinned playlists.
+Music is the open island's player. It shows the playing song in large. Three views open in its place, with the player bar
+under them: the song's lyrics, the queue, and the pinned playlists.
 
 ## Purpose
 
@@ -23,20 +23,40 @@ Built, and used with Spotify, a connected account and a browser on Windows 11.
 
 ## Screens
 
-Every scene keeps the same layout: the view on top, the progress bar, then the player bar. The height
+The tab shows the song in large, or a view on top, the progress bar, then the player bar. The height
 never changes, in any scene or state.
+
+### The song in large
+
+The view the tab starts with, `Now Playing` in Figma. On the left a large cover; on the right the title, the artist, the
+progress bar with the time played and the length, and the buttons. There is no player bar, so the song shows once.
+
+| Playing | Cover | Buttons | Views |
+|---|---|---|---|
+| Spotify, or the last played song | Square | Shuffle, previous, play, next, repeat, and the heart | Lyrics, queue, playlists |
+| A song of another player | Square | Previous, 10 s back, play, 10 s forward, next | Lyrics, playlists |
+| A video | Wide, 16:9; the title takes up to two lines | The same | Playlists |
+
+The lyrics button is dimmed when the song has none, and says why under the pointer.
 
 ### Player bar
 
-From left to right: the cover, the song's title and artist, the heart, shuffle, previous, play or pause,
+Only while a view is open. From left to right: the cover, the song's title and artist, the heart, shuffle, previous, play or pause,
 next, repeat, the time as `1:32 / 3:58`, and three view buttons: lyrics, queue and playlists. The selected
 view's button has a filled circle behind it, which slides to another one. Shuffle shows a dot under it when it is on.
 
 ### The three views
 
-**Only the user changes the view.** It stays when the song changes, when a playlist starts, and while the island is
-closed, until the app ends. The first time it is the lyrics, or the playlists when nothing plays. A view comes in from
-the side its button is on, in 220 ms; the progress bar and the player bar stay.
+**Only the user opens a view.** Its button opens it, another one's button changes it, and a second click on its own button
+goes back to the song in large. The choice stays when the song changes, when a playlist starts, and while the island is
+closed, until the app ends. A view comes in from the side its button is on, in 220 ms; the progress bar and the player
+bar stay. Between the song in large and an open view the cover shrinks into its place in the
+player bar, or grows out of it, in 450 ms with the spring of the island's opening. The title, the artist, the progress bar
+and the buttons glide along; only the view, the times, the heart and the bar's background fade.
+
+When the open view has nothing to show for a song (no lyrics, or the queue of another player), the song shows in large, and
+the view comes back with the next song that has it. While lyrics are looked for, the tab stays as it was, so that it does
+not change twice.
 
 ### Lyrics
 
@@ -75,8 +95,10 @@ Everything is one click or the wheel.
 | Hover a playlist | A play button shows over its cover, a pause button over the playing one |
 | Click the heart | The song is added to Liked Songs and the heart fills; a second click removes it |
 | Click the progress bar | The bar thickens, shows a knob, and the song jumps to that point |
-| Turn the wheel over the player bar | The player's own volume changes in steps of 5 %, and shows in place of the time |
-| Move the pointer onto the area above the player bar | The settings button shows at its top right, in every view |
+| Turn the wheel over the player bar, or anywhere on the song in large | The player's own volume changes in steps of 5 %, and shows in place of the time |
+| Move the pointer onto the song in large, or onto the area above the player bar | The settings button shows at the top right |
+| Click 10 s back or forward | The song jumps, but not past its beginning or end |
+| Click the button of the open view | The song shows in large again |
 | Click a song in the queue | Nothing: Spotify's API cannot jump to a song in the queue |
 
 ### Special states
@@ -85,13 +107,12 @@ Everything is one click or the wheel.
 |---|---|
 | Long lyric line | It wraps onto two lines, in the same place whether it is large or small |
 | Instrumental section | Three dots are a line of their own: small and dim while they wait, large and filling one by one while they play, then small above, like a sung line |
-| No lyrics found, or they are turned off | A large cover, the title, the artist and why there are none |
-| The lyrics service did not answer | The same view, saying so. They are asked for again when the tab is opened |
-| A video in a browser | A large cover, the title and the channel; no lyrics are looked for |
-| Another player than Spotify, in the queue | A message: the queue shows while Spotify plays |
+| No lyrics found, or they are turned off | The song in large; if the lyrics were open, also why there are none |
+| The lyrics service did not answer | The same, saying so. They are asked for again when the tab is opened |
+| A video in a browser | The song in large, with a wide cover and the channel; no lyrics are looked for |
 | The player does not allow an action | Its button is dimmed and stays in its place, such as shuffle in a browser |
-| Another player than Spotify is playing | The heart is hidden |
-| Nothing playing | The view stays, and the last played song waits in the player bar, marked "Last played". Its buttons are dimmed: its player is closed |
+| Another player than Spotify is playing | The heart and the queue button are hidden |
+| Nothing playing | The last played song waits, marked "Last played": in large, or in the player bar under an open view. Its buttons are dimmed: its player is closed |
 | Spotify not connected | A connect message replaces the queue and the playlists, and the heart is hidden |
 | Glow turned off | The background stays flat |
 
@@ -112,11 +133,15 @@ The settings button opens the settings; the back button returns to the player.
 
 | Component in Figma | In the code |
 |---|---|
-| `Player Bar`, `Player Controls` | [`PlayerBar.tsx`](../../src/tabs/music/PlayerBar.tsx) |
+| `Now Playing` | [`NowPlaying.tsx`](../../src/tabs/music/NowPlaying.tsx) |
+| `Player Bar` | [`PlayerBar.tsx`](../../src/tabs/music/PlayerBar.tsx) |
+| `Player Controls`, the heart, the buttons of the views | [`controls.tsx`](../../src/tabs/music/controls.tsx) |
+| Which view shows, and the 10 s jump | [`views.ts`](../../src/tabs/music/views.ts). Pure |
 | `Progress Bar` | [`Progress.tsx`](../../src/music/Progress.tsx), shared with the home page |
 | `Lyrics` | [`LyricsView.tsx`](../../src/tabs/music/LyricsView.tsx) |
 | `Playlist Card`, `Song Row` | [`SpotifyViews.tsx`](../../src/tabs/music/SpotifyViews.tsx) |
 | `Glow` | [`MusicPanel.tsx`](../../src/tabs/music/MusicPanel.tsx), with the three views |
+| The cover and the rest gliding between the two | [`useGlide.ts`](../../src/tabs/music/useGlide.ts) |
 | The queue's movement | [`useMoves.ts`](../../src/tabs/music/useMoves.ts) |
 | The settings, connecting | [`MusicSettings.tsx`](../../src/tabs/music/MusicSettings.tsx) |
 | Choosing playlists | [`Choose.tsx`](../../src/tabs/music/Choose.tsx) |
@@ -197,7 +222,7 @@ In Rust: [`music.rs`](../../src-tauri/src/music.rs) (the players), [`lyrics.rs`]
 ## Actions
 
 - Play, pause, previous, next, shuffle, repeat.
-- Jump to a point: by the progress bar or by a lyric line.
+- Jump to a point: by the progress bar, by a lyric line, or by 10 s.
 - Change the volume with the wheel.
 - Play a pinned playlist.
 - Add the playing song to Liked Songs, or remove it.
@@ -242,6 +267,7 @@ folder. The permission is in neither.
 - `lyrics.rs`: reading the times, what is sent, the length, what is kept.
 - `spotify.rs`: the sign-in address and its answer, reading Spotify's answers, the device, the chosen playlists, the secret.
 - `music.test.ts`: the position, the lines and silences, the trace, how much a cover is dimmed. `queue.test.ts`: the two events.
+- `views.test.ts`: which views are offered, when the song shows in large, the 10 s jump.
 - By hand, with the real players and services: `cargo test --lib -- --ignored`.
 
 ## Known gaps

@@ -129,7 +129,8 @@
   --size-music-view-height: 139px;
   --size-music-cover: 46px;
   --size-music-cover-radius: 11.5px;
-  --size-music-cover-large: 100px;
+  --size-music-cover-large: 180px;
+  --size-music-cover-wide: 320px;
   --size-music-cover-row: 32px;
   --size-music-cover-tile: 48px;
   --size-music-cover-capsule: 20px;
@@ -139,6 +140,7 @@
   --size-music-play: 41px;
   --size-music-play-icon: 22px;
   --size-music-icon: 18px;
+  --size-music-skip: 22px;
   --size-music-dot: 3px;
   --size-music-progress-height: 13px;
   --size-music-track: 3px;

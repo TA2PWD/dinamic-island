@@ -1,4 +1,4 @@
-/* A view on top, the progress bar, and the player bar at the bottom; or a screen of settings. */
+/* The song in large; or a view on top, the progress bar, and the player bar at the bottom; or a screen of settings. */
 .music {
   --size-icon-button-size: var(--size-button-height);
 
@@ -92,17 +92,133 @@
     text-align: center;
   }
 
+  /* The song in large. */
+  .now {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    gap: var(--size-space-xl);
+    padding-inline: var(--size-music-inset);
+
+    > .cover {
+      position: relative;
+      z-index: 1;
+      width: var(--size-music-cover-large);
+      height: var(--size-music-cover-large);
+      border-radius: var(--size-radius-lg);
+    }
+
+    &[data-video] > .cover {
+      width: var(--size-music-cover-wide);
+    }
+
+    > div {
+      display: flex;
+      height: var(--size-music-cover-large);
+      min-width: 0;
+      flex: 1;
+      flex-direction: column;
+    }
+
+    .words {
+      display: grid;
+      gap: var(--size-space-2xs);
+      margin-bottom: auto;
+
+      > strong {
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        font: var(--text-heading-large);
+        overflow-wrap: anywhere;
+        white-space: normal;
+      }
+
+      > span {
+        font: var(--text-body-medium);
+        white-space: nowrap;
+      }
+    }
+
+    &[data-video] .words > strong {
+      font: var(--text-heading-medium);
+    }
+
+    .progress {
+      margin: 0;
+    }
+
+    .times,
+    .keys {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .times {
+      min-height: 1lh;
+      margin-block: var(--size-space-2xs) var(--size-space-sm);
+      color: var(--color-text-secondary);
+      font: var(--text-caption-medium);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .keys > .plain[aria-pressed="true"] {
+      color: var(--color-accent-music);
+    }
+  }
+
+  /* What the two have in common glides from the one to the other (useGlide.ts); the rest fades in. */
+  .now .times,
+  .now small,
+  :is(.who, .keys) > .plain,
+  .player > time {
+    animation: panel-in var(--motion-view-in) backwards;
+  }
+
+  /* A view with the player bar; the view waits unseen while the song shows in large. */
+  .opened {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+
+    > .view {
+      transition: opacity var(--motion-view-in);
+    }
+
+    &[inert] > .view {
+      opacity: 0;
+      visibility: hidden;
+      transition:
+        opacity var(--motion-open-out),
+        visibility 0s 100ms;
+    }
+  }
+
+  .foot {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+  }
+
   /* The view. Its settings button shows while the pointer is over it. */
   .view {
     position: relative;
     height: var(--size-music-view-height);
     flex: none;
 
+  }
+
+  .view,
+  .now {
     > .icon-button {
       position: absolute;
       top: 0;
       right: 0;
-      background-color: var(--color-fill-selected);
+      /* A long title may be under it. */
+      background: linear-gradient(var(--color-fill-selected) 0 0), var(--color-background-surface);
       opacity: 0;
       transition: opacity var(--motion-hover);
     }
@@ -242,31 +358,6 @@
       .icon-button {
         background-color: var(--color-fill-selected);
       }
-    }
-  }
-
-  .large {
-    display: flex;
-    align-items: center;
-    gap: var(--size-space-lg);
-    padding-top: var(--size-space-md);
-
-    .cover {
-      width: var(--size-music-cover-large);
-      height: var(--size-music-cover-large);
-      border-radius: var(--size-radius-lg);
-    }
-
-    strong {
-      font: var(--text-heading-large);
-    }
-
-    .words > span {
-      font: var(--text-body-medium);
-    }
-
-    small {
-      margin-top: var(--size-space-sm);
     }
   }
 
@@ -433,6 +524,7 @@
     border-radius: var(--size-radius-lg);
     margin-top: auto;
     background: var(--color-background-card);
+    animation: player-in var(--motion-tab-in);
 
     > .cover {
       border-radius: var(--size-music-cover-radius);
@@ -516,6 +608,17 @@
       color: var(--color-text-primary);
     }
 
+    &[data-skips] {
+      .plain {
+        color: var(--color-text-primary);
+      }
+
+      .plain:nth-of-type(2n) .icon {
+        width: var(--size-music-skip);
+        height: var(--size-music-skip);
+      }
+    }
+
     .plain[aria-pressed="true"] {
       color: var(--color-accent-music);
 
@@ -592,6 +695,10 @@
       content: "";
       transition: translate var(--motion-lyrics);
       translate: calc(var(--at) * (100% + var(--gap)));
+    }
+
+    &:not([data-open])::before {
+      content: none;
     }
 
     .plain {
@@ -838,5 +945,11 @@
       width: var(--size-music-cover-row);
       height: var(--size-music-cover-row);
     }
+  }
+}
+
+@keyframes player-in {
+  from {
+    background-color: transparent;
   }
 }

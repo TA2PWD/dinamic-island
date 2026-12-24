@@ -26,6 +26,7 @@
 
   /* Inside the open island. */
   --motion-tab-in: 220ms ease-out;
+  --motion-view-in: 220ms ease-out 120ms;
   --motion-lyrics: 450ms var(--motion-spring);
   --motion-lyrics-browse: 180ms ease-out;
   --motion-paused-in: 160ms 180ms;

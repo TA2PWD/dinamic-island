@@ -7,6 +7,7 @@
 /** The small icons, from the `ikon/` components in Figma and, for the tabs, their pages' own; `num` is not in Figma yet. */
 export const ICON_NAMES = [
   "back",
+  "back-10",
   "battery",
   "battery-low",
   "bell",
@@ -21,6 +22,7 @@ export const ICON_NAMES = [
   "computer",
   "drop",
   "follow",
+  "forward-10",
   "frost",
   "headphones",
   "heart",
