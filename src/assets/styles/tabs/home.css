@@ -68,6 +68,11 @@
     }
   }
 
+  .up-next {
+    height: var(--size-home-next-height);
+    justify-items: start;
+  }
+
   .next {
     display: flex;
     height: var(--size-home-next-height);

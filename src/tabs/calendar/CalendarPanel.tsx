@@ -6,6 +6,7 @@ import { askGoogle, useGoogle } from "../../google/store.ts";
 import { t, useLanguage } from "../../i18n/index.ts";
 import { useNow } from "../../island/useNow.ts";
 import { useSettings } from "../../settings.ts";
+import { Swap } from "../../ui/Swap.tsx";
 import { AccountCalendars, Accounts, RemoveAccount } from "./Accounts.tsx";
 import { NotConnected, Setup, Waiting } from "./Connect.tsx";
 import { DaySide } from "./DaySide.tsx";
@@ -24,6 +25,8 @@ type View =
   | { kind: "account" | "remove"; id: string };
 
 const DAY: View = { kind: "day" };
+/** How many steps in from the day each view is: a deeper one comes from the right. */
+const DEPTH = { day: 0, first: 0, setup: 1, waiting: 1, event: 1, accounts: 1, form: 2, account: 2, remove: 3 } as const;
 /** Opened again so soon, the tab does not ask Google again. */
 const FRESH_MS = 30_000;
 
@@ -169,17 +172,23 @@ export function CalendarPanel() {
     );
   }
 
-  if (view.kind === "setup" && !google.waiting)
-    return (
-      <div className="calendar">
-        <Setup onBack={() => setView(first ? DAY : { kind: "accounts" })} />
-      </div>
-    );
+  const shown = google.waiting && kind !== "form" ? "waiting" : kind === "day" && first ? "first" : kind;
+  const setup = shown === "setup";
   return (
-    <div className="calendar">
-      <Month now={now} shown={month} selected={selected} entries={entries} target={drag.drag?.day ?? null} onShow={setMonth} onSelect={select} />
-      {side()}
-      {drag.drag && <Carried drag={drag.drag} />}
-    </div>
+    <Swap id={setup ? "setup" : "month"} place={setup ? 1 : 0} className="calendar-tab">
+      {setup ? (
+        <div className="calendar">
+          <Setup onBack={() => setView(first ? DAY : { kind: "accounts" })} />
+        </div>
+      ) : (
+        <div className="calendar">
+          <Month now={now} shown={month} selected={selected} entries={entries} target={drag.drag?.day ?? null} onShow={setMonth} onSelect={select} />
+          <Swap id={shown} place={DEPTH[shown]}>
+            {side()}
+          </Swap>
+          {drag.drag && <Carried drag={drag.drag} />}
+        </div>
+      )}
+    </Swap>
   );
 }

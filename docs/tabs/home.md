@@ -72,7 +72,7 @@ a low battery, leads nowhere.
 
 | Interaction | Result |
 |---|---|
-| Hover a day in the week | That day's event shows in the "up next" row. A click opens the Calendar tab at that day |
+| Hover a day in the week | That day's event slides into the "up next" row in 220 ms, a later day from the right and an earlier one from the left, and the one before slides out the other way. A click opens the Calendar tab at that day |
 | Click the weather | The card lights up and the Weather tab opens |
 | Point at the progress bar | It thickens, and the time shows. A click or a drag jumps to that point |
 | Click the cover | The Music tab opens |

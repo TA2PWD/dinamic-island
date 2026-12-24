@@ -39,6 +39,14 @@ to be tried with the user. The parts:
 Every scene keeps the month on the left. Only the right side changes. The steps to a Google project are the exception: they
 take the whole tab, and are not drawn in Figma.
 
+### Movement
+
+What changes slides in 220 ms while the old one slides out the other way ([`Swap`](../systems/ui.md#components)):
+
+- Another day or month comes from the right when it is later, and from the left when it is earlier.
+- On the right side a view that is further in, such as an event, the form or the accounts, comes from the right; going back
+  comes from the left.
+
 ### Month
 
 - The header shows the month and year, with arrows to the previous and next month.

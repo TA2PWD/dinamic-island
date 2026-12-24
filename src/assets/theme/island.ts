@@ -78,5 +78,8 @@ export const GLOW = { ms: 48_000, frameMs: 100 } as const;
 /** The song in large becoming the player bar, and the other way round. */
 export const GLIDE_MS = 450;
 
+/** One thing giving way to another in its place, such as a day of the calendar to the next (`Swap`). `step`: how far they slide, in pixels. */
+export const SWAP = { ms: 220, outMs: 140, step: 16 } as const;
+
 /** The songs of the queue moving up; a new list comes in one song after the other. */
 export const QUEUE = { ms: 450, step: 35 } as const;

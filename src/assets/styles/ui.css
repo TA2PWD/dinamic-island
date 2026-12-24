@@ -260,3 +260,15 @@
     }
   }
 }
+
+/* `Swap`: one lies over the other while they change. */
+.swap {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+
+  > * {
+    grid-area: 1 / 1;
+  }
+}

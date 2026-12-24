@@ -1,3 +1,7 @@
+.calendar-tab {
+  height: 100%;
+}
+
 /* The month on the left; on the right the day, an event, the form or the accounts. */
 .calendar {
   position: relative;
@@ -37,6 +41,29 @@
 
     &:focus-visible {
       outline: var(--size-border-focus) solid var(--color-border-focus);
+    }
+  }
+
+  /* The name of the month or the day, beside the buttons of the header. */
+  .title {
+    flex: 1;
+
+    > div {
+      display: flex;
+      min-width: 0;
+      align-items: center;
+    }
+
+    h2 {
+      flex: none;
+      font: var(--text-body-medium-strong);
+    }
+
+    span {
+      overflow: hidden;
+      color: var(--color-text-secondary);
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
   }
 
@@ -170,13 +197,8 @@
       align-items: center;
       gap: var(--size-calendar-chip-gap);
 
-      h2 {
-        font: var(--text-body-medium-strong);
-      }
-
-      > span {
-        margin-inline-end: auto;
-        color: var(--color-text-secondary);
+      .title > div {
+        gap: var(--size-calendar-chip-gap);
         font: var(--text-body-medium);
       }
     }
@@ -243,6 +265,7 @@
         border-radius: var(--size-radius-full);
         font: var(--text-caption-medium);
         text-align: center;
+        transition: background-color var(--motion-hover);
 
         &:hover {
           background: var(--color-state-hover);
@@ -304,19 +327,21 @@
       margin-bottom: var(--size-space-md);
       padding-inline-start: calc(2 * var(--size-calendar-inset));
 
-      h2 {
-        flex: none;
-        font: var(--text-body-medium-strong);
+      .title > div {
+        gap: var(--size-calendar-arrow-gap);
       }
 
-      > span {
-        overflow: hidden;
-        min-width: 0;
-        flex: 1;
-        color: var(--color-text-secondary);
+      .title span {
         font: var(--text-caption-medium);
-        text-overflow: ellipsis;
-        white-space: nowrap;
+      }
+    }
+
+    .events {
+      min-height: 0;
+      flex: 1;
+
+      .say {
+        justify-self: center;
       }
     }
 

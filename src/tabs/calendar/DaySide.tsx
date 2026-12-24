@@ -7,6 +7,7 @@ import { clockDate, clockLongDay, clockLongWeekday } from "../../island/clock.ts
 import { useSettings } from "../../settings.ts";
 import { Button } from "../../ui/Button.tsx";
 import { Icon } from "../../ui/Icon.tsx";
+import { Swap } from "../../ui/Swap.tsx";
 import { Bar, Letter, Say } from "./parts.tsx";
 import type { useDrag } from "./useDrag.ts";
 
@@ -98,11 +99,16 @@ export function DaySide({ now, day, entries, drag, onOpen, onAdd, onAccounts }: 
   const { accounts } = useGoogle();
   const today = isSameDay(day, now);
   const events = eventsOn(entries, day);
+  const place = new Date(day).setHours(0, 0, 0, 0);
   return (
     <section className="day">
       <header>
-        <h2>{today ? t("calendar.today") : clockLongWeekday(day, language)}</h2>
-        <span>{today ? clockDate(day, language) : clockLongDay(day, language)}</span>
+        <Swap id={place} place={place} className="title">
+          <div>
+            <h2>{today ? t("calendar.today") : clockLongWeekday(day, language)}</h2>
+            <span>{today ? clockDate(day, language) : clockLongDay(day, language)}</span>
+          </div>
+        </Swap>
         <button type="button" className="letters" aria-label={t("calendar.accountsButton")} title={t("calendar.accountsButton")} onClick={onAccounts}>
           {accounts.slice(0, MOST_LETTERS).map((account) => (
             <Letter key={account.id} account={account} />
@@ -117,21 +123,23 @@ export function DaySide({ now, day, entries, drag, onOpen, onAdd, onAccounts }: 
           <Icon name="plus" />
         </button>
       </header>
-      {events.length > 0 ? (
-        <ul key={day.getTime()}>
-          {events.map((entry) => (
-            <EventRow key={entry.id} entry={entry} now={now.getTime()} drag={drag} onOpen={() => onOpen(entry)} />
-          ))}
-        </ul>
-      ) : isBeyond(calendars, day) ? (
-        <Say title={t("calendar.beyond")} detail={t("calendar.beyondDetail")} />
-      ) : (
-        <Say title={t("calendar.empty")} detail={t("calendar.emptyDetail")}>
-          <Button data-asks-text onClick={onAdd}>
-            {t("calendar.add")}
-          </Button>
-        </Say>
-      )}
+      <Swap id={place} place={place} className="events">
+        {events.length > 0 ? (
+          <ul>
+            {events.map((entry) => (
+              <EventRow key={entry.id} entry={entry} now={now.getTime()} drag={drag} onOpen={() => onOpen(entry)} />
+            ))}
+          </ul>
+        ) : isBeyond(calendars, day) ? (
+          <Say title={t("calendar.beyond")} detail={t("calendar.beyondDetail")} />
+        ) : (
+          <Say title={t("calendar.empty")} detail={t("calendar.emptyDetail")}>
+            <Button data-asks-text onClick={onAdd}>
+              {t("calendar.add")}
+            </Button>
+          </Say>
+        )}
+      </Swap>
       <Strip />
     </section>
   );

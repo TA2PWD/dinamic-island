@@ -12,6 +12,7 @@ import { isBreak, soonest, type Timer } from "../../timers/state.ts";
 import { useTimers } from "../../timers/store.ts";
 import { nameOf, span } from "../../timers/text.ts";
 import { Icon } from "../../ui/Icon.tsx";
+import { Swap } from "../../ui/Swap.tsx";
 import { useOpenTab } from "../open.ts";
 
 const WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
@@ -40,16 +41,33 @@ interface NextProps {
   pointed: Date | null;
 }
 
+const dayOf = (date: Date) => new Date(date).setHours(0, 0, 0, 0);
+
 /** `Up Next` in Figma: the pointed day's event, the running timer or today's next event. Its height stays without any. */
 function UpNext({ now, entries, pointed }: NextProps) {
+  const timer = soonest(useTimers().timers);
+  const [ofDay] = pointed ? eventsOn(entries, pointed) : [];
+  const entry = ofDay ?? (timer ? undefined : nextToday(entries, now.getTime()));
+  const day = dayOf(ofDay && pointed ? pointed : now);
+  const id = entry ? `${entry.id} ${ofDay ? day : ""}` : timer ? `timer ${timer.id}` : "";
+  return (
+    <Swap id={id} place={day} className="up-next">
+      {entry ? (
+        <EventNext entry={entry} now={now} day={ofDay && pointed ? pointed : null} />
+      ) : timer ? (
+        <TimerNext timer={timer} />
+      ) : (
+        <div className="next" />
+      )}
+    </Swap>
+  );
+}
+
+/** `day`: the pointed one it is of; `null` for the next event of today. */
+function EventNext({ entry, now, day }: { entry: Entry; now: Date; day: Date | null }) {
   const language = useLanguage();
   const { hour12 } = useSettings();
   const openTab = useOpenTab();
-  const timer = soonest(useTimers().timers);
-  const [ofDay] = pointed ? eventsOn(entries, pointed) : [];
-  if (timer && !ofDay) return <TimerNext timer={timer} />;
-  const entry = ofDay ?? nextToday(entries, now.getTime());
-  if (!entry) return <div className="next" />;
   return (
     <button
       type="button"
@@ -62,7 +80,7 @@ function UpNext({ now, entries, pointed }: NextProps) {
     >
       <Icon name="calendar" />
       <strong>{entry.title || t("calendar.untitled")}</strong>
-      <small>{ofDay && pointed ? whenOnDay(ofDay.when, pointed, language, hour12) : until(entry.when, now.getTime())}</small>
+      <small>{day ? whenOnDay(entry.when, day, language, hour12) : until(entry.when, now.getTime())}</small>
     </button>
   );
 }
