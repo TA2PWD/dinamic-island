@@ -10,6 +10,8 @@ pub enum Format {
     Html,
     Rtf,
     Files,
+    /// Of a link, beside its text.
+    Address,
     Png,
     /// A picture without the header a `.bmp` file has.
     Bitmap,
@@ -50,6 +52,22 @@ pub fn write_files(paths: &[PathBuf]) -> Vec<u8> {
     let names = paths.iter().flat_map(|path| path.as_os_str().encode_wide().chain([0])).chain([0]);
     bytes.extend(names.flat_map(u16::to_le_bytes));
     bytes
+}
+
+/// The size of `FILEDESCRIPTORW`, and where in it the size of the file and its name are.
+const DESCRIPTOR: usize = 592;
+const DESCRIPTOR_SIZE: usize = 64;
+const DESCRIPTOR_NAME: usize = 72;
+
+/// The names and sizes of files that lie nowhere yet, such as a picture dragged from a web page. A size may be missing: 0.
+pub fn read_descriptors(bytes: &[u8]) -> Vec<(String, u64)> {
+    let number = |at: &[u8]| at.first_chunk().map_or(0, |four| u64::from(u32::from_le_bytes(*four)));
+    let all = bytes.get(4..).unwrap_or_default().as_chunks::<DESCRIPTOR>().0;
+    let read = |one: &[u8; DESCRIPTOR]| {
+        let size = (number(&one[DESCRIPTOR_SIZE..]) << 32) | number(&one[DESCRIPTOR_SIZE + 4..]);
+        (read_text(&one[DESCRIPTOR_NAME..]), size)
+    };
+    all.iter().take(number(bytes) as usize).map(read).collect()
 }
 
 /// The header of a `.bmp` file.
@@ -123,6 +141,21 @@ mod tests {
         assert!(read_files(&[]).is_empty());
         // It says that the names begin beyond its end.
         assert!(read_files(&[255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0]).is_empty());
+    }
+
+    #[test]
+    fn files_that_lie_nowhere_yet_have_names_and_sizes() {
+        let mut bytes = 1u32.to_le_bytes().to_vec();
+        let mut one = [0; DESCRIPTOR];
+        one[68..72].copy_from_slice(&1234u32.to_le_bytes());
+        let name = write_text("afiş.png");
+        one[72..72 + name.len()].copy_from_slice(&name);
+        bytes.extend(one);
+        assert_eq!(read_descriptors(&bytes), [("afiş.png".to_string(), 1234)]);
+        // It says there is more than there is.
+        bytes[0] = 9;
+        assert_eq!(read_descriptors(&bytes).len(), 1);
+        assert!(read_descriptors(&[1]).is_empty());
     }
 
     fn bitmap(header: u32, bits: u16, compression: u32, colours: u32, rest: usize) -> Vec<u8> {

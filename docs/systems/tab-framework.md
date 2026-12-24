@@ -124,7 +124,7 @@ that a tab keeps its state: type in its text field, close the island, open it ag
 
 ## Known gaps
 
-- Only Home, Music, Calendar, Timer, Notes, Clipboard and Weather are real tabs. `example`, a tab to copy, is a placeholder. The
+- Only Home, Music, Calendar, Timer, Notes, Clipboard, Shelf and Weather are real tabs. `example`, a tab to copy, is a placeholder. The
   other tabs are designed in Figma and not written yet.
 - The fixed settings tab on the right does not exist.
 - The user cannot turn tabs on or off, or reorder them; `TABS` is fixed in code.

@@ -10,6 +10,7 @@
     "timer": "Zamanlayıcı",
     "notes": "Notlar",
     "clipboard": "Pano",
+    "shelf": "Raf",
     "weather": "Hava durumu",
     "example": "Örnek",
     "failed": "Bu sekme açılamadı",
@@ -530,6 +531,75 @@
     "hours": "{{hours}} sa",
     "days_one": "{{count}} gün",
     "days_other": "{{count}} gün"
+  },
+  "shelf": {
+    "count_one": "{{count}} öğe",
+    "count_other": "{{count}} öğe",
+    "clear": "Boşalt",
+    "open": "Aç",
+    "copy": "Kopyala",
+    "remove": "Raftan çıkar",
+    "link": "Bağlantı",
+    "folder": "Klasör, {{size}}",
+    "words_one": "Metin, {{count}} kelime",
+    "words_other": "Metin, {{count}} kelime",
+    "ready": "%{{percent}} kopyalandı",
+    "isNew": "{{size}}, yeni",
+    "gone": "Kopyası silinmiş",
+    "drop": {
+      "shelf": "Rafa bırak",
+      "shelfDetail": "Sonra başka pencereye sürüklersin",
+      "note": "Nota ekle",
+      "noteDetail": "Yeni bir not olur"
+    },
+    "empty": {
+      "title": "Raf boş",
+      "detail": "Dosya, görsel, bağlantı ya da metin sürükleyip bırak.",
+      "again": "Yeni bir şey sürükleyip bırak"
+    },
+    "chosen_one": "{{count}} öğe seçildi",
+    "chosen_other": "{{count}} öğe seçildi",
+    "unchoose": "Seçimi bırak",
+    "missing": {
+      "title": "{{name}} bulunamadı",
+      "detail": "{{folder}} klasöründeydi",
+      "find": "Dosyayı bul"
+    },
+    "zip": {
+      "make": "Zip yap",
+      "name": "raf-{{date}}",
+      "done": "Zip hazır",
+      "detail_one": "{{count}} öğe, {{size}}",
+      "detail_other": "{{count}} öğe, {{size}}",
+      "show": "Klasörde göster"
+    },
+    "left": {
+      "all": "Raf boşaltıldı",
+      "allDetail": "asıl dosyalara dokunulmadı",
+      "some_one": "{{count}} öğe raftan kalktı",
+      "some_other": "{{count}} öğe raftan kalktı",
+      "undo": "Geri al"
+    },
+    "refused": {
+      "too-large": "{{name}} sığmadı",
+      "too-largeDetail": "bir öğe en çok 2 GB olabilir",
+      "no-room": "{{name}} sığmadı",
+      "no-roomDetail": "raf en çok 5 GB tutar",
+      "too-many": "{{name}} sığmadı",
+      "too-manyDetail": "rafta en çok 100 öğe durur",
+      "failed": "{{name}} rafa konamadı",
+      "failedDetail": "dosya okunamadı ya da yazılamadı"
+    },
+    "event": "Rafa eklendi",
+    "eventDetail_one": "{{count}} öğe, {{size}}",
+    "eventDetail_other": "{{count}} öğe, {{size}}",
+    "settings": {
+      "title": "Ayarlar",
+      "back": "Geri",
+      "open": "Dosya sürükleyince ada açılsın",
+      "leave": "Sürükleyip çıkarınca raftan kaldır",
+      "old": "7 gün dokunulmayanları raftan kaldır"
+    }
   },
   "notes": {
     "new": "Yeni not",

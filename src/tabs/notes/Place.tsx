@@ -8,6 +8,7 @@ import { act, useNotes } from "../../notes/store.ts";
 import { useOpenTab } from "../open.ts";
 import { Button } from "../../ui/Button.tsx";
 import { Icon, type IconName } from "../../ui/Icon.tsx";
+import { Swap } from "../../ui/Swap.tsx";
 import { SwitchRow } from "../../ui/Switch.tsx";
 import { ScreenHead } from "./parts.tsx";
 
@@ -169,7 +170,10 @@ export function Place({ onBack }: { onBack: () => void }) {
             onClick={() => (google.ready ? askGoogle({ do: "add", address: null, notes: true }) : openTab("calendar"))}
           />
         </div>
-        <section className="side">{side}</section>
+        {/* Slides the way the choice moved in the list. */}
+        <Swap id={`${google.waiting} ${moving} ${shown}`} place={account ? accounts.indexOf(account) : accounts.length}>
+          <section className="side">{side}</section>
+        </Swap>
       </div>
     </div>
   );

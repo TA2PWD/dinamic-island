@@ -19,6 +19,7 @@ mod notes_sync;
 mod on_top;
 mod paste;
 mod settings;
+mod shelf;
 mod shortcuts;
 mod sign_in;
 mod signals;
@@ -50,6 +51,7 @@ use keyboard::Ask;
 use music::{Music, Song};
 use paste::Outcome;
 use settings::{SHORTCUTS, Settings};
+use shelf::{Load, Refused as NotShelved};
 use signals::News;
 use spotify::Spotify;
 use timers::{Action, Keeper, Timers};
@@ -88,10 +90,12 @@ struct Island {
     shortcuts: AtomicU32,
     /// They are not followed now; see `rest_shortcuts`.
     shortcuts_rest: AtomicBool,
-    /// A copy is being dragged out: it is not a file for a note.
+    /// Something of the island is being dragged out: it is not for the shelf.
     dragging: AtomicBool,
-    /// Files from elsewhere are dragged over the island.
+    /// Something from elsewhere is dragged over the island, and can be taken.
     files_over: AtomicBool,
+    /// It was let go, until the web side says where it goes.
+    dropped: Mutex<Option<Load>>,
     /// The window that takes them; 0 until it is made.
     catcher: AtomicIsize,
 }
@@ -253,6 +257,22 @@ fn paste_target(app: AppHandle) -> Option<String> {
 #[tauri::command(async)]
 fn drag_copy(id: u32, app: AppHandle) -> Result<(), String> {
     let Some(shapes) = app.state::<clipboard::Keeper>().dragged(id) else { return Ok(()) };
+    carry(&app, shapes).map(|_| ())
+}
+
+/// The same for things on the shelf. `false` when one of them is gone.
+#[tauri::command(async)]
+fn drag_shelved(ids: Vec<u32>, app: AppHandle) -> Result<bool, String> {
+    let shelf = app.state::<shelf::Keeper>();
+    let Some(shapes) = shelf.dragged(&ids) else { return Ok(false) };
+    if carry(&app, shapes)? {
+        shelf.carried_out(&app, &ids);
+    }
+    Ok(true)
+}
+
+/// Whether another app took it.
+fn carry(app: &AppHandle, shapes: formats::Shapes) -> Result<bool, String> {
     // The thread of the window the button was pressed in.
     let (done, ended) = mpsc::channel();
     let carry = move || {
@@ -357,10 +377,51 @@ fn pick_files(app: AppHandle) -> notes::Staged {
     app.state::<notes::Keeper>().stage(&paths)
 }
 
-/// Copies the files that were let go over the island.
+/// What was let go over the island is for a note.
 #[tauri::command(async)]
 fn take_dropped_files(app: AppHandle) -> notes::Staged {
-    app.state::<notes::Keeper>().stage_dropped()
+    let load = app.state::<Island>().dropped.lock().unwrap().take();
+    load.map(|load| app.state::<notes::Keeper>().stage_dropped(load)).unwrap_or_default()
+}
+
+#[tauri::command]
+fn shelf(keeper: State<shelf::Keeper>) -> shelf::Shown {
+    keeper.shown()
+}
+
+/// Off the main thread: it writes a file, and may open one.
+#[tauri::command(async)]
+fn act_on_shelf(action: shelf::Action, app: AppHandle) {
+    app.state::<shelf::Keeper>().act(&app, action);
+}
+
+/// What was let go over the island is for the shelf. Off the main thread: it copies the files, and ends after that.
+#[tauri::command(async)]
+fn shelve_dropped(app: AppHandle) -> Option<NotShelved> {
+    let load = app.state::<Island>().dropped.lock().unwrap().take();
+    app.state::<shelf::Keeper>().take(&app, load?)
+}
+
+/// The things on the shelf whose files are gone.
+#[tauri::command(async)]
+fn missing_shelved(app: AppHandle) -> Vec<u32> {
+    app.state::<shelf::Keeper>().missing()
+}
+
+/// Lets the user look for one of those, and copies it again. The keyboard comes back to the island after it.
+#[tauri::command(async)]
+fn find_shelved(id: u32, app: AppHandle) -> Option<NotShelved> {
+    let shelf = app.state::<shelf::Keeper>();
+    let (folder, start) = shelf.place(id)?;
+    let path = win32::pick_one(folder, start);
+    ask_keyboard(&app, Ask::Take);
+    shelf.found(&app, id, &path?)
+}
+
+/// Makes a zip of things on the shelf; `name` is without its ending. Off the main thread: it reads all of them.
+#[tauri::command(async)]
+fn zip_shelved(ids: Vec<u32>, name: String, app: AppHandle) -> Result<u32, NotShelved> {
+    app.state::<shelf::Keeper>().zip(&app, &ids, &name)
 }
 
 /// The small picture of a note's file; empty when it is none.
@@ -369,7 +430,7 @@ fn note_picture(file: u32, app: AppHandle) -> Response {
     Response::new(app.state::<notes::Keeper>().picture(file).unwrap_or_default())
 }
 
-/// Files over the island, sent as `island://files`; the same as in src/notes/store.ts.
+/// Something dragged over the island, sent as `island://files`; the same as in src/dropped.ts.
 #[derive(Clone, Serialize)]
 #[serde(tag = "kind", rename_all = "kebab-case")]
 enum FilesOver {
@@ -379,13 +440,14 @@ enum FilesOver {
     Gone,
 }
 
-/// Whether they may be dropped here.
+/// Whether it may be dropped here.
 fn files_over(app: &AppHandle, dragged: Dragged) -> bool {
     let island = app.state::<Island>();
-    if let Dragged::Came(files, _) = dragged {
-        trace::mark("files", files);
-        // Without files it is a text or a link.
-        island.files_over.store(files > 0, Ordering::Relaxed);
+    if let Dragged::Came(can_take, _) = dragged {
+        trace::mark("files", can_take);
+        // With the setting off, only an island that is open already: with the keyboard, as the pointer was elsewhere.
+        let is_open = island.status.lock().unwrap().keyboard;
+        island.files_over.store(can_take && (is_open || app.state::<shelf::Keeper>().opens()), Ordering::Relaxed);
         // It opens for them at once. Fails only once the window loop has ended.
         let _ = island.wake.send(Wake::Tick);
     }
@@ -394,8 +456,8 @@ fn files_over(app: &AppHandle, dragged: Dragged) -> bool {
     }
     let told = match dragged {
         Dragged::Came(_, (x, y)) | Dragged::Moved((x, y)) => FilesOver::Over { x, y },
-        Dragged::Dropped(paths, (x, y)) => {
-            app.state::<notes::Keeper>().drop_files(paths);
+        Dragged::Dropped(load, (x, y)) => {
+            *island.dropped.lock().unwrap() = load;
             FilesOver::Dropped { x, y }
         }
         Dragged::Left => FilesOver::Gone,
@@ -541,6 +603,7 @@ pub fn run() {
             act_on_google,
             act_on_music,
             act_on_notes,
+            act_on_shelf,
             act_on_spotify,
             act_on_timers,
             act_on_weather,
@@ -553,9 +616,12 @@ pub fn run() {
             copy_pages,
             copy_text,
             drag_copy,
+            drag_shelved,
+            find_shelved,
             google,
             lyrics,
             missing_copies,
+            missing_shelved,
             music,
             music_cover,
             note_picture,
@@ -572,6 +638,8 @@ pub fn run() {
             search_places,
             set_regions,
             settings,
+            shelf,
+            shelve_dropped,
             spotify,
             spotify_picture,
             status,
@@ -582,7 +650,8 @@ pub fn run() {
             trace_on,
             turn_volume,
             weather,
-            windows_language
+            windows_language,
+            zip_shelved
         ])
         .on_window_event(|window, event| {
             // Alt+F4 while typing in the island closes only the island.
@@ -608,6 +677,7 @@ pub fn run() {
             app.manage(spotify::Keeper::new(app.path().app_local_data_dir()?));
             app.manage(batteries::Keeper::new());
             app.manage(clipboard::Keeper::new(&app.path().app_local_data_dir()?));
+            app.manage(shelf::Keeper::new(&app.path().app_local_data_dir()?));
             let (calendar_wake, calendar_wakes) = mpsc::channel();
             app.manage(calendar::Keeper::new(app.path().app_local_data_dir()?, calendar_wake));
             app.manage(google::Keeper::new(app.path().app_local_data_dir()?, |app| {
@@ -630,6 +700,7 @@ pub fn run() {
                 shortcuts_rest: AtomicBool::new(false),
                 dragging: AtomicBool::new(false),
                 files_over: AtomicBool::new(false),
+                dropped: Mutex::new(None),
                 catcher: AtomicIsize::new(0),
             });
 
@@ -666,6 +737,8 @@ pub fn run() {
             thread::spawn(move || clipboard::follow(&copying));
             let tidying = app.clone();
             thread::spawn(move || clipboard::tidy(&tidying));
+            let clearing = app.clone();
+            thread::spawn(move || shelf::tidy(&clearing));
             let changes = app.clone();
             thread::spawn(move || {
                 win32::follow_windows(move || changes.state::<Island>().windows_changed.store(true, Ordering::Relaxed));

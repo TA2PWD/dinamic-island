@@ -157,6 +157,20 @@
   --size-clipboard-setting-gap: 6px;
   --size-clipboard-chip-gap: 5px;
 
+  /* The Shelf tab: its cards and the places to drop on. */
+  --size-shelf-inset: 9px;
+  --size-shelf-line: 1.5px;
+  --size-shelf-icon: 18px;
+  --size-shelf-large-icon: 28px;
+  --size-shelf-button-icon: 16px;
+  --size-shelf-card-height: 88px;
+  --size-shelf-card-top: 10px;
+  --size-shelf-name-gap: 9px;
+  --size-shelf-tick-inset: 14px;
+  --size-shelf-action: 25px;
+  --size-shelf-action-gap: 3px;
+  --size-shelf-setting-gap: 7px;
+
   /* The Timer tab: its large number and its icons, larger than elsewhere. */
   --size-timer-inset: 9px;
   --size-timer-icon: 18px;

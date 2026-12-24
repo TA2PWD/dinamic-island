@@ -80,7 +80,7 @@ The first view.
 |---|---|
 | New note | Typing in the cards or a folder starts one too. Shift+Enter begins a second line, which becomes the text; Enter saves. The note is written as one sentence, such as "tomorrow at 9 oil change #car". The time and the `#` tag are picked out of the text and coloured. Under the text: the tag chip, the time chip and Add file. A Save button at the top |
 | Picking a tag | Typing `#` lists the matching tags; Enter picks the first. A name that does not exist becomes a new tag |
-| Dropping a file | Files carried onto the island open this tab. Dropped on a card or into an open note, they are added to it. Dropped on empty space, they make a new note with the first file's name |
+| Dropping a file | Files carried onto the island open this tab when the island was left on it; else the [Shelf tab](shelf.md) opens, and its Add to a note makes a new note. Dropped on a card or into an open note, they are added to it. Dropped on empty space, they make a new note with the first file's name. A link or a text always makes a new note, or goes into the one being written |
 | New tag | A name and a row of the seven colours. The note cards and the folder take the chosen colour |
 | Editing a tag | Right-clicking a tag opens the same screen, with a delete button beside Save |
 | Repeating note | The repeat is picked out of the sentence with the time. A repeat chip shows beside the time chip |
@@ -94,6 +94,15 @@ The first view.
 | Done | The box is ticked, the card dims and moves to the end |
 | First open | Only the New note card, with the hint "Write, set a time, drop a file" and an example sentence |
 | No internet | Notes and reminders keep working, and sync later. The account button shows a warning dot, and a tip says how many notes will sync when the internet is back |
+
+### Motion
+
+- **The cards and the folders** glide to their new places when one comes, goes or is ticked, and with another tag
+  ([`useCardMoves`](../../src/ui/useCardMoves.ts)). A new one grows in, one that is gone shrinks away.
+- **The screens** slide: a deeper one comes from the right, going back from the left. So do the cards and the folders when the view
+  changes, the row above them, and what is said beside the places where notes can live ([`Swap`](../systems/ui.md#components)).
+- What opens over a screen, such as the tags and the time, fades in, as do added chips and files. A tick grows in.
+- A card and a folder give way a little while they are pressed.
 
 ### Google account
 

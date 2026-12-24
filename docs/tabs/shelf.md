@@ -1,127 +1,133 @@
 # Shelf
 
-Shelf is a place to put things down for a moment. The user drops a file, an image, a link or a piece of
-text on the island, and later drags it out into any window. The file itself does not move; the shelf
-remembers where it is.
-
-This document records what the design has decided so far. Everything else is decided when the tab is
-built, and is listed under [Open questions](#open-questions).
+Shelf is a place to put things down for a moment. The user drops a file, an image, a link or a text on the island, and
+later drags it out into any window. The shelf has a copy of its own, so a file is still there when the original is gone.
 
 ## Purpose
 
-- Carry files between windows without keeping both windows open side by side.
-- Gather several things, then move them together, zip them, or send them to the phone.
+- Carry files between windows without keeping both open side by side.
+- Gather several things, then move them together or zip them.
+- Keep a file at hand whatever happens to the original on the desktop.
 
 ## Status
 
-Designed in Figma, not built. There is no folder for it in `src/tabs/` yet.
+Written, and tried by the user in the real app. Sending to the phone comes with the
+[Tailscale tab](tailscale.md).
 
 ## Figma
 
-- **Page:** Shelf, `131:1582`.
+- **Page:** Shelf, `131:1582`. Its Parts section has `Shelf Card` and the tab's icons.
 - **Tab icon:** a shelf; it fills when selected. See the Tab icons page (`135:1670`), number 22.
+
+## Files
+
+| File | Role |
+|---|---|
+| [`src-tauri/src/shelf.rs`](../../src-tauri/src/shelf.rs) | The shelf and its rules: `Keeper`, `Action`, `Load`, the copies, the zip |
+| [`src-tauri/src/formats.rs`](../../src-tauri/src/formats.rs) | The shapes of what is dragged. Shared |
+| [`src-tauri/src/win32.rs`](../../src-tauri/src/win32.rs) | `catch_files`, `read_dragged`, `drag`, `copy_file`, `pick_one` |
+| [`src/dropped.ts`](../../src/dropped.ts) | What is carried over the island, for this tab and Notes. Shared |
+| [`src/shelf/`](../../src/shelf/) | `state.ts`: the shapes, the tiles, the name of a zip. `store.ts`: the state and the commands |
+| [`src/tabs/shelf/`](../../src/tabs/shelf/) | The screens: `ShelfPanel`, `Cards` |
 
 ## Screens
 
 ### Dropping
 
-- Dragging a file to the top edge of the screen opens the island by itself.
-- The content area splits into two targets:
-  - **Drop on shelf**, with the hint that it can be dragged into another window later.
-  - **Send to phone**, with the phone's name and "Tailscale".
-- The target under the pointer is outlined and lit.
-- The file stays where it was; the shelf remembers its place.
+- Something dragged onto the island opens it on this tab, with two targets of the same size: **Drop on the shelf** and
+  **Add to a note**, which makes a new note and opens it in Notes. The target under the pointer is lit. Beside both, such as on
+  the tab bar, it goes on the shelf.
+- When the island was left on the Notes tab, it opens there and Notes takes it; see [notes.md](notes.md).
+- With the setting off, only an island that is already open takes something.
 
 ### On the shelf
 
-- At the top: the number of items and their total size, an Empty button and a settings button.
-- One card per item: an icon by type, the name, and the size. A link shows "Link"; text shows "Text" and
-  its word count.
-- Hovering a card shows two buttons on it: open, and remove from the shelf.
-- A card can be dragged straight into another window.
+- At the top: how many things there are, their size, Empty and the settings. The newest card is first; the cards scroll.
+- A card has an icon by type, the name, and below it the size, "Link", or "Text" with its number of words. While its file is copied, it
+  tells how far it is.
+- On hover: open, and remove. A text is copied to the clipboard instead of opened. Double click and Enter open too, Delete removes, the arrows move.
+- Files that can run, such as `.exe`, are not opened; their folder is shown, as in Notes.
+- Ctrl+click or Space selects; with a selection, a click is enough. The top line then has their size, Make a zip, and clear. Dragging
+  a selected card takes all of them.
 
-### Dragging out
+### What the top line says
 
-- Dropping a card copies the file; holding Shift moves it.
-- Dropped into a chat or an email, the file is attached.
+The first of these that is so:
 
-### Several at once
-
-- Ctrl selects several items. Selected cards are outlined and show a tick.
-- The top line says how many are selected and their size. Buttons: Make zip, Send to phone, and clear
-  the selection.
-- Dragging one selected card takes all of them.
-
-### Other screens
-
-| Screen | What shows |
+| Line | When |
 |---|---|
-| Empty shelf | On first open: "Shelf is empty", and a hint to drag and drop a file, image, link or text |
-| File not found | When the original file was moved or deleted. The card's text turns yellow and says it moved. The top line names the file and the folder it was in. Buttons: Remove from shelf, Find file |
-| Sending to the phone | The devices on Tailscale, each with its state (online, offline). The one being sent to shows a progress bar, the amount sent, and Cancel. A line says the files go straight between devices and are not uploaded to a site |
-| Zip made | The zip is added to the shelf as a new item next to the selected ones, marked new. Buttons: Show in folder, Copy |
-| Emptied | "Shelf emptied, the files are still in place". The files are not deleted, and Undo brings the shelf back |
-| Settings | See [Settings](#settings) |
+| Does not fit, and why | For 5 s after something was refused |
+| Emptied, or how many left, with Undo | For 5 s after something left the shelf |
+| Zip ready, with Show in folder and Copy | For 10 s after a zip was made. Its card stands out |
+| Selected | Something is selected |
+| Not found, with Remove and Find the file | The copy of a file was deleted from the app's folder. Its card is yellow. Find begins in the folder of the original and copies the chosen file again |
+| The number of things | Else |
 
-## Parts
+### Motion
 
-The tab's own components, in the Parts section on the right of its page:
+- **The cards** glide, a new one grows in and one that is gone shrinks away ([`useCardMoves`](../../src/ui/useCardMoves.ts)).
+- **The two targets** and the empty shelf fade in and out, the settings come from the right, and the top line slides
+  ([`Swap`](../systems/ui.md#components)).
+- A card gives way a little while it is pressed, and the tick of a selected one grows in.
 
-| Component | States |
-|---|---|
-| `Shelf Card` | Normal; hovered; selected; not found |
+## What is dropped
 
-With it are the tab's icons: shelf and zip.
+The first of these forms that is there:
 
-## Data
+1. Files and folders, a folder with everything in it. What only leads elsewhere, such as a junction, is left out.
+2. Files that another app makes only now, such as a picture from a web page or an attachment, up to 100 MB each.
+3. A link: an address, or a text that is only an address.
+4. A text. One over 100,000 letters becomes a `.txt` file.
+5. A picture without a file, as `image.png`.
 
-| Data | Notes |
-|---|---|
-| Each item: type, name, size, and the path of the file | Or the link, or the text |
-| Where the file was, for a file that is no longer found | |
-| When each item was last touched | For the 7-day clean-up |
-| A copy of each file, when the user turns that on | |
-| The devices on Tailscale and their state | For sending to the phone; see the Tailscale tab |
+## The copies
 
-The shelf is remembered when the computer is turned off.
+- They lie in `shelf/files/<number>/` in the app's local folder. The original is never changed, moved or deleted.
+- At most 2 GB for one thing, 5 GB and 100 things in all. What does not fit is refused, and nothing leaves to make room.
+- A file keeps its mark that it came from the internet, so Windows still warns before running it.
+- When something leaves the shelf, its copy stays one more day and is then deleted: a chat may read a dropped file only when it
+  sends it. That holds for a zip too. Until 5 s have passed, Undo brings it back.
+- What was half copied when the app ended is deleted at the next start.
+- The list, with its texts and links, is sealed by Windows for this user (DPAPI), as the clipboard's is. The copies are not,
+  because other apps open them.
 
-## Actions
+## Dragging out
 
-- Drop a file, an image, a link or text on the shelf.
-- Drag an item out: copy, or move with Shift.
-- Open an item; remove it from the shelf; empty the shelf and undo.
-- Select several items; make a zip; send them to a device on Tailscale; cancel a send.
-- Find a file that moved.
+- It always copies. Files go as files; a text or a link as words. Among files, a text goes as `.txt` and a link as `.url`.
+- When another app took it, it leaves the shelf, unless the setting is off. When the drag was cancelled or refused, it stays.
+
+## Zip
+
+It goes on the shelf as a new thing, named like `shelf-december-24.zip`, with a number when the name is taken. Folders go in with
+everything in them, and texts and links as files. The selected things stay.
 
 ## Events
 
-One event, drawn on the Closed island page (`0:1`). It is not in the event catalogue yet; see
-[events.md](../systems/events.md).
+One, drawn on the Closed island page (`0:1`); see [events.md](../systems/events.md).
 
-| Event | When | Capsule | Time on screen | After |
-|---|---|---|---|---|
-| File dragged | A file comes near the top edge | A shelf icon, "Drop on shelf" and "Bring the file here" | While the drag lasts | Nothing stays |
+| Event | When | Capsule |
+|---|---|---|
+| `shelved` | Something was put on the shelf and is all there | A shelf icon, "Added to the shelf", the number and size; 3 s. It shows once the island is closed, and leaves nothing behind |
 
 ## Settings
 
-Inside the tab, the settings button opens four switches:
-
-| Setting | Drawn as |
+| Setting | At first |
 |---|---|
 | Open the island when a file is dragged | On |
 | Remove from the shelf when dragged out | On |
 | Remove items untouched for 7 days | Off |
-| Also keep a copy of the files | Off |
 
-## Open questions
+They are kept with the shelf, not in `settings.json`.
 
-- How a drag over the top edge is noticed while the island window ignores the pointer; see
-  [window.md](../systems/window.md) and [input.md](../systems/input.md).
-- How a moved file is found again.
-- Where the copies of files are kept, and how much room they may take.
-- How sending works: Taildrop through the Tailscale command line, and what happens when Tailscale is not
-  installed.
-- Which device is "the phone" in the drop target, when there are several.
-- Where the zip is written.
-- Whether dragging out a link or text works into every app.
-- The tab's folder name in `src/tabs/`.
+## Testing
+
+- `shelf.rs`: the limits, undo, what leaves when, names that are taken, copying a folder, the zip, a broken list.
+- `formats.rs`: the names of files that lie nowhere yet.
+- `state.test.ts`: the tiles, the sizes, the date in a zip's name, long names.
+- In a plain browser, `dispatchEvent(new CustomEvent("shelf", { detail: { items: […] } }))` fills the tab.
+
+## Known gaps
+
+- Sending to the phone, which comes with the Tailscale tab.
+- Whether a dragged text or link is taken is up to the other app.
+- A drop from a program that runs as administrator is not let through by Windows.

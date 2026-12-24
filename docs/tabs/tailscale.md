@@ -116,7 +116,8 @@ Everything is read from the Tailscale app's command line; no API key is needed.
 - Share a port with Serve or Funnel; stop sharing; copy the address.
 - Sign in again before the key expires.
 
-The [Shelf tab](shelf.md) can also send a file to the phone through Tailscale.
+The [Shelf tab](shelf.md) will also send things to the phone. That part is written with this tab: a button beside Make a zip,
+and the screen "Telefona gönderirken" on the Shelf page.
 
 ## Events
 

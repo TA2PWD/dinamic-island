@@ -5,14 +5,14 @@ Dinamic Island sits at the top centre of the screen. At rest it is a small notch
 <p><a href="docs/README.md"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/brand/docs-dark.svg"><img src="assets/brand/docs-light.svg" height="44" alt="Documentation"></picture></a><a href="docs/planning/tasks.md"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/brand/tasks-dark.svg"><img src="assets/brand/tasks-light.svg" height="44" alt="Open work"></picture></a><a href="docs/design/design-language.md"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/brand/design-dark.svg"><img src="assets/brand/design-light.svg" height="44" alt="Design"></picture></a></p>
 
 > [!NOTE]
-> This is early work. The island itself runs today, and there is no release to download yet. Home, Music, Calendar, Timer, Notes, Clipboard and Weather work; the other tabs are designed but not built.
+> This is early work. The island itself runs today, and there is no release to download yet. Home, Music, Calendar, Timer, Notes, Clipboard, Shelf and Weather work; the other tabs are designed but not built.
 
 ## What works today
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="assets/figma/events-dark.svg"><img src="assets/figma/events-light.svg" width="100%" alt="The closed island: time and date at rest, a low battery, Caps Lock, and a count of missed events"></picture>
 
 - **The island.** It opens on hover or with `Ctrl+Alt+Space`. Clicks beside it go to the app below.
-- **Tabs.** Home, Music, Calendar, Timer, Notes, Clipboard and Weather.
+- **Tabs.** Home, Music, Calendar, Timer, Notes, Clipboard, Shelf and Weather.
 - **Events.** Battery low, charging, internet lost and back, Caps Lock and Num Lock show for a moment.
 - **Missed events.** What came while the island was hidden waits in a list.
 - **Out of the way.** It hides when an app is full screen, and becomes a thin line over a maximised window.

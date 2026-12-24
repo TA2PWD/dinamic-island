@@ -500,3 +500,15 @@ Decisions taken before this file existed carry the date it was written, 2026-12-
   changed in both places, the last change stays.
 - **Reason:** The phone needs no app of ours, reminders never depend on Google, and the rest of the user's Drive stays closed.
 - **See:** [notes.md](../tabs/notes.md#in-google)
+
+## 043: The shelf keeps copies of its own
+
+- **Date:** 2026-12-24
+- **Situation:** The design had the shelf remember only where a file is, with a setting to keep a copy too. A file dropped there from a
+  crowded desktop and then deleted would be lost, which is what the shelf is meant to prevent.
+- **Decision:** Every file and folder is copied into the app's folder, up to 2 GB each and 5 GB in all, and opened and dragged out from
+  there. A copy is deleted a day after its card has left. The setting and moving with Shift are gone. Zips are written with the `zip` crate,
+  with only its plain compression.
+- **Reason:** The user wants what is on the shelf to be safe whatever happens to the original. The price is room on the disk and a moment for
+  large files. The day is for apps that read a dropped file only later. Windows has no simple call that makes a zip.
+- **See:** [shelf.md](../tabs/shelf.md#the-copies)

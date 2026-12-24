@@ -182,7 +182,7 @@ pub struct Shown {
 // --- The rules ---------------------------------------------------------------------------
 
 /// An address on its own. Without anything that does not belong into one, because it is opened as it is.
-fn is_link(text: &str) -> bool {
+pub fn is_link(text: &str) -> bool {
     let rest = text.strip_prefix("https://").or_else(|| text.strip_prefix("http://"));
     let plain = |c: char| !c.is_whitespace() && !c.is_control() && !matches!(c, '"' | '<' | '>' | '\\' | '`');
     rest.is_some_and(|rest| rest.len() > 2 && rest.chars().all(plain) && rest.starts_with(|c: char| c.is_alphanumeric() || c == '['))

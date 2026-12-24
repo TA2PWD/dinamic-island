@@ -63,14 +63,15 @@ use windows::Win32::Security::Cryptography::{
 };
 use windows::Win32::Security::{GetTokenInformation, TOKEN_ELEVATION, TOKEN_QUERY, TokenElevation};
 use windows::Win32::Storage::FileSystem::{
-    FILE_NOTIFY_CHANGE_FILE_NAME, FILE_NOTIFY_CHANGE_LAST_WRITE, FindFirstChangeNotificationW, FindNextChangeNotification,
+    COPYFILE_FLAGS, COPYPROGRESSROUTINE_PROGRESS, CopyFileExW, FILE_NOTIFY_CHANGE_FILE_NAME, FILE_NOTIFY_CHANGE_LAST_WRITE,
+    FindFirstChangeNotificationW, FindNextChangeNotification, LPPROGRESS_ROUTINE_CALLBACK_REASON, PROGRESS_CANCEL, PROGRESS_CONTINUE,
     GetFileVersionInfoSizeW, GetFileVersionInfoW, VerQueryValueW,
 };
 use windows::Win32::Storage::Packaging::Appx::GetApplicationUserModelId;
 use windows::Win32::System::Com::StructuredStorage::PROPVARIANT;
 use windows::Win32::System::Com::{
     CLSCTX_ALL, COINIT_APARTMENTTHREADED, COINIT_MULTITHREADED, CoCreateInstance, CoInitializeEx, CoTaskMemFree, DVASPECT_CONTENT, FORMATETC, IConnectionPoint,
-    IConnectionPointContainer, IDataObject, STGMEDIUM, STGMEDIUM_0, STREAM_SEEK_END, STREAM_SEEK_SET, TYMED_HGLOBAL,
+    IConnectionPointContainer, IDataObject, STGMEDIUM, STGMEDIUM_0, STREAM_SEEK_END, STREAM_SEEK_SET, TYMED_HGLOBAL, TYMED_ISTREAM,
 };
 use windows::Win32::System::DataExchange::{
     AddClipboardFormatListener, CloseClipboard, EmptyClipboard, GetClipboardData, GetClipboardOwner, IsClipboardFormatAvailable, OpenClipboard,
@@ -99,7 +100,8 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{
     VIRTUAL_KEY, VK_CAPITAL, VK_CONTROL, VK_LBUTTON, VK_LMENU, VK_LSHIFT, VK_LWIN, VK_NUMLOCK, VK_RBUTTON, VK_RMENU, VK_RSHIFT, VK_RWIN, VK_V,
 };
 use windows::Win32::UI::Shell::{
-    AssocIsDangerous, DragQueryFileW, HDROP, FOS_ALLOWMULTISELECT, FOS_FILEMUSTEXIST, FOS_FORCEFILESYSTEM, FileOpenDialog, IFileOpenDialog, SHCreateDataObject,
+    AssocIsDangerous, DragQueryFileW, HDROP, FOS_ALLOWMULTISELECT, FOS_FILEMUSTEXIST, FOS_FORCEFILESYSTEM, FOS_PICKFOLDERS, FILEOPENDIALOGOPTIONS, FileOpenDialog, IFileOpenDialog, IShellItem,
+    SHCreateItemFromParsingName, SHCreateDataObject,
     SHCreateMemStream, SHOpenFolderAndSelectItems, SHParseDisplayName, SIGDN_FILESYSPATH, ShellExecuteW,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
@@ -127,6 +129,7 @@ use crate::music::{Can, Command, Reading, Repeat, Sound};
 use crate::shortcuts::{self, Press, Shortcut};
 use crate::batteries::Entry;
 use crate::calendar;
+use crate::shelf::{self, Load};
 use crate::signals::Battery;
 use crate::visibility::Seen;
 
@@ -541,6 +544,7 @@ fn number_of(format: Format) -> u32 {
         Format::Html => named_format(w!("HTML Format")),
         Format::Rtf => named_format(w!("Rich Text Format")),
         Format::Png => named_format(w!("PNG")),
+        Format::Address => named_format(w!("UniformResourceLocatorW")),
     }
 }
 
@@ -746,36 +750,32 @@ impl IDropSource_Impl for Dragging_Impl {
 }
 
 /// Lets the pointer carry something into another app, until the button is let go. Only on the thread of the window the
-/// button was pressed in.
-pub fn drag(shapes: &[(Format, Vec<u8>)]) -> Result<(), String> {
+/// button was pressed in. Whether an app took it.
+pub fn drag(shapes: &[(Format, Vec<u8>)]) -> Result<bool, String> {
     let drag = || unsafe {
         // Not an error when it was done before on this thread.
         let _ = OleInitialize(None);
         let data: IDataObject = SHCreateDataObject(None, None, None)?;
         for (format, bytes) in shapes {
-            let shape = FORMATETC {
-                cfFormat: number_of(*format) as u16,
-                ptd: std::ptr::null_mut(),
-                dwAspect: DVASPECT_CONTENT.0,
-                lindex: -1,
-                tymed: TYMED_HGLOBAL.0 as u32,
-            };
+            let shape = shape_of(number_of(*format));
             let medium = STGMEDIUM { tymed: TYMED_HGLOBAL.0 as u32, u: STGMEDIUM_0 { hGlobal: memory_of(bytes)? }, ..Default::default() };
             data.SetData(&shape, &medium, true)?;
         }
         let source: IDropSource = Dragging.into();
         let mut done = DROPEFFECT_NONE;
-        DoDragDrop(&data, &source, DROPEFFECT_COPY, &mut done).ok()
+        let end = DoDragDrop(&data, &source, DROPEFFECT_COPY, &mut done);
+        end.ok()?;
+        Ok(end == DRAGDROP_S_DROP && done != DROPEFFECT_NONE)
     };
     drag().map_err(|error: windows::core::Error| error.to_string())
 }
 
 /// Something another app drags over the catcher, in the pixels of its window.
 pub enum Dragged {
-    /// How many files; none for a text or a link.
-    Came(usize, (i32, i32)),
+    /// Whether it is something that can be taken, such as a file, a picture, a link or a text.
+    Came(bool, (i32, i32)),
     Moved((i32, i32)),
-    Dropped(Vec<PathBuf>, (i32, i32)),
+    Dropped(Option<Load>, (i32, i32)),
     Left,
 }
 
@@ -800,15 +800,108 @@ impl Catcher {
     }
 }
 
-fn dragged_files(data: Option<&IDataObject>) -> Vec<PathBuf> {
-    let wanted = FORMATETC {
-        cfFormat: CF_HDROP.0,
-        ptd: std::ptr::null_mut(),
-        dwAspect: DVASPECT_CONTENT.0,
-        lindex: -1,
-        tymed: TYMED_HGLOBAL.0 as u32,
+/// One shape of something that is dragged, in memory.
+fn shape_of(format: u32) -> FORMATETC {
+    FORMATETC { cfFormat: format as u16, ptd: std::ptr::null_mut(), dwAspect: DVASPECT_CONTENT.0, lindex: -1, tymed: TYMED_HGLOBAL.0 as u32 }
+}
+
+/// The names of files that another app makes only once they are asked for.
+fn descriptors() -> u32 {
+    named_format(w!("FileGroupDescriptorW"))
+}
+
+/// Whether there is something in it that `read_dragged` reads. Asks only, because the button is not let go yet.
+fn can_take(data: &IDataObject) -> bool {
+    let shapes = [Format::Files, Format::Address, Format::Text, Format::Png, Format::Bitmap].map(number_of);
+    shapes.into_iter().chain([descriptors()]).any(|format| unsafe { data.QueryGetData(&shape_of(format)) } == S_OK)
+}
+
+fn take_dragged(data: &IDataObject, format: u32) -> Option<Vec<u8>> {
+    unsafe {
+        let mut medium = data.GetData(&shape_of(format)).ok()?;
+        let bytes = bytes_of(medium.u.hGlobal);
+        ReleaseStgMedium(&mut medium);
+        bytes
+    }
+}
+
+unsafe fn bytes_of(memory: HGLOBAL) -> Option<Vec<u8>> {
+    unsafe {
+        let place = GlobalLock(memory).cast::<u8>();
+        if place.is_null() {
+            return None;
+        }
+        let bytes = std::slice::from_raw_parts(place, GlobalSize(memory)).to_vec();
+        let _ = GlobalUnlock(memory);
+        Some(bytes)
+    }
+}
+
+/// Files made only now have to fit in memory, in bytes.
+const LARGEST_MADE: usize = 100 * 1024 * 1024;
+
+/// The contents of one of the files that `descriptors` names.
+fn contents_of(data: &IDataObject, at: usize, size: u64) -> Option<Vec<u8>> {
+    let wanted = FORMATETC { lindex: at as i32, tymed: (TYMED_HGLOBAL.0 | TYMED_ISTREAM.0) as u32, ..shape_of(named_format(w!("FileContents"))) };
+    let mut medium = unsafe { data.GetData(&wanted) }.ok()?;
+    let bytes = if medium.tymed == TYMED_ISTREAM.0 as u32 {
+        // SAFETY: `tymed` says which of the fields it is.
+        unsafe { medium.u.pstm.as_ref() }.and_then(|stream| {
+            let _ = unsafe { stream.Seek(0, STREAM_SEEK_SET, None) };
+            let (mut all, mut piece) = (Vec::new(), vec![0u8; 256 * 1024]);
+            loop {
+                let mut read = 0;
+                unsafe { stream.Read(piece.as_mut_ptr().cast(), piece.len() as u32, Some(&mut read)) }.ok().ok()?;
+                if read == 0 {
+                    return Some(all);
+                }
+                all.extend(&piece[..read as usize]);
+                if all.len() > LARGEST_MADE {
+                    return None;
+                }
+            }
+        })
+    } else {
+        unsafe { bytes_of(medium.u.hGlobal) }.map(|mut bytes| {
+            // The memory may be larger than what is in it.
+            if size > 0 {
+                bytes.truncate(size as usize);
+            }
+            bytes
+        })
     };
-    let Some(mut medium) = data.and_then(|data| unsafe { data.GetData(&wanted) }.ok()) else { return Vec::new() };
+    unsafe { ReleaseStgMedium(&mut medium) };
+    bytes.filter(|bytes| !bytes.is_empty() && bytes.len() <= LARGEST_MADE)
+}
+
+/// What was let go, in the first of these forms it has.
+fn read_dragged(data: &IDataObject) -> Option<Load> {
+    let files = dragged_files(data);
+    if !files.is_empty() {
+        return Some(Load::Files(files));
+    }
+    let names = take_dragged(data, descriptors()).map(|bytes| formats::read_descriptors(&bytes)).unwrap_or_default();
+    // A link is also given as a file that leads to it.
+    let is_link = |name: &str| name.to_ascii_lowercase().ends_with(".url");
+    let made = names.iter().enumerate().filter(|(_, (name, _))| !is_link(name));
+    let made: Vec<_> = made.filter_map(|(at, (name, size))| Some((name.clone(), contents_of(data, at, *size)?))).collect();
+    if !made.is_empty() {
+        return Some(Load::Made(made));
+    }
+    let take = |format| take_dragged(data, number_of(format));
+    let title = take(Format::Html).and_then(|html| formats::link_title(&String::from_utf8_lossy(&html)));
+    for format in [Format::Address, Format::Text] {
+        let text = take(format).map(|bytes| formats::read_text(&bytes)).unwrap_or_default();
+        if let Some(load) = shelf::load_of_text(text, title.clone()) {
+            return Some(load);
+        }
+    }
+    let picture = take(Format::Png).or_else(|| formats::bmp_of(&take(Format::Bitmap)?))?;
+    Some(Load::Made(vec![(shelf::PICTURE.into(), png_of(&picture, None).ok()?.bytes)]))
+}
+
+fn dragged_files(data: &IDataObject) -> Vec<PathBuf> {
+    let Ok(mut medium) = (unsafe { data.GetData(&shape_of(CF_HDROP.0.into())) }) else { return Vec::new() };
     let files = HDROP(unsafe { medium.u.hGlobal }.0);
     let paths = (0..unsafe { DragQueryFileW(files, u32::MAX, None) }).map(|at| {
         // With room for the zero at the end.
@@ -823,7 +916,7 @@ fn dragged_files(data: Option<&IDataObject>) -> Vec<PathBuf> {
 
 impl IDropTarget_Impl for Catcher_Impl {
     fn DragEnter(&self, data: Ref<IDataObject>, _: MODIFIERKEYS_FLAGS, at: &POINTL, effect: *mut DROPEFFECT) -> windows::core::Result<()> {
-        self.answer(Dragged::Came(dragged_files(data.as_ref()).len(), self.at(at)), effect);
+        self.answer(Dragged::Came(data.as_ref().is_some_and(can_take), self.at(at)), effect);
         Ok(())
     }
 
@@ -838,7 +931,7 @@ impl IDropTarget_Impl for Catcher_Impl {
     }
 
     fn Drop(&self, data: Ref<IDataObject>, _: MODIFIERKEYS_FLAGS, at: &POINTL, effect: *mut DROPEFFECT) -> windows::core::Result<()> {
-        self.answer(Dragged::Dropped(dragged_files(data.as_ref()), self.at(at)), effect);
+        self.answer(Dragged::Dropped(data.as_ref().and_then(read_dragged), self.at(at)), effect);
         Ok(())
     }
 }
@@ -1163,6 +1256,30 @@ pub fn time_zone() -> Option<String> {
     Calendar::new().ok()?.GetTimeZone().ok().map(|name| name.to_string())
 }
 
+/// Copies a file with everything Windows keeps beside it, such as the mark that it came from the internet. `told` hears how
+/// many bytes are there, and stops it with `false`.
+pub fn copy_file(from: &Path, to: &Path, told: &mut dyn FnMut(u64) -> bool) -> std::io::Result<()> {
+    unsafe extern "system" fn on_part(
+        _: i64,
+        there: i64,
+        _: i64,
+        _: i64,
+        _: u32,
+        _: LPPROGRESS_ROUTINE_CALLBACK_REASON,
+        _: HANDLE,
+        _: HANDLE,
+        told: *const c_void,
+    ) -> COPYPROGRESSROUTINE_PROGRESS {
+        // SAFETY: what is passed below, which outlives the call.
+        let told = unsafe { &mut *told.cast_mut().cast::<&mut dyn FnMut(u64) -> bool>() };
+        if told(there as u64) { PROGRESS_CONTINUE } else { PROGRESS_CANCEL }
+    }
+    let mut told = told;
+    let data = (&raw mut told).cast_const().cast::<c_void>();
+    let copied = unsafe { CopyFileExW(&HSTRING::from(from), &HSTRING::from(to), Some(on_part), Some(data), None, COPYFILE_FLAGS(0)) };
+    copied.map_err(|error| std::io::Error::other(error.to_string()))
+}
+
 /// Opens a file in its own app.
 pub fn open_file(path: &Path) {
     unsafe { ShellExecuteW(None, w!("open"), &HSTRING::from(path), None, None, SW_SHOWNORMAL) };
@@ -1175,12 +1292,25 @@ pub fn is_dangerous(ending: &str) -> bool {
 
 /// Lets the user pick files; none when they change their mind.
 pub fn pick_files() -> Vec<PathBuf> {
+    pick(FOS_ALLOWMULTISELECT | FOS_FILEMUSTEXIST, None)
+}
+
+/// Lets the user pick one file or one folder, beginning in `start`.
+pub fn pick_one(folder: bool, start: Option<PathBuf>) -> Option<PathBuf> {
+    pick(if folder { FOS_PICKFOLDERS } else { FOS_FILEMUSTEXIST }, start).pop()
+}
+
+fn pick(options: FILEOPENDIALOGOPTIONS, start: Option<PathBuf>) -> Vec<PathBuf> {
     // The dialog needs a thread of its own kind.
-    let picking = thread::spawn(|| -> windows::core::Result<Vec<PathBuf>> {
+    let picking = thread::spawn(move || -> windows::core::Result<Vec<PathBuf>> {
         unsafe {
             CoInitializeEx(None, COINIT_APARTMENTTHREADED).ok()?;
             let dialog: IFileOpenDialog = CoCreateInstance(&FileOpenDialog, None, CLSCTX_ALL)?;
-            dialog.SetOptions(dialog.GetOptions()? | FOS_ALLOWMULTISELECT | FOS_FORCEFILESYSTEM | FOS_FILEMUSTEXIST)?;
+            dialog.SetOptions(dialog.GetOptions()? | FOS_FORCEFILESYSTEM | options)?;
+            // Without the folder, or when it is gone, it begins where the user was last.
+            if let Some(start) = start.and_then(|start| SHCreateItemFromParsingName::<_, _, IShellItem>(&HSTRING::from(&*start), None).ok()) {
+                let _ = dialog.SetFolder(&start);
+            }
             dialog.Show(None)?;
             let found = dialog.GetResults()?;
             let mut paths = Vec::new();

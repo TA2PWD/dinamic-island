@@ -1,8 +1,7 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
-import { listen } from "@tauri-apps/api/event";
-import { useEffect, useEffectEvent, useState } from "react";
+import { useEffect, useState } from "react";
 import { rustState } from "../rustState.ts";
-import { NO_NOTES, isPicture, type Colour, type NoteDraft, type NoteFile, type Notes, type NotesAction } from "./state.ts";
+import { NO_NOTES, isPicture, type Colour, type NoteDraft, type NoteFile, type Notes, type NotesAction, type Staged } from "./state.ts";
 
 export const { use: useNotes, start: startNotes, act } = rustState<Notes, NotesAction>("notes", NO_NOTES);
 
@@ -20,60 +19,15 @@ export async function saveTag(draft: { id: number | null; name: string; colour: 
   return 0;
 }
 
-/** Files copied for a note. `refused`: how many were folders, too large or unreadable. */
-export interface Staged {
-  files: NoteFile[];
-  refused: number;
-}
-
 const stage = async (command: string): Promise<Staged> => {
-  const nothing: Staged = { files: [], refused: 0 };
+  const nothing: Staged = { files: [], refused: 0, text: null, title: null };
   return isTauri() ? invoke<Staged>(command).catch((error) => (console.error(error), nothing)) : nothing;
 };
 
 /** The user picks them in Windows' own window. */
 export const pickFiles = () => stage("pick_files");
-/** Those that were just let go over the island. */
+/** What was just let go over the island. */
 export const takeDropped = () => stage("take_dropped_files");
-
-/** The same as `FilesOver` in src-tauri/src/lib.rs; in the pixels of the window. */
-type FilesOver = { kind: "over" | "dropped"; x: number; y: number } | { kind: "gone" };
-
-function followFiles(told: (over: FilesOver) => void): () => void {
-  if (!isTauri()) return () => {};
-  const listening = listen<FilesOver>("island://files", ({ payload }) => told(payload));
-  return () => void listening.then((stop) => stop()).catch(console.error);
-}
-
-/** Calls `came` when files are carried over the island. */
-export function useFilesComing(came: () => void) {
-  const onCome = useEffectEvent(came);
-  useEffect(() => {
-    let here = false;
-    return followFiles(({ kind }) => {
-      if (kind === "over" && !here) onCome();
-      here = kind === "over";
-    });
-  }, []);
-}
-
-/** The element under files that are carried over the island, and `dropped` when they are let go there. */
-export function useFilesOver(dropped: (on: Element | null) => void): Element | null {
-  const [over, setOver] = useState<Element | null>(null);
-  const onDrop = useEffectEvent(dropped);
-  useEffect(() => {
-    const stop = followFiles((told) => {
-      const on = told.kind === "gone" ? null : document.elementFromPoint(told.x / devicePixelRatio, told.y / devicePixelRatio);
-      setOver(told.kind === "over" ? on : null);
-      if (told.kind === "dropped") onDrop(on);
-    });
-    return () => {
-      stop();
-      setOver(null);
-    };
-  }, []);
-  return over;
-}
 
 /** The small picture of a file; `null` until it is read, and for a file that is none. */
 export function useNotePicture({ id, name }: NoteFile): string | null {

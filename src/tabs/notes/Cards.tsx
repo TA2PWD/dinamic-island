@@ -97,7 +97,7 @@ function FolderCard({ folder, onOpen, onEdit }: { folder: Folder; onOpen: () => 
   let below: ReactNode = t(notes.length ? "notes.noNext" : "notes.empty");
   if (next && at !== null) below = `${whenText(at, now, language, hour12)}, ${next.title}`;
   return (
-    <button type="button" className="folder" onClick={onOpen} onContextMenu={(event) => (event.preventDefault(), onEdit())}>
+    <button type="button" className="folder" data-key={tag?.id ?? "untagged"} onClick={onOpen} onContextMenu={(event) => (event.preventDefault(), onEdit())}>
       <span>
         <Dot colour={tag?.colour} />
         <strong>{tag?.name ?? t("notes.untagged")}</strong>
@@ -117,9 +117,10 @@ interface FoldersProps {
 
 export function Folders({ folders, onOpen, onEdit, onNew }: FoldersProps) {
   useLanguage();
+  const [cards, gone] = useCardMoves<HTMLDivElement, HTMLDivElement>("folders");
   return (
     <div className="stage">
-      <div className="folders">
+      <div className="folders" ref={cards}>
         {folders.map((folder) => (
           <FolderCard
             key={folder.tag?.id ?? "untagged"}
@@ -128,11 +129,12 @@ export function Folders({ folders, onOpen, onEdit, onNew }: FoldersProps) {
             onEdit={() => folder.tag && onEdit(folder.tag)}
           />
         ))}
-        <button type="button" className="new" data-asks-text onClick={onNew}>
+        <button type="button" className="new" data-key="new" data-asks-text onClick={onNew}>
           <Icon name="plus" />
           {t("notes.newTag")}
         </button>
       </div>
+      <div className="gone" ref={gone} inert aria-hidden />
     </div>
   );
 }

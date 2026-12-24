@@ -6,7 +6,7 @@ are done; see [performance.md](performance.md) and [language.md](../systems/lang
 
 ## Tabs
 
-- [ ] The other tabs, one by one; Home, Music, Calendar, Timer, Notes, Clipboard and Weather are done. For each: everything open is discussed with the user, its document in
+- [ ] The other tabs, one by one; Home, Music, Calendar, Timer, Notes, Clipboard, Shelf and Weather are done. For each: everything open is discussed with the user, its document in
   [`docs/tabs/`](../tabs/) is updated, then it is written.
 - [ ] Home: its sizes as variables in Figma.
 - [ ] Calendar: decide on
@@ -15,6 +15,7 @@ are done; see [performance.md](performance.md) and [language.md](../systems/lang
 - [ ] Music: see whether Liked Songs can be played as a whole, with an account that has some, and measure the bars in the notch. See [music.md](../tabs/music.md#known-gaps).
 - [ ] Timer: draw in Figma what was added while writing it (the chips under the mode picker, the break-finished capsule),
   and add its sizes as variables.
+- [ ] Shelf: its sizes as variables in Figma.
 - [ ] Weather: its sizes as variables in Figma.
 
 ## Foundation

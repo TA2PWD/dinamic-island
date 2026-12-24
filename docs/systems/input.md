@@ -162,9 +162,10 @@ set `pointer`, and `Ctrl+Alt+Space` toggles `keyboard`. `takeKeyboard` sets `key
   before, not whatever Windows picks. Only when nobody can type there any more does another window get it.
 - **A pointer that arrives with a button held does not count.** It is dragging something, perhaps a
   window to the snap bar Windows shows at the same place; the island stays out of the way.
-  Files are the exception: carried onto the island they open it, for a note (see [notes.md](../tabs/notes.md)).
+  A file, a picture, a link or a text is the exception: carried onto the island it opens it, for the shelf or a note (see
+  [shelf.md](../tabs/shelf.md)). A setting of the shelf turns that off.
   While something is dragged over the island, an unseen window of our own, the catcher, lies over it; Windows asks it, as any
-  drop target, whether it takes files (`catch_files` in `win32.rs`, `files_over` in `lib.rs`). The web view cannot do that:
+  drop target, whether it takes them (`catch_files` in `win32.rs`, `files_over` in `lib.rs`). The web view cannot do that:
   its windows belong to another process, and Windows does not ask them about files dragged from the desktop. A press that
   began on the island stays on it.
 - **Clicks beside the island belong to the app below.** Only the reported boxes take the pointer; the
@@ -184,7 +185,7 @@ set `pointer`, and `Ctrl+Alt+Space` toggles `keyboard`. `takeKeyboard` sets `key
 
 ## Testing
 
-- `window.rs`: something dragged onto the island does not open it; a press that began on it stays.
+- `window.rs`: a pointer that arrives with its button held does not open it; a press that began on it stays.
 - `geometry.rs`: which part is under the pointer, at different scales, and the gap before the side island.
 - `keyboard.rs`: the keyboard comes when asked, leaves with another window, toggles with the shortcut,
   and does not wait forever; which window gets it back.

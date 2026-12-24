@@ -21,6 +21,7 @@ use tauri::{AppHandle, Emitter, Manager};
 
 use crate::calendar::{self, date_of, days_to};
 use crate::notes_sync::{Item, Place};
+use crate::shelf::Load;
 use crate::{files, google, trace, win32};
 
 const DAY_MINUTES: i64 = 24 * 60;
@@ -361,6 +362,9 @@ pub struct Staged {
     files: Vec<File>,
     /// Folders, files that are too large, and files that could not be read.
     refused: usize,
+    /// A text or a link that was dropped, and the words of the link.
+    text: Option<String>,
+    title: Option<String>,
 }
 
 // --- The rules ---------------------------------------------------------------------------
@@ -379,7 +383,7 @@ fn ending_of(name: &str) -> Option<String> {
 }
 
 /// Whether a file may be opened. One without an ending asks Windows which app to use.
-fn may_open(name: &str, is_dangerous: impl Fn(&str) -> bool) -> bool {
+pub fn may_open(name: &str, is_dangerous: impl Fn(&str) -> bool) -> bool {
     ending_of(name).is_some_and(|ending| !RUNS.contains(&&*ending) && !is_dangerous(&ending))
 }
 
@@ -725,8 +729,6 @@ pub struct Keeper {
     /// The web side listens: reminders can be told.
     listening: AtomicBool,
     folder: PathBuf,
-    /// Files let go over the island, until the web side says for which note.
-    dropped: Mutex<Vec<PathBuf>>,
     /// Asks for a sync.
     wake: Sender<()>,
 }
@@ -744,7 +746,7 @@ impl Keeper {
                 let _ = fs::remove_dir_all(path);
             }
         }
-        Self { all: Mutex::new(all), listening: AtomicBool::new(false), folder, dropped: Mutex::default(), wake }
+        Self { all: Mutex::new(all), listening: AtomicBool::new(false), folder, wake }
     }
 
     pub fn shown(&self) -> serde_json::Value {
@@ -877,15 +879,27 @@ impl Keeper {
         id
     }
 
-    /// Files are over the island, and let go there.
-    pub fn drop_files(&self, paths: Vec<PathBuf>) {
-        *self.dropped.lock().unwrap() = paths;
-    }
-
-    /// Copies the files let go over the island.
-    pub fn stage_dropped(&self) -> Staged {
-        let paths = std::mem::take(&mut *self.dropped.lock().unwrap());
-        self.stage(&paths)
+    /// What was let go over the island, for a note: its files are copied.
+    pub fn stage_dropped(&self, load: Load) -> Staged {
+        match load {
+            Load::Files(paths) => self.stage(&paths),
+            Load::Made(made) => {
+                let mut staged = Staged::default();
+                for (name, contents) in made {
+                    let bytes = contents.len() as u64;
+                    match self.keep_file(file_name(&name), bytes, None, |to| fs::write(to, contents)) {
+                        Some(file) => {
+                            self.all().staged.push(file.clone());
+                            staged.files.push(file);
+                        }
+                        None => staged.refused += 1,
+                    }
+                }
+                staged
+            }
+            Load::Link { address, title } => Staged { text: Some(address), title, ..Staged::default() },
+            Load::Text(text) => Staged { text: Some(text), ..Staged::default() },
+        }
     }
 
     /// Copies files for a note: it stays whole when the originals are gone.

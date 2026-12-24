@@ -1,9 +1,10 @@
 import { useEffect, useEffectEvent, useState } from "react";
+import { useOver } from "../../dropped.ts";
 import { letterOf } from "../../google/state.ts";
 import { useGoogle } from "../../google/store.ts";
 import { t, useLanguage } from "../../i18n/index.ts";
-import { foldersOf, sorted, titleOfFile, type Tag } from "../../notes/state.ts";
-import { act, saveNote, takeDropped, useFilesOver, useNotes, type Staged } from "../../notes/store.ts";
+import { draftOf, foldersOf, sorted, type Staged, type Tag } from "../../notes/state.ts";
+import { act, saveNote, takeDropped, useNotes } from "../../notes/store.ts";
 import { Button, IconButton } from "../../ui/Button.tsx";
 import { Icon } from "../../ui/Icon.tsx";
 import { Swap } from "../../ui/Swap.tsx";
@@ -65,21 +66,21 @@ export function NotesPanel() {
   };
   const addToForm = (staged: Staged) => {
     setRefused(staged.refused);
-    setForm((form) => form && { ...form, files: [...form.files, ...staged.files] });
+    setForm((form) => form && { ...form, text: [form.text, staged.text].filter(Boolean).join("\n"), files: [...form.files, ...staged.files] });
   };
   const noteUnder = (on: Element | null) => {
     const id = Number(on?.closest<HTMLElement>("[data-note]")?.dataset.note);
     return notes.some((note) => note.id === id) ? id : null;
   };
-  const over = useFilesOver((on) => {
+  const over = useOver((on) => {
     const id = view.is === "note" ? view.id : noteUnder(on);
     void takeDropped().then((staged) => {
       if (view.is === "form") return addToForm(staged);
-      if (id !== null) return addTo(id)(staged);
+      // A note takes files; a text dropped on one becomes a note of its own.
+      if (id !== null && staged.text === null) return addTo(id)(staged);
       setRefused(staged.refused);
-      if (!staged.files.length) return;
-      const files = staged.files.map((file) => file.id);
-      void saveNote({ id: null, title: titleOfFile(staged.files[0].name), text: "", tag: folder?.tag ?? picked, tag_name: null, at: null, repeat: null, files });
+      const draft = draftOf(staged, folder?.tag ?? picked);
+      if (draft) void saveNote(draft);
     });
   });
   const under = over ? noteUnder(over) : undefined;
@@ -144,8 +145,8 @@ export function NotesPanel() {
         </Button>
       </span>
     );
-  const say = (line: string, usual: React.ReactNode) => (
-    <Swap id={notice ? "notice" : line} place={notice ? 1 : 0} className="line">
+  const say = (line: string, usual: React.ReactNode, place = 0) => (
+    <Swap id={notice ? "notice" : line} place={notice ? 2 : place} className="line">
       {notice ?? usual}
     </Swap>
   );
@@ -214,8 +215,10 @@ export function NotesPanel() {
     );
     const empty = !notes.length && !tags.length;
     const shown = sorted(notes);
+    let shows = "cards";
     let body;
     if (empty) {
+      shows = "first";
       body = (
         <div className="first">
           <NewNote over={under === null} onClick={() => write()} />
@@ -224,6 +227,7 @@ export function NotesPanel() {
         </div>
       );
     } else if (all.folders) {
+      shows = "folders";
       body = (
         <Folders
           folders={foldersOf(all)}
@@ -245,10 +249,12 @@ export function NotesPanel() {
     screen = (
       <>
         <header>
-          {say(all.folders ? "folders" : "tags", head)}
+          {say(all.folders ? "folders" : "tags", head, all.folders ? 1 : 0)}
           {right}
         </header>
-        {body}
+        <Swap id={shows} place={shows === "folders" ? 1 : 0}>
+          {body}
+        </Swap>
       </>
     );
   }

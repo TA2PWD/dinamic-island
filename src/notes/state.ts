@@ -83,6 +83,17 @@ export interface NoteDraft {
   files: number[];
 }
 
+/** What was picked or dropped, with its files copied for a note; the same as in notes.rs. */
+export interface Staged {
+  files: NoteFile[];
+  /** How many files were folders, too large or unreadable. */
+  refused: number;
+  /** A text or a link that was dropped. */
+  text: string | null;
+  /** The words of the link. */
+  title: string | null;
+}
+
 export const NO_NOTES: Notes = {
   notes: [],
   tags: [],
@@ -188,6 +199,14 @@ const LONGEST_TITLE = 200;
 export function noteOfText(text: string): Pick<NoteDraft, "title" | "text"> {
   const [title, ...rest] = text.trim().split(/\r?\n/);
   return { title, text: title.length > LONGEST_TITLE ? text.trim() : rest.join("\n").trim() };
+}
+
+/** The new note that dropping it makes; `null` when nothing of it was taken. */
+export function draftOf({ files, text, title }: Staged, tag: number | null = null): NoteDraft | null {
+  let words = { title: files.length ? titleOfFile(files[0].name) : "", text: "" };
+  if (text) words = title ? { title, text } : noteOfText(text);
+  if (!files.length && !text) return null;
+  return { ...words, id: null, tag, tag_name: null, at: null, repeat: null, files: files.map(({ id }) => id) };
 }
 
 /** Monday is 0. */

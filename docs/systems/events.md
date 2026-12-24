@@ -84,6 +84,12 @@ The notes, `notes.rs`; see [notes.md](../tabs/notes.md#events):
 |---|---|---|
 | `note-due` | `note`, `title`, `at` | A note's time has come, or its snooze is over |
 
+The shelf, `shelf.rs`; see [shelf.md](../tabs/shelf.md#events):
+
+| Event | Payload | When |
+|---|---|---|
+| `shelved` | `count`, `bytes` | Something was put on the shelf and is all there |
+
 And the music, `music.rs`; see [music.md](../tabs/music.md#events):
 
 | Event | Payload | When |
@@ -136,6 +142,7 @@ Two readings are forgiving on purpose:
 | `charging` | Yes | | `battery-low` | 7 |
 | `caps-lock`, `num-lock` | Yes | | | 7 |
 | `rain` | | Yes | | 7 |
+| `shelved` | | | | 7 |
 | `music-started` | | | `music-paused` | 7 |
 | `music-paused` | | | `music-started` | 7 |
 | `missed` | | | | 7 |

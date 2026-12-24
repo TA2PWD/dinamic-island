@@ -5,6 +5,10 @@ What was done, newest first. One heading per date, a short line for each thing d
 
 ## 2026-12-24
 
+- The Shelf tab: files, folders, pictures, links and texts dropped on the island, kept as copies and dragged out again, several at once,
+  or as a zip ([decision 043](decisions.md#043-the-shelf-keeps-copies-of-its-own)). What is carried onto the island goes to the shelf or a new
+  note. The user has tried it in the real app. The Notes tab got the motion it lacked: its folders, the change of view and what opens
+  over a screen.
 - The Notes tab: a note from one sentence with its time, repeat and tag, reminders with a snooze, tags that open as folders, files, and
   syncing with a "Notes" calendar and a Drive folder ([decision 042](decisions.md#042-the-notes-live-here-and-google-has-a-copy)).
   The user has connected a real account, and adding, changing and deleting notes reaches the calendar and Drive. The Clipboard tab makes a note of a

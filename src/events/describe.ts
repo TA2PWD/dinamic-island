@@ -1,3 +1,4 @@
+import { sizeText } from "../clipboard/state.ts";
 import { currentLanguage, t } from "../i18n/index.ts";
 import { clockAt, clockUntil } from "../island/clock.ts";
 import { isBreak, isLastRound, type Action, type Timer } from "../timers/state.ts";
@@ -89,6 +90,15 @@ export function describe(event: IslandEvent, hour12 = false): Description {
           { label: t("notes.event.snooze"), tone: "neutral", onNotes: { do: "snooze", id: event.note } },
           { label: t("notes.event.ok"), onNotes: { do: "answer", id: event.note } },
         ],
+      };
+    case "shelved":
+      return {
+        icon: "shelf",
+        tone: "info",
+        title: t("shelf.event"),
+        detail: event.bytes
+          ? t("shelf.eventDetail", { count: event.count, size: sizeText(event.bytes, currentLanguage()) })
+          : t("shelf.count", { count: event.count }),
       };
     case "music-started":
       return { icon: "play", tone: "music", title: event.title, detail: event.artist };

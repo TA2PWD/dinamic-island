@@ -17,6 +17,8 @@ export type IslandEvent =
   | { kind: "event-soon"; key: string; title: string; start: number; minutes: number; join: boolean }
   /** `at`: what the clock on the wall shows then; see src/notes/state.ts. */
   | { kind: "note-due"; note: number; title: string; at: number }
+  /** `bytes`: of the files among them; 0 with only texts and links. */
+  | { kind: "shelved"; count: number; bytes: number }
   | { kind: "music-started"; title: string; artist: string }
   | { kind: "music-paused"; title: string }
   /** Made by the queue: what came while the island could not show it. */
@@ -54,6 +56,7 @@ export const RULES: Record<Kind, Rule> = {
   frost: { seconds: 6, kept: true },
   "event-soon": { seconds: 5, kept: true },
   "note-due": { seconds: 30, kept: true },
+  shelved: { seconds: 3 },
   "music-started": { seconds: 4, passing: true, ends: "music-paused" },
   "music-paused": { seconds: 2, passing: true, ends: "music-started" },
   missed: { seconds: 8 },
@@ -98,6 +101,7 @@ export function tabOf(event: IslandEvent): string | null {
   if (isTimer(event)) return "timer";
   if (event.kind === "event-soon") return "calendar";
   if (event.kind === "note-due") return "notes";
+  if (event.kind === "shelved") return "shelf";
   if (event.kind === "music-started" || event.kind === "music-paused") return "music";
   return event.kind === "rain" || event.kind === "strong-wind" || event.kind === "frost" ? "weather" : null;
 }

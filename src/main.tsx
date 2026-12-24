@@ -12,6 +12,7 @@ import { loadStatus } from "./island/useStatus.ts";
 import { startMusic, startSpotify } from "./music/store.ts";
 import { loadSettings, loadWindowsLanguage } from "./settings.ts";
 import { startNotes } from "./notes/store.ts";
+import { startShelf } from "./shelf/store.ts";
 import { startTimers } from "./timers/store.ts";
 import { mark, markFrames, startTrace } from "./trace.ts";
 import { startWeather } from "./weather/store.ts";
@@ -42,6 +43,7 @@ const [settings, start, windowsLanguage] = await Promise.all([
   startGoogle(),
   startClipboard(),
   startNotes(),
+  startShelf(),
   fonts,
 ]);
 // Before the first drawing, so that it is not in another language for a moment.

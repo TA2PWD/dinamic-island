@@ -1,4 +1,5 @@
 import { Activity, memo, useCallback, useEffect, useEffectEvent, useId, useState } from "react";
+import { useComing } from "../dropped.ts";
 import { ByShortcutContext, type ByShortcut } from "../shortcuts/store.ts";
 import { MissedPanel } from "../events/MissedPanel.tsx";
 import type { Entry } from "../events/queue.ts";
@@ -69,6 +70,9 @@ export const OpenIsland = memo(function OpenIsland({ open, keyboard, now, wanted
     setSelected(tabId);
     setPicked(true);
   }, []);
+
+  // What is carried here is for the shelf, unless the notes were open last.
+  useComing(() => select(selected === "notes" ? selected : "shelf"));
 
   // Opened with the shortcut, the arrow keys work right away. A pressed text field keeps the focus. A tab with a
   // shortcut of its own may have something better to focus.

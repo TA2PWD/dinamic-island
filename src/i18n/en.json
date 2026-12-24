@@ -10,6 +10,7 @@
     "timer": "Timer",
     "notes": "Notes",
     "clipboard": "Clipboard",
+    "shelf": "Shelf",
     "weather": "Weather",
     "example": "Example",
     "failed": "This tab could not be opened",
@@ -530,6 +531,75 @@
     "hours": "{{hours}} h",
     "days_one": "{{count}} day",
     "days_other": "{{count}} days"
+  },
+  "shelf": {
+    "count_one": "{{count}} item",
+    "count_other": "{{count}} items",
+    "clear": "Empty",
+    "open": "Open",
+    "copy": "Copy",
+    "remove": "Remove from shelf",
+    "link": "Link",
+    "folder": "Folder, {{size}}",
+    "words_one": "Text, {{count}} word",
+    "words_other": "Text, {{count}} words",
+    "ready": "{{percent}}% copied",
+    "isNew": "{{size}}, new",
+    "gone": "Its copy is gone",
+    "drop": {
+      "shelf": "Drop on the shelf",
+      "shelfDetail": "Drag it into another window later",
+      "note": "Add to a note",
+      "noteDetail": "Makes a new note"
+    },
+    "empty": {
+      "title": "The shelf is empty",
+      "detail": "Drag a file, an image, a link or a text here.",
+      "again": "Drag something new here"
+    },
+    "chosen_one": "{{count}} item selected",
+    "chosen_other": "{{count}} items selected",
+    "unchoose": "Clear the selection",
+    "missing": {
+      "title": "{{name}} not found",
+      "detail": "it was in {{folder}}",
+      "find": "Find the file"
+    },
+    "zip": {
+      "make": "Make a zip",
+      "name": "shelf-{{date}}",
+      "done": "Zip ready",
+      "detail_one": "{{count}} item, {{size}}",
+      "detail_other": "{{count}} items, {{size}}",
+      "show": "Show in folder"
+    },
+    "left": {
+      "all": "Shelf emptied",
+      "allDetail": "the original files were not touched",
+      "some_one": "{{count}} item left the shelf",
+      "some_other": "{{count}} items left the shelf",
+      "undo": "Undo"
+    },
+    "refused": {
+      "too-large": "{{name}} does not fit",
+      "too-largeDetail": "one item can be 2 GB at most",
+      "no-room": "{{name}} does not fit",
+      "no-roomDetail": "the shelf holds 5 GB at most",
+      "too-many": "{{name}} does not fit",
+      "too-manyDetail": "the shelf holds 100 items at most",
+      "failed": "{{name}} was not added",
+      "failedDetail": "the file could not be read or written"
+    },
+    "event": "Added to the shelf",
+    "eventDetail_one": "{{count}} item, {{size}}",
+    "eventDetail_other": "{{count}} items, {{size}}",
+    "settings": {
+      "title": "Settings",
+      "back": "Back",
+      "open": "Open the island when a file is dragged",
+      "leave": "Remove from the shelf when dragged out",
+      "old": "Remove items untouched for 7 days"
+    }
   },
   "notes": {
     "new": "New note",

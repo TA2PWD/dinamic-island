@@ -117,7 +117,8 @@ The files have English names. The Figma names they come from:
 
 `location`, `star`, `wind` and `frost` come from the Weather page (`112:1498`: `konum`, `birincil`, `rüzgâr`, `don`), `drop`,
 `open`, `text`, `link`, `file`, `image`, `pin`, `copy`, `to-text` and `plain` from the Clipboard page (`51:757`: `renk`, `aç`,
-`metin`, `bağlantı`, `dosya`, `görsel`, `sabitle`, `kopyala`, `yazıya çevir`, `biçimsiz`), `bin`, `back`, `folder`, `grid` and `clip` from the Notes page (`45:757`: `notlar/sil`, `notlar/geri`, and its folder, grid and paperclip). `search` and
+`metin`, `bağlantı`, `dosya`, `görsel`, `sabitle`, `kopyala`, `yazıya çevir`, `biçimsiz`), `bin`, `back`, `shelf`, `zip`, `box`, `video`, `undo` and `chosen` from the Shelf page (`131:1582`),
+`folder`, `grid` and `clip` from the Notes page (`45:757`: `notlar/sil`, `notlar/geri`, and its folder, grid and paperclip). `search` and
 `settings` are the tab icons at 16×16, for buttons.
 
 | Weather icon | Figma | Weather icon | Figma |

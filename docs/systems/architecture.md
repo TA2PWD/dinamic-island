@@ -38,6 +38,7 @@ with CSS. Rust does not know the island's shapes; it only knows the boxes the we
 | [`src-tauri/src/notes.rs`](../../src-tauri/src/notes.rs) | The notes, their files and the reminders | [notes.md](../tabs/notes.md) |
 | [`src-tauri/src/notes_sync.rs`](../../src-tauri/src/notes_sync.rs) | The notes in Google Calendar and Drive | [notes.md](../tabs/notes.md#in-google) |
 | [`src-tauri/src/clipboard.rs`](../../src-tauri/src/clipboard.rs) | The copies, what is kept of them and for how long | [clipboard.md](../tabs/clipboard.md) |
+| [`src-tauri/src/shelf.rs`](../../src-tauri/src/shelf.rs) | The shelf, its copies of files and the zip | [shelf.md](../tabs/shelf.md) |
 | [`src-tauri/src/formats.rs`](../../src-tauri/src/formats.rs) | The shapes of texts, files and pictures on the clipboard | [clipboard.md](../tabs/clipboard.md) |
 | [`src-tauri/src/paste.rs`](../../src-tauri/src/paste.rs) | Pasting into the window the user was typing in | [input.md](input.md#pasting) |
 | [`src-tauri/src/sign_in.rs`](../../src-tauri/src/sign_in.rs) | Signing in on a page of the browser, for Google and Spotify | [calendar.md](../tabs/calendar.md#google) |
@@ -53,6 +54,8 @@ with CSS. Rust does not know the island's shapes; it only knows the boxes the we
 | [`src/island/`](../../src/island/) | Shapes and sizes, opening and closing, the closed and open island | [island.md](island.md) |
 | [`src/events/`](../../src/events/) | Which event shows, the capsule, the notch trace, missed events | [events.md](events.md) |
 | [`src/rustState.ts`](../../src/rustState.ts) | `rustState`: what Rust owns, such as the timers and the weather, as the web side reads and changes it | This document |
+| [`src/dropped.ts`](../../src/dropped.ts) | What is carried over the island | [input.md](input.md) |
+| [`src/shelf/`](../../src/shelf/) | The shelf as the web side reads it | [shelf.md](../tabs/shelf.md) |
 | [`src/batteries/`](../../src/batteries/) | The batteries as the web side reads them | [home.md](../tabs/home.md) |
 | [`src/timers/`](../../src/timers/) | The timers as the web side reads them | [timer.md](../tabs/timer.md) |
 | [`src/music/`](../../src/music/) | The music and Spotify as the web side reads them, and the parts the closed island shares with the tab | [music.md](../tabs/music.md) |
@@ -132,7 +135,7 @@ The web side calls Rust through commands; Rust tells the web side through events
 | Web → Rust | `notes` | The notes, their tags and where they live | Before the first drawing, and again after listening to `island://notes` |
 | Web → Rust | `act_on_notes` | One `Action`, such as tick or snooze | The user does something with a note |
 | Web → Rust | `save_note`, `save_tag` | A new or changed note or tag; gives its number, or `null` when it was not kept | The user saves one |
-| Web → Rust | `pick_files`, `take_dropped_files` | The files copied for a note, and how many were refused | Add file; files are let go over the island |
+| Web → Rust | `pick_files`, `take_dropped_files` | The files copied for a note, how many were refused, and a dropped text or link | Add file; something is let go over the island for a note |
 | Web → Rust | `note_picture` | The small picture of a file as bytes | An open note has a picture |
 | Web → Rust | `clipboard` | The copies and the tab's choices | Before the first drawing, and again after listening to `island://clipboard` |
 | Web → Rust | `act_on_clipboard` | One `Action`, such as pin or delete | The user does something in the Clipboard tab |
@@ -140,6 +143,11 @@ The web side calls Rust through commands; Rust tells the web side through events
 | Web → Rust | `copy_pages`, `copy_text` | The number of pages of a copied PDF; the text in a copied picture | The large preview of a PDF; Turn into text |
 | Web → Rust | `paste_target`, `paste_copy`, `paste_text` | The window a paste would go to; a paste, which tells whether it was only copied | The tab is opened with its shortcut; the user pastes |
 | Web → Rust | `drag_copy` | A copy the pointer carries out of the island | The user drags a card |
+| Web → Rust | `shelf` | The things on the shelf and the tab's choices | Before the first drawing, and again after listening to `island://shelf` |
+| Web → Rust | `act_on_shelf` | One `Action`, such as open or remove | The user does something in the Shelf tab |
+| Web → Rust | `shelve_dropped` | Puts on the shelf what was let go; ends once it is copied, with the first thing refused and why | Something is let go over the island for the shelf |
+| Web → Rust | `drag_shelved` | Things the pointer carries out of the island; `false` when one is gone | The user drags a card |
+| Web → Rust | `zip_shelved`, `find_shelved`, `missing_shelved` | The number of a new zip; a file copied again; the things whose copies are gone | Make a zip; Find the file; the tab is shown or the things change |
 | Web → Rust | `rest_shortcuts`, `change_shortcut` | Whether the shortcuts rest; a new shortcut, or why it was refused | The screen that changes a shortcut; see [input.md](input.md#the-shortcuts) |
 | Web → Rust | `announce` | Nothing | Once, after listening to `island://event` |
 | Web → Rust | `set_regions` | The boxes of the drawn parts that take the pointer | Whenever the boxes change; the first ones also let the window show |
@@ -153,7 +161,8 @@ The web side calls Rust through commands; Rust tells the web side through events
 | Rust → Web | `island://music`, `island://spotify` | The same as the commands `music` and `spotify` | Whenever they change |
 | Rust → Web | `island://calendar`, `island://google` | The same as the commands `calendar` and `google` | Whenever they change |
 | Rust → Web | `island://notes` | The same as the command `notes` | Whenever it changes |
-| Rust → Web | `island://files` | `over`, `dropped` or `gone`, with the place in the window's pixels | Files are carried over the island |
+| Rust → Web | `island://files` | `over`, `dropped` or `gone`, with the place in the window's pixels | A file, a picture, a link or a text is carried over the island |
+| Rust → Web | `island://shelf` | The same as the command `shelf` | Whenever it changes, and while a file is copied |
 | Rust → Web | `island://clipboard` | The same as the command `clipboard` | Whenever it changes |
 | Rust → Web | `island://shortcut` | The name of a tab | That tab's own shortcut is pressed |
 | Rust → Web | `island://batteries` | The batteries | Whenever they change |
@@ -211,7 +220,7 @@ events set `pointer`, and `Ctrl+Alt+Space` toggles `keyboard`. The settings are 
 - **Rust knows boxes, not shapes.** The web side reports what it draws with `set_regions`; Rust tests the
   pointer against those boxes and nothing else. Outside the window, nothing counts as hit.
 - **Windows API calls only in `win32.rs`.** Rules live in Rust files without Windows calls, so they can
-  be tested: `geometry.rs`, `visibility.rs`, `on_top.rs`, `keyboard.rs`, `shortcuts.rs`, `settings.rs`, `batteries.rs`, `timers.rs`, `weather.rs`, `music.rs`, `lyrics.rs`, `spotify.rs`, `sign_in.rs`, `google.rs`, `calendar.rs`, `notes.rs`, `notes_sync.rs`, `clipboard.rs`, `formats.rs`, `web.rs`,
+  be tested: `geometry.rs`, `visibility.rs`, `on_top.rs`, `keyboard.rs`, `shortcuts.rs`, `settings.rs`, `batteries.rs`, `timers.rs`, `weather.rs`, `music.rs`, `lyrics.rs`, `spotify.rs`, `sign_in.rs`, `google.rs`, `calendar.rs`, `notes.rs`, `notes_sync.rs`, `clipboard.rs`, `shelf.rs`, `formats.rs`, `web.rs`,
   and `events` in `signals.rs`. `window.rs` ties them to Windows.
 - **The island never takes the keyboard by itself.** See [input.md](input.md).
 - **Fixed dev port.** Vite serves on port 1430, which `devUrl` in `tauri.conf.json` points to.
@@ -228,13 +237,14 @@ These exist in both halves and must change together.
 | Presence | `Presence` in `visibility.rs` | `Presence` in `shape.ts` |
 | Parts and boxes | `Part`, `Region` in `geometry.rs` | `Part`, `Region` in `shape.ts` |
 | Settings and their defaults | `Settings` in `settings.rs` | `Settings`, `DEFAULTS` in `settings.ts` |
-| Event names | `Event` in `signals.rs`, `timers.rs`, `weather.rs` and `music.rs`, `Told` in `calendar.rs`, and `notes.rs` | `Incoming` in `catalogue.ts` |
+| Event names | `Event` in `signals.rs`, `timers.rs`, `weather.rs` and `music.rs`, `Told` in `calendar.rs`, `notes.rs` and `shelf.rs` | `Incoming` in `catalogue.ts` |
 | Timers and what can be done with them, and their limits | `Timers`, `Action` in `timers.rs` | `Timers`, `Action` in `src/timers/state.ts` |
 | Music and Spotify, what can be done with them, and how many playlists show | `Music`, `Spotify`, their `Action`s, `LIKED` and `SHOWN` in `music.rs` and `spotify.rs` | The same in `src/music/state.ts` and `src/music/spotify.ts` |
 | Weather, what can be done with it, and its limits | `Weather`, `Action`, `WET_CHANCE` and the wind limits in `weather.rs` | `Weather`, `Action` and the same limits in `src/weather/state.ts` |
 | Calendar, its events and what can be done with them | `Shown`, `Draft`, `Action`, `COMPUTER` in `calendar.rs` | `Calendars`, `Draft`, `Action`, `COMPUTER` in `src/calendar/state.ts` |
 | Notes and what can be done with them, and their limits | `Shown`, `Draft`, `TagDraft`, `Action`, `COLOURS`, `LONGEST_TITLE` in `notes.rs` | `Notes`, `NoteDraft`, `NotesAction`, `COLOURS`, `LONGEST_TITLE` in `src/notes/state.ts` |
-| Files over the island | `FilesOver` in `lib.rs` | `FilesOver` in `src/notes/store.ts` |
+| What is carried over the island | `FilesOver` in `lib.rs` | `Told` in `src/dropped.ts` |
+| The shelf and what can be done with it | `Shown`, `Choices`, `Action`, `Refused` in `shelf.rs` | `Shelf`, `Choices`, `Action`, `Refused` in `src/shelf/state.ts` |
 | Copies and what can be done with them | `Shown`, `Copy`, `Choices`, `Action` in `clipboard.rs` | `Clipboard`, `Copy`, `Choices`, `Action` in `src/clipboard/state.ts` |
 | Google accounts | `Google`, `Action`, `Page` in `google.rs` | `Google`, `GoogleAction` in `src/google/state.ts` |
 | Batteries | `Batteries`, `Action` in `batteries.rs` | `Batteries`, `Action` in `src/batteries/state.ts` |

@@ -2,6 +2,13 @@
   height: 100%;
 }
 
+/* A copy on its way out has come already: nothing in it comes again. */
+.notes-tab [inert],
+.notes-tab [inert] * {
+  transition: none !important;
+  animation: none !important;
+}
+
 [data-colour] {
   --tag: var(--color-text-secondary);
   --tag-soft: var(--color-fill-selected);
@@ -253,6 +260,12 @@
     }
   }
 
+  /* The cards, the folders or the first note. */
+  > .swap {
+    min-height: 0;
+    flex: 1;
+  }
+
   /* The cards. */
   .stage {
     position: relative;
@@ -285,6 +298,21 @@
 
     .note {
       width: calc((100% - 3 * var(--size-space-sm)) / 4);
+    }
+
+    .folder {
+      width: var(--size-notes-folder-width);
+    }
+  }
+
+  .note,
+  .folder,
+  .new {
+    transition: scale var(--motion-press), opacity var(--motion-hover), border-color var(--motion-hover), box-shadow var(--motion-hover);
+
+    /* Not for the box that ticks a note. */
+    &:is(button, :has(.press:active)):active {
+      scale: 0.97;
     }
   }
 
@@ -321,7 +349,6 @@
     border-radius: var(--size-radius-lg);
     /* Opaque: cards cross each other on their way. */
     background: linear-gradient(var(--color-background-card), var(--color-background-card)) var(--color-background-surface);
-    transition: opacity var(--motion-hover);
 
     > :not(.press, .tick) {
       pointer-events: none;
@@ -420,6 +447,7 @@
     place-items: center;
     border: var(--size-border-focus) solid var(--tag);
     border-radius: var(--size-radius-full);
+    transition: background-color var(--motion-hover), border-color var(--motion-hover);
 
     /* Easier to hit than it is large. */
     &::after {
@@ -442,6 +470,25 @@
       width: var(--size-button-icon);
       height: var(--size-button-icon);
     }
+  }
+
+  /* The tick of a note and of a colour. */
+  :is(.tick, .colours) .icon {
+    transition: scale var(--motion-pin-in);
+
+    @starting-style {
+      scale: 0;
+    }
+  }
+
+  /* What opens over a screen, and what is added to one. */
+  .menu,
+  .editor,
+  .repeat,
+  .repeat > div,
+  .field > .chips .chip,
+  .attached li {
+    animation: panel-in var(--motion-hover);
   }
 
   /* The folders. */
@@ -689,6 +736,7 @@
       border-radius: var(--size-radius-full);
       background: var(--tag);
       color: var(--color-background-surface);
+      transition: box-shadow var(--motion-hover);
 
       &[aria-checked="true"] {
         box-shadow: 0 0 0 var(--size-border-focus) var(--color-background-surface), 0 0 0 calc(2 * var(--size-border-focus)) var(--tag);
