@@ -22,7 +22,7 @@ const HOUR = 60;
 
 /** Letters without their marks, one for one, so that "yarin" is read too and the places stay the same. */
 const PLAIN: Record<string, string> = { ı: "i", İ: "i", ş: "s", ç: "c", ğ: "g", ö: "o", ü: "u", â: "a", î: "i", "’": "'" };
-function plain(text: string): string {
+export function plain(text: string): string {
   return text.replace(/[^]/g, (letter) => {
     const small = letter.toLowerCase();
     return PLAIN[letter] ?? PLAIN[small] ?? (small.length === 1 ? small : letter);
@@ -131,8 +131,8 @@ const NUMBERS: Rule = [
 const indexIn = (names: readonly string[], found: string | undefined) => names.findIndex((name) => found?.startsWith(name));
 
 // Turkish, without the marks of its letters. What starts like another one comes after it: "cumartesi", "cuma".
-const TR_DAYS = ["pazartesi", "sali", "carsamba", "persembe", "cumartesi", "cuma", "pazar"];
-const TR_WEEKDAY = [0, 1, 2, 3, 5, 4, 6];
+export const TR_DAYS = ["pazartesi", "sali", "carsamba", "persembe", "cumartesi", "cuma", "pazar"];
+export const TR_WEEKDAY = [0, 1, 2, 3, 5, 4, 6];
 const TR_MONTHS = ["ocak", "subat", "mart", "nisan", "mayis", "haziran", "temmuz", "agustos", "eylul", "ekim", "kasim", "aralik"];
 const TR_DAY = `(?<weekday>${TR_DAYS.join("|")})(?:y?[ea])?(?: gunu(?:ne)?)?`;
 const TR_PART = "(?<part>sabah|ogleden sonra|ogleden once|oglen|ogle|aksamustu|aksam|gece|oo|os)";

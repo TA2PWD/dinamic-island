@@ -5,6 +5,8 @@ export interface Account {
   address: string;
   /** Of a company or a school. */
   work: boolean;
+  /** The notes may live in it: it allowed what they need. */
+  notes?: boolean;
   /** The permission has run out, or was taken back. */
   ended: boolean;
 }
@@ -22,10 +24,11 @@ export interface Google {
 
 /** The same as `Action` in google.rs. */
 export type GoogleAction =
-  | { do: "open-page"; page: "api" | "consent" | "client" }
+  | { do: "open-page"; page: "api" | "consent" | "client" | "drive" }
   | { do: "connect"; client: string; secret: string }
   /** `address`: of a lost one, to connect it again. */
-  | { do: "add"; address: string | null }
+  /** `notes`: the notes are to live in it, which needs more of Google. */
+  | { do: "add"; address: string | null; notes?: boolean }
   | { do: "cancel" }
   | { do: "remove"; id: string };
 

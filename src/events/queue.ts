@@ -9,6 +9,7 @@
 
 import { CRITICAL_BATTERY, RULES, isImportant, rank, type Incoming, type IslandEvent, type Kind } from "./catalogue.ts";
 import type { musicTrace } from "../music/state.ts";
+import type { Note } from "../notes/state.ts";
 import { asksForBreak, soonest, type Timer } from "../timers/state.ts";
 
 /**
@@ -31,6 +32,8 @@ export type Trace =
   /** The question after a focus round, still without an answer. */
   | { kind: "break-question"; timer: Timer }
   | { kind: "timer"; timer: Timer }
+  /** Reminders without an answer. */
+  | { kind: "notes"; count: number }
   | { kind: "missed"; count: number }
   | { kind: "music"; playing: boolean };
 
@@ -91,13 +94,14 @@ function without(state: EventState, gone: (event: IslandEvent) => boolean): Even
 
 const withoutKind = (state: EventState, kind: Kind) => without(state, (event) => event.kind === kind);
 
-const thingOf = (event: IslandEvent) => ("id" in event ? event.id : "key" in event ? event.key : null);
+const thingOf = (event: IslandEvent) => ("id" in event ? event.id : "key" in event ? event.key : "note" in event ? event.note : null);
 
-/** Two events tell of the same thing; two timers are two things, and so are two events of the calendar. */
+/** Two events tell of the same thing; two timers are two things, and so are two events of the calendar or two notes. */
 const same = (a: IslandEvent, b: IslandEvent) => a.kind === b.kind && thingOf(a) === thingOf(b);
 
-/** Whether an event of a timer is still so: it runs on, or its end has not been answered. */
-function isStillSo(event: IslandEvent, timers: readonly Timer[]): boolean {
+/** Whether an event of a timer or a note is still so: it runs on, or has not been answered. */
+function isStillSo(event: IslandEvent, timers: readonly Timer[], notes: readonly Note[]): boolean {
+  if (event.kind === "note-due") return notes.some(({ id, asks }) => asks && id === event.note);
   if (!("id" in event)) return true;
   const { run } = event.timer;
   const now = timers.find((timer) => timer.id === event.id)?.run;
@@ -105,10 +109,10 @@ function isStillSo(event: IslandEvent, timers: readonly Timer[]): boolean {
   return now?.state === "running";
 }
 
-/** The timers have changed: what is no longer so leaves the screen and the queue. */
-export function settle(state: EventState, timers: readonly Timer[], now: number): EventState {
+/** The timers or the notes have changed: what is no longer so leaves the screen and the queue. */
+export function settle(state: EventState, timers: readonly Timer[], notes: readonly Note[], now: number): EventState {
   return next(
-    without(state, (event) => !isStillSo(event, timers)),
+    without(state, (event) => !isStillSo(event, timers, notes)),
     now,
   );
 }
@@ -196,11 +200,14 @@ export function traceOf(
   timers: readonly Timer[] = [],
   music: ReturnType<typeof musicTrace> = null,
   off: readonly string[] = [],
+  notes: readonly Note[] = [],
 ): Trace | null {
   if (state.offline) return { kind: "offline" };
   if (state.battery !== null) return { kind: "battery", percent: state.battery };
   const question = timers.find(asksForBreak);
   if (question) return { kind: "break-question", timer: question };
+  const asking = off.includes("note-due") ? 0 : notes.filter(({ asks }) => asks).length;
+  if (asking) return { kind: "notes", count: asking };
   const running = soonest(timers);
   if (running) return { kind: "timer", timer: running };
   if (state.missed.length) return { kind: "missed", count: state.missed.length };

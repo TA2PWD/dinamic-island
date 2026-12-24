@@ -15,6 +15,8 @@ export type IslandEvent =
   | { kind: "frost"; place: string | null; offset: number; at: number; temperature: number; fahrenheit: boolean }
   /** `minutes`: until it starts, when it was told. `join`: it has a meeting. */
   | { kind: "event-soon"; key: string; title: string; start: number; minutes: number; join: boolean }
+  /** `at`: what the clock on the wall shows then; see src/notes/state.ts. */
+  | { kind: "note-due"; note: number; title: string; at: number }
   | { kind: "music-started"; title: string; artist: string }
   | { kind: "music-paused"; title: string }
   /** Made by the queue: what came while the island could not show it. */
@@ -51,6 +53,7 @@ export const RULES: Record<Kind, Rule> = {
   "strong-wind": { seconds: 6, kept: true },
   frost: { seconds: 6, kept: true },
   "event-soon": { seconds: 5, kept: true },
+  "note-due": { seconds: 30, kept: true },
   "music-started": { seconds: 4, passing: true, ends: "music-paused" },
   "music-paused": { seconds: 2, passing: true, ends: "music-started" },
   missed: { seconds: 8 },
@@ -63,7 +66,7 @@ const isTimer = (event: IslandEvent) => event.kind === "timer-set" || event.kind
 
 /** Shown in quiet hours too. */
 export function isImportant(event: IslandEvent): boolean {
-  return isTimer(event) || event.kind === "event-soon" || event.kind === "offline" || (event.kind === "battery-low" && event.percent <= CRITICAL_BATTERY);
+  return isTimer(event) || event.kind === "note-due" || event.kind === "event-soon" || event.kind === "offline" || (event.kind === "battery-low" && event.percent <= CRITICAL_BATTERY);
 }
 
 /** Lower goes first. */
@@ -76,6 +79,7 @@ export function rank(event: IslandEvent): number {
     case "timer-set":
     case "time-up":
     case "focus-over":
+    case "note-due":
       return 2;
     case "event-soon":
       return 3;
@@ -93,6 +97,7 @@ export function rank(event: IslandEvent): number {
 export function tabOf(event: IslandEvent): string | null {
   if (isTimer(event)) return "timer";
   if (event.kind === "event-soon") return "calendar";
+  if (event.kind === "note-due") return "notes";
   if (event.kind === "music-started" || event.kind === "music-paused") return "music";
   return event.kind === "rain" || event.kind === "strong-wind" || event.kind === "frost" ? "weather" : null;
 }

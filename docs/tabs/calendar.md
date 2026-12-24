@@ -13,8 +13,8 @@ side switches between the day's events, an event's details, the add form, and th
 
 ## Status
 
-Built. Two real Google accounts, one of them of a company, have been connected and show together; changing events still has
-to be tried with the user. The parts:
+Built. Two real Google accounts, one of them of a company, have been connected and show together. Adding,
+changing and deleting events have been tried by the user and reach Google. The parts:
 
 | File | Role |
 |---|---|
@@ -149,7 +149,9 @@ With them are the tab's icons: plus, and computer (for the events of this comput
   `Dinamic Island/Google`.
 - Signing in is Google's page in the browser, with PKCE. Its answer comes to a port of this computer that is open only
   meanwhile.
-- The permissions asked for: the address of the account, reading the list of calendars, and reading and changing events.
+- The permissions asked for: the address of the account, reading the list of calendars, and reading and changing events. The
+  account where the notes live is asked for two more; see [notes.md](notes.md#in-google). Its "Notes" calendar shows here only
+  when the Notes tab says so, and never reminds from here.
 - Removing an account takes the permission back at Google too, and deletes what was kept of it here.
 
 ### Syncing
@@ -238,7 +240,6 @@ inside the tab.
 
 ## Known gaps
 
-- Adding, changing and deleting events of a real Google account has not been tried.
 - A project in "Testing" loses its permission every seven days, and Google publishes one only with a public home page, privacy
   policy and terms; see [google.md](../user/google.md#connecting-again-every-seven-days).
 - Events that last all day do not remind.

@@ -107,5 +107,8 @@ export const clockLongDay = (now: Date, language: Language) => formats(language)
 /** "22 Ara Sal", "Tue, 22 Dec" */
 export const clockShortDate = (now: Date, language: Language) => formats(language).shortDate.format(now);
 
+/** "5 Oca", "5 Jan" */
+export const clockShortDay = (now: Date, language: Language) => formats(language).day.format(now);
+
 /** "Aralık", "December" */
 export const clockMonth = (now: Date, language: Language) => formats(language).month.format(now);

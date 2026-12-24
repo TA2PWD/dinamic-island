@@ -78,6 +78,12 @@ The calendar, `calendar.rs`; see [calendar.md](../tabs/calendar.md#events):
 |---|---|---|
 | `event-soon` | `key`, `title`, `start`, `minutes`, `join` | A reminder of an event has come, and the event has not started yet |
 
+The notes, `notes.rs`; see [notes.md](../tabs/notes.md#events):
+
+| Event | Payload | When |
+|---|---|---|
+| `note-due` | `note`, `title`, `at` | A note's time has come, or its snooze is over |
+
 And the music, `music.rs`; see [music.md](../tabs/music.md#events):
 
 | Event | Payload | When |
@@ -123,6 +129,7 @@ Two readings are forgiving on purpose:
 | `battery-low` | | Yes | | 1 if critical, else 4 |
 | `timer-set` | | | | 2 |
 | `time-up`, `focus-over` | | Yes | | 2 |
+| `note-due` | | Yes | | 2 |
 | `event-soon` | | Yes | | 3 |
 | `strong-wind`, `frost` | | Yes | | 5 |
 | `online` | | | `offline` | 6 |
@@ -140,15 +147,15 @@ Two readings are forgiving on purpose:
 - **Ends:** Arriving removes that kind from the screen and the queue: coming back online takes away a
   waiting `offline` capsule.
 - **Rank:** Lower goes first. Equal ranks go in order of arrival.
-- **Important** (`isImportant`): `offline`, the timers' events, `event-soon`, and `battery-low` at or below `CRITICAL_BATTERY`. Only these
+- **Important** (`isImportant`): `offline`, the timers' events, `note-due`, `event-soon`, and `battery-low` at or below `CRITICAL_BATTERY`. Only these
   show in quiet hours.
 
 ### 4. Which one shows
 
 When an event arrives (`receive`):
 
-1. The kind it ends, and any older event of the same thing, are removed: one of its own kind and, for a timer, of the
-   same timer.
+1. The kind it ends, and any older event of the same thing, are removed: one of its own kind and, for a timer or a note, of the
+   same one.
 2. If the island is hidden, or it is quiet hours and the event is not important, the event goes to the
    missed list if it is kept.
 3. If the island is open, the event waits; an instant or a passing one is dropped.
@@ -163,7 +170,7 @@ While the pointer rests on a capsule, its time stops. When the pointer leaves, i
 `AFTER_HOVER_MS` more (`release`). A press on the capsule opens the island; see [island.md](island.md).
 
 When the timers change (`settle`), a timer's event that is no longer so leaves the screen and the queue: its timer was
-answered in the tab, paused or stopped.
+answered in the tab, paused or stopped. So does a note's, once it is answered.
 
 When the mode changes (`changeMode`):
 
@@ -183,13 +190,14 @@ one trace (`traceOf`), in this order:
 2. The charge, while it is critical: from `battery-low` at or below `CRITICAL_BATTERY`, updated by
    `battery-level`, until `charging`.
 3. The question after a focus round, until it is answered.
-4. The running timer that ends first: a ring and the time left. It is drawn again only when its text changes, once a
+4. The number of notes whose reminder has no answer.
+5. The running timer that ends first: a ring and the time left. It is drawn again only when its text changes, once a
    minute, and every second in the last minute.
-5. The number of missed events, until the list is cleared.
-6. The music (`musicTrace` in `src/music/state.ts`): a small cover, and moving bars while it plays or a pause icon for
+6. The number of missed events, until the list is cleared.
+7. The music (`musicTrace` in `src/music/state.ts`): a small cover, and moving bars while it plays or a pause icon for
    5 minutes after a pause.
 
-The timers' two and the music's are read from the timers and the music themselves, not from events, so they are right after a restart too.
+The timers' two, the notes' and the music's are read from those themselves, not from events, so they are right after a restart too.
 
 Without a trace, the temperature can stand in the same place, if the Weather tab's setting is on.
 
@@ -213,7 +221,7 @@ the offline trace.
 `describe` gives each event an icon, a tone, a title and a detail line in the chosen language; for `offline`, the
 title says there is no internet and the detail that the connection was lost. A `missed` capsule also has
 a Show button. A press anywhere on the capsule opens the island, at the tab the event is about (`tabOf`); the Show button
-only says so. A button with an action of its own (`act` in `CapsuleButton`) does it and leaves the island closed. `describeTrace` and
+only says so. A button with an action of its own (`act`, `onNotes` or `join` in `CapsuleButton`) does it and leaves the island closed. `describeTrace` and
 `describeMissed` do the same for the notch and the missed list.
 
 ## Adding an event
@@ -267,7 +275,7 @@ dispatchEvent(new CustomEvent("island", { detail: { kind: "offline" } }))
 
 ## Known gaps
 
-- Only the computer's, the timers', the calendar's, the weather's and the music's events exist. Others come with their tabs.
+- Only the computer's, the timers', the calendar's, the notes', the weather's and the music's events exist. Others come with their tabs.
 - The missed list is lost when the app quits.
 - After a long wait behind the open island, a missed event gets no `missed` capsule when the island
   closes; it shows only in the notch's trace and the missed list.

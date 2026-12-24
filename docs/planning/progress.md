@@ -5,6 +5,10 @@ What was done, newest first. One heading per date, a short line for each thing d
 
 ## 2026-12-24
 
+- The Notes tab: a note from one sentence with its time, repeat and tag, reminders with a snooze, tags that open as folders, files, and
+  syncing with a "Notes" calendar and a Drive folder ([decision 042](decisions.md#042-the-notes-live-here-and-google-has-a-copy)).
+  The user has connected a real account, and adding, changing and deleting notes reaches the calendar and Drive. The Clipboard tab makes a note of a
+  copy, and files carried onto the island open it.
 - The Clipboard tab: the history of copies, pins with names, the large preview, the search, text from images, and its
   settings ([decisions 040](decisions.md#040-the-copies-are-kept-sealed-on-the-disk) and
   [041](decisions.md#041-pasting-goes-through-the-clipboard-and-ctrlv)). The user has tried recording, pasting,
@@ -18,7 +22,7 @@ What was done, newest first. One heading per date, a short line for each thing d
   capsule before it starts, with Join. Events come from this computer and from Google accounts
   ([decisions 038](decisions.md#038-each-user-brings-their-own-google-project) and
   [039](decisions.md#039-the-calendar-is-read-whole-every-few-minutes)); how to connect is in [google.md](../user/google.md).
-  Two real accounts, one of them of a company, have been connected and show together; changing events still has to be tried. Home shows the next event and the week's events.
+  Two real accounts, one of them of a company, have been connected and show together, and the user has added, changed and deleted events that reached Google. Home shows the next event and the week's events.
 - The Home tab: the large clock with the week, the running timer, the weather card, the playing song with a bar in the
   cover's colour, and the batteries of the computer and its connected Bluetooth devices
   ([decision 037](decisions.md#037-the-batteries-of-devices-come-from-their-windows-properties)). Its cards, and the rows of

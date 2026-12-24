@@ -99,6 +99,41 @@
   --size-calendar-step: 38px;
   --size-calendar-input: 186px;
 
+  /* The Notes tab: its cards and folders, a note, its tag and where the notes live. */
+  --size-notes-gap: 9px;
+  --size-notes-inset: 13px;
+  --size-notes-icon: 18px;
+  --size-notes-dot: 9px;
+  --size-notes-dot-small: 8px;
+  --size-notes-line: 1.5px;
+  --size-notes-card-width: 146px;
+  --size-notes-card-height: 88px;
+  --size-notes-card-top: 10px;
+  --size-notes-card-title: 98px;
+  --size-notes-tick: 20px;
+  --size-notes-near: 21px;
+  --size-notes-chip: 28px;
+  --size-notes-chip-large: 32px;
+  --size-notes-view: 37px;
+  --size-notes-folder-width: 197px;
+  --size-notes-folder-top: 25px;
+  --size-notes-folder-tab: 10px;
+  --size-notes-field: 184px;
+  --size-notes-line-height: 30px;
+  --size-notes-menu-width: 226px;
+  --size-notes-menu-row: 37px;
+  --size-notes-files-width: 240px;
+  --size-notes-file: 41px;
+  --size-notes-file-tile: 23px;
+  --size-notes-picture: 79px;
+  --size-notes-swatch: 37px;
+  --size-notes-option: 39px;
+  --size-notes-option-gap: 7px;
+  --size-notes-options-width: 288px;
+  --size-notes-side-width: 302px;
+  --size-notes-side-height: 179px;
+  --size-notes-letter: 28px;
+
   /* The Clipboard tab: its cards, the large preview and its settings. */
   --size-clipboard-inset: 9px;
   --size-clipboard-icon: 18px;

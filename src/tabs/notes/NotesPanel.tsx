@@ -1,0 +1,260 @@
+import { useEffect, useEffectEvent, useState } from "react";
+import { letterOf } from "../../google/state.ts";
+import { useGoogle } from "../../google/store.ts";
+import { t, useLanguage } from "../../i18n/index.ts";
+import { foldersOf, sorted, titleOfFile, type Tag } from "../../notes/state.ts";
+import { act, saveNote, takeDropped, useFilesOver, useNotes, type Staged } from "../../notes/store.ts";
+import { Button, IconButton } from "../../ui/Button.tsx";
+import { Icon } from "../../ui/Icon.tsx";
+import { Swap } from "../../ui/Swap.tsx";
+import { Cards, Folders, NewNote } from "./Cards.tsx";
+import { NoteForm, type Form } from "./NoteForm.tsx";
+import { OpenNote } from "./OpenNote.tsx";
+import { Dot, ScreenHead } from "./parts.tsx";
+import { Place } from "./Place.tsx";
+import { TagForm } from "./TagForm.tsx";
+
+/** How long it says that a file could not be added. */
+const NOTICE_MS = 5000;
+
+type View =
+  | { is: "list" | "form" | "place" }
+  /** The notes of a tag; `null`: those without one. */
+  | { is: "folder"; tag: number | null }
+  | { is: "note"; id: number }
+  | { is: "tag"; tag: Tag | null };
+
+/** How many steps in from the notes each screen is: a deeper one comes from the right. */
+const DEPTH = { list: 0, folder: 1, place: 1, tag: 2, form: 2, note: 2 } as const;
+
+const newForm = (tag: number | null, text = ""): Form => ({ text, files: [], tag, repeat: undefined });
+
+export function NotesPanel() {
+  useLanguage();
+  const all = useNotes();
+  const { notes, tags, deleted, home, problem, unsent } = all;
+  const { accounts } = useGoogle();
+  const [view, setView] = useState<View>({ is: "list" });
+  /** The folder a deeper screen was opened from. */
+  const [folder, setFolder] = useState<{ tag: number | null } | null>(null);
+  const [picked, setPicked] = useState<number | null>(null);
+  const [form, setForm] = useState<Form | null>(null);
+  const [refused, setRefused] = useState(0);
+
+  // What waited for an answer is seen here; and what changed on the phone is asked for.
+  useEffect(() => act({ do: "seen" }), []);
+  useEffect(() => {
+    if (!refused) return;
+    const timer = setTimeout(() => setRefused(0), NOTICE_MS);
+    return () => clearTimeout(timer);
+  }, [refused]);
+
+  const toList = () => setView(folder ? { is: "folder", tag: folder.tag } : { is: "list" });
+  const write = (text = "") => {
+    setForm((form) => form ?? newForm(folder?.tag ?? picked, text));
+    setView({ is: "form" });
+  };
+  const leaveForm = () => {
+    setForm(null);
+    toList();
+  };
+
+  const addTo = (id: number) => (staged: Staged) => {
+    setRefused(staged.refused);
+    if (staged.files.length) act({ do: "add-files", id, files: staged.files.map((file) => file.id) });
+  };
+  const addToForm = (staged: Staged) => {
+    setRefused(staged.refused);
+    setForm((form) => form && { ...form, files: [...form.files, ...staged.files] });
+  };
+  const noteUnder = (on: Element | null) => {
+    const id = Number(on?.closest<HTMLElement>("[data-note]")?.dataset.note);
+    return notes.some((note) => note.id === id) ? id : null;
+  };
+  const over = useFilesOver((on) => {
+    const id = view.is === "note" ? view.id : noteUnder(on);
+    void takeDropped().then((staged) => {
+      if (view.is === "form") return addToForm(staged);
+      if (id !== null) return addTo(id)(staged);
+      setRefused(staged.refused);
+      if (!staged.files.length) return;
+      const files = staged.files.map((file) => file.id);
+      void saveNote({ id: null, title: titleOfFile(staged.files[0].name), text: "", tag: folder?.tag ?? picked, tag_name: null, at: null, repeat: null, files });
+    });
+  });
+  const under = over ? noteUnder(over) : undefined;
+
+  // What the screen was about may be gone.
+  const open = view.is === "note" ? notes.find(({ id }) => id === view.id) : undefined;
+  const ofFolder = view.is === "folder" ? tags.find(({ id }) => id === view.tag) : undefined;
+  const filter = tags.some(({ id }) => id === picked) ? picked : null;
+  let is = view.is;
+  if ((is === "note" && !open) || (is === "form" && !form) || (view.is === "folder" && view.tag !== null && !ofFolder)) is = "list";
+
+  // Writing begins a note.
+  const onKey = useEffectEvent((event: KeyboardEvent) => {
+    const { key, target } = event;
+    const held = event.metaKey || ((event.ctrlKey || event.altKey) && !event.getModifierState("AltGraph"));
+    if ((is !== "list" && is !== "folder") || held || event.isComposing || key.length !== 1 || key === " " || (target as Element).closest?.("input, textarea")) return;
+    event.preventDefault();
+    write(key);
+  });
+  useEffect(() => {
+    const listener = (event: KeyboardEvent) => onKey(event);
+    window.addEventListener("keydown", listener);
+    return () => window.removeEventListener("keydown", listener);
+  }, []);
+
+  const account = accounts.find(({ id }) => id === home?.account);
+  const trouble = home && problem;
+  let accountTip = t("notes.account");
+  if (trouble) accountTip = problem === "service" && unsent ? t("notes.unsent", { count: unsent }) : t(`notes.problem.${problem}`);
+  const right = (
+    <span className="right">
+      <button type="button" className="account" aria-label={accountTip} title={accountTip} onClick={() => setView({ is: "place" })}>
+        {account ? letterOf(account) : <Icon name="computer" />}
+        {trouble && <i />}
+      </button>
+      <span className="views" role="radiogroup" aria-label={t("notes.account")}>
+        {[false, true].map((folders) => (
+          <button
+            key={String(folders)}
+            type="button"
+            role="radio"
+            aria-checked={all.folders === folders}
+            aria-label={t(folders ? "notes.viewFolders" : "notes.viewAll")}
+            title={t(folders ? "notes.viewFolders" : "notes.viewAll")}
+            onClick={() => act({ do: "view", folders })}
+          >
+            <Icon name={folders ? "folder" : "grid"} />
+          </button>
+        ))}
+      </span>
+    </span>
+  );
+
+  let notice = null;
+  if (refused) notice = <span className="say">{t("notes.refused", { count: refused })}</span>;
+  if (deleted !== null)
+    notice = (
+      <span className="say">
+        <strong>{t("notes.deleted", { title: deleted })}</strong>
+        <Button primary onClick={() => act({ do: "undo" })}>
+          {t("notes.undo")}
+        </Button>
+      </span>
+    );
+  const say = (line: string, usual: React.ReactNode) => (
+    <Swap id={notice ? "notice" : line} place={notice ? 1 : 0} className="line">
+      {notice ?? usual}
+    </Swap>
+  );
+
+  let screen;
+  if (is === "form" && form) {
+    screen = (
+      <NoteForm
+        form={form}
+        tags={tags}
+        onChange={(change) => setForm((form) => form && change(form))}
+        onStaged={addToForm}
+        onBack={leaveForm}
+        onSaved={leaveForm}
+      />
+    );
+  } else if (is === "note" && open) {
+    screen = <OpenNote key={open.id} note={open} tags={tags} onStaged={addTo(open.id)} onBack={toList} />;
+  } else if (view.is === "tag") {
+    screen = <TagForm tag={view.tag} tags={tags} onBack={toList} />;
+  } else if (is === "place") {
+    screen = <Place onBack={() => setView({ is: "list" })} />;
+  } else if (view.is === "folder" && is === "folder") {
+    const own = sorted(notes.filter(({ tag }) => tag === view.tag));
+    const name = (
+      <span className="name">
+        <Dot colour={ofFolder?.colour} />
+        <h2>{ofFolder?.name ?? t("notes.untagged")}</h2>
+        <b>{own.length}</b>
+      </span>
+    );
+    const back = () => {
+      setFolder(null);
+      setView({ is: "list" });
+    };
+    screen = (
+      <>
+        <ScreenHead title={say("name", name)} onBack={back} />
+        <Cards list="folder" notes={own} tags={tags} picked={null} over={under} onOpen={(id) => setView({ is: "note", id })} onNew={() => write()} />
+      </>
+    );
+  } else {
+    const chips = (
+      <span className="chips" role="group" aria-label={t("notes.filters")} onWheel={({ currentTarget, deltaY }) => (currentTarget.scrollLeft += deltaY)}>
+        <button type="button" className="chip" aria-pressed={filter === null} onClick={() => setPicked(null)}>
+          {t("notes.all")} <b>{notes.length}</b>
+        </button>
+        {tags.map((tag) => (
+          <button
+            key={tag.id}
+            type="button"
+            className="chip"
+            aria-pressed={filter === tag.id}
+            onClick={() => setPicked(filter === tag.id ? null : tag.id)}
+            onContextMenu={(event) => {
+              event.preventDefault();
+              setView({ is: "tag", tag });
+            }}
+          >
+            <Dot colour={tag.colour} />
+            {tag.name} <b>{notes.filter((note) => note.tag === tag.id).length}</b>
+          </button>
+        ))}
+        <IconButton icon="plus" label={t("notes.newTag")} data-asks-text onClick={() => setView({ is: "tag", tag: null })} />
+      </span>
+    );
+    const empty = !notes.length && !tags.length;
+    const shown = sorted(notes);
+    let body;
+    if (empty) {
+      body = (
+        <div className="first">
+          <NewNote over={under === null} onClick={() => write()} />
+          <strong>{t("notes.hint")}</strong>
+          <p>{t("notes.example")}</p>
+        </div>
+      );
+    } else if (all.folders) {
+      body = (
+        <Folders
+          folders={foldersOf(all)}
+          onOpen={(tag) => {
+            setFolder({ tag });
+            setView({ is: "folder", tag });
+          }}
+          onEdit={(tag) => setView({ is: "tag", tag })}
+          onNew={() => setView({ is: "tag", tag: null })}
+        />
+      );
+    } else {
+      const first = filter === null ? shown : [...shown.filter(({ tag }) => tag === filter), ...shown.filter(({ tag }) => tag !== filter)];
+      body = <Cards list={`all ${filter}`} notes={first} tags={tags} picked={filter} over={under} onOpen={(id) => setView({ is: "note", id })} onNew={() => write()} />;
+    }
+    let head: React.ReactNode = chips;
+    if (empty) head = <span />;
+    else if (all.folders) head = <h2>{t("notes.viewFolders")}</h2>;
+    screen = (
+      <>
+        <header>
+          {say(all.folders ? "folders" : "tags", head)}
+          {right}
+        </header>
+        {body}
+      </>
+    );
+  }
+  return (
+    <Swap id={is === "note" && open ? `note ${open.id}` : is} place={DEPTH[is]} className="notes-tab">
+      <div className="notes">{screen}</div>
+    </Swap>
+  );
+}

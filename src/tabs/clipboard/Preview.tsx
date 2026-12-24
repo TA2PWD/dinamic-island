@@ -1,11 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { codesOf, endingOf, folderOf, siteOf, sizeText, type Copy } from "../../clipboard/state.ts";
-import { act, usePages } from "../../clipboard/store.ts";
+import { act, textIn, usePages } from "../../clipboard/store.ts";
 import { age } from "../../events/describe.ts";
 import { t, useLanguage } from "../../i18n/index.ts";
+import { noteOfText } from "../../notes/state.ts";
+import { saveNote } from "../../notes/store.ts";
 import { pasteText, type Outcome } from "../../paste.ts";
 import { Button, IconButton } from "../../ui/Button.tsx";
 import { Icon } from "../../ui/Icon.tsx";
+import { useOpenTab } from "../open.ts";
 import { Picture, colourStyle } from "./parts.tsx";
 
 function File({ copy: { id, paths, bytes, text }, missing }: { copy: Copy; missing: boolean }) {
@@ -100,6 +103,13 @@ export function Preview({ copy, missing, side, onOver, onPastePlain, onPasted, o
   const [now] = useState(Date.now);
   const minutes = now - at >= 60_000;
   const when = minutes ? t("clipboard.ago", { age: age(now - at) }) : t("clipboard.justNow");
+  const openTab = useOpenTab();
+  const makeNote = async () => {
+    const whole = await textIn(id);
+    const note = kind === "link" && title ? { title, text: whole } : noteOfText(whole);
+    const made = await saveNote({ ...note, id: null, tag: null, tag_name: null, at: null, repeat: null, files: [] });
+    if (made !== null) openTab("notes");
+  };
   const pictureFile = kind === "image" && copy.paths.length > 0;
   const body = {
     text: <p className="whole">{text}</p>,
@@ -158,6 +168,9 @@ export function Preview({ copy, missing, side, onOver, onPastePlain, onPasted, o
       <footer>
         {button[kind]}
         {pictureFile && <IconButton icon="open" label={t("clipboard.showInFolder")} disabled={missing} onClick={() => act({ do: "show-in-folder", id })} />}
+        {(kind === "text" || kind === "link") && (
+          <IconButton icon="text" label={t("clipboard.makeNote")} onClick={() => void makeNote().catch(console.error)} />
+        )}
         <IconButton
           icon="pin"
           label={t(pinned ? "clipboard.unpin" : "clipboard.pin")}

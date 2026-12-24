@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import type { Note } from "../notes/state.ts";
 import type { Timer } from "../timers/state.ts";
 import type { Incoming, IslandEvent } from "./catalogue.ts";
 import { EMPTY, MAX_WAIT_MS, changeMode, clearMissed, receive, release, settle, tick, traceOf, type EventState } from "./queue.ts";
@@ -128,16 +129,16 @@ test("two timers that end together are told one after the other", () => {
   const [one, two] = [timer(1, { state: "over", at: 0 }), timer(2, { state: "over", at: 0 })];
   let state = get(get(EMPTY, upEvent(one), 0), upEvent(two), 10);
   assert.equal(state.waiting.length, 1);
-  state = settle(state, [two], 1_000);
+  state = settle(state, [two], [], 1_000);
   assert.deepEqual(state.current?.event, upEvent(two), "the first was answered");
-  assert.equal(shown(settle(state, [], 2_000)), null);
+  assert.equal(shown(settle(state, [], [], 2_000)), null);
 });
 
 test("a timer that was set is no news once it has stopped", () => {
   const set = timer(1, { state: "running", ends: 60_000 });
   const state = get({ ...EMPTY, mode: "open" }, { kind: "timer-set", id: 1, timer: set }, 0);
-  assert.equal(shown(changeMode(settle(state, [set], 5), "show", 10)), "timer-set");
-  assert.equal(shown(changeMode(settle(state, [timer(1, { state: "paused", left: 5 })], 5), "show", 10)), null);
+  assert.equal(shown(changeMode(settle(state, [set], [], 5), "show", 10)), "timer-set");
+  assert.equal(shown(changeMode(settle(state, [timer(1, { state: "paused", left: 5 })], [], 5), "show", 10)), null);
 });
 
 test("a timer that ends is told in quiet hours, and kept when the island is hidden", () => {
@@ -194,6 +195,38 @@ test("two events of the calendar both have their turn, in quiet hours too", () =
   assert.equal(shown(state), "event-soon");
   assert.equal(state.waiting.length, 1);
   // It is not an event of a timer: a change of those leaves it alone.
-  assert.equal(shown(settle(state, [], 0)), "event-soon");
+  assert.equal(shown(settle(state, [], [], 0)), "event-soon");
   assert.equal(shown(tick(tick(state, 5_000), 10_000)), null);
+});
+
+const note = (id: number, asks: boolean): Note => ({
+  id,
+  title: `n${id}`,
+  text: "",
+  tag: null,
+  at: 0,
+  repeat: null,
+  done: null,
+  made: 0,
+  files: [],
+  snoozed: null,
+  asks,
+});
+
+test("two notes are reminded of one after the other, and an answered one goes", () => {
+  const due = (id: number): IslandEvent => ({ kind: "note-due", note: id, title: `n${id}`, at: 0 });
+  let state = get(get(changeMode(EMPTY, "quiet", 0), due(1), 0), due(2), 10);
+  assert.equal(state.waiting.length, 1);
+  state = settle(state, [], [note(1, false), note(2, true)], 1_000);
+  assert.deepEqual(state.current?.event, due(2));
+  assert.equal(shown(settle(state, [], [], 2_000)), null);
+  assert.equal(get({ ...EMPTY, mode: "hidden" }, due(1), 0).missed.length, 1);
+});
+
+test("the notch counts the notes that wait for an answer, before a timer", () => {
+  const running = timer(1, { state: "running", ends: 500 });
+  const notes = [note(1, true), note(2, false), note(3, true)];
+  assert.deepEqual(traceOf(EMPTY, [running], undefined, [], notes), { kind: "notes", count: 2 });
+  assert.equal(traceOf(EMPTY, [running], undefined, ["note-due"], notes)?.kind, "timer");
+  assert.equal(traceOf(get(EMPTY, offline, 0), [], undefined, [], notes)?.kind, "offline");
 });

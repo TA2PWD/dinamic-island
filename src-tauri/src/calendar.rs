@@ -19,7 +19,7 @@ use serde_json::{Value, json};
 use tauri::{AppHandle, Emitter, Manager};
 
 use crate::google::{self, Fail};
-use crate::{files, trace, web, win32};
+use crate::{files, notes, trace, web, win32};
 
 const API: &str = "https://www.googleapis.com/calendar/v3";
 /// The calendar of this computer, and its place among the hidden accounts; the same as in src/calendar/state.ts.
@@ -229,7 +229,7 @@ pub enum Told {
 // --- Dates -------------------------------------------------------------------------------
 
 /// The days from 1 January 1970 to a date, by Howard Hinnant's method.
-fn days_to(year: i64, month: i64, day: i64) -> i64 {
+pub fn days_to(year: i64, month: i64, day: i64) -> i64 {
     let year = if month <= 2 { year - 1 } else { year };
     let era = year.div_euclid(400);
     let of_era = year.rem_euclid(400);
@@ -238,7 +238,7 @@ fn days_to(year: i64, month: i64, day: i64) -> i64 {
 }
 
 /// The date so many days after 1 January 1970.
-fn date_of(days: i64) -> (i64, i64, i64) {
+pub fn date_of(days: i64) -> (i64, i64, i64) {
     let days = days + 719_468;
     let era = days.div_euclid(146_097);
     let of_era = days.rem_euclid(146_097);
@@ -256,7 +256,7 @@ fn digits(text: &str, from: usize, to: usize) -> Option<i64> {
 }
 
 /// "2026-12-21" as days.
-fn parse_date(text: &str) -> Option<i64> {
+pub fn parse_date(text: &str) -> Option<i64> {
     let (year, month, day) = (digits(text, 0, 4)?, digits(text, 5, 7)?, digits(text, 8, 10)?);
     let days = days_to(year, month, day);
     // The 30th of February would become a day of March.
@@ -268,7 +268,7 @@ fn is_date(text: &str) -> bool {
 }
 
 /// A moment as Google writes it: "2026-12-21T20:20:00+03:00", or with "Z".
-fn parse_moment(text: &str) -> Option<u64> {
+pub fn parse_moment(text: &str) -> Option<u64> {
     let (hour, minute, second) = (digits(text, 11, 13)?, digits(text, 14, 16)?, digits(text, 17, 19)?);
     let rest = text.get(19..)?.trim_start_matches(|c: char| c == '.' || c.is_ascii_digit());
     let ahead = if rest == "Z" {
@@ -415,6 +415,8 @@ struct All {
     /// Deleted, but not yet at Google: the newest last.
     leaving: Vec<Deleted>,
     deletions: u32,
+    /// The calendar of the notes, which shows only if the user wants it.
+    left_out: Option<String>,
 }
 
 fn computer(own: &Own) -> Calendar {
@@ -432,7 +434,8 @@ fn computer(own: &Own) -> Calendar {
 
 impl All {
     fn calendars(&self) -> Vec<Calendar> {
-        let chosen = self.read.calendars.iter().map(|calendar| Calendar {
+        let shown = self.read.calendars.iter().filter(|calendar| Some(&calendar.id) != self.left_out.as_ref());
+        let chosen = shown.map(|calendar| Calendar {
             on: self.own.on.get(&calendar.id).copied().unwrap_or(calendar.on),
             ..calendar.clone()
         });
@@ -640,6 +643,20 @@ impl Keeper {
         self.sync();
     }
 
+    /// Shows the calendar of the notes again, or leaves it out.
+    pub fn leave_out(&self, app: &AppHandle, calendar: Option<String>) {
+        let back = self.change(app, |all| {
+            let back = std::mem::replace(&mut all.left_out, calendar.clone()).filter(|back| Some(back) != calendar.as_ref());
+            if let Some(back) = &back {
+                all.own.on.insert(back.clone(), true);
+            }
+            back
+        });
+        if back.is_some() {
+            self.sync();
+        }
+    }
+
     fn change<T>(&self, app: &AppHandle, change: impl FnOnce(&mut All) -> T) -> T {
         let mut all = self.all.lock().unwrap();
         let (own, read, before) = (all.own.clone(), all.read.clone(), all.shown());
@@ -845,12 +862,12 @@ impl Keeper {
         let mut calendars: Vec<Calendar> = list.iter().filter_map(|one| parse_calendar(account, one)).collect();
         // The main one first, the others as Google has them.
         calendars.sort_by_key(|calendar| !calendar.primary);
-        let (chosen, hidden) = {
+        let (chosen, hidden, left_out) = {
             let all = self.all.lock().unwrap();
-            (all.own.on.clone(), all.own.hidden.iter().any(|one| one == account))
+            (all.own.on.clone(), all.own.hidden.iter().any(|one| one == account), all.left_out.clone())
         };
         let mut events = Vec::new();
-        for calendar in calendars.iter().filter(|one| !hidden && chosen.get(&one.id).copied().unwrap_or(one.on)) {
+        for calendar in calendars.iter().filter(|one| !hidden && Some(&one.id) != left_out.as_ref() && chosen.get(&one.id).copied().unwrap_or(one.on)) {
             let Some((_, address)) = address_of(&calendar.id, None) else { continue };
             let asked = web::form(&[
                 ("singleEvents", "true"),
@@ -909,7 +926,10 @@ pub fn remind(app: AppHandle) {
     let mut last = None;
     loop {
         if keeper.listening.load(Ordering::Relaxed) {
-            let (now, events) = (now(), keeper.all.lock().unwrap().shown_events());
+            let (now, mut events) = (now(), keeper.all.lock().unwrap().shown_events());
+            // The notes remind of themselves.
+            let notes = app.state::<notes::Keeper>().calendar();
+            events.retain(|event| Some(&event.calendar) != notes.as_ref());
             let before = last.unwrap_or(now.saturating_sub(LOOK_BACK));
             for told in due(&events, before, now) {
                 let _ = app.emit("island://event", &told);

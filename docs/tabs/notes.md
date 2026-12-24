@@ -3,19 +3,29 @@
 Notes are short cards. A note can have a time; when the time comes, the island reminds the user with a
 sound. Tags give the cards their colour and also open like folders. Files can be added to any note.
 
-This document records what the design has decided so far. Everything else is decided when the tab is
-built, and is listed under [Open questions](#open-questions).
-
 ## Purpose
 
 - Write a note in one sentence, with its time and tag in the same sentence.
-- Be reminded when a note's time comes.
+- Be reminded when a note's time comes, once or again and again.
 - Keep files with the note they belong to.
 - Keep the notes in one place: a Google account or this computer.
 
 ## Status
 
-Designed in Figma, not built. There is no folder for it in `src/tabs/` yet.
+Written on 2026-12-24. The rules have tests, and the screens and the capsule have been seen in a plain browser with sample
+notes. The user has connected a real Google account: adding, changing and
+deleting notes here reaches the calendar and Drive, and a time changed on the phone comes back. Reminding with its
+sound, snooze and OK, moving to another account, and dropping files from File Explorer and the desktop work too.
+
+## Files
+
+| File | Role |
+|---|---|
+| [`src-tauri/src/notes.rs`](../../src-tauri/src/notes.rs) | The notes, tags and files, what can be done with them, and the reminders |
+| [`src-tauri/src/notes_sync.rs`](../../src-tauri/src/notes_sync.rs) | Google: what goes there, what comes from there, moving to another account |
+| [`src/notes/`](../../src/notes/) | The notes as the web side reads them (`state.ts`, `store.ts`), reading a sentence (`sentence.ts`), and the texts of times and repeats (`text.ts`) |
+| [`src/tabs/notes/`](../../src/tabs/notes/) | The screens. `NotesPanel.tsx` decides which one shows |
+| [`notes.css`](../../src/assets/styles/tabs/notes.css) | The styles |
 
 ## Figma
 
@@ -36,8 +46,8 @@ The first view.
 - On the right of the top row: the account button (a letter), and the view switcher: all notes or
   folders.
 - A grid of note cards. The first card is always a dashed New note card.
-- A card shows the title, a box to tick or a dot in the tag's colour, the time with a bell, and the number
-  of files with a paperclip.
+- A card shows the title, the time with a bell, and the number of files with a paperclip. A note with a time has a
+  box to tick; one without has a dot in the tag's colour. A repeating note has a small repeat icon beside its time.
 - A time that is near is shown on an accent-coloured chip, such as "in 20 min".
 - Clicking a tag at the top keeps only its notes in view; the rest move below them.
 
@@ -66,10 +76,13 @@ The first view.
 
 | Scene | What happens |
 |---|---|
-| New note | The note is written as one sentence, such as "tomorrow at 9 oil change #car". The time and the `#` tag are picked out of the text and coloured. Under the text: the tag chip, the time chip and Add file. A Save button at the top |
+| New note | Typing in the cards or a folder starts one too. Shift+Enter begins a second line, which becomes the text; Enter saves. The note is written as one sentence, such as "tomorrow at 9 oil change #car". The time and the `#` tag are picked out of the text and coloured. Under the text: the tag chip, the time chip and Add file. A Save button at the top |
 | Picking a tag | Typing `#` lists the matching tags; Enter picks the first. A name that does not exist becomes a new tag |
-| Dropping a file | A file dropped on a card is added to that note. A file dropped on empty space makes a new note |
-| New tag | A name and a row of the seven colours. The note cards and the folder take the chosen colour. Right-clicking a tag also opens this screen |
+| Dropping a file | Files carried onto the island open this tab. Dropped on a card or into an open note, they are added to it. Dropped on empty space, they make a new note with the first file's name |
+| New tag | A name and a row of the seven colours. The note cards and the folder take the chosen colour |
+| Editing a tag | Right-clicking a tag opens the same screen, with a delete button beside Save |
+| Repeating note | The repeat is picked out of the sentence with the time. A repeat chip shows beside the time chip |
+| Picking a repeat | Clicking the repeat chip shows the choices: none, every day, weekdays, days of the week, every month, every year. The days show only while days of the week is selected |
 
 ### Special states
 
@@ -91,6 +104,45 @@ are ready here.
 | Connected | The same choice, with when it last synced, and a switch to also show timed notes in the Calendar tab |
 | Changing the account | It asks first; nothing moves before the user agrees. The question says how many notes and files move to the other account. For a work account it warns that the company manages it, and the notes may be lost on leaving the job. Cancel and Move buttons |
 
+## Rules
+
+### The sentence
+
+The reader of the Calendar tab is used, in the language of the interface; see
+[calendar.md](calendar.md#the-sentence). For a note:
+
+- A time without a day is today, or tomorrow if it has passed.
+- A day without a time reminds at 09.00.
+- "in 20 min" counts from now.
+- A repeat is read too: "every day at 22.00", "every Tuesday and Friday at 9".
+- A note has at most one tag. A tag of several words is written with `_`: `#Ev_işleri`.
+- A note of today without a time reminds at the next full hour once 09.00 has passed.
+
+### Repeating
+
+- Every day, on weekdays, on chosen days of the week, every month or every year. There is no end date.
+- Ticking the box moves the note to its next date; it does not end the note.
+- One that is not ticked shows as overdue, and reminds again at its next time.
+- Deleting it deletes all of its dates.
+
+### Reminding
+
+- Snooze is always 10 minutes, as often as the user wants.
+- In full screen only the sound plays, and the reminder goes to the missed list.
+- A reminder that came while the app was closed shows at the next start, without a sound.
+
+### Done and deleted
+
+- A done note stays dimmed at the end for 7 days. Then it is deleted with its files, at Google too.
+- Deleting a note asks nothing; Undo shows for 5 seconds.
+- Deleting a tag, from its own screen, keeps its notes. They become untagged.
+
+### Files
+
+- A copy is kept with the note, so the note stays whole when the original is gone. A file can have 100 MB at most.
+- Documents and pictures open in their own app. Files that can run, such as `.exe`, `.bat` and `.ps1`, are never opened;
+  they are shown in their folder.
+
 ## Parts
 
 The tab's own components, in the Parts section on the right of its page:
@@ -100,7 +152,7 @@ The tab's own components, in the Parts section on the right of its page:
 | `Note Card` | One per tag colour |
 | `Folder Card` | One per tag colour |
 | `Note Tag` | Each colour, and no colour; normal and selected |
-| `Note Time` | Normal; near; past |
+| `Note Time` | Normal; near; past; each with or without the repeat icon |
 | `Note Checkbox` | Empty; ticked |
 | `New Note Card` | One state |
 | `View Switcher` | All notes; folders |
@@ -120,25 +172,51 @@ With them are the tab's icons: folder, grid, paperclip, back and delete.
 | Where the notes live | A Google account or this computer |
 | When the notes last synced | |
 
-The design places timed notes and their tags in a "Notes" calendar in Google Calendar, and plain notes and
-files in a "Dinamic Island" folder in Drive. The Google connection is shared with the Calendar tab; see
-[calendar.md](calendar.md).
+### On this computer
+
+The list of notes is sealed by Windows for this user (DPAPI), as the clipboard's is. The files lie unsealed, because other
+apps open them. All notes are kept here even when they live in Google, so the tab and its reminders work without internet.
+
+They are in the `notes` folder beside `settings.json`. A list that cannot be read is moved to `notes.broken`, not lost.
+
+A time is kept as what the clock on the wall shows, in minutes since the start of 1970, so 09.00 stays 09.00 in another time
+zone. `wallOf` and `dateOf` in `state.ts` change it to a date and back.
+
+### In Google
+
+| What | Where |
+|---|---|
+| A note with a time | An event in a "Notes" calendar, its text in the description. The phone reminds at its time too |
+| A note without a time, and all files | The "Dinamic Island" folder in Drive |
+
+- A note moves between the two when its time is added or removed.
+- Changes go both ways: a title, text or time changed on the phone, or a note deleted there, changes here too. An event added
+  to the "Notes" calendar becomes a note. When a note was changed in both places, the last change stays.
+- A done note has a "✓" before its title in the calendar. After its 7 days, its files in Drive go to the bin.
+- Two more permissions are asked for, only of the account where the notes live: calendars the app made itself, and Drive files
+  it made itself. The accounts of the Calendar tab keep working without them. The user turns the Drive API on in their project.
+- Google is read every 5 minutes and when the tab is shown; a change here goes 2 seconds later. After a failure it is tried again every minute.
+- While the project is not published, the permission ends every seven days. Notes and reminders go on here, and sync
+  after connecting again.
+
+The connection is shared with the Calendar tab; see [calendar.md](calendar.md#google).
 
 ## Actions
 
-- Write a note, with a time, a tag and files.
+- Write a note, with a time, a tag and files. The Clipboard tab makes one of a copied text or link.
 - Edit a note, mark it done, delete it.
 - Add a file by the button or by dropping it.
 - Open a file in its own app.
-- Make a tag and choose its colour.
+- Make a repeat, by the sentence or its chip.
+- Make a tag, choose its colour, delete it.
 - Filter by a tag, or switch to the folder view.
 - Choose where the notes live, and move them to another account.
 - Show timed notes in the Calendar tab.
 
 ## Events
 
-One event, drawn on the Closed island page (`0:1`), in the Timer and file group. It is not in the event
-catalogue yet; see [events.md](../systems/events.md).
+One event, drawn on the Closed island page (`0:1`), in the Timer and file group. Its name is
+`note-due`; see [events.md](../systems/events.md).
 
 | Event | When | Capsule | Time on screen | After |
 |---|---|---|---|---|
@@ -151,17 +229,20 @@ The Settings page lists the reminder among the events that still show during qui
 The Settings page (`146:1589`) lists Google under Accounts as one connection used by Calendar, Notes and
 Drive. Where the notes live is chosen inside the tab.
 
-## Open questions
+## Testing
 
-- How a note is stored in Google: as a calendar event, a Drive file, or both, and how a note moves between
-  them when its time is added or removed.
-- Where the notes and files of this computer are kept, and in what format.
-- How the sentence is read for its time, and in which languages.
-- When a card has a box to tick and when it has only a dot.
-- How long a done note is kept.
-- Whether a note can have more than one tag.
-- How snooze works after the first snooze, and whether its length can be changed.
-- Whether the reminder can play when the island is hidden or the app is closed.
-- What happens to a tag's notes when the tag is deleted.
-- How a file is opened safely: which types open in their app, and whether the user is asked first.
-- The tab's folder name in `src/tabs/`.
+- `notes.rs`: repeats, reminding, snoozing, done and deleted notes, tags, files that run, names from elsewhere.
+- `notes_sync.rs`: repeats and events there and back, and what happens when a note was changed here, there or in both.
+- `notes.test.ts`: the sentence in both languages, order, folders, tags, how times and repeats are written.
+- `queue.test.ts`: the capsule of a note and the trace in the notch.
+- In a plain browser, `dispatchEvent(new CustomEvent("notes", { detail: { notes: […], tags: […] } }))` fills the tab. Files need
+  the real app.
+
+## Known gaps
+
+- Once, after the time of a note that does not repeat was changed in Google Calendar on the phone, the user saw two events. Google had
+  one when it was looked at, and it did not happen again. The steps of each sync are in the timing marks (`ISLAND_TRACE`).
+- Changing or deleting a single day of a repeating note on the phone has no effect here.
+- A repeat the tab does not have, such as every two weeks or one with an end, comes as a note without a repeat.
+- A tag without notes does not reach Google.
+- Moving to another home deletes the old "Notes" calendar and puts the old Drive folder in the bin, after reading both a last time.

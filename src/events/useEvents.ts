@@ -1,6 +1,7 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { useCallback, useEffect, useEffectEvent, useReducer } from "react";
+import type { Note } from "../notes/state.ts";
 import type { Timer } from "../timers/state.ts";
 import type { Incoming } from "./catalogue.ts";
 import { EMPTY, changeMode, clearMissed, receive, release, settle, tick, type EventState, type Mode } from "./queue.ts";
@@ -8,7 +9,7 @@ import { EMPTY, changeMode, clearMissed, receive, release, settle, tick, type Ev
 type Action =
   | { do: "receive"; event: Incoming; now: number; off: readonly string[] }
   | { do: "mode"; mode: Mode; now: number }
-  | { do: "timers"; timers: readonly Timer[]; now: number }
+  | { do: "timers"; timers: readonly Timer[]; notes: readonly Note[]; now: number }
   | { do: "tick" | "release"; now: number }
   | { do: "clear" };
 
@@ -19,7 +20,7 @@ function reduce(state: EventState, action: Action): EventState {
     case "mode":
       return changeMode(state, action.mode, action.now);
     case "timers":
-      return settle(state, action.timers, action.now);
+      return settle(state, action.timers, action.notes, action.now);
     case "tick":
       return tick(state, action.now);
     case "release":
@@ -30,12 +31,18 @@ function reduce(state: EventState, action: Action): EventState {
 }
 
 /** The event queue, fed by the Rust side. `held` stops the capsule's time while the pointer is on it. */
-export function useEvents(mode: Mode, held: boolean, off: readonly string[], timers: readonly Timer[]): [EventState, () => void] {
+export function useEvents(
+  mode: Mode,
+  held: boolean,
+  off: readonly string[],
+  timers: readonly Timer[],
+  notes: readonly Note[],
+): [EventState, () => void] {
   const [state, dispatch] = useReducer(reduce, EMPTY);
 
   useEffect(() => dispatch({ do: "mode", mode, now: Date.now() }), [mode]);
 
-  useEffect(() => dispatch({ do: "timers", timers, now: Date.now() }), [timers]);
+  useEffect(() => dispatch({ do: "timers", timers, notes, now: Date.now() }), [timers, notes]);
 
   const take = useEffectEvent((event: Incoming) => dispatch({ do: "receive", event, now: Date.now(), off }));
   useEffect(() => {

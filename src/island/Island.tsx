@@ -7,6 +7,7 @@ import { useLanguage } from "../i18n/index.ts";
 import { Cover, Sound } from "../music/Live.tsx";
 import { musicTrace } from "../music/state.ts";
 import { useMusic } from "../music/store.ts";
+import { useFilesComing, useNotes } from "../notes/store.ts";
 import type { Settings } from "../settings.ts";
 import { followShortcuts, type ByShortcut } from "../shortcuts/store.ts";
 import { Left, Ring } from "../timers/Live.tsx";
@@ -78,9 +79,13 @@ export function Island({ settings, start }: { settings: Settings; start: Status 
   const [last, setLast] = useState(events.current);
   if (events.current && events.current !== last) setLast(events.current);
 
+  // A file carried here is for a note.
+  useFilesComing(() => setWanted({ tab: "notes" }));
+
   const { timers } = useTimers();
+  const { notes } = useNotes();
   const music = useMusic();
-  const trace = traceOf(events, timers, musicTrace(music, Date.now()), settings.eventsOff);
+  const trace = traceOf(events, timers, musicTrace(music, Date.now()), settings.eventsOff, notes);
   const sound = trace?.kind === "music" ? trace : null;
   const mark = trace && describeTrace(trace);
   // Without a trace, the temperature can stand in the date's place.

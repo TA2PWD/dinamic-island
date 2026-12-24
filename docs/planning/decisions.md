@@ -489,3 +489,14 @@ Decisions taken before this file existed carry the date it was written, 2026-12-
 - **Reason:** It works wherever the user's own Ctrl+V does. Putting the clipboard back afterwards would need a guess at when the
   app has read it, and a wrong guess pastes the wrong thing.
 - **See:** [input.md](../systems/input.md#pasting)
+
+## 042: The notes live here, and Google has a copy
+
+- **Date:** 2026-12-24
+- **Situation:** The notes should also be on the phone, and remind there. Google Tasks keeps no time of day, and Keep is closed to
+  personal accounts. The island must remind without internet, and when Google's permission has ended.
+- **Decision:** The full list is always on this computer. A chosen account has a copy: timed notes as events of a "Notes" calendar,
+  the rest and the files in a Drive folder. Both are made by the island, which asks only for what it made itself. When a note was
+  changed in both places, the last change stays.
+- **Reason:** The phone needs no app of ours, reminders never depend on Google, and the rest of the user's Drive stays closed.
+- **See:** [notes.md](../tabs/notes.md#in-google)

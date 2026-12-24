@@ -2,6 +2,8 @@ import { currentLanguage, t } from "../i18n/index.ts";
 import { clockAt, clockUntil } from "../island/clock.ts";
 import { isBreak, isLastRound, type Action, type Timer } from "../timers/state.ts";
 import { digits, nameOf, span } from "../timers/text.ts";
+import { wallOf, type NotesAction } from "../notes/state.ts";
+import { whenText } from "../notes/text.ts";
 import type { IconName } from "../assets/icons/names.ts";
 import type { Tone } from "../ui/tone.ts";
 import { placeTime } from "../weather/state.ts";
@@ -17,6 +19,8 @@ export interface CapsuleButton {
   tone?: Tone;
   /** What it does to the timers. Without it, it only opens the island. */
   act?: Action;
+  /** What it does to the notes. */
+  onNotes?: NotesAction;
   /** The event of the calendar whose meeting it opens. */
   join?: string;
 }
@@ -74,6 +78,17 @@ export function describe(event: IslandEvent, hour12 = false): Description {
         title: event.title || t("calendar.untitled"),
         detail: event.minutes > 0 ? t("calendar.eventSoon", { span: span(event.minutes * 60_000) }) : t("calendar.eventNow"),
         buttons: event.join ? [{ label: t("calendar.join"), join: event.key }] : undefined,
+      };
+    case "note-due":
+      return {
+        icon: "bell",
+        tone: "note",
+        title: event.title,
+        detail: t("notes.event.at", { time: whenText(event.at, wallOf(new Date()), currentLanguage(), hour12) }),
+        buttons: [
+          { label: t("notes.event.snooze"), tone: "neutral", onNotes: { do: "snooze", id: event.note } },
+          { label: t("notes.event.ok"), onNotes: { do: "answer", id: event.note } },
+        ],
       };
     case "music-started":
       return { icon: "play", tone: "music", title: event.title, detail: event.artist };
@@ -164,6 +179,8 @@ export function describeTrace(trace: Trace): { icon: IconName; tone: Tone; label
       return { icon: "bell", tone: "progress", label: t("timer.trace"), timer: trace.timer };
     case "timer":
       return { icon: "bell", tone: isBreak(trace.timer) ? "success" : "progress", timer: trace.timer };
+    case "notes":
+      return { icon: "bell", tone: "note", label: t("notes.trace", { count: trace.count }) };
     case "missed":
       return { icon: "bell", tone: "notification", label: t("missed.trace", { count: trace.count }) };
     case "music":

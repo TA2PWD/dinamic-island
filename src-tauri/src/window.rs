@@ -34,6 +34,7 @@ fn look_at_windows(since: Option<Duration>, changed: bool) -> bool {
 
 /// A pointer arriving with a button held is dragging something, perhaps a window
 /// to the snap bar Windows shows in the same place: the island stays out of the way.
+/// Dragged files are welcome; the caller does not count them as held.
 fn pointer_on(before: Option<Part>, hit: Option<Part>, button_down: bool) -> Option<Part> {
     if button_down && before.is_none() { None } else { hit }
 }
@@ -106,6 +107,7 @@ pub fn follow(app: AppHandle, window: WebviewWindow, hwnd: isize, wakes: Receive
     // The window that had the keyboard before the island.
     let mut previous = 0;
     let mut first = true;
+    let mut catching = false;
     // The window in front, as it was at the last turn.
     let mut front = None;
     // When the windows were last looked at, and whether anything changed since.
@@ -171,6 +173,7 @@ pub fn follow(app: AppHandle, window: WebviewWindow, hwnd: isize, wakes: Receive
             trace::mark("raised", "");
         }
         // Nothing to point at while the island is hidden.
+        let mut catch = None;
         let pointer = match placed.filter(|_| shown) {
             Some((monitor, scale)) => {
                 let at = win32::pointer();
@@ -178,7 +181,12 @@ pub fn follow(app: AppHandle, window: WebviewWindow, hwnd: isize, wakes: Receive
                 let area = top_centre(monitor, scale, FRAME_CSS);
                 near.store(hit.is_none() && at != pointed && at.is_some_and(|(x, y)| area.contains(x, y)), Ordering::Relaxed);
                 pointed = at;
-                pointer_on(now.pointer, hit, win32::button_down())
+                let held = win32::button_down();
+                let files = island.files_over.load(Ordering::Relaxed);
+                // Not for a press that began on the island, nor for what is dragged out of it.
+                let dragged_here = held && hit.is_some() && (files || now.pointer.is_none());
+                catch = (dragged_here && !island.dragging.load(Ordering::Relaxed)).then_some(area);
+                pointer_on(now.pointer, hit, held && !files)
             }
             None => {
                 near.store(false, Ordering::Relaxed);
@@ -193,6 +201,12 @@ pub fn follow(app: AppHandle, window: WebviewWindow, hwnd: isize, wakes: Receive
         if std::mem::take(&mut first) || before.pointer != now.pointer {
             // Beside the island, clicks belong to the app below.
             let _ = window.set_ignore_cursor_events(now.pointer.is_none());
+        }
+        // Something dragged here does not open the island, but Windows asks the catcher whether it takes files (`files_over`
+        // in lib.rs). A window being moved or a text being selected keeps the pointer for itself, so it notices nothing.
+        if catch.is_some() != catching {
+            catching = catch.is_some();
+            win32::lay_catcher(island.catcher.load(Ordering::Relaxed), catch);
         }
         if before != now {
             let _ = app.emit("island://status", now);

@@ -3,8 +3,9 @@
 //! computer's own signals and its language, where the computer is, the players of music and their volume,
 //! requests to the internet, secrets, the clipboard, and pictures.
 
-use std::ffi::c_void;
-use std::path::Path;
+use std::ffi::{OsString, c_void};
+use std::os::windows::ffi::OsStringExt;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, mpsc};
 use std::thread;
@@ -13,6 +14,7 @@ use std::time::Duration;
 use windows::Data::Pdf::PdfDocument;
 use windows::Devices::Geolocation::{GeolocationAccessStatus, Geolocator};
 use windows::Foundation::{TimeSpan, TypedEventHandler};
+use windows::Globalization::Calendar;
 use windows::Graphics::Imaging::BitmapDecoder;
 use windows::Media::Control::{
     GlobalSystemMediaTransportControlsSession as Session, GlobalSystemMediaTransportControlsSessionManager as Sessions,
@@ -28,8 +30,8 @@ use windows::Win32::Devices::DeviceAndDriverInstallation::{
 };
 use windows::Win32::Devices::Properties::{DEVPKEY_Device_ContainerId, DEVPKEY_NAME, DEVPROPTYPE};
 use windows::Win32::Foundation::{
-    CloseHandle, DEVPROPKEY, DRAGDROP_S_CANCEL, DRAGDROP_S_DROP, DRAGDROP_S_USEDEFAULTCURSORS, E_FAIL, ERROR_NOT_FOUND, GlobalFree, HANDLE,
-    HGLOBAL, HLOCAL, HWND, LPARAM, LRESULT, LocalFree, POINT, RECT, S_OK, WAIT_OBJECT_0, WPARAM,
+    COLORREF, CloseHandle, DEVPROPKEY, DRAGDROP_S_CANCEL, DRAGDROP_S_DROP, DRAGDROP_S_USEDEFAULTCURSORS, E_FAIL, ERROR_NOT_FOUND, GlobalFree, HANDLE,
+    HGLOBAL, HLOCAL, HWND, LPARAM, LRESULT, LocalFree, POINT, POINTL, RECT, S_OK, WAIT_OBJECT_0, WPARAM,
 };
 use windows::Win32::Globalization::{GetUserPreferredUILanguages, MUI_LANGUAGE_NAME};
 use windows::Win32::Graphics::Dwm::{DWMWA_CLOAKED, DwmGetWindowAttribute};
@@ -49,7 +51,7 @@ use windows::Win32::Networking::NetworkListManager::{
 };
 use windows::Win32::Networking::WinHttp::{
     INTERNET_DEFAULT_HTTPS_PORT, WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_FLAG_SECURE, WINHTTP_QUERY_FLAG_NUMBER,
-    WINHTTP_QUERY_RETRY_AFTER, WINHTTP_QUERY_STATUS_CODE, WinHttpCloseHandle, WinHttpConnect, WinHttpOpen, WinHttpOpenRequest,
+    WINHTTP_QUERY_LOCATION, WINHTTP_QUERY_RETRY_AFTER, WINHTTP_QUERY_STATUS_CODE, WinHttpCloseHandle, WinHttpConnect, WinHttpOpen, WinHttpOpenRequest,
     WinHttpQueryHeaders, WinHttpReadData, WinHttpReceiveResponse, WinHttpSendRequest, WinHttpSetTimeouts,
 };
 use windows::Win32::Security::Credentials::{
@@ -67,7 +69,7 @@ use windows::Win32::Storage::FileSystem::{
 use windows::Win32::Storage::Packaging::Appx::GetApplicationUserModelId;
 use windows::Win32::System::Com::StructuredStorage::PROPVARIANT;
 use windows::Win32::System::Com::{
-    CLSCTX_ALL, COINIT_MULTITHREADED, CoCreateInstance, CoInitializeEx, CoTaskMemFree, DVASPECT_CONTENT, FORMATETC, IConnectionPoint,
+    CLSCTX_ALL, COINIT_APARTMENTTHREADED, COINIT_MULTITHREADED, CoCreateInstance, CoInitializeEx, CoTaskMemFree, DVASPECT_CONTENT, FORMATETC, IConnectionPoint,
     IConnectionPointContainer, IDataObject, STGMEDIUM, STGMEDIUM_0, STREAM_SEEK_END, STREAM_SEEK_SET, TYMED_HGLOBAL,
 };
 use windows::Win32::System::DataExchange::{
@@ -76,12 +78,14 @@ use windows::Win32::System::DataExchange::{
 };
 use windows::Win32::System::Memory::{GMEM_MOVEABLE, GlobalAlloc, GlobalLock, GlobalSize, GlobalUnlock};
 use windows::Win32::System::Ole::{
-    CF_DIB, CF_HDROP, CF_UNICODETEXT, DROPEFFECT, DROPEFFECT_COPY, DROPEFFECT_NONE, DoDragDrop, IDropSource, IDropSource_Impl, OleInitialize,
+    CF_DIB, CF_HDROP, CF_UNICODETEXT, DROPEFFECT, DROPEFFECT_COPY, DROPEFFECT_NONE, DoDragDrop, IDropSource, IDropSource_Impl, IDropTarget,
+    IDropTarget_Impl, OleInitialize, RegisterDragDrop, ReleaseStgMedium,
 };
 use windows::Win32::System::Power::{
     DEVICE_NOTIFY_SUBSCRIBE_PARAMETERS, GetSystemPowerStatus, PowerRegisterSuspendResumeNotification, PowerSettingRegisterNotification,
     SYSTEM_POWER_STATUS,
 };
+use windows::Win32::System::SystemInformation::GetLocalTime;
 use windows::Win32::System::SystemServices::{GUID_ACDC_POWER_SOURCE, GUID_BATTERY_PERCENTAGE_REMAINING, MK_LBUTTON, MODIFIERKEYS_FLAGS};
 use windows::Win32::System::Threading::{
     GetCurrentProcess, GetCurrentThreadId, INFINITE, OpenProcess, OpenProcessToken, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
@@ -94,7 +98,10 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{
     KEYEVENTF_UNICODE, MOD_ALT, MOD_CONTROL, MOD_NOREPEAT, MOD_SHIFT, MOD_WIN, RegisterHotKey, SendInput, UnregisterHotKey,
     VIRTUAL_KEY, VK_CAPITAL, VK_CONTROL, VK_LBUTTON, VK_LMENU, VK_LSHIFT, VK_LWIN, VK_NUMLOCK, VK_RBUTTON, VK_RMENU, VK_RSHIFT, VK_RWIN, VK_V,
 };
-use windows::Win32::UI::Shell::{SHCreateDataObject, SHCreateMemStream, SHOpenFolderAndSelectItems, SHParseDisplayName, ShellExecuteW};
+use windows::Win32::UI::Shell::{
+    AssocIsDangerous, DragQueryFileW, HDROP, FOS_ALLOWMULTISELECT, FOS_FILEMUSTEXIST, FOS_FORCEFILESYSTEM, FileOpenDialog, IFileOpenDialog, SHCreateDataObject,
+    SHCreateMemStream, SHOpenFolderAndSelectItems, SHParseDisplayName, SIGDN_FILESYSPATH, ShellExecuteW,
+};
 use windows::Win32::UI::WindowsAndMessaging::{
     CHILDID_SELF, DEVICE_NOTIFY_CALLBACK, DispatchMessageW, EVENT_OBJECT_CLOAKED, EVENT_OBJECT_HIDE, EVENT_OBJECT_SHOW,
     EVENT_OBJECT_UNCLOAKED, EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_MINIMIZEEND, EVENT_SYSTEM_MINIMIZESTART, GA_ROOT, GetAncestor,
@@ -108,9 +115,10 @@ use windows::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DefWindowProcW, EnumWindows, GWL_EXSTYLE, GWL_STYLE, GetClassNameW, GetCursorPos, GetForegroundWindow, GetMessageW,
     GetShellWindow, GetWindowLongW, GetWindowRect, HWND_TOPMOST, IsIconic, IsWindowVisible, IsZoomed, MSG, RegisterClassW, SWP_NOACTIVATE,
     SWP_NOMOVE, SWP_NOSIZE, SetForegroundWindow, SetWindowPos, WM_DISPLAYCHANGE, WM_DPICHANGED, WM_HOTKEY, WNDCLASSW, WS_CAPTION,
-    WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP, WS_THICKFRAME,
+    LWA_ALPHA, SW_HIDE, SWP_ASYNCWINDOWPOS, SWP_SHOWWINDOW, SetLayeredWindowAttributes, ShowWindowAsync, WS_EX_LAYERED, WS_EX_NOACTIVATE,
+    WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP, WS_THICKFRAME,
 };
-use windows::core::{BOOL, GUID, HRESULT, HSTRING, Interface, PCWSTR, PWSTR, implement, w};
+use windows::core::{BOOL, GUID, HRESULT, HSTRING, Interface, PCWSTR, PWSTR, Ref, implement, w};
 
 use crate::clipboard::{App, Clip};
 use crate::formats::{self, Format};
@@ -118,6 +126,7 @@ use crate::geometry::Rect;
 use crate::music::{Can, Command, Reading, Repeat, Sound};
 use crate::shortcuts::{self, Press, Shortcut};
 use crate::batteries::Entry;
+use crate::calendar;
 use crate::signals::Battery;
 use crate::visibility::Seen;
 
@@ -761,6 +770,122 @@ pub fn drag(shapes: &[(Format, Vec<u8>)]) -> Result<(), String> {
     drag().map_err(|error: windows::core::Error| error.to_string())
 }
 
+/// Something another app drags over the catcher, in the pixels of its window.
+pub enum Dragged {
+    /// How many files; none for a text or a link.
+    Came(usize, (i32, i32)),
+    Moved((i32, i32)),
+    Dropped(Vec<PathBuf>, (i32, i32)),
+    Left,
+}
+
+/// Tells of what is dragged over the window; the answer is whether it may be dropped there.
+#[implement(IDropTarget)]
+struct Catcher {
+    hwnd: HWND,
+    tell: Box<dyn Fn(Dragged) -> bool>,
+}
+
+impl Catcher {
+    fn at(&self, at: &POINTL) -> (i32, i32) {
+        let mut window = RECT::default();
+        let _ = unsafe { GetWindowRect(self.hwnd, &mut window) };
+        (at.x - window.left, at.y - window.top)
+    }
+
+    fn answer(&self, dragged: Dragged, effect: *mut DROPEFFECT) {
+        let takes = (self.tell)(dragged);
+        // SAFETY: Windows passes what the source allows here, and reads the answer from it.
+        unsafe { *effect = if takes { DROPEFFECT((*effect).0 & DROPEFFECT_COPY.0) } else { DROPEFFECT_NONE } };
+    }
+}
+
+fn dragged_files(data: Option<&IDataObject>) -> Vec<PathBuf> {
+    let wanted = FORMATETC {
+        cfFormat: CF_HDROP.0,
+        ptd: std::ptr::null_mut(),
+        dwAspect: DVASPECT_CONTENT.0,
+        lindex: -1,
+        tymed: TYMED_HGLOBAL.0 as u32,
+    };
+    let Some(mut medium) = data.and_then(|data| unsafe { data.GetData(&wanted) }.ok()) else { return Vec::new() };
+    let files = HDROP(unsafe { medium.u.hGlobal }.0);
+    let paths = (0..unsafe { DragQueryFileW(files, u32::MAX, None) }).map(|at| {
+        // With room for the zero at the end.
+        let mut path = vec![0; unsafe { DragQueryFileW(files, at, None) } as usize + 1];
+        let length = unsafe { DragQueryFileW(files, at, Some(&mut path)) } as usize;
+        PathBuf::from(OsString::from_wide(&path[..length]))
+    });
+    let paths = paths.collect();
+    unsafe { ReleaseStgMedium(&mut medium) };
+    paths
+}
+
+impl IDropTarget_Impl for Catcher_Impl {
+    fn DragEnter(&self, data: Ref<IDataObject>, _: MODIFIERKEYS_FLAGS, at: &POINTL, effect: *mut DROPEFFECT) -> windows::core::Result<()> {
+        self.answer(Dragged::Came(dragged_files(data.as_ref()).len(), self.at(at)), effect);
+        Ok(())
+    }
+
+    fn DragOver(&self, _: MODIFIERKEYS_FLAGS, at: &POINTL, effect: *mut DROPEFFECT) -> windows::core::Result<()> {
+        self.answer(Dragged::Moved(self.at(at)), effect);
+        Ok(())
+    }
+
+    fn DragLeave(&self) -> windows::core::Result<()> {
+        (self.tell)(Dragged::Left);
+        Ok(())
+    }
+
+    fn Drop(&self, data: Ref<IDataObject>, _: MODIFIERKEYS_FLAGS, at: &POINTL, effect: *mut DROPEFFECT) -> windows::core::Result<()> {
+        self.answer(Dragged::Dropped(dragged_files(data.as_ref()), self.at(at)), effect);
+        Ok(())
+    }
+}
+
+/// Makes the catcher, a hidden window that takes dropped files, and gives its handle to `made`. The windows of the web view
+/// belong to another process, and Windows does not ask them about files dragged from the desktop.
+/// Keeps the calling thread for it, until the app ends.
+pub fn catch_files(tell: impl Fn(Dragged) -> bool + 'static, made: impl FnOnce(isize)) -> windows::core::Result<()> {
+    let name = w!("DinamicIslandCatcher");
+    let class = WNDCLASSW { lpfnWndProc: Some(on_catcher_message), lpszClassName: name, ..Default::default() };
+    let style = WS_EX_LAYERED | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW | WS_EX_TOPMOST;
+    let hwnd = unsafe {
+        OleInitialize(None)?;
+        RegisterClassW(&class);
+        let hwnd = CreateWindowExW(style, name, None, WS_POPUP, 0, 0, 0, 0, None, None, None, None)?;
+        // Too faint to see. Wholly clear, it would not get the pointer.
+        SetLayeredWindowAttributes(hwnd, COLORREF(0), 1, LWA_ALPHA)?;
+        let catcher: IDropTarget = Catcher { hwnd, tell: Box::new(tell) }.into();
+        RegisterDragDrop(hwnd, &catcher)?;
+        hwnd
+    };
+    made(hwnd.0 as isize);
+    let mut message = MSG::default();
+    while unsafe { GetMessageW(&mut message, None, 0, 0) }.0 > 0 {
+        unsafe { DispatchMessageW(&message) };
+    }
+    Ok(())
+}
+
+unsafe extern "system" fn on_catcher_message(hwnd: HWND, message: u32, w: WPARAM, l: LPARAM) -> LRESULT {
+    unsafe { DefWindowProcW(hwnd, message, w, l) }
+}
+
+/// Lays the catcher over this area, or takes it away. Does not wait for its thread.
+pub fn lay_catcher(hwnd: isize, over: Option<Rect>) {
+    let hwnd = HWND(hwnd as *mut c_void);
+    match over {
+        Some(area) => {
+            let flags = SWP_NOACTIVATE | SWP_SHOWWINDOW | SWP_ASYNCWINDOWPOS;
+            let _ = unsafe { SetWindowPos(hwnd, Some(HWND_TOPMOST), area.left, area.top, area.width(), area.height(), flags) };
+        }
+        None => {
+            let _ = unsafe { ShowWindowAsync(hwnd, SW_HIDE) };
+        }
+    }
+}
+
 /// Opens the folder of a file with the file selected.
 pub fn show_in_folder(path: &Path) {
     unsafe {
@@ -941,6 +1066,8 @@ pub struct Answer {
     pub status: u32,
     /// How many seconds the service asks to be left alone.
     pub retry_after: Option<u64>,
+    /// The address the service says to go on with.
+    pub location: Option<String>,
     pub body: Vec<u8>,
 }
 
@@ -959,9 +1086,15 @@ pub fn fetch(address: &str) -> Result<String, String> {
 /// WinHTTP, because `Windows.Web.Http` and WinINet cannot agree on a secure connection with
 /// api.open-meteo.com (0x80072F8F), while this and the browsers can.
 pub fn request(request: Request) -> Result<Answer, String> {
+    const TIMEOUT: Duration = Duration::from_secs(10);
+    request_within(TIMEOUT, request)
+}
+
+/// The same for a file, which may take long on a slow connection: `time` is for each step.
+pub fn request_within(time: Duration, request: Request) -> Result<Answer, String> {
     let rest = request.address.strip_prefix("https://").ok_or("not an https address")?;
     let (host, path) = rest.split_once('/').unwrap_or((rest, ""));
-    send(&HSTRING::from(host), &HSTRING::from(format!("/{path}")), request).map_err(|e| e.to_string())
+    send(&HSTRING::from(host), &HSTRING::from(format!("/{path}")), request, time.as_millis() as i32).map_err(|e| e.to_string())
 }
 
 /// A handle of WinHTTP, closed at the end.
@@ -979,13 +1112,13 @@ impl Drop for Http {
     }
 }
 
-fn send(host: &HSTRING, path: &HSTRING, asked: Request) -> windows::core::Result<Answer> {
-    const TIMEOUT_MS: i32 = 10_000;
+fn send(host: &HSTRING, path: &HSTRING, asked: Request, ms: i32) -> windows::core::Result<Answer> {
+    const CONNECT_MS: i32 = 10_000;
     let headers: Vec<u16> = asked.headers.join("\r\n").encode_utf16().collect();
     unsafe {
         // Without a name for the client: the services need to know nothing of it.
         let session = Http::new(WinHttpOpen(None, WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, None, None, 0))?;
-        WinHttpSetTimeouts(session.0, TIMEOUT_MS, TIMEOUT_MS, TIMEOUT_MS, TIMEOUT_MS)?;
+        WinHttpSetTimeouts(session.0, CONNECT_MS, CONNECT_MS, ms, ms)?;
         let connection = Http::new(WinHttpConnect(session.0, host, INTERNET_DEFAULT_HTTPS_PORT, 0))?;
         let method = HSTRING::from(asked.method);
         let request = Http::new(WinHttpOpenRequest(connection.0, &method, path, None, None, std::ptr::null(), WINHTTP_FLAG_SECURE))?;
@@ -1002,16 +1135,64 @@ fn send(host: &HSTRING, path: &HSTRING, asked: Request) -> windows::core::Result
         };
         let status = number(WINHTTP_QUERY_STATUS_CODE)?;
         let retry_after = number(WINHTTP_QUERY_RETRY_AFTER).ok().map(u64::from);
+        let mut address = [0u16; 2048];
+        let mut size = size_of_val(&address) as u32;
+        let found = WinHttpQueryHeaders(request.0, WINHTTP_QUERY_LOCATION, None, Some(address.as_mut_ptr().cast()), &mut size, std::ptr::null_mut());
+        let location = found.is_ok().then(|| String::from_utf16_lossy(&address[..size as usize / 2]));
         let (mut body, mut part) = (Vec::new(), [0u8; 8192]);
         loop {
             let mut read = 0;
             WinHttpReadData(request.0, part.as_mut_ptr().cast(), part.len() as u32, &mut read)?;
             if read == 0 {
-                return Ok(Answer { status, retry_after, body });
+                return Ok(Answer { status, retry_after, location, body });
             }
             body.extend_from_slice(&part[..read as usize]);
         }
     }
+}
+
+/// The clock on the wall here, in minutes since the start of 1970.
+pub fn local_minutes() -> i64 {
+    let now = unsafe { GetLocalTime() };
+    let days = calendar::days_to(now.wYear.into(), now.wMonth.into(), now.wDay.into());
+    days * 24 * 60 + i64::from(now.wHour) * 60 + i64::from(now.wMinute)
+}
+
+/// The time zone by the name other services know it by, such as "Europe/Istanbul".
+pub fn time_zone() -> Option<String> {
+    Calendar::new().ok()?.GetTimeZone().ok().map(|name| name.to_string())
+}
+
+/// Opens a file in its own app.
+pub fn open_file(path: &Path) {
+    unsafe { ShellExecuteW(None, w!("open"), &HSTRING::from(path), None, None, SW_SHOWNORMAL) };
+}
+
+/// Windows counts files with this ending, such as "exe", as able to do harm.
+pub fn is_dangerous(ending: &str) -> bool {
+    unsafe { AssocIsDangerous(&HSTRING::from(format!(".{ending}"))) }.as_bool()
+}
+
+/// Lets the user pick files; none when they change their mind.
+pub fn pick_files() -> Vec<PathBuf> {
+    // The dialog needs a thread of its own kind.
+    let picking = thread::spawn(|| -> windows::core::Result<Vec<PathBuf>> {
+        unsafe {
+            CoInitializeEx(None, COINIT_APARTMENTTHREADED).ok()?;
+            let dialog: IFileOpenDialog = CoCreateInstance(&FileOpenDialog, None, CLSCTX_ALL)?;
+            dialog.SetOptions(dialog.GetOptions()? | FOS_ALLOWMULTISELECT | FOS_FORCEFILESYSTEM | FOS_FILEMUSTEXIST)?;
+            dialog.Show(None)?;
+            let found = dialog.GetResults()?;
+            let mut paths = Vec::new();
+            for at in 0..found.GetCount()? {
+                let name = found.GetItemAt(at)?.GetDisplayName(SIGDN_FILESYSPATH)?;
+                paths.push(PathBuf::from(name.to_string().unwrap_or_default()));
+                CoTaskMemFree(Some(name.0.cast()));
+            }
+            Ok(paths)
+        }
+    });
+    picking.join().ok().and_then(Result::ok).unwrap_or_default()
 }
 
 /// Bytes nobody can guess.

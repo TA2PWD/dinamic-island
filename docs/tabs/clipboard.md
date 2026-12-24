@@ -7,7 +7,7 @@ user was last typing. A shortcut opens it from anywhere.
 
 - Get back anything copied earlier, and paste it with one click or one key.
 - Keep the copies that matter (an IBAN, an address) pinned with a name.
-- Turn the text in an image into text. Turning a copy into a note comes with the Notes tab.
+- Turn the text in an image into text. Turn a copied text or link into a note.
 
 ## Status
 
@@ -142,5 +142,5 @@ Clear all deletes everything but the pinned copies.
 
 ## Known gaps
 
-- Turning a copy into a note waits for the Notes tab.
+- The button that makes a note of a text or a link is not drawn in Figma. A copied file or picture cannot become a note.
 - The button that shows a picture file in its folder is not drawn in Figma.

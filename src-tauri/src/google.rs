@@ -24,6 +24,8 @@ const ME: &str = "https://openidconnect.googleapis.com/v1/userinfo";
 /// Without these nothing works; on Google's page the user can leave each of them out.
 const NEEDED: [&str; 2] =
     ["https://www.googleapis.com/auth/calendar.events", "https://www.googleapis.com/auth/calendar.calendarlist.readonly"];
+/// Asked for only of the account where the notes live: calendars and files the island made itself.
+const NOTES: [&str; 2] = ["https://www.googleapis.com/auth/calendar.app.created", "https://www.googleapis.com/auth/drive.file"];
 const CLIENT_SECRET: &str = "Dinamic Island/Google";
 
 fn secret_of(account: &str) -> String {
@@ -37,12 +39,14 @@ pub enum Page {
     Api,
     Consent,
     Client,
+    Drive,
 }
 
 impl Page {
     fn address(self) -> &'static str {
         match self {
             Self::Api => "https://console.cloud.google.com/apis/library/calendar-json.googleapis.com",
+            Self::Drive => "https://console.cloud.google.com/apis/library/drive.googleapis.com",
             Self::Consent => "https://console.cloud.google.com/auth/audience",
             Self::Client => "https://console.cloud.google.com/auth/clients",
         }
@@ -68,7 +72,10 @@ pub struct Account {
     pub id: String,
     pub address: String,
     /// Of a company or a school.
-    work: bool,
+    pub work: bool,
+    /// The notes may live in it.
+    #[serde(default)]
+    pub notes: bool,
     /// The permission has run out, or was taken back.
     #[serde(skip_deserializing)]
     pub ended: bool,
@@ -109,6 +116,9 @@ pub enum Action {
     /// One more account, or a lost one again: `address` says which.
     Add {
         address: Option<String>,
+        /// The notes are to live in it.
+        #[serde(default)]
+        notes: bool,
     },
     /// Stops waiting for the user.
     Cancel,
@@ -140,8 +150,11 @@ fn is_secret(text: &str) -> bool {
     !text.is_empty() && text.bytes().all(|byte| byte.is_ascii_graphic())
 }
 
-fn sign_in_address(client: &str, address: Option<&str>, ask: &Ask) -> String {
-    let scope = format!("openid email {}", NEEDED.join(" "));
+fn sign_in_address(client: &str, address: Option<&str>, notes: bool, ask: &Ask) -> String {
+    let mut scope = format!("openid email {}", NEEDED.join(" "));
+    if notes {
+        scope = format!("{scope} {}", NOTES.join(" "));
+    }
     let mut values = vec![
         ("client_id", client),
         ("response_type", "code"),
@@ -158,9 +171,9 @@ fn sign_in_address(client: &str, address: Option<&str>, ask: &Ask) -> String {
     format!("{SIGN_IN}?{}", web::form(&values))
 }
 
-/// Whether the permissions that came include all that is needed.
-fn is_enough(scope: &str) -> bool {
-    NEEDED.iter().all(|needed| scope.split(' ').any(|one| one == *needed))
+/// Whether the permissions that came include all of these.
+fn is_enough(scope: &str, needed: &[&str]) -> bool {
+    needed.iter().all(|needed| scope.split(' ').any(|one| one == *needed))
 }
 
 fn parse_account(me: &Value) -> Option<Account> {
@@ -168,6 +181,7 @@ fn parse_account(me: &Value) -> Option<Account> {
         id: me["sub"].as_str().filter(|id| !id.is_empty() && id.bytes().all(|b| b.is_ascii_alphanumeric()))?.into(),
         address: me["email"].as_str()?.into(),
         work: me["hd"].is_string(),
+        notes: false,
         ended: false,
     })
 }
@@ -286,9 +300,9 @@ impl Keeper {
                     return self.change(app, |google| google.problem = Some(Problem::Client));
                 }
                 self.change(app, |google| (google.client, google.ready) = (client, true));
-                self.start_adding(app, None, done);
+                self.start_adding(app, None, false, done);
             }
-            Action::Add { address } => self.start_adding(app, address, done),
+            Action::Add { address, notes } => self.start_adding(app, address, notes, done),
             Action::Cancel => {
                 self.turn.fetch_add(1, Ordering::Relaxed);
                 self.change(app, |google| (google.waiting, google.problem) = (false, None));
@@ -298,13 +312,13 @@ impl Keeper {
     }
 
     /// Waiting for the user must not hold up what comes next.
-    fn start_adding(&self, app: &AppHandle, address: Option<String>, done: String) {
+    fn start_adding(&self, app: &AppHandle, address: Option<String>, notes: bool, done: String) {
         let turn = self.turn.fetch_add(1, Ordering::Relaxed) + 1;
         self.change(app, |google| (google.waiting, google.problem) = (true, None));
         let app = app.clone();
         thread::spawn(move || {
             let keeper = app.state::<Self>();
-            let result = keeper.add(&app, address.as_deref(), turn, &done);
+            let result = keeper.add(&app, address.as_deref(), notes, turn, &done);
             trace::mark("google", format_args!("sign-in {result:?}"));
             if keeper.turn.load(Ordering::Relaxed) == turn {
                 keeper.change(&app, |google| (google.waiting, google.problem) = (false, result.err()));
@@ -312,10 +326,12 @@ impl Keeper {
         });
     }
 
-    fn add(&self, app: &AppHandle, address: Option<&str>, turn: u32, done: &str) -> Result<(), Problem> {
-        let client = self.google().client;
+    fn add(&self, app: &AppHandle, address: Option<&str>, notes: bool, turn: u32, done: &str) -> Result<(), Problem> {
+        let Google { client, accounts, .. } = self.google();
+        // Connected again, the account of the notes keeps its permissions.
+        let ask_notes = notes || accounts.iter().any(|known| known.notes && Some(&*known.address) == address);
         let stopped = || self.turn.load(Ordering::Relaxed) != turn;
-        let granted = sign_in::ask(|ask| sign_in_address(&client, address, &ask), done, stopped).map_err(|not| match not {
+        let granted = sign_in::ask(|ask| sign_in_address(&client, address, ask_notes, &ask), done, stopped).map_err(|not| match not {
             NotGranted::Refused => Problem::Refused,
             NotGranted::Failed => Problem::Service,
         })?;
@@ -325,12 +341,14 @@ impl Keeper {
             ("redirect_uri", &granted.redirect),
             ("code_verifier", &granted.verifier),
         ])?;
-        if !is_enough(&tokens.scope) {
+        let has_notes = is_enough(&tokens.scope, &NOTES);
+        if !is_enough(&tokens.scope, &NEEDED) || (notes && !has_notes) {
             return Err(Problem::Partial);
         }
         let refresh = tokens.refresh.ok_or(Problem::Service)?;
-        let me = send(&tokens.access.token, "GET", ME, None).ok().filter(|answer| answer.status == 200).ok_or(Problem::Service)?;
+        let me = send(&tokens.access.token, "GET", ME).ok().filter(|answer| answer.status == 200).ok_or(Problem::Service)?;
         let account = serde_json::from_slice(&me.body).ok().and_then(|me| parse_account(&me)).ok_or(Problem::Service)?;
+        let account = Account { notes: has_notes, ..account };
         let _alone = self.renewing.lock().unwrap();
         if stopped() {
             return Err(Problem::Refused);
@@ -404,15 +422,25 @@ impl Keeper {
 
     /// Asks Google for an account. An empty answer is `Null`.
     pub fn call(&self, app: &AppHandle, account: &str, method: &str, address: &str, body: Option<&Value>) -> Result<Value, Fail> {
-        let ask = |renew| send(&self.token(account, renew)?, method, address, body).map_err(|_| Fail::Service);
+        let body = body.map(Value::to_string).unwrap_or_default();
+        let kind = if body.is_empty() { "" } else { JSON };
+        let answer = self.send(app, account, Message { method, address, kind, body: body.as_bytes(), large: false })?;
+        Ok(serde_json::from_slice(&answer.body).unwrap_or(Value::Null))
+    }
+
+    /// The same for anything that is not JSON, such as a file.
+    pub fn send(&self, app: &AppHandle, account: &str, message: Message) -> Result<Answer, Fail> {
+        let ask = |renew| message.send(&self.token(account, renew)?).map_err(|_| Fail::Service);
         let result = ask(false).and_then(|answer| if answer.status == 401 { ask(true) } else { Ok(answer) }).and_then(|answer| {
-            let all = serde_json::from_slice(&answer.body).unwrap_or(Value::Null);
-            if (200..300).contains(&answer.status) { Ok(all) } else { Err(parse_fail(answer.status, &all)) }
+            if (200..300).contains(&answer.status) {
+                return Ok(answer);
+            }
+            Err(parse_fail(answer.status, &serde_json::from_slice(&answer.body).unwrap_or(Value::Null)))
         });
-        if let Err(fail) = result {
+        if let Err(fail) = &result {
             trace::mark("google", format_args!("{fail:?}"));
         }
-        if result == Err(Fail::Ended) {
+        if matches!(result, Err(Fail::Ended)) {
             self.change(app, |google| {
                 if let Some(lost) = google.accounts.iter_mut().find(|one| one.id == account) {
                     lost.ended = true;
@@ -450,13 +478,35 @@ impl Keeper {
     }
 }
 
-fn send(token: &str, method: &str, address: &str, body: Option<&Value>) -> Result<Answer, String> {
-    let mut headers = vec![format!("Authorization: Bearer {token}")];
-    let body = body.map(Value::to_string).unwrap_or_default();
-    if !body.is_empty() {
-        headers.push("Content-Type: application/json".into());
+const JSON: &str = "application/json";
+/// For each step of sending or taking a file.
+const LARGE_TIME: Duration = Duration::from_secs(10 * 60);
+
+/// Something asked of Google.
+#[derive(Clone, Copy)]
+pub struct Message<'a> {
+    pub method: &'a str,
+    pub address: &'a str,
+    /// What the body is; empty without one.
+    pub kind: &'a str,
+    pub body: &'a [u8],
+    /// A file goes or comes with it.
+    pub large: bool,
+}
+
+impl Message<'_> {
+    fn send(&self, token: &str) -> Result<Answer, String> {
+        let mut headers = vec![format!("Authorization: Bearer {token}")];
+        if !self.kind.is_empty() {
+            headers.push(format!("Content-Type: {}", self.kind));
+        }
+        let request = Request { method: self.method, address: self.address, headers: &headers, body: self.body };
+        if self.large { win32::request_within(LARGE_TIME, request) } else { win32::request(request) }
     }
-    win32::request(Request { method, address, headers: &headers, body: body.as_bytes() })
+}
+
+fn send(token: &str, method: &str, address: &str) -> Result<Answer, String> {
+    Message { method, address, kind: "", body: &[], large: false }.send(token)
 }
 
 #[cfg(test)]
@@ -477,17 +527,20 @@ mod tests {
     #[test]
     fn the_sign_in_page_asks_for_a_lasting_permission() {
         let ask = Ask { redirect: &sign_in::redirect(5000), challenge: "challenge", state: "state" };
-        let address = sign_in_address("abc", None, &ask);
+        let address = sign_in_address("abc", None, false, &ask);
         assert!(address.starts_with("https://accounts.google.com/o/oauth2/v2/auth?client_id=abc&response_type=code"));
         assert!(address.contains("code_challenge_method=S256&code_challenge=challenge&access_type=offline"));
         assert!(address.ends_with("prompt=consent%20select_account"));
-        assert!(sign_in_address("abc", Some("deniz@ornek.com"), &ask).ends_with("prompt=consent&login_hint=deniz%40ornek.com"));
+        assert!(sign_in_address("abc", Some("deniz@ornek.com"), false, &ask).ends_with("prompt=consent&login_hint=deniz%40ornek.com"));
+        // The files are asked for only when the notes are to live there.
+        assert!(!address.contains("drive.file"));
+        assert!(sign_in_address("abc", None, true, &ask).contains("drive.file"));
     }
 
     #[test]
     fn every_permission_is_needed() {
-        assert!(is_enough(&format!("openid {} {}", NEEDED[1], NEEDED[0])));
-        assert!(!is_enough(NEEDED[0]));
+        assert!(is_enough(&format!("openid {} {}", NEEDED[1], NEEDED[0]), &NEEDED));
+        assert!(!is_enough(NEEDED[0], &NEEDED));
     }
 
     #[test]
@@ -510,7 +563,7 @@ mod tests {
 
     #[test]
     fn no_secret_is_in_the_file() {
-        let account = Account { id: "12".into(), address: "deniz@ornek.com".into(), work: false, ended: true };
+        let account = Account { id: "12".into(), address: "deniz@ornek.com".into(), work: false, notes: false, ended: true };
         let text = serde_json::to_string(&Kept { client: "abc".into(), accounts: vec![account] }).unwrap();
         assert!(!text.contains("secret") && !text.contains("token"));
         // Whether the permission is there is looked at anew at each start.
@@ -531,7 +584,7 @@ mod tests {
         .unwrap();
         let all: Value = serde_json::from_slice(&answer.body).unwrap();
         assert_eq!((answer.status, all["error"].as_str()), (401, Some("invalid_client")));
-        let list = send("x", "GET", "https://www.googleapis.com/calendar/v3/users/me/calendarList", None).unwrap();
+        let list = send("x", "GET", "https://www.googleapis.com/calendar/v3/users/me/calendarList").unwrap();
         assert_eq!(list.status, 401);
     }
 }

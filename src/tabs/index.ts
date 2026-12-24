@@ -6,6 +6,7 @@ import { ClipboardPanel } from "./clipboard/ClipboardPanel.tsx";
 import { ExamplePanel } from "./example/ExamplePanel.tsx";
 import { HomePanel } from "./home/HomePanel.tsx";
 import { MusicPanel } from "./music/MusicPanel.tsx";
+import { NotesPanel } from "./notes/NotesPanel.tsx";
 import { TimerPanel } from "./timer/TimerPanel.tsx";
 import { WeatherPanel } from "./weather/WeatherPanel.tsx";
 
@@ -25,6 +26,7 @@ export const TABS: [Tab, ...Tab[]] = [
   { id: "music", title: "tabs.music", icon: "music", Panel: MusicPanel },
   { id: "calendar", title: "tabs.calendar", icon: "calendar", Panel: CalendarPanel },
   { id: "timer", title: "tabs.timer", icon: "timer", Panel: TimerPanel },
+  { id: "notes", title: "tabs.notes", icon: "notes", Panel: NotesPanel },
   { id: "clipboard", title: "tabs.clipboard", icon: "clipboard", Panel: ClipboardPanel },
   { id: "weather", title: "tabs.weather", icon: "weather", Panel: WeatherPanel },
   { id: "example", title: "tabs.example", icon: "tools", Panel: ExamplePanel },

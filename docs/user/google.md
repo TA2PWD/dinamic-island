@@ -21,6 +21,16 @@ costs nothing. Google changes the wording of its pages now and then, so a button
 
 Another account needs its address under **Test users** (step 3), if it is not there yet, and then step 6: press the letters at the top of the Calendar tab, then **Add a Google account**.
 
+## For the Notes tab
+
+Notes can live in one of your accounts, so that they are on your phone too. They need one thing more:
+
+1. Turn on the **Google Drive API** in the same project: open
+   [its page](https://console.cloud.google.com/apis/library/drive.googleapis.com), check that your project is chosen at the top,
+   and press **Enable**.
+2. In the island, open **Notes**, press the round button at the top right, choose the account and press **Connect**. Google asks
+   again; tick every permission. The island can only reach the calendar and the Drive folder that it makes itself.
+
 ## Connecting again every seven days
 
 While a project is in "Testing", Google ends the permission after seven days. The tab then says that the account lost its
@@ -47,5 +57,6 @@ A company or a school may forbid apps it does not know. Then its administrator h
 | Google's page says "Error 403: access_denied", and that the app is being tested | The account is not a test user of your project. Add its address under **Test users**, as in step 3, and connect again |
 | Tick every permission | Connect again, and tick all the boxes on Google's page |
 | The Calendar API is off in your project | Do step 2 again, in the same project as the client |
+| The Drive API is off in your Google project | Do step 1 of "For the Notes tab", in the same project as the client |
 | The account lost its connection | Press **Reconnect**. While the project is in "Testing", this happens every seven days |
 | Google could not be reached | Check the internet connection. The island tries again every minute |

@@ -14,6 +14,8 @@ mod google;
 mod keyboard;
 mod lyrics;
 mod music;
+mod notes;
+mod notes_sync;
 mod on_top;
 mod paste;
 mod settings;
@@ -53,6 +55,7 @@ use spotify::Spotify;
 use timers::{Action, Keeper, Timers};
 use visibility::Presence;
 use weather::Weather;
+use win32::Dragged;
 use window::Wake;
 
 /// Sent to the web side as `island://status` whenever it changes; the same as in
@@ -85,6 +88,12 @@ struct Island {
     shortcuts: AtomicU32,
     /// They are not followed now; see `rest_shortcuts`.
     shortcuts_rest: AtomicBool,
+    /// A copy is being dragged out: it is not a file for a note.
+    dragging: AtomicBool,
+    /// Files from elsewhere are dragged over the island.
+    files_over: AtomicBool,
+    /// The window that takes them; 0 until it is made.
+    catcher: AtomicIsize,
 }
 
 /// The areas the web side draws now, for telling when the pointer is on one. The first ones also tell
@@ -144,8 +153,15 @@ fn trace(at: f64, name: String, detail: String) {
 
 /// The web side has begun to listen and wants to hear what is wrong already.
 #[tauri::command]
-fn announce(island: State<Island>, keeper: State<Keeper>, weather: State<weather::Keeper>, calendar: State<calendar::Keeper>) {
+fn announce(
+    island: State<Island>,
+    keeper: State<Keeper>,
+    weather: State<weather::Keeper>,
+    calendar: State<calendar::Keeper>,
+    notes: State<notes::Keeper>,
+) {
     calendar.announce();
+    notes.announce();
     keeper.wake(timers::Wake::Announce);
     weather.wake(weather::Wake::Announce);
     // Fails only once the signals thread has ended, and then there is nothing to tell.
@@ -242,8 +258,11 @@ fn drag_copy(id: u32, app: AppHandle) -> Result<(), String> {
     let carry = move || {
         let _ = done.send(win32::drag(&shapes));
     };
-    app.run_on_main_thread(carry).map_err(|error| error.to_string())?;
-    ended.recv().map_err(|error| error.to_string())?
+    let island = app.state::<Island>();
+    island.dragging.store(true, Ordering::Relaxed);
+    let result = app.run_on_main_thread(carry).map_err(|error| error.to_string()).and_then(|()| ended.recv().map_err(|error| error.to_string())?);
+    island.dragging.store(false, Ordering::Relaxed);
+    result
 }
 
 /// While a new shortcut is being pressed, the old ones reach the island like any other keys.
@@ -304,6 +323,88 @@ fn google(keeper: State<google::Keeper>) -> google::Google {
 fn act_on_google(action: google::Action, app: AppHandle) {
     let done = texts::text(language(&app.state::<Island>().settings.lock().unwrap()), "google.done");
     app.state::<google::Keeper>().act(&app, action, done);
+}
+
+#[tauri::command]
+fn notes(keeper: State<notes::Keeper>) -> serde_json::Value {
+    keeper.shown()
+}
+
+/// Off the main thread: it writes a file, and may open one.
+#[tauri::command(async)]
+fn act_on_notes(action: notes::Action, app: AppHandle) {
+    let done = texts::text(language(&app.state::<Island>().settings.lock().unwrap()), "google.done");
+    app.state::<notes::Keeper>().act(&app, action, done);
+}
+
+/// Adds or changes a note, and gives its id. Off the main thread: it writes a file.
+#[tauri::command(async)]
+fn save_note(draft: notes::Draft, app: AppHandle) -> Option<u32> {
+    app.state::<notes::Keeper>().save(&app, draft)
+}
+
+/// Adds or changes a tag, and gives its id; nothing when another one has the name.
+#[tauri::command(async)]
+fn save_tag(draft: notes::TagDraft, app: AppHandle) -> Option<u32> {
+    app.state::<notes::Keeper>().save_tag(&app, &draft)
+}
+
+/// Lets the user pick files for a note, and copies them. The keyboard comes back to the island after it.
+#[tauri::command(async)]
+fn pick_files(app: AppHandle) -> notes::Staged {
+    let paths = win32::pick_files();
+    ask_keyboard(&app, Ask::Take);
+    app.state::<notes::Keeper>().stage(&paths)
+}
+
+/// Copies the files that were let go over the island.
+#[tauri::command(async)]
+fn take_dropped_files(app: AppHandle) -> notes::Staged {
+    app.state::<notes::Keeper>().stage_dropped()
+}
+
+/// The small picture of a note's file; empty when it is none.
+#[tauri::command(async)]
+fn note_picture(file: u32, app: AppHandle) -> Response {
+    Response::new(app.state::<notes::Keeper>().picture(file).unwrap_or_default())
+}
+
+/// Files over the island, sent as `island://files`; the same as in src/notes/store.ts.
+#[derive(Clone, Serialize)]
+#[serde(tag = "kind", rename_all = "kebab-case")]
+enum FilesOver {
+    /// In the pixels of the window.
+    Over { x: i32, y: i32 },
+    Dropped { x: i32, y: i32 },
+    Gone,
+}
+
+/// Whether they may be dropped here.
+fn files_over(app: &AppHandle, dragged: Dragged) -> bool {
+    let island = app.state::<Island>();
+    if let Dragged::Came(files, _) = dragged {
+        trace::mark("files", files);
+        // Without files it is a text or a link.
+        island.files_over.store(files > 0, Ordering::Relaxed);
+        // It opens for them at once. Fails only once the window loop has ended.
+        let _ = island.wake.send(Wake::Tick);
+    }
+    if !island.files_over.load(Ordering::Relaxed) {
+        return false;
+    }
+    let told = match dragged {
+        Dragged::Came(_, (x, y)) | Dragged::Moved((x, y)) => FilesOver::Over { x, y },
+        Dragged::Dropped(paths, (x, y)) => {
+            app.state::<notes::Keeper>().drop_files(paths);
+            FilesOver::Dropped { x, y }
+        }
+        Dragged::Left => FilesOver::Gone,
+    };
+    if !matches!(told, FilesOver::Over { .. }) {
+        island.files_over.store(false, Ordering::Relaxed);
+    }
+    let _ = app.emit("island://files", told);
+    true
 }
 
 #[tauri::command]
@@ -439,6 +540,7 @@ pub fn run() {
             act_on_clipboard,
             act_on_google,
             act_on_music,
+            act_on_notes,
             act_on_spotify,
             act_on_timers,
             act_on_weather,
@@ -456,18 +558,24 @@ pub fn run() {
             missing_copies,
             music,
             music_cover,
+            note_picture,
+            notes,
             open_location_settings,
             paste_copy,
             paste_target,
             paste_text,
+            pick_files,
             rest_shortcuts,
             save_event,
+            save_note,
+            save_tag,
             search_places,
             set_regions,
             settings,
             spotify,
             spotify_picture,
             status,
+            take_dropped_files,
             take_keyboard,
             timers,
             trace,
@@ -502,7 +610,13 @@ pub fn run() {
             app.manage(clipboard::Keeper::new(&app.path().app_local_data_dir()?));
             let (calendar_wake, calendar_wakes) = mpsc::channel();
             app.manage(calendar::Keeper::new(app.path().app_local_data_dir()?, calendar_wake));
-            app.manage(google::Keeper::new(app.path().app_local_data_dir()?, |app| app.state::<calendar::Keeper>().accounts_changed(app)));
+            app.manage(google::Keeper::new(app.path().app_local_data_dir()?, |app| {
+                app.state::<calendar::Keeper>().accounts_changed(app);
+                app.state::<notes::Keeper>().accounts_changed(app);
+            }));
+            let (notes_wake, notes_wakes) = mpsc::channel();
+            app.manage(notes::Keeper::new(&app.path().app_local_data_dir()?, notes_wake));
+            app.state::<notes::Keeper>().tell_calendar(app.handle());
             app.manage(Island {
                 regions: Mutex::new(Vec::new()),
                 drawn: AtomicBool::new(false),
@@ -514,6 +628,9 @@ pub fn run() {
                 typing: AtomicIsize::new(0),
                 shortcuts: AtomicU32::new(0),
                 shortcuts_rest: AtomicBool::new(false),
+                dragging: AtomicBool::new(false),
+                files_over: AtomicBool::new(false),
+                catcher: AtomicIsize::new(0),
             });
 
             let quit = MenuItem::with_id(app, "quit", texts::text(first_language, "tray.quit"), true, None::<&str>)?;
@@ -535,6 +652,14 @@ pub fn run() {
             let app = app.handle().clone();
             let watched = app.clone();
             thread::spawn(move || window::follow(watched, window, hwnd, wakes));
+            let catching = app.clone();
+            thread::spawn(move || {
+                let asked = catching.clone();
+                let made = |hwnd| catching.state::<Island>().catcher.store(hwnd, Ordering::Relaxed);
+                if let Err(error) = win32::catch_files(move |dragged| files_over(&asked, dragged), made) {
+                    eprintln!("files cannot be dropped on the island: {error}");
+                }
+            });
             let pressing = app.clone();
             thread::spawn(move || follow_shortcuts(&pressing));
             let copying = app.clone();
@@ -556,6 +681,15 @@ pub fn run() {
             thread::spawn(move || calendar::follow(syncing, calendar_wakes));
             let reminding = app.clone();
             thread::spawn(move || calendar::remind(reminding));
+            let noting = app.clone();
+            thread::spawn(move || notes::remind(noting));
+            let sharing = app.clone();
+            thread::spawn(move || {
+                let settings = sharing.clone();
+                notes_sync::follow(sharing, notes_wakes, || {
+                    texts::text(language(&settings.state::<Island>().settings.lock().unwrap()), "tabs.notes")
+                });
+            });
             let playing = app.clone();
             thread::spawn(move || music::follow(playing, music_wakes));
             thread::spawn(move || signals::follow(app, news, arriving));

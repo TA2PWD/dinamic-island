@@ -2,6 +2,7 @@ import { memo } from "react";
 import { act as actOnCalendar } from "../calendar/store.ts";
 import { useLanguage } from "../i18n/index.ts";
 import { CoverRing, Equaliser } from "../music/Live.tsx";
+import { act as actOnNotes } from "../notes/store.ts";
 import { useSettings } from "../settings.ts";
 import { Left, Ring } from "../timers/Live.tsx";
 import { act } from "../timers/store.ts";
@@ -40,7 +41,7 @@ export const Capsule = memo(function Capsule({ event, seen, onAnswer }: Props) {
       )}
       {buttons && (
         <span className="buttons">
-          {buttons.map(({ label, icon, tone: own, act: action, join }) => (
+          {buttons.map(({ label, icon, tone: own, act: action, onNotes, join }) => (
             <button
               key={label}
               type="button"
@@ -48,9 +49,10 @@ export const Capsule = memo(function Capsule({ event, seen, onAnswer }: Props) {
               aria-label={icon && label}
               onClick={(press) => {
                 // A press anywhere else on the capsule opens the island, and so does a button that does nothing itself.
-                if (!action && !join) return;
+                if (!action && !onNotes && !join) return;
                 press.stopPropagation();
                 if (action) act(action);
+                if (onNotes) actOnNotes(onNotes);
                 if (join) actOnCalendar({ do: "join", id: join });
                 onAnswer();
               }}

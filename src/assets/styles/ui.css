@@ -38,6 +38,11 @@
   --tone-soft: var(--color-accent-music-soft);
 }
 
+[data-tone="note"] {
+  --tone: var(--color-accent-note);
+  --tone-soft: var(--color-accent-note-soft);
+}
+
 .icon,
 .weather-icon {
   display: block;
