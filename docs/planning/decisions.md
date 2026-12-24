@@ -398,3 +398,39 @@ Decisions taken before this file existed carry the date it was written, 2026-12-
   the internet. `Windows.Web.Http` was tried first: it fails at the secure connection with api.open-meteo.com
   (0x80072F8F), while WinHTTP, which checks the certificate just the same, does not. It also needs no new library.
 - **See:** [weather.md](../tabs/weather.md#where-it-comes-from)
+
+## 034: The music comes from Windows, the lyrics from LRCLIB
+
+- **Date:** 2026-12-24
+- **Situation:** The player could be read from Windows or from Spotify's API. Friends use different players, and should not
+  need an account to control them. Windows gives no lyrics.
+- **Decision:** The song and the controls come from the media session of Windows, for every player. The lyrics come from
+  LRCLIB, and a switch in the tab turns them off. Spotify's API is used only for what Windows does not know: the heart, the
+  queue and the playlists. A video in a browser shows in the tab, but makes no capsule.
+- **Reason:** Windows tells of changes by itself, without an account or the internet. LRCLIB is free, needs no key and has
+  the time of each line. Capsules for every video would be noise.
+- **See:** [music.md](../tabs/music.md#data)
+
+## 035: Each user brings their own Spotify app
+
+- **Date:** 2026-12-24
+- **Situation:** Spotify's API needs a client ID. In development mode an app has at most five users, whom its owner adds by
+  hand, and the owner must have Premium.
+- **Decision:** There is no client ID in the repository or the app. Each user registers an app of their own and enters its ID
+  in the Music tab, which shows the steps.
+- **Reason:** The user does not want to provide the API to others, and five places would not be enough for an app shared on
+  GitHub. The price is a few minutes of setting up, once, and Premium. Without it, everything but the heart, the queue and
+  the playlists still works.
+- **See:** [music.md](../tabs/music.md#spotify)
+
+## 036: What moves for long is drawn by the code, a few times a second
+
+- **Date:** 2026-12-24
+- **Situation:** The bars in the notch move for as long as music plays. As an animation of the browser they were drawn at
+  the full rate of the screen, and the app took about 675 ms of processor time a second, two thirds of a core. Four hard
+  steps a second were cheap, and looked bad.
+- **Decision:** The code moves the bars on a soft curve 20 times a second, and the glow of the Music tab 10 times. Short
+  movements, such as a line of lyrics, stay animations of the browser.
+- **Reason:** The bars move a pixel or so at a time, so 20 pictures a second look smooth. Movements that end in half a
+  second cost nothing afterwards.
+- **See:** `EQUALISER` and `GLOW` in [`island.ts`](../../src/assets/theme/island.ts)

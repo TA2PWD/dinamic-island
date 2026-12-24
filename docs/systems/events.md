@@ -72,6 +72,13 @@ So does the weather, `weather.rs`, for the primary place; see [weather.md](../ta
 | `strong-wind` | `place`, `offset`, `at`, `speed` | Strong wind is expected within 12 hours |
 | `frost` | `place`, `offset`, `at`, `temperature`, `fahrenheit` | Frost is expected within 12 hours |
 
+And the music, `music.rs`; see [music.md](../tabs/music.md#events):
+
+| Event | Payload | When |
+|---|---|---|
+| `music-started` | `title`, `artist` | A song starts, another one comes, or a paused one goes on, and it lasts 0.7 s |
+| `music-paused` | `title` | The playing song is paused, and it lasts 0.7 s |
+
 Each event goes to the web side as `island://event`, as JSON with a `kind` in kebab case:
 `{"kind":"battery-low","percent":9}`.
 
@@ -115,11 +122,14 @@ Two readings are forgiving on purpose:
 | `charging` | Yes | | `battery-low` | 6 |
 | `caps-lock`, `num-lock` | Yes | | | 6 |
 | `rain` | | Yes | | 6 |
+| `music-started` | | | `music-paused` | 6 |
+| `music-paused` | | | `music-started` | 6 |
 | `missed` | | | | 6 |
 
 - **Instant:** The answer to something the user just did. It shows at once, covers whatever is on show,
   and is never queued or covered itself. While the island is open it is dropped.
 - **Kept:** When it cannot be shown, it goes to the missed list. Others are simply dropped.
+- **Passing** (`music-started`, `music-paused`): Tells only of now, so while the island is open it is dropped instead of waiting.
 - **Ends:** Arriving removes that kind from the screen and the queue: coming back online takes away a
   waiting `offline` capsule.
 - **Rank:** Lower goes first. Equal ranks go in order of arrival.
@@ -134,7 +144,7 @@ When an event arrives (`receive`):
    same timer.
 2. If the island is hidden, or it is quiet hours and the event is not important, the event goes to the
    missed list if it is kept.
-3. If the island is open, the event waits; an instant one is dropped.
+3. If the island is open, the event waits; an instant or a passing one is dropped.
 4. If nothing is on show, it shows. Otherwise it covers the current capsule when it is instant, or when
    it has a lower rank and the current one is not instant. The covered capsule goes back to the queue,
    unless it was instant. Otherwise the new event waits.
@@ -169,8 +179,10 @@ one trace (`traceOf`), in this order:
 4. The running timer that ends first: a ring and the time left. It is drawn again only when its text changes, once a
    minute, and every second in the last minute.
 5. The number of missed events, until the list is cleared.
+6. The music (`musicTrace` in `src/music/state.ts`): a small cover, and moving bars while it plays or a pause icon for
+   5 minutes after a pause.
 
-The timers' two are read from the timers themselves, not from events, so they are right after a restart too.
+The timers' two and the music's are read from the timers and the music themselves, not from events, so they are right after a restart too.
 
 Without a trace, the temperature can stand in the same place, if the Weather tab's setting is on.
 
@@ -225,6 +237,7 @@ only says so. A button with an action of its own (`act` in `CapsuleButton`) does
 | Critical battery limit | `CRITICAL_BATTERY` in `signals.rs` | `CRITICAL_BATTERY` in `catalogue.ts` |
 | Timers | `Timer` in `timers.rs` | `Timer` in `src/timers/state.ts` |
 | The weather's events | `Event` in `weather.rs` | `IslandEvent` in `catalogue.ts` |
+| The music's events | `Event` in `music.rs` | `IslandEvent` in `catalogue.ts` |
 | Turned-off events | `events_off` in `settings.rs` | `eventsOff` in `settings.ts` |
 
 The low limit (20 %) exists only in Rust, in `Battery::alarm`.
@@ -246,7 +259,7 @@ dispatchEvent(new CustomEvent("island", { detail: { kind: "offline" } }))
 
 ## Known gaps
 
-- Only the computer's, the timers' and the weather's events exist. Others come with their tabs.
+- Only the computer's, the timers', the weather's and the music's events exist. Others come with their tabs.
 - Pressing a row in the missed list does not open the event's tab.
 - The missed list is lost when the app quits.
 - After a long wait behind the open island, a missed event gets no `missed` capsule when the island

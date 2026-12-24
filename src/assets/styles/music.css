@@ -1,0 +1,106 @@
+/* What the closed island and the Music tab share: the cover and the moving bars. */
+
+.cover {
+  display: grid;
+  width: var(--size-music-cover);
+  height: var(--size-music-cover);
+  flex: none;
+  place-items: center;
+  overflow: hidden;
+  border-radius: var(--size-radius-sm);
+  background: var(--color-fill-selected);
+  color: var(--color-text-secondary);
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  svg {
+    width: 45%;
+    height: 45%;
+  }
+
+  &.liked {
+    background: var(--color-accent-liked);
+    color: var(--color-text-primary);
+  }
+}
+
+.equaliser {
+  display: flex;
+  width: var(--size-equaliser-width);
+  height: var(--size-equaliser-height);
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--color-accent-music);
+
+  i {
+    width: var(--size-equaliser-bar);
+    height: 100%;
+    border-radius: var(--size-radius-full);
+    background: currentcolor;
+  }
+}
+
+.closed .equaliser {
+  color: var(--color-accent-music);
+}
+
+/* The bars sink before the pause icon comes, and the other way round. */
+.sound {
+  display: grid;
+  place-items: center;
+
+  > * {
+    grid-area: 1 / 1;
+    transition: opacity var(--motion-paused-in);
+  }
+
+  &[data-paused] > .equaliser,
+  &:not([data-paused]) > .icon {
+    opacity: 0;
+  }
+}
+
+.closed .cover {
+  width: var(--size-music-cover-capsule);
+  height: var(--size-music-cover-capsule);
+  border-radius: var(--size-radius-xs);
+}
+
+.capsule {
+  .medallion:has(.cover) {
+    > * {
+      grid-area: 1 / 1;
+    }
+
+    .cover {
+      width: var(--size-music-cover-capsule);
+      height: var(--size-music-cover-capsule);
+      border-radius: var(--size-radius-full);
+    }
+
+    &[data-paused] {
+      --tone: var(--color-text-secondary);
+      --tone-soft: var(--color-fill-selected);
+
+      .cover {
+        opacity: 0.5;
+      }
+    }
+  }
+
+  .sign {
+    color: var(--tone);
+  }
+
+  /* A long title does not make the capsule wider than the screen's middle. */
+  .words:has(+ .sign) > * {
+    max-width: var(--size-music-field-width);
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}

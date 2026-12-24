@@ -48,3 +48,32 @@ export function islandVariables(): Record<string, string> {
   }
   return variables;
 }
+
+/**
+ * The bars of the playing music (`Müziğin çubukları` in the Timings of the Closed island page): each goes between
+ * two shares of its height in its own time, in milliseconds. Paused, they sink to the rest.
+ *
+ * Moved by the code, this many milliseconds apart: they move for as long as music plays, and an animation of the
+ * style sheet is drawn at the full rate of the screen, which took two thirds of a processor core.
+ */
+export const EQUALISER_FRAME_MS = 50;
+export const EQUALISER: readonly { low: number; high: number; ms: number }[] = [
+  { low: 0.25, high: 0.75, ms: 620 },
+  { low: 0.31, high: 0.88, ms: 480 },
+  { low: 0.25, high: 1, ms: 760 },
+  { low: 0.38, high: 0.88, ms: 540 },
+  { low: 0.25, high: 0.69, ms: 690 },
+];
+export const EQUALISER_REST = { height: 0.2, ms: 220 } as const;
+
+/**
+ * The strip of lyrics. Every line is laid out as large as the playing one and drawn smaller, so that its words never
+ * wrap anew while it grows. `above`: where the playing line is, below the line before it. `below`: the room under it.
+ */
+export const LYRICS = { gap: 9, above: 31, below: 64, small: 14 / 24, next: 16 / 24 } as const;
+
+/** The cover behind the tab wanders: once there and back takes `ms`. As with the bars, only so many times a second. */
+export const GLOW = { ms: 48_000, frameMs: 100 } as const;
+
+/** The songs of the queue moving up; a new list comes in one song after the other. */
+export const QUEUE = { ms: 450, step: 35 } as const;

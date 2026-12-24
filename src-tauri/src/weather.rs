@@ -14,7 +14,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use tauri::{AppHandle, Emitter, Manager};
 
-use crate::{files, trace, win32};
+use crate::{files, trace, web, win32};
 
 const HOUR: u64 = 3600;
 /// How old a forecast may be, in seconds.
@@ -379,8 +379,7 @@ fn temperatures_url(found: &[Found]) -> String {
 }
 
 fn search_url(text: &str, language: &str) -> String {
-    let name: String =
-        text.bytes().map(|byte| if byte.is_ascii_alphanumeric() { char::from(byte).to_string() } else { format!("%{byte:02X}") }).collect();
+    let name = web::escape(text);
     format!("https://geocoding-api.open-meteo.com/v1/search?name={name}&count=8&language={language}")
 }
 

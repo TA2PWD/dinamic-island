@@ -8,6 +8,7 @@
  */
 
 import { CRITICAL_BATTERY, RULES, isImportant, rank, type Incoming, type IslandEvent, type Kind } from "./catalogue.ts";
+import type { musicTrace } from "../music/state.ts";
 import { asksForBreak, soonest, type Timer } from "../timers/state.ts";
 
 /**
@@ -30,7 +31,8 @@ export type Trace =
   /** The question after a focus round, still without an answer. */
   | { kind: "break-question"; timer: Timer }
   | { kind: "timer"; timer: Timer }
-  | { kind: "missed"; count: number };
+  | { kind: "missed"; count: number }
+  | { kind: "music"; playing: boolean };
 
 export interface EventState {
   mode: Mode;
@@ -127,7 +129,7 @@ function withFacts(state: EventState, event: IslandEvent): EventState {
 
 export function receive(before: EventState, event: Incoming, now: number, off: readonly string[]): EventState {
   if (event.kind === "battery-level") return before.battery === null ? before : { ...before, battery: event.percent };
-  const { instant, ends } = RULES[event.kind];
+  const { instant, passing, ends } = RULES[event.kind];
   let state = ends ? withoutKind(before, ends) : before;
   // Turning an event off hides its trace as well, but what it ends still ends.
   if (off.includes(event.kind)) return next(ends ? withFacts(state, event) : state, now);
@@ -137,7 +139,7 @@ export function receive(before: EventState, event: Incoming, now: number, off: r
   state = { ...state, nextId: state.nextId + 1 };
 
   if (state.mode === "hidden" || (state.mode === "quiet" && !isImportant(event))) return next(miss(state, [entry]), now);
-  if (state.mode === "open") return instant ? state : { ...state, waiting: [...state.waiting, entry] };
+  if (state.mode === "open") return instant || passing ? state : { ...state, waiting: [...state.waiting, entry] };
 
   const { current } = state;
   if (!current) return instant ? show(state, entry, now) : next({ ...state, waiting: [...state.waiting, entry] }, now);
@@ -165,7 +167,7 @@ export function changeMode(before: EventState, mode: Mode, now: number): EventSt
   switch (mode) {
     case "open":
       // Opening the island from a capsule means it was seen.
-      return { ...state, current: null };
+      return { ...state, current: null, waiting: state.waiting.filter((e) => !RULES[e.event.kind].passing) };
     case "hidden":
       return miss({ ...state, current: null, waiting: [] }, state.waiting);
     case "quiet": {
@@ -187,7 +189,12 @@ export function clearMissed(state: EventState): EventState {
 }
 
 /** The one trace the notch has room for. */
-export function traceOf(state: EventState, timers: readonly Timer[] = []): Trace | null {
+export function traceOf(
+  state: EventState,
+  timers: readonly Timer[] = [],
+  music: ReturnType<typeof musicTrace> = null,
+  off: readonly string[] = [],
+): Trace | null {
   if (state.offline) return { kind: "offline" };
   if (state.battery !== null) return { kind: "battery", percent: state.battery };
   const question = timers.find(asksForBreak);
@@ -195,5 +202,6 @@ export function traceOf(state: EventState, timers: readonly Timer[] = []): Trace
   const running = soonest(timers);
   if (running) return { kind: "timer", timer: running };
   if (state.missed.length) return { kind: "missed", count: state.missed.length };
+  if (music && !off.includes(`music-${music === "playing" ? "started" : "paused"}`)) return { kind: "music", playing: music === "playing" };
   return null;
 }

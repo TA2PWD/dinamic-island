@@ -65,6 +65,10 @@ export function describe(event: IslandEvent, hour12 = false): Description {
     case "strong-wind":
     case "frost":
       return { ...weather(event, hour12), buttons: [{ label: t("weather.event.show") }] };
+    case "music-started":
+      return { icon: "play", tone: "music", title: event.title, detail: event.artist };
+    case "music-paused":
+      return { icon: "paused", tone: "music", title: event.title, detail: t("music.paused") };
     case "missed":
       return {
         icon: "bell",
@@ -151,6 +155,8 @@ export function describeTrace(trace: Trace): { icon: IconName; tone: Tone; label
       return { icon: "bell", tone: isBreak(trace.timer) ? "success" : "progress", timer: trace.timer };
     case "missed":
       return { icon: "bell", tone: "notification", label: t("missed.trace", { count: trace.count }) };
+    case "music":
+      return { icon: trace.playing ? "play" : "paused", tone: "music" };
   }
 }
 

@@ -1,5 +1,6 @@
 import { memo } from "react";
 import { useLanguage } from "../i18n/index.ts";
+import { CoverRing, Equaliser } from "../music/Live.tsx";
 import { useSettings } from "../settings.ts";
 import { Left, Ring } from "../timers/Live.tsx";
 import { act } from "../timers/store.ts";
@@ -9,23 +10,33 @@ import { describe } from "./describe.ts";
 
 interface Props {
   event: IslandEvent;
+  /** The capsule is on show, not only drawn. */
+  seen: boolean;
   /** A button did what it says; the island stays closed. */
   onAnswer: () => void;
 }
 
-export const Capsule = memo(function Capsule({ event, onAnswer }: Props) {
+export const Capsule = memo(function Capsule({ event, seen, onAnswer }: Props) {
   useLanguage();
   const { icon, tone, title, detail, buttons } = describe(event, useSettings().hour12);
   const timer = event.kind === "timer-set" ? event.timer : null;
+  const music = event.kind === "music-started" || event.kind === "music-paused";
   return (
     <>
-      <span className="medallion" data-tone={tone}>
-        {timer ? <Ring timer={timer} seconds /> : <Icon name={icon} />}
+      <span className="medallion" data-tone={tone} data-paused={event.kind === "music-paused" || undefined}>
+        {timer && <Ring timer={timer} seconds />}
+        {music && <CoverRing seen={seen} />}
+        {!timer && !music && <Icon name={icon} />}
       </span>
       <span className="words">
         <strong>{timer ? <Left timer={timer} seconds /> : title}</strong>
         <span>{detail}</span>
       </span>
+      {music && (
+        <span className="sign" data-tone={tone}>
+          {event.kind === "music-started" ? <Equaliser seen={seen} /> : <Icon name={icon} />}
+        </span>
+      )}
       {buttons && (
         <span className="buttons">
           {buttons.map(({ label, icon, tone: own, act: action }) => (

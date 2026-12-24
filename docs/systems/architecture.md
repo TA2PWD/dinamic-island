@@ -9,7 +9,7 @@ document, linked below.
 
 - **Rust ([`src-tauri/`](../../src-tauri/), Tauri 2):** Places the window, hides it over full-screen
   apps, tells whether the pointer is on the island, moves the keyboard to the island and back, follows
-  the shortcut, watches the computer for events (battery, internet, lock keys), keeps the timers, and reads the weather. It never draws.
+  the shortcut, watches the computer for events (battery, internet, lock keys), keeps the timers, reads the weather, and follows the music. It never draws.
 - **Web ([`src/`](../../src/), React 19, Vite 8, TypeScript 7):** Draws every state of the island,
   decides when it opens and closes, decides which event shows, and runs the tabs. It never calls Windows.
 
@@ -29,6 +29,10 @@ with CSS. Rust does not know the island's shapes; it only knows the boxes the we
 | [`src-tauri/src/shortcuts.rs`](../../src-tauri/src/shortcuts.rs) | Reading shortcuts, telling AltGr from Ctrl+Alt | [input.md](input.md) |
 | [`src-tauri/src/signals.rs`](../../src-tauri/src/signals.rs) | The computer's events | [events.md](events.md) |
 | [`src-tauri/src/timers.rs`](../../src-tauri/src/timers.rs) | The timers, the focus session and the stopwatch | [timer.md](../tabs/timer.md) |
+| [`src-tauri/src/music.rs`](../../src-tauri/src/music.rs) | Which player is shown, its song and cover, and what is told of them | [music.md](../tabs/music.md) |
+| [`src-tauri/src/lyrics.rs`](../../src-tauri/src/lyrics.rs) | The lyrics from LRCLIB, and those kept on disk | [music.md](../tabs/music.md) |
+| [`src-tauri/src/spotify.rs`](../../src-tauri/src/spotify.rs) | The Spotify account: signing in, the queue, the playlists, the heart | [music.md](../tabs/music.md) |
+| [`src-tauri/src/web.rs`](../../src-tauri/src/web.rs) | Writing and reading the texts in web addresses | This document |
 | [`src-tauri/src/weather.rs`](../../src-tauri/src/weather.rs) | The places, their forecasts, and what is told of them | [weather.md](../tabs/weather.md) |
 | [`src-tauri/src/files.rs`](../../src-tauri/src/files.rs) | Replacing a file in one step | [settings.md](settings.md#writing) |
 | [`src-tauri/src/settings.rs`](../../src-tauri/src/settings.rs) | The settings file | [settings.md](settings.md) |
@@ -41,6 +45,7 @@ with CSS. Rust does not know the island's shapes; it only knows the boxes the we
 | [`src/events/`](../../src/events/) | Which event shows, the capsule, the notch trace, missed events | [events.md](events.md) |
 | [`src/rustState.ts`](../../src/rustState.ts) | `rustState`: what Rust owns, such as the timers and the weather, as the web side reads and changes it | This document |
 | [`src/timers/`](../../src/timers/) | The timers as the web side reads them | [timer.md](../tabs/timer.md) |
+| [`src/music/`](../../src/music/) | The music and Spotify as the web side reads them, and the parts the closed island shares with the tab | [music.md](../tabs/music.md) |
 | [`src/weather/`](../../src/weather/) | The weather as the web side reads it | [weather.md](../tabs/weather.md) |
 | [`src/tabs/`](../../src/tabs/) | The tabs and their registry | [tab-framework.md](tab-framework.md) |
 | [`src/i18n/`](../../src/i18n/) | The interface texts in each language | [language.md](language.md) |
@@ -68,10 +73,11 @@ with CSS. Rust does not know the island's shapes; it only knows the boxes the we
    | Settings | `win32::follow_folder` | Waits for Windows to tell of a change in the settings' folder |
    | Signals | `signals::follow` | Waits for `News`: Windows tells of the battery and the connection, on threads of its own |
    | Timers | `timers::follow` | Waits for the first `announce`; then until a timer changes, looking at the clock at least every second while one runs |
+   | Music | `music::follow` | Rests until Windows tells of a player, or the user asks for something |
    | Weather | `weather::follow` | Waits for the first `announce`; then half an hour, or until the internet, the computer waking or the user wakes it |
    | Lock keys | `signals::follow_keys` | Looks every `KEYS_EVERY` (100 ms) |
 
-3. The web side starts in `main.tsx`: it asks for the settings, the status, the timers, the weather and the language of Windows, then draws
+3. The web side starts in `main.tsx`: it asks for the settings, the status, the timers, the weather, the music, Spotify and the language of Windows, then draws
    `App`, which draws `Island`.
 
 Only one copy of the app runs (`tauri-plugin-single-instance`). Starting it again opens the island and
@@ -88,6 +94,11 @@ The web side calls Rust through commands; Rust tells the web side through events
 | Web → Rust | `status` | The current `Status` | Before the first drawing (`loadStatus`), and again after listening to `island://status` |
 | Web → Rust | `timers` | The timers | Before the first drawing (`startTimers`), and again after listening to `island://timers` |
 | Web → Rust | `act_on_timers` | One `Action`, such as start or pause | The user does something with a timer |
+| Web → Rust | `music`, `spotify` | What is playing; the account and what it shows | Before the first drawing, and again after listening to their events |
+| Web → Rust | `act_on_music`, `act_on_spotify` | One `Action`, such as pause or like | The user does something in the Music tab |
+| Web → Rust | `music_cover`, `spotify_picture` | A picture as bytes, empty without one | The cover changes; a playlist or a queued song is drawn |
+| Web → Rust | `lyrics` | The lines of a song, `null` without any, an error when the service did not answer | A new song while the Music tab can be seen |
+| Web → Rust | `turn_volume` | The player's volume changes by so many percent; gives the new one | The wheel over the player bar |
 | Web → Rust | `weather` | The places and their forecasts | Before the first drawing (`startWeather`), and again after listening to `island://weather` |
 | Web → Rust | `act_on_weather` | One `Action`, such as add or remove | The user changes a place or a choice |
 | Web → Rust | `search_places` | A text; the answer is the places with that name | The user types in the search |
@@ -101,7 +112,8 @@ The web side calls Rust through commands; Rust tells the web side through events
 | Rust → Web | `island://settings` | The settings | When `settings.json` has changed; see [settings.md](settings.md#while-the-app-runs) |
 | Rust → Web | `island://timers` | The timers | Whenever they change; before the event that tells of it |
 | Rust → Web | `island://weather` | The places and their forecasts | Whenever they change; before the event that tells of it |
-| Rust → Web | `island://event` | One event from the computer, a timer or the weather | When something changes |
+| Rust → Web | `island://music`, `island://spotify` | The same as the commands `music` and `spotify` | Whenever they change |
+| Rust → Web | `island://event` | One event from the computer, a timer, the weather or the music | When something changes |
 
 Events sent before the web side listens are lost. So the web side first listens, then asks:
 `status` returns what is true now, and `announce` makes the signals thread read everything again and tell the
@@ -155,7 +167,7 @@ events set `pointer`, and `Ctrl+Alt+Space` toggles `keyboard`. The settings are 
 - **Rust knows boxes, not shapes.** The web side reports what it draws with `set_regions`; Rust tests the
   pointer against those boxes and nothing else. Outside the window, nothing counts as hit.
 - **Windows API calls only in `win32.rs`.** Rules live in Rust files without Windows calls, so they can
-  be tested: `geometry.rs`, `visibility.rs`, `on_top.rs`, `keyboard.rs`, `shortcuts.rs`, `settings.rs`, `timers.rs`, `weather.rs`,
+  be tested: `geometry.rs`, `visibility.rs`, `on_top.rs`, `keyboard.rs`, `shortcuts.rs`, `settings.rs`, `timers.rs`, `weather.rs`, `music.rs`, `lyrics.rs`, `spotify.rs`, `web.rs`,
   and `events` in `signals.rs`. `window.rs` ties them to Windows.
 - **The island never takes the keyboard by itself.** See [input.md](input.md).
 - **Fixed dev port.** Vite serves on port 1430, which `devUrl` in `tauri.conf.json` points to.
@@ -172,8 +184,9 @@ These exist in both halves and must change together.
 | Presence | `Presence` in `visibility.rs` | `Presence` in `shape.ts` |
 | Parts and boxes | `Part`, `Region` in `geometry.rs` | `Part`, `Region` in `shape.ts` |
 | Settings and their defaults | `Settings` in `settings.rs` | `Settings`, `DEFAULTS` in `settings.ts` |
-| Event names | `Event` in `signals.rs`, `timers.rs` and `weather.rs` | `Incoming` in `catalogue.ts` |
+| Event names | `Event` in `signals.rs`, `timers.rs`, `weather.rs` and `music.rs` | `Incoming` in `catalogue.ts` |
 | Timers and what can be done with them, and their limits | `Timers`, `Action` in `timers.rs` | `Timers`, `Action` in `src/timers/state.ts` |
+| Music and Spotify, what can be done with them, and how many playlists show | `Music`, `Spotify`, their `Action`s, `LIKED` and `SHOWN` in `music.rs` and `spotify.rs` | The same in `src/music/state.ts` and `src/music/spotify.ts` |
 | Weather, what can be done with it, and its limits | `Weather`, `Action`, `WET_CHANCE` and the wind limits in `weather.rs` | `Weather`, `Action` and the same limits in `src/weather/state.ts` |
 | Critical battery limit | `CRITICAL_BATTERY` in `signals.rs` | `CRITICAL_BATTERY` in `catalogue.ts` |
 | Window size | `FRAME_CSS` in `geometry.rs`, `width` and `height` in `tauri.conf.json` | `SIZES` in `shape.ts` must fit inside it |

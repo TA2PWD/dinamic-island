@@ -164,3 +164,25 @@ test("wind and frost go before coming back online, and rain is missed in quiet h
   assert.equal(shown(quiet), null);
   assert.deepEqual(quiet.missed.map((entry) => entry.event.kind), ["rain"]);
 });
+
+test("music tells only of now: one replaces the other, and none waits behind the open island", () => {
+  const started: IslandEvent = { kind: "music-started", title: "Nefret", artist: "Ezhel" };
+  const paused: IslandEvent = { kind: "music-paused", title: "Nefret" };
+  let state = get(get(EMPTY, started, 0), paused, 1_000);
+  assert.equal(shown(state), "music-paused");
+  assert.equal(shown(tick(state, 3_000)), null);
+
+  state = get(changeMode(EMPTY, "open", 0), started, 0);
+  assert.equal(shown(changeMode(state, "show", 100)), null);
+  // It waited behind another when the island opened.
+  state = get(get(EMPTY, offline, 0), started, 100);
+  assert.equal(shown(changeMode(changeMode(state, "open", 200), "show", 300)), null);
+  assert.deepEqual(get(changeMode(EMPTY, "quiet", 0), started, 0).missed, []);
+});
+
+test("the trace of the music comes last, and goes with its event", () => {
+  assert.deepEqual(traceOf(EMPTY, [], "playing"), { kind: "music", playing: true });
+  assert.deepEqual(traceOf(EMPTY, [], "paused", ["music-started"]), { kind: "music", playing: false });
+  assert.equal(traceOf(EMPTY, [], "playing", ["music-started"]), null);
+  assert.deepEqual(traceOf(get(EMPTY, offline, 0), [], "playing"), { kind: "offline" });
+});

@@ -7,15 +7,19 @@
 mod files;
 mod geometry;
 mod keyboard;
+mod lyrics;
+mod music;
 mod on_top;
 mod settings;
 mod shortcuts;
 mod signals;
+mod spotify;
 mod texts;
 mod timers;
 mod trace;
 mod visibility;
 mod weather;
+mod web;
 mod win32;
 mod window;
 
@@ -26,14 +30,17 @@ use std::sync::mpsc::{self, Sender};
 use std::thread;
 
 use serde::Serialize;
+use tauri::ipc::Response;
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::TrayIconBuilder;
 use tauri::{AppHandle, Emitter, Manager, State, WindowEvent, Wry};
 
 use geometry::{Part, Region};
 use keyboard::Ask;
+use music::{Music, Song};
 use settings::Settings;
 use signals::News;
+use spotify::Spotify;
 use timers::{Action, Keeper, Timers};
 use visibility::Presence;
 use weather::Weather;
@@ -163,6 +170,54 @@ fn open_location_settings() {
     win32::open_location_settings();
 }
 
+#[tauri::command]
+fn music(keeper: State<music::Keeper>) -> Music {
+    keeper.music()
+}
+
+/// Off the main thread: it writes a file.
+#[tauri::command(async)]
+fn act_on_music(action: music::Action, app: AppHandle) {
+    app.state::<music::Keeper>().act(&app, action);
+}
+
+/// The picture of the song on show; empty without one.
+#[tauri::command(async)]
+fn music_cover(app: AppHandle) -> Response {
+    Response::new(app.state::<music::Keeper>().cover().unwrap_or_default())
+}
+
+/// Off the main thread: it waits for the music's thread.
+#[tauri::command(async)]
+fn turn_volume(by: i32, app: AppHandle) -> Option<u8> {
+    app.state::<music::Keeper>().turn(by)
+}
+
+/// Off the main thread: it waits for the internet.
+#[tauri::command(async)]
+fn lyrics(song: Song, app: AppHandle) -> Result<Option<Vec<lyrics::Line>>, String> {
+    let folder = app.path().app_local_data_dir().map_err(|e| e.to_string())?;
+    lyrics::find(&folder, &song)
+}
+
+#[tauri::command]
+fn spotify(keeper: State<spotify::Keeper>) -> Spotify {
+    keeper.spotify()
+}
+
+/// Off the main thread: it waits for the internet.
+#[tauri::command(async)]
+fn act_on_spotify(action: spotify::Action, app: AppHandle) {
+    let done = texts::text(language(&app.state::<Island>().settings.lock().unwrap()), "music.connect.done");
+    app.state::<spotify::Keeper>().act(&app, action, done);
+}
+
+/// A cover of Spotify; empty when it did not come. Off the main thread: it waits for the internet.
+#[tauri::command(async)]
+fn spotify_picture(address: String) -> Response {
+    Response::new(spotify::picture(&address).unwrap_or_default())
+}
+
 fn language(settings: &Settings) -> &'static str {
     texts::choose(&settings.language, win32::display_language().as_deref())
 }
@@ -185,18 +240,26 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _, _| ask_keyboard(app, Ask::Take)))
         .invoke_handler(tauri::generate_handler![
+            act_on_music,
+            act_on_spotify,
             act_on_timers,
             act_on_weather,
             announce,
+            lyrics,
+            music,
+            music_cover,
             open_location_settings,
             search_places,
             set_regions,
             settings,
+            spotify,
+            spotify_picture,
             status,
             take_keyboard,
             timers,
             trace,
             trace_on,
+            turn_volume,
             weather,
             windows_language
         ])
@@ -220,6 +283,9 @@ pub fn run() {
             }));
             let (weather_wake, weather_wakes) = mpsc::channel();
             app.manage(weather::Keeper::new(app.path().app_local_data_dir()?, weather_wake));
+            let (music_wake, music_wakes) = mpsc::channel();
+            app.manage(music::Keeper::new(app.path().app_local_data_dir()?, music_wake));
+            app.manage(spotify::Keeper::new(app.path().app_local_data_dir()?));
             app.manage(Island {
                 regions: Mutex::new(Vec::new()),
                 drawn: AtomicBool::new(false),
@@ -270,6 +336,8 @@ pub fn run() {
                 let settings = reading.clone();
                 weather::follow(reading, weather_wakes, || language(&settings.state::<Island>().settings.lock().unwrap()));
             });
+            let playing = app.clone();
+            thread::spawn(move || music::follow(playing, music_wakes));
             thread::spawn(move || signals::follow(app, news, arriving));
             Ok(())
         })

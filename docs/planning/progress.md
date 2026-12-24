@@ -5,6 +5,11 @@ What was done, newest first. One heading per date, a short line for each thing d
 
 ## 2026-12-24
 
+- The Music tab: the player for every app that Windows knows of, lyrics that follow the song, two capsules and a trace in
+  the notch, and Spotify's heart, queue and playlists ([decisions 034](decisions.md#034-the-music-comes-from-windows-the-lyrics-from-lrclib)
+  and [035](decisions.md#035-each-user-brings-their-own-spotify-app)). After the user had
+  tried it: lyrics as a strip that moves and can be browsed, the blurred cover as the glow, a view that only the user
+  changes, a queue that moves up at once, and soft bars ([decision 036](decisions.md#036-what-moves-for-long-is-drawn-by-the-code-a-few-times-a-second)). How to connect is in [spotify.md](../user/spotify.md).
 - The Weather tab: the user's location or up to two chosen places, today and seven days, the search, and capsules before rain,
   strong wind and frost ([decision 033](decisions.md#033-the-weather-its-services-and-the-location)). The temperature can
   stand in the notch. The card on Home is left for the Home tab.

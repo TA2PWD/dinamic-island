@@ -666,6 +666,7 @@ dependencies = [
  "tauri-plugin-single-instance",
  "windows",
  "windows-core",
+ "windows-future",
 ]
 
 [[package]]

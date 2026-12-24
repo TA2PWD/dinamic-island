@@ -1,0 +1,688 @@
+//! What is playing, in every player Windows knows of: which one is shown, the song and its cover, and when
+//! the closed island tells of it. Kept here and not by the tab, because the notch shows it too.
+//!
+//! `win32.rs` asks the players; the rules are here. See docs/tabs/music.md.
+
+use std::path::{Path, PathBuf};
+use std::sync::Mutex;
+use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+use std::{fs, io, thread};
+
+use serde::{Deserialize, Serialize};
+use tauri::{AppHandle, Emitter, Manager};
+
+use crate::win32::{Media, MediaNews};
+use crate::{files, trace, win32};
+
+/// A change is told once it has lasted this long: skipping quickly tells only of the last song, and the
+/// pause some players make between two songs is not told.
+const LASTS: Duration = Duration::from_millis(700);
+/// A player tells of one change with several events; they are read together.
+const GATHER: Duration = Duration::from_millis(60);
+/// A position told anew that is this close to the counted one changes nothing, in milliseconds.
+const STEADY: u64 = 700;
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Repeat {
+    #[default]
+    Off,
+    One,
+    All,
+}
+
+/// What the player lets others do.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
+pub struct Can {
+    pub toggle: bool,
+    pub next: bool,
+    pub previous: bool,
+    pub seek: bool,
+    pub shuffle: bool,
+    pub repeat: bool,
+}
+
+/// One player, as Windows tells of it.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Reading {
+    pub id: String,
+    /// The app's id in Windows, like "Spotify.exe".
+    pub app: String,
+    pub title: String,
+    pub artist: String,
+    pub album: String,
+    pub video: bool,
+    pub playing: bool,
+    /// Of the song, in milliseconds; 0 when it is not known.
+    pub length: u64,
+    /// In milliseconds, as it was at `at`, in milliseconds since the Unix epoch.
+    pub position: u64,
+    pub at: u64,
+    pub rate: f64,
+    pub shuffle: bool,
+    pub repeat: Repeat,
+    pub can: Can,
+}
+
+/// A program that makes a sound.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Sound {
+    /// Its file, like "Spotify.exe".
+    pub program: String,
+    /// Its id in Windows, for an app from the Store.
+    pub app: Option<String>,
+}
+
+/// The programs of the browsers. Firefox gives Windows a number in place of its name.
+const BROWSERS: [&str; 7] = ["chrome", "msedge", "firefox", "brave", "opera", "vivaldi", "arc"];
+const FIREFOX_ID: &str = "308046b0af4a39cb";
+
+fn browser(app: &str) -> Option<&'static str> {
+    let app = app.to_lowercase();
+    if app.contains(FIREFOX_ID) {
+        return Some("firefox");
+    }
+    BROWSERS.into_iter().find(|name| app.contains(name))
+}
+
+impl Reading {
+    /// Not a video: only music makes a capsule and a trace, and only its lyrics are looked for. In a browser a
+    /// song has an album, a video does not.
+    fn is_music(&self) -> bool {
+        !self.video && (browser(&self.app).is_none() || !self.album.is_empty())
+    }
+
+    fn is_spotify(&self) -> bool {
+        self.app.to_lowercase().contains("spotify")
+    }
+
+    /// Whether the sound is this player's.
+    fn makes(&self, sound: &Sound) -> bool {
+        if sound.app.as_ref().is_some_and(|app| *app == self.app) {
+            return true;
+        }
+        let program = sound.program.to_lowercase();
+        let program = program.strip_suffix(".exe").unwrap_or(&program);
+        browser(&self.app).map_or_else(|| !program.is_empty() && self.app.to_lowercase().contains(program), |name| program == name)
+    }
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Song {
+    pub title: String,
+    pub artist: String,
+    pub album: String,
+    /// In milliseconds; 0 when it is not known.
+    pub length: u64,
+}
+
+/// The tab's settings.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Choices {
+    /// Lyrics from the internet.
+    lyrics: bool,
+    glow: bool,
+}
+
+impl Default for Choices {
+    fn default() -> Self {
+        Self { lyrics: true, glow: true }
+    }
+}
+
+/// Sent to the web side as `island://music`; the same as in src/music/state.ts.
+#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Music {
+    /// Without a player, the last one played.
+    song: Option<Song>,
+    /// Its player is there.
+    here: bool,
+    playing: bool,
+    /// When it was paused, in milliseconds since the Unix epoch.
+    paused_at: Option<u64>,
+    /// In milliseconds, as it was at `at`, in milliseconds since the Unix epoch.
+    position: u64,
+    at: u64,
+    rate: f64,
+    shuffle: bool,
+    repeat: Repeat,
+    can: Can,
+    /// Not a video.
+    is_music: bool,
+    spotify: bool,
+    /// Names the cover, for `music_cover`; `None` without one.
+    cover: Option<u32>,
+    choices: Choices,
+}
+
+/// What a player is asked to do.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(tag = "do", rename_all = "kebab-case")]
+pub enum Command {
+    Play,
+    Pause,
+    Next,
+    Previous,
+    /// In milliseconds.
+    Seek {
+        to: u64,
+    },
+    Shuffle {
+        on: bool,
+    },
+    Repeat {
+        mode: Repeat,
+    },
+}
+
+/// What the user does in the tab.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(untagged)]
+pub enum Action {
+    Command(Command),
+    Choose { choices: Choices },
+}
+
+/// Sent to the web side as `island://event`; see `IslandEvent` in src/events/catalogue.ts.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[serde(tag = "kind", rename_all = "kebab-case")]
+pub enum Event {
+    MusicStarted { title: String, artist: String },
+    MusicPaused { title: String },
+}
+
+/// Picks the player to show: the one that began to play last, and when it stops, one that still plays.
+#[derive(Default)]
+struct Chooser {
+    /// The players that play, the last to begin at the end.
+    playing: Vec<String>,
+    shown: Option<String>,
+}
+
+impl Chooser {
+    fn choose<'a>(&mut self, players: &'a [Reading]) -> Option<&'a Reading> {
+        self.playing.retain(|id| players.iter().any(|player| player.id == *id && player.playing));
+        // Windows gives the one in use first, so of several new ones that one is put last.
+        for player in players.iter().rev().filter(|player| player.playing) {
+            if !self.playing.contains(&player.id) {
+                self.playing.push(player.id.clone());
+            }
+        }
+        let find = |id: &String| players.iter().find(|player| player.id == *id);
+        let chosen = self.playing.last().and_then(find).or_else(|| self.shown.as_ref().and_then(find)).or_else(|| players.first());
+        self.shown = chosen.map(|player| player.id.clone());
+        chosen
+    }
+}
+
+/// The song and whether it plays; `None` without music.
+type Heard = Option<(String, String, bool)>;
+
+/// Decides what is told of. What was there at the start is not news.
+#[derive(Default)]
+struct Teller {
+    told: Option<Heard>,
+    waiting: Option<(Heard, Instant)>,
+}
+
+impl Teller {
+    fn hear(&mut self, heard: Heard, now: Instant) {
+        match &self.told {
+            None => self.told = Some(heard),
+            Some(told) if *told == heard => self.waiting = None,
+            Some(_) if self.waiting.as_ref().is_some_and(|(waiting, _)| *waiting == heard) => {}
+            Some(_) => self.waiting = Some((heard, now)),
+        }
+    }
+
+    fn rest(&self, now: Instant) -> Option<Duration> {
+        self.waiting.as_ref().map(|(_, since)| (*since + LASTS).saturating_duration_since(now))
+    }
+
+    fn tell(&mut self, now: Instant) -> Option<Event> {
+        let (heard, _) = self.waiting.take_if(|(_, since)| now >= *since + LASTS)?;
+        let before = self.told.replace(heard.clone()).flatten();
+        let (title, artist, playing) = heard?;
+        if playing {
+            return Some(Event::MusicStarted { title, artist });
+        }
+        // Another song that is only chosen, not played, is not a pause.
+        before.is_some_and(|(old, by, played)| played && old == title && by == artist).then_some(Event::MusicPaused { title })
+    }
+}
+
+fn counted(position: u64, at: u64, rate: f64, playing: bool, now: u64) -> u64 {
+    if playing { position + (now.saturating_sub(at) as f64 * rate) as u64 } else { position }
+}
+
+impl Music {
+    /// Takes over what the chosen player tells. Without one, the last song stays.
+    fn follow(&mut self, player: Option<&Reading>, last: &Option<Song>, now: u64) {
+        let Some(player) = player else {
+            let same = self.song == *last;
+            *self = Self {
+                song: last.clone(),
+                position: if same { counted(self.position, self.at, self.rate, self.playing, now) } else { 0 },
+                at: now,
+                rate: 1.0,
+                is_music: true,
+                spotify: self.spotify && same,
+                cover: self.cover.filter(|_| same),
+                choices: self.choices,
+                ..Self::default()
+            };
+            return;
+        };
+        let song = Song { title: player.title.clone(), artist: player.artist.clone(), album: player.album.clone(), length: player.length };
+        // Some players never say when.
+        let at = if player.at == 0 || player.at > now { now } else { player.at };
+        let same = self.here && self.song.as_ref().is_some_and(|old| old.title == song.title && old.artist == song.artist);
+        let ours = counted(self.position, self.at, self.rate, self.playing, now);
+        let theirs = counted(player.position, at, player.rate, player.playing, now);
+        let steady = same && self.playing == player.playing && self.rate == player.rate && ours.abs_diff(theirs) < STEADY;
+        if !steady {
+            (self.position, self.at) = (player.position, at);
+        }
+        self.paused_at = if player.playing { None } else { self.paused_at.or(Some(now)) };
+        self.song = Some(song);
+        self.here = true;
+        self.playing = player.playing;
+        self.rate = player.rate;
+        self.shuffle = player.shuffle;
+        self.repeat = player.repeat;
+        self.can = player.can;
+        self.is_music = player.is_music();
+        self.spotify = player.is_spotify();
+    }
+}
+
+/// Kept in the file.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+struct Kept {
+    choices: Choices,
+    last: Option<Song>,
+    /// The last song was played by Spotify.
+    spotify: bool,
+}
+
+const FILE: &str = "music.json";
+/// A file that could not be read is moved here, not lost.
+const BROKEN: &str = "music.broken.json";
+/// The cover of the last song.
+const COVER: &str = "last-cover";
+
+fn load(dir: &Path) -> Kept {
+    let file = dir.join(FILE);
+    let Ok(text) = fs::read_to_string(&file) else { return Kept::default() };
+    serde_json::from_str(&text).unwrap_or_else(|_| {
+        let _ = fs::rename(&file, dir.join(BROKEN));
+        Kept::default()
+    })
+}
+
+fn now() -> u64 {
+    SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |since| since.as_millis() as u64)
+}
+
+/// A short name for some bytes, always the same for the same ones (FNV-1a).
+pub fn name_of(bytes: &[u8]) -> u32 {
+    bytes.iter().fold(0x811c_9dc5, |hash, byte| (hash ^ u32::from(*byte)).wrapping_mul(0x0100_0193))
+}
+
+/// What wakes the music's thread.
+pub enum Wake {
+    Media(MediaNews),
+    Do(Command),
+    /// By so many percent; the new volume goes back.
+    Turn(i32, Sender<Option<u8>>),
+}
+
+/// The music of the running app.
+pub struct Keeper {
+    music: Mutex<Music>,
+    kept: Mutex<Kept>,
+    cover: Mutex<Option<Vec<u8>>>,
+    folder: PathBuf,
+    wake: Sender<Wake>,
+}
+
+impl Keeper {
+    pub fn new(folder: PathBuf, wake: Sender<Wake>) -> Self {
+        let kept = load(&folder);
+        let cover = kept.last.as_ref().and_then(|_| fs::read(folder.join(COVER)).ok());
+        let music = Music {
+            song: kept.last.clone(),
+            rate: 1.0,
+            is_music: true,
+            spotify: kept.spotify,
+            cover: cover.as_deref().map(name_of),
+            choices: kept.choices,
+            ..Music::default()
+        };
+        Self { music: Mutex::new(music), kept: Mutex::new(kept), cover: Mutex::new(cover), folder, wake }
+    }
+
+    pub fn music(&self) -> Music {
+        self.music.lock().unwrap().clone()
+    }
+
+    pub fn cover(&self) -> Option<Vec<u8>> {
+        self.cover.lock().unwrap().clone()
+    }
+
+    pub fn act(&self, app: &AppHandle, action: Action) {
+        match action {
+            // Fails only once the music's thread has ended, and then no player can be asked.
+            Action::Command(command) => {
+                // Shown at once: some players tell of a jump only a moment later.
+                if let Command::Seek { to } = command {
+                    self.change(app, |music| (music.position, music.at) = (to, now()));
+                }
+                let _ = self.wake.send(Wake::Do(command));
+            }
+            Action::Choose { choices } => {
+                self.keep(|kept| kept.choices = choices);
+                self.change(app, |music| music.choices = choices);
+            }
+        }
+    }
+
+    /// Turns the player's own volume, and gives the new one.
+    pub fn turn(&self, by: i32) -> Option<u8> {
+        let (answer, answers) = mpsc::channel();
+        self.wake.send(Wake::Turn(by, answer)).ok()?;
+        answers.recv_timeout(Duration::from_secs(3)).ok()?
+    }
+
+    fn change(&self, app: &AppHandle, change: impl FnOnce(&mut Music)) {
+        let mut music = self.music.lock().unwrap();
+        let before = music.clone();
+        change(&mut music);
+        if *music != before {
+            let _ = app.emit("island://music", &*music);
+        }
+    }
+
+    fn keep(&self, change: impl FnOnce(&mut Kept)) {
+        let mut kept = self.kept.lock().unwrap();
+        let before = kept.clone();
+        change(&mut kept);
+        if *kept != before {
+            let written = serde_json::to_string(&*kept).map_err(io::Error::from);
+            if let Err(error) = written.and_then(|text| files::replace(&self.folder, FILE, &text)) {
+                eprintln!("the music could not be written: {error}");
+            }
+        }
+    }
+
+    /// Takes over what the player shows; `with_cover` reads its cover too.
+    fn show(&self, app: &AppHandle, media: &Media, player: Option<&Reading>, with_cover: bool) {
+        let before = self.music();
+        let last = self.kept.lock().unwrap().last.clone();
+        // Set before the state is told, so that the web side asks for the right one.
+        let cover = match player {
+            Some(player) if with_cover => Some(media.cover(&player.id)),
+            None if before.here => Some(last.as_ref().and_then(|_| fs::read(self.folder.join(COVER)).ok())),
+            _ => None,
+        };
+        let name = cover.as_ref().map(|bytes| bytes.as_deref().map(name_of));
+        if let Some(bytes) = cover {
+            *self.cover.lock().unwrap() = bytes;
+        }
+        self.change(app, |music| {
+            music.follow(player, &last, now());
+            if let Some(name) = name {
+                music.cover = name;
+            }
+        });
+        let music = self.music();
+        if player.is_some_and(Reading::is_music) {
+            self.keep(|kept| (kept.last, kept.spotify) = (music.song.clone(), music.spotify));
+            if music.cover != before.cover || music.song != before.song {
+                let kept = match &*self.cover.lock().unwrap() {
+                    Some(bytes) => fs::create_dir_all(&self.folder).and_then(|()| fs::write(self.folder.join(COVER), bytes)),
+                    None => fs::remove_file(self.folder.join(COVER)).or(Ok(())),
+                };
+                if let Err(error) = kept {
+                    eprintln!("the cover could not be written: {error}");
+                }
+            }
+        }
+    }
+}
+
+/// Follows the players until the app ends. Rests until Windows tells of a change or the user asks for something.
+pub fn follow(app: AppHandle, wakes: Receiver<Wake>) {
+    let keeper = app.state::<Keeper>();
+    let sender = Mutex::new(keeper.wake.clone());
+    let media = Media::new(move |news| {
+        let _ = sender.lock().unwrap().send(Wake::Media(news));
+    });
+    let mut media = match media {
+        Ok(media) => media,
+        Err(error) => {
+            eprintln!("Windows does not tell of the players: {error}");
+            return;
+        }
+    };
+    let (mut chooser, mut teller) = (Chooser::default(), Teller::default());
+    let mut shown: Option<Reading> = None;
+    let mut news = Some(MediaNews::Song);
+    loop {
+        if let Some(what) = news.take() {
+            // A player between two songs has none for a moment.
+            let players: Vec<Reading> = media.players().into_iter().filter(|player| !player.title.is_empty()).collect();
+            let chosen = chooser.choose(&players).cloned();
+            let another = chosen.as_ref().map(|player| (&player.id, &player.title)) != shown.as_ref().map(|old| (&old.id, &old.title));
+            trace::mark("music", format_args!("{what:?}"));
+            keeper.show(&app, &media, chosen.as_ref(), what == MediaNews::Song || another);
+            let heard = chosen.as_ref().filter(|player| player.is_music());
+            teller.hear(heard.map(|player| (player.title.clone(), player.artist.clone(), player.playing)), Instant::now());
+            shown = chosen;
+        }
+        if let Some(event) = teller.tell(Instant::now()) {
+            let _ = app.emit("island://event", &event);
+        }
+        let first = match teller.rest(Instant::now()) {
+            Some(rest) => match wakes.recv_timeout(rest) {
+                Err(RecvTimeoutError::Timeout) => continue,
+                other => other.ok(),
+            },
+            None => wakes.recv().ok(),
+        };
+        let Some(first) = first else { return };
+        if matches!(first, Wake::Media(_)) {
+            thread::sleep(GATHER);
+        }
+        for wake in std::iter::once(first).chain(wakes.try_iter()) {
+            match wake {
+                Wake::Media(MediaNews::Song) => news = Some(MediaNews::Song),
+                Wake::Media(MediaNews::Playback) => news = news.or(Some(MediaNews::Playback)),
+                Wake::Do(command) => {
+                    if let Some(player) = &shown {
+                        media.command(&player.id, command);
+                    }
+                }
+                Wake::Turn(by, answer) => {
+                    let volume = shown.as_ref().and_then(|player| win32::turn_volume(by, |sound| player.makes(sound)));
+                    let _ = answer.send(volume);
+                }
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const NOW: u64 = 1_800_000_000_000;
+
+    fn player(id: &str, playing: bool) -> Reading {
+        Reading {
+            id: id.into(),
+            app: id.into(),
+            title: "Sürahi".into(),
+            artist: "Sagopa Kajmer".into(),
+            playing,
+            length: 238_000,
+            position: 10_000,
+            at: NOW,
+            rate: 1.0,
+            ..Reading::default()
+        }
+    }
+
+    fn chosen(chooser: &mut Chooser, players: &[Reading]) -> Option<String> {
+        chooser.choose(players).map(|player| player.id.clone())
+    }
+
+    #[test]
+    fn the_player_that_began_last_is_shown() {
+        let mut chooser = Chooser::default();
+        assert_eq!(chosen(&mut chooser, &[]), None);
+        assert_eq!(chosen(&mut chooser, &[player("a", true), player("b", false)]).as_deref(), Some("a"));
+        assert_eq!(chosen(&mut chooser, &[player("a", true), player("b", true)]).as_deref(), Some("b"));
+        // It stops while another plays.
+        assert_eq!(chosen(&mut chooser, &[player("a", true), player("b", false)]).as_deref(), Some("a"));
+        // Nothing plays: the one on show stays.
+        assert_eq!(chosen(&mut chooser, &[player("b", false), player("a", false)]).as_deref(), Some("a"));
+        assert_eq!(chosen(&mut chooser, &[player("b", false)]).as_deref(), Some("b"));
+    }
+
+    #[test]
+    fn of_several_at_the_start_the_one_in_use_is_shown() {
+        assert_eq!(chosen(&mut Chooser::default(), &[player("a", true), player("b", true)]).as_deref(), Some("a"));
+    }
+
+    #[test]
+    fn a_video_in_a_browser_is_not_music() {
+        assert!(player("Spotify.exe", true).is_music());
+        let mut tab = player("MSEdge", true);
+        assert!(!tab.is_music());
+        tab.album = "Kötü İnsanları Tanıma Senesi".into();
+        assert!(tab.is_music());
+        tab.video = true;
+        assert!(!tab.is_music());
+        assert!(!player("308046B0AF4A39CB", true).is_music());
+    }
+
+    #[test]
+    fn a_sound_belongs_to_its_player() {
+        let sound = |program: &str, app: Option<&str>| Sound { program: program.into(), app: app.map(Into::into) };
+        assert!(player("Spotify.exe", true).makes(&sound("Spotify.exe", None)));
+        assert!(!player("Spotify.exe", true).makes(&sound("chrome.exe", None)));
+        assert!(player("MSEdge", true).makes(&sound("msedge.exe", None)));
+        assert!(!player("MSEdge", true).makes(&sound("msedgewebview2.exe", None)));
+        assert!(player("308046B0AF4A39CB", true).makes(&sound("firefox.exe", None)));
+        let store = player("SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify", true);
+        assert!(store.makes(&sound("x.exe", Some("SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify"))));
+    }
+
+    fn heard(title: &str, playing: bool) -> Heard {
+        Some((title.into(), "Ezhel".into(), playing))
+    }
+
+    fn started(title: &str) -> Option<Event> {
+        Some(Event::MusicStarted { title: title.into(), artist: "Ezhel".into() })
+    }
+
+    #[test]
+    fn a_song_is_told_once_it_has_lasted() {
+        let (mut teller, start) = (Teller::default(), Instant::now());
+        teller.hear(heard("Nefret", true), start);
+        assert_eq!(teller.tell(start + LASTS), None, "it played already");
+        teller.hear(heard("Geceler", true), start);
+        assert_eq!(teller.tell(start + LASTS / 2), None);
+        // Skipped before it was told.
+        teller.hear(heard("Aya", true), start + LASTS / 2);
+        assert_eq!(teller.tell(start + LASTS), None);
+        assert_eq!(teller.tell(start + LASTS * 2), started("Aya"));
+        assert_eq!(teller.tell(start + LASTS * 3), None);
+    }
+
+    #[test]
+    fn a_pause_is_told_but_not_between_two_songs() {
+        let (mut teller, start) = (Teller::default(), Instant::now());
+        teller.hear(heard("Nefret", true), start);
+        teller.hear(heard("Nefret", false), start);
+        teller.hear(heard("Aya", true), start + LASTS / 4);
+        assert_eq!(teller.tell(start + LASTS * 2), started("Aya"));
+        teller.hear(heard("Aya", false), start);
+        assert_eq!(teller.tell(start + LASTS), Some(Event::MusicPaused { title: "Aya".into() }));
+        teller.hear(heard("Geceler", false), start);
+        assert_eq!(teller.tell(start + LASTS), None, "chosen, not played");
+        teller.hear(None, start);
+        assert_eq!(teller.tell(start + LASTS), None);
+        teller.hear(heard("Geceler", true), start);
+        assert_eq!(teller.tell(start + LASTS), started("Geceler"));
+    }
+
+    #[test]
+    fn a_position_told_anew_changes_nothing_unless_it_jumps() {
+        let mut music = Music::default();
+        music.follow(Some(&player("a", true)), &None, NOW);
+        let before = music.clone();
+        let mut later = player("a", true);
+        (later.position, later.at) = (15_200, NOW + 5_000);
+        music.follow(Some(&later), &None, NOW + 5_000);
+        assert_eq!(music, before);
+        later.position = 60_000;
+        music.follow(Some(&later), &None, NOW + 5_000);
+        assert_eq!((music.position, music.at), (60_000, NOW + 5_000));
+    }
+
+    #[test]
+    fn the_last_song_stays_when_the_player_closes() {
+        let mut music = Music { choices: Choices { lyrics: false, glow: true }, ..Music::default() };
+        music.follow(Some(&player("Spotify.exe", true)), &None, NOW);
+        let last = music.song.clone();
+        music.follow(None, &last, NOW + 1_000);
+        assert_eq!((music.here, music.playing, music.position), (false, false, 11_000));
+        assert_eq!(music.song, last);
+        assert!(music.spotify && !music.choices.lyrics);
+    }
+
+    #[test]
+    fn a_pause_keeps_its_time() {
+        let mut music = Music::default();
+        music.follow(Some(&player("a", false)), &None, NOW);
+        music.follow(Some(&player("a", false)), &None, NOW + 9_000);
+        assert_eq!(music.paused_at, Some(NOW));
+        music.follow(Some(&player("a", true)), &None, NOW + 9_000);
+        assert_eq!(music.paused_at, None);
+    }
+
+    #[test]
+    fn what_the_web_side_sends() {
+        let read = |text: &str| serde_json::from_str::<Action>(text).unwrap();
+        assert_eq!(read(r#"{"do":"seek","to":1500}"#), Action::Command(Command::Seek { to: 1500 }));
+        assert_eq!(read(r#"{"do":"repeat","mode":"one"}"#), Action::Command(Command::Repeat { mode: Repeat::One }));
+        assert_eq!(read(r#"{"do":"pause"}"#), Action::Command(Command::Pause));
+        let choices = Choices { lyrics: false, glow: true };
+        assert_eq!(read(r#"{"do":"choose","choices":{"lyrics":false,"glow":true}}"#), Action::Choose { choices });
+    }
+
+    #[test]
+    fn the_names_of_the_events() {
+        let text = serde_json::to_string(&Event::MusicPaused { title: "Aya".into() }).unwrap();
+        assert_eq!(text, r#"{"kind":"music-paused","title":"Aya"}"#);
+    }
+
+    /// By hand, with a player open: `cargo test --lib the_players_answer -- --ignored --nocapture`.
+    #[test]
+    #[ignore = "asks the real players"]
+    fn the_players_answer() {
+        let mut media = Media::new(|_| {}).unwrap();
+        for player in media.players() {
+            let cover = media.cover(&player.id);
+            println!("{player:#?}\ncover: {:?} bytes", cover.as_ref().map(Vec::len));
+            println!("volume: {:?}", win32::turn_volume(0, |sound| player.makes(sound)));
+        }
+    }
+}

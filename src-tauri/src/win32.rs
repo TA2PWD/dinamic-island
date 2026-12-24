@@ -1,40 +1,61 @@
 //! The few things the island asks Windows: where the pointer is, which windows
 //! someone can see, keeping the island above them, where typing goes, shortcuts, the
-//! computer's own signals and its language, where the computer is, and requests to the internet.
+//! computer's own signals and its language, where the computer is, the players of music and their volume,
+//! requests to the internet, and secrets.
 
 use std::ffi::c_void;
 use std::path::Path;
-use std::sync::mpsc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, mpsc};
 use std::thread;
 use std::time::Duration;
 
 use windows::Devices::Geolocation::{GeolocationAccessStatus, Geolocator};
-use windows::Foundation::TimeSpan;
-use windows::Win32::Foundation::{E_FAIL, HANDLE, HWND, LPARAM, LRESULT, POINT, RECT, WAIT_OBJECT_0, WPARAM};
+use windows::Foundation::{TimeSpan, TypedEventHandler};
+use windows::Media::Control::{
+    GlobalSystemMediaTransportControlsSession as Session, GlobalSystemMediaTransportControlsSessionManager as Sessions,
+    GlobalSystemMediaTransportControlsSessionPlaybackStatus as PlaybackStatus,
+};
+use windows::Media::{MediaPlaybackAutoRepeatMode, MediaPlaybackType};
+use windows::Storage::Streams::DataReader;
+use windows::Win32::Foundation::{CloseHandle, E_FAIL, ERROR_NOT_FOUND, HANDLE, HWND, LPARAM, LRESULT, POINT, RECT, WAIT_OBJECT_0, WPARAM};
 use windows::Win32::Globalization::{GetUserPreferredUILanguages, MUI_LANGUAGE_NAME};
 use windows::Win32::Graphics::Dwm::{DWMWA_CLOAKED, DwmGetWindowAttribute};
 use windows::Win32::Graphics::Gdi::{GetMonitorInfoW, MONITOR_DEFAULTTOPRIMARY, MONITORINFO, MonitorFromPoint};
-use windows::Win32::Media::Audio::{PlaySoundW, SND_ASYNC, SND_MEMORY, SND_NODEFAULT};
+use windows::Win32::Media::Audio::{
+    IAudioSessionControl2, IAudioSessionManager2, IMMDeviceEnumerator, ISimpleAudioVolume, MMDeviceEnumerator, PlaySoundW, SND_ASYNC,
+    SND_MEMORY, SND_NODEFAULT, eMultimedia, eRender,
+};
 use windows::Win32::Networking::NetworkListManager::{
     INetworkListManager, INetworkListManagerEvents, INetworkListManagerEvents_Impl, NLM_CONNECTIVITY, NetworkListManager,
 };
 use windows::Win32::Networking::WinHttp::{
     INTERNET_DEFAULT_HTTPS_PORT, WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_FLAG_SECURE, WINHTTP_QUERY_FLAG_NUMBER,
-    WINHTTP_QUERY_STATUS_CODE, WinHttpCloseHandle, WinHttpConnect, WinHttpOpen, WinHttpOpenRequest, WinHttpQueryHeaders, WinHttpReadData,
-    WinHttpReceiveResponse, WinHttpSendRequest, WinHttpSetTimeouts,
+    WINHTTP_QUERY_RETRY_AFTER, WINHTTP_QUERY_STATUS_CODE, WinHttpCloseHandle, WinHttpConnect, WinHttpOpen, WinHttpOpenRequest,
+    WinHttpQueryHeaders, WinHttpReadData, WinHttpReceiveResponse, WinHttpSendRequest, WinHttpSetTimeouts,
 };
+use windows::Win32::Security::Credentials::{
+    CRED_PERSIST_LOCAL_MACHINE, CRED_TYPE_GENERIC, CREDENTIALW, CredDeleteW, CredFree, CredReadW, CredWriteW,
+};
+use windows::Win32::Security::Cryptography::{BCRYPT_SHA256_ALG_HANDLE, BCRYPT_USE_SYSTEM_PREFERRED_RNG, BCryptGenRandom, BCryptHash};
 use windows::Win32::Storage::FileSystem::{
     FILE_NOTIFY_CHANGE_FILE_NAME, FILE_NOTIFY_CHANGE_LAST_WRITE, FindFirstChangeNotificationW, FindNextChangeNotification,
 };
+use windows::Win32::Storage::Packaging::Appx::GetApplicationUserModelId;
 use windows::Win32::System::Com::{
     CLSCTX_ALL, COINIT_MULTITHREADED, CoCreateInstance, CoInitializeEx, IConnectionPoint, IConnectionPointContainer,
 };
+use windows::Win32::System::DataExchange::{CloseClipboard, EmptyClipboard, OpenClipboard, SetClipboardData};
+use windows::Win32::System::Memory::{GMEM_MOVEABLE, GlobalAlloc, GlobalLock, GlobalUnlock};
+use windows::Win32::System::Ole::CF_UNICODETEXT;
 use windows::Win32::System::Power::{
     DEVICE_NOTIFY_SUBSCRIBE_PARAMETERS, GetSystemPowerStatus, PowerRegisterSuspendResumeNotification, PowerSettingRegisterNotification,
     SYSTEM_POWER_STATUS,
 };
 use windows::Win32::System::SystemServices::{GUID_ACDC_POWER_SOURCE, GUID_BATTERY_PERCENTAGE_REMAINING};
-use windows::Win32::System::Threading::{INFINITE, WaitForSingleObject};
+use windows::Win32::System::Threading::{
+    INFINITE, OpenProcess, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION, QueryFullProcessImageNameW, WaitForSingleObject,
+};
 use windows::Win32::UI::Accessibility::{HWINEVENTHOOK, SetWinEventHook};
 use windows::Win32::UI::HiDpi::{GetDpiForMonitor, MDT_EFFECTIVE_DPI};
 use windows::Win32::UI::Input::KeyboardAndMouse::{
@@ -57,6 +78,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
 use windows::core::{BOOL, HSTRING, Interface, PCWSTR, PWSTR, implement, w};
 
 use crate::geometry::Rect;
+use crate::music::{Can, Command, Reading, Repeat, Sound};
 use crate::shortcuts::{self, Press, Shortcut};
 use crate::signals::Battery;
 use crate::visibility::Seen;
@@ -297,14 +319,69 @@ pub fn open_location_settings() {
     unsafe { ShellExecuteW(None, w!("open"), w!("ms-settings:privacy-location"), None, None, SW_SHOWNORMAL) };
 }
 
-/// The text at an `https://` address, through Windows's own client: it knows the user's proxy and
-/// certificates. Anything but a success is an error.
+/// Opens an address in the app Windows has for it, such as the browser. Only for addresses of our own making.
+pub fn open_address(address: &str) {
+    unsafe { ShellExecuteW(None, w!("open"), &HSTRING::from(address), None, None, SW_SHOWNORMAL) };
+}
+
+/// Puts a text on the clipboard. The web side cannot: its window does not have the focus.
+pub fn copy(text: &str) -> Result<(), String> {
+    let text: Vec<u16> = text.encode_utf16().chain([0]).collect();
+    let copied = unsafe {
+        OpenClipboard(None).and_then(|()| {
+            let copied = EmptyClipboard().and_then(|()| {
+                let memory = GlobalAlloc(GMEM_MOVEABLE, size_of_val(text.as_slice()))?;
+                let place = GlobalLock(memory).cast::<u16>();
+                if place.is_null() {
+                    return Err(windows::core::Error::from_thread());
+                }
+                place.copy_from_nonoverlapping(text.as_ptr(), text.len());
+                let _ = GlobalUnlock(memory);
+                // The memory belongs to the clipboard from here on.
+                SetClipboardData(CF_UNICODETEXT.0.into(), Some(HANDLE(memory.0)))
+            });
+            let _ = CloseClipboard();
+            copied.map(|_| ())
+        })
+    };
+    copied.map_err(|e| e.to_string())
+}
+
+/// A request to an `https://` address.
+#[derive(Clone, Copy, Default)]
+pub struct Request<'a> {
+    pub method: &'a str,
+    pub address: &'a str,
+    /// Each as "Name: value".
+    pub headers: &'a [String],
+    pub body: &'a [u8],
+}
+
+pub struct Answer {
+    pub status: u32,
+    /// How many seconds the service asks to be left alone.
+    pub retry_after: Option<u64>,
+    pub body: Vec<u8>,
+}
+
+/// The text at an `https://` address. Anything but a success is an error.
+pub fn fetch(address: &str) -> Result<String, String> {
+    let answer = request(Request { method: "GET", address, ..Request::default() })?;
+    if answer.status != 200 {
+        return Err(format!("the answer was {}", answer.status));
+    }
+    Ok(String::from_utf8_lossy(&answer.body).into_owned())
+}
+
+/// Asks through Windows's own client: it knows the user's proxy and certificates. An error is only when no
+/// answer came; every status is an answer.
 ///
 /// WinHTTP, because `Windows.Web.Http` and WinINet cannot agree on a secure connection with
 /// api.open-meteo.com (0x80072F8F), while this and the browsers can.
-pub fn fetch(address: &str) -> Result<String, String> {
-    let (host, path) = address.strip_prefix("https://").and_then(|rest| rest.split_once('/')).ok_or("not an https address")?;
-    get(&HSTRING::from(host), &HSTRING::from(format!("/{path}"))).map_err(|e| e.to_string())
+pub fn request(request: Request) -> Result<Answer, String> {
+    let rest = request.address.strip_prefix("https://").ok_or("not an https address")?;
+    let (host, path) = rest.split_once('/').unwrap_or((rest, ""));
+    send(&HSTRING::from(host), &HSTRING::from(format!("/{path}")), request).map_err(|e| e.to_string())
 }
 
 /// A handle of WinHTTP, closed at the end.
@@ -322,33 +399,319 @@ impl Drop for Http {
     }
 }
 
-fn get(host: &HSTRING, path: &HSTRING) -> windows::core::Result<String> {
-    const OK: u32 = 200;
+fn send(host: &HSTRING, path: &HSTRING, asked: Request) -> windows::core::Result<Answer> {
     const TIMEOUT_MS: i32 = 10_000;
+    let headers: Vec<u16> = asked.headers.join("\r\n").encode_utf16().collect();
     unsafe {
         // Without a name for the client: the services need to know nothing of it.
         let session = Http::new(WinHttpOpen(None, WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, None, None, 0))?;
         WinHttpSetTimeouts(session.0, TIMEOUT_MS, TIMEOUT_MS, TIMEOUT_MS, TIMEOUT_MS)?;
         let connection = Http::new(WinHttpConnect(session.0, host, INTERNET_DEFAULT_HTTPS_PORT, 0))?;
-        let request = Http::new(WinHttpOpenRequest(connection.0, w!("GET"), path, None, None, std::ptr::null(), WINHTTP_FLAG_SECURE))?;
-        WinHttpSendRequest(request.0, None, None, 0, 0, 0)?;
+        let method = HSTRING::from(asked.method);
+        let request = Http::new(WinHttpOpenRequest(connection.0, &method, path, None, None, std::ptr::null(), WINHTTP_FLAG_SECURE))?;
+        let headers = (!headers.is_empty()).then_some(headers.as_slice());
+        let body = (!asked.body.is_empty()).then(|| asked.body.as_ptr().cast());
+        let length = asked.body.len() as u32;
+        WinHttpSendRequest(request.0, headers, body, length, length, 0)?;
         WinHttpReceiveResponse(request.0, std::ptr::null_mut())?;
 
-        let (mut status, mut size) = (0u32, size_of::<u32>() as u32);
-        let what = WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER;
-        WinHttpQueryHeaders(request.0, what, None, Some((&raw mut status).cast()), &mut size, std::ptr::null_mut())?;
-        if status != OK {
-            return Err(windows::core::Error::new(E_FAIL, format!("the answer was {status}")));
-        }
-        let (mut text, mut part) = (Vec::new(), [0u8; 8192]);
+        let number = |what: u32| {
+            let (mut value, mut size) = (0u32, size_of::<u32>() as u32);
+            let what = what | WINHTTP_QUERY_FLAG_NUMBER;
+            WinHttpQueryHeaders(request.0, what, None, Some((&raw mut value).cast()), &mut size, std::ptr::null_mut()).map(|()| value)
+        };
+        let status = number(WINHTTP_QUERY_STATUS_CODE)?;
+        let retry_after = number(WINHTTP_QUERY_RETRY_AFTER).ok().map(u64::from);
+        let (mut body, mut part) = (Vec::new(), [0u8; 8192]);
         loop {
             let mut read = 0;
             WinHttpReadData(request.0, part.as_mut_ptr().cast(), part.len() as u32, &mut read)?;
             if read == 0 {
-                return Ok(String::from_utf8_lossy(&text).into_owned());
+                return Ok(Answer { status, retry_after, body });
             }
-            text.extend_from_slice(&part[..read as usize]);
+            body.extend_from_slice(&part[..read as usize]);
         }
+    }
+}
+
+/// Bytes nobody can guess.
+pub fn random<const N: usize>() -> Option<[u8; N]> {
+    let mut bytes = [0; N];
+    unsafe { BCryptGenRandom(None, &mut bytes, BCRYPT_USE_SYSTEM_PREFERRED_RNG) }.is_ok().then_some(bytes)
+}
+
+pub fn sha256(text: &[u8]) -> Option<[u8; 32]> {
+    let mut hash = [0; 32];
+    unsafe { BCryptHash(BCRYPT_SHA256_ALG_HANDLE, None, text, &mut hash) }.is_ok().then_some(hash)
+}
+
+/// Keeps a secret in Windows Credential Manager, in place of an older one of this name.
+pub fn keep_secret(name: &str, secret: &str) -> Result<(), String> {
+    let mut target: Vec<u16> = name.encode_utf16().chain([0]).collect();
+    let mut blob = secret.as_bytes().to_vec();
+    let credential = CREDENTIALW {
+        Type: CRED_TYPE_GENERIC,
+        TargetName: PWSTR(target.as_mut_ptr()),
+        CredentialBlobSize: blob.len() as u32,
+        CredentialBlob: blob.as_mut_ptr(),
+        Persist: CRED_PERSIST_LOCAL_MACHINE,
+        ..Default::default()
+    };
+    unsafe { CredWriteW(&credential, 0) }.map_err(|e| e.to_string())
+}
+
+pub fn secret(name: &str) -> Option<String> {
+    let mut found = std::ptr::null_mut();
+    unsafe {
+        CredReadW(&HSTRING::from(name), CRED_TYPE_GENERIC, None, &mut found).ok()?;
+        let blob = std::slice::from_raw_parts((*found).CredentialBlob, (*found).CredentialBlobSize as usize);
+        let secret = String::from_utf8(blob.to_vec()).ok();
+        CredFree(found.cast());
+        secret
+    }
+}
+
+pub fn forget_secret(name: &str) -> Result<(), String> {
+    match unsafe { CredDeleteW(&HSTRING::from(name), CRED_TYPE_GENERIC, None) } {
+        Err(error) if error.code() != ERROR_NOT_FOUND.to_hresult() => Err(error.to_string()),
+        _ => Ok(()),
+    }
+}
+
+/// What a player told of.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MediaNews {
+    /// Another song, or its cover.
+    Song,
+    /// The position, playing or paused, or the players themselves.
+    Playback,
+}
+
+type Tell = Arc<dyn Fn(MediaNews) + Send + Sync>;
+
+/// The players Windows knows of: every app that shows in its volume panel.
+pub struct Media {
+    sessions: Sessions,
+    tell: Tell,
+    /// The players have changed since they were last asked for.
+    stale: Arc<AtomicBool>,
+    heard: Vec<Heard>,
+}
+
+/// A player whose changes are listened to. Windows stops telling when it is dropped.
+struct Heard {
+    session: Session,
+    /// The app, and a number when it has several players.
+    id: String,
+    tokens: (i64, i64, i64),
+}
+
+impl Drop for Heard {
+    fn drop(&mut self) {
+        let _ = self.session.RemoveMediaPropertiesChanged(self.tokens.0);
+        let _ = self.session.RemovePlaybackInfoChanged(self.tokens.1);
+        let _ = self.session.RemoveTimelinePropertiesChanged(self.tokens.2);
+    }
+}
+
+impl Heard {
+    fn new(session: Session, id: String, tell: &Tell) -> windows::core::Result<Self> {
+        let (song, playback, timeline) = (tell.clone(), tell.clone(), tell.clone());
+        let tokens = (
+            session.MediaPropertiesChanged(&TypedEventHandler::new(move |_, _| {
+                song(MediaNews::Song);
+                Ok(())
+            }))?,
+            session.PlaybackInfoChanged(&TypedEventHandler::new(move |_, _| {
+                playback(MediaNews::Playback);
+                Ok(())
+            }))?,
+            session.TimelinePropertiesChanged(&TypedEventHandler::new(move |_, _| {
+                timeline(MediaNews::Playback);
+                Ok(())
+            }))?,
+        );
+        Ok(Self { session, id, tokens })
+    }
+
+    fn read(&self) -> windows::core::Result<Reading> {
+        let song = wait(MEDIA_WAIT, |done| {
+            self.session.TryGetMediaPropertiesAsync()?.when(move |result| {
+                let _ = done.send(result);
+            })
+        })
+        .map_err(|e| windows::core::Error::new(E_FAIL, e))?;
+        let (playback, timeline) = (self.session.GetPlaybackInfo()?, self.session.GetTimelineProperties()?);
+        let controls = playback.Controls()?;
+        let ms = |time: TimeSpan| (time.Duration / 10_000).max(0) as u64;
+        let start = ms(timeline.StartTime()?);
+        // From the start of 1601 to that of 1970.
+        let told = timeline.LastUpdatedTime()?.UniversalTime / 10_000 - 11_644_473_600_000;
+        Ok(Reading {
+            id: self.id.clone(),
+            app: self.session.SourceAppUserModelId()?.to_string(),
+            title: song.Title()?.to_string(),
+            artist: song.Artist()?.to_string(),
+            album: song.AlbumTitle()?.to_string(),
+            video: playback.PlaybackType().and_then(|kind| kind.Value()).is_ok_and(|kind| kind == MediaPlaybackType::Video),
+            playing: playback.PlaybackStatus()? == PlaybackStatus::Playing,
+            length: ms(timeline.EndTime()?).saturating_sub(start),
+            position: ms(timeline.Position()?).saturating_sub(start),
+            at: u64::try_from(told).unwrap_or(0),
+            rate: playback.PlaybackRate().and_then(|rate| rate.Value()).ok().filter(|rate| *rate > 0.0).unwrap_or(1.0),
+            shuffle: playback.IsShuffleActive().and_then(|on| on.Value()).unwrap_or(false),
+            repeat: match playback.AutoRepeatMode().and_then(|mode| mode.Value()) {
+                Ok(MediaPlaybackAutoRepeatMode::Track) => Repeat::One,
+                Ok(MediaPlaybackAutoRepeatMode::List) => Repeat::All,
+                _ => Repeat::Off,
+            },
+            can: Can {
+                toggle: controls.IsPlayPauseToggleEnabled()? || controls.IsPlayEnabled()? || controls.IsPauseEnabled()?,
+                next: controls.IsNextEnabled()?,
+                previous: controls.IsPreviousEnabled()?,
+                seek: controls.IsPlaybackPositionEnabled()?,
+                shuffle: controls.IsShuffleEnabled()?,
+                repeat: controls.IsRepeatEnabled()?,
+            },
+        })
+    }
+
+    fn cover(&self) -> Result<Vec<u8>, String> {
+        let text = |e: windows::core::Error| e.to_string();
+        let song = wait(MEDIA_WAIT, |done| {
+            self.session.TryGetMediaPropertiesAsync()?.when(move |result| {
+                let _ = done.send(result);
+            })
+        })?;
+        let picture = song.Thumbnail().map_err(text)?;
+        // The stream may not go to another thread, so its reader is made in the answer.
+        let (reader, size) = wait(MEDIA_WAIT, |done| {
+            picture.OpenReadAsync()?.when(move |result| {
+                let _ = done.send(result.and_then(|stream| {
+                    let size = u32::try_from(stream.Size()?).ok().filter(|size| (1..=LARGEST_COVER).contains(size));
+                    let size = size.ok_or_else(|| windows::core::Error::new(E_FAIL, "the cover is empty or too large"))?;
+                    Ok((DataReader::CreateDataReader(&stream.GetInputStreamAt(0)?)?, size))
+                }));
+            })
+        })?;
+        let read = wait(MEDIA_WAIT, |done| {
+            reader.LoadAsync(size)?.cast::<windows_future::IAsyncOperation<u32>>()?.when(move |result| {
+                let _ = done.send(result);
+            })
+        })?;
+        let mut bytes = vec![0; read as usize];
+        reader.ReadBytes(&mut bytes).map_err(text)?;
+        Ok(bytes)
+    }
+}
+
+const MEDIA_WAIT: Duration = Duration::from_secs(2);
+const LARGEST_COVER: u32 = 8 * 1024 * 1024;
+
+impl Media {
+    /// Calls `tell` on a thread of Windows's own.
+    pub fn new(tell: impl Fn(MediaNews) + Send + Sync + 'static) -> Result<Self, String> {
+        let sessions = wait(Duration::from_secs(10), |done| {
+            Sessions::RequestAsync()?.when(move |result| {
+                let _ = done.send(result);
+            })
+        })?;
+        let (tell, stale): (Tell, _) = (Arc::new(tell), Arc::new(AtomicBool::new(true)));
+        let (told, marked) = (tell.clone(), stale.clone());
+        sessions
+            .SessionsChanged(&TypedEventHandler::new(move |_, _| {
+                marked.store(true, Ordering::Relaxed);
+                told(MediaNews::Song);
+                Ok(())
+            }))
+            .map_err(|e| e.to_string())?;
+        Ok(Self { sessions, tell, stale, heard: Vec::new() })
+    }
+
+    /// Every player and what it plays now. One that gives no answer is left out.
+    pub fn players(&mut self) -> Vec<Reading> {
+        if self.stale.swap(false, Ordering::Relaxed) {
+            self.listen();
+        }
+        self.heard.iter().filter_map(|heard| heard.read().ok()).collect()
+    }
+
+    fn listen(&mut self) {
+        self.heard.clear();
+        let Ok(sessions) = self.sessions.GetSessions() else { return };
+        for session in sessions {
+            let Ok(app) = session.SourceAppUserModelId() else { continue };
+            let of_app = self.heard.iter().filter(|heard| heard.id.split('#').next() == Some(&app.to_string())).count();
+            if let Ok(heard) = Heard::new(session, format!("{app}#{of_app}"), &self.tell) {
+                self.heard.push(heard);
+            }
+        }
+    }
+
+    pub fn cover(&self, id: &str) -> Option<Vec<u8>> {
+        self.heard.iter().find(|heard| heard.id == id)?.cover().ok()
+    }
+
+    /// Asks the player to do something; the player tells what came of it.
+    pub fn command(&self, id: &str, command: Command) {
+        let Some(Heard { session, .. }) = self.heard.iter().find(|heard| heard.id == id) else { return };
+        let asked = match command {
+            Command::Play => session.TryPlayAsync(),
+            Command::Pause => session.TryPauseAsync(),
+            Command::Next => session.TrySkipNextAsync(),
+            Command::Previous => session.TrySkipPreviousAsync(),
+            Command::Seek { to } => session.TryChangePlaybackPositionAsync(to as i64 * 10_000),
+            Command::Shuffle { on } => session.TryChangeShuffleActiveAsync(on),
+            Command::Repeat { mode } => session.TryChangeAutoRepeatModeAsync(match mode {
+                Repeat::Off => MediaPlaybackAutoRepeatMode::None,
+                Repeat::One => MediaPlaybackAutoRepeatMode::Track,
+                Repeat::All => MediaPlaybackAutoRepeatMode::List,
+            }),
+        };
+        if let Err(error) = asked {
+            eprintln!("the player did not take {command:?}: {error}");
+        }
+    }
+}
+
+/// Turns the volume of the sounds `is` picks by `by` percent, as the volume mixer of Windows does. Gives the
+/// new volume; `None` when none of them is there.
+pub fn turn_volume(by: i32, is: impl Fn(&Sound) -> bool) -> Option<u8> {
+    unsafe {
+        // Not an error when it was done before on this thread.
+        let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
+        let devices: IMMDeviceEnumerator = CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL).ok()?;
+        let manager: IAudioSessionManager2 = devices.GetDefaultAudioEndpoint(eRender, eMultimedia).ok()?.Activate(CLSCTX_ALL, None).ok()?;
+        let sessions = manager.GetSessionEnumerator().ok()?;
+        let of_player: Vec<ISimpleAudioVolume> = (0..sessions.GetCount().ok()?)
+            .filter_map(|i| {
+                let session: IAudioSessionControl2 = sessions.GetSession(i).ok()?.cast().ok()?;
+                is(&sound_of(session.GetProcessId().ok()?)?).then(|| session.cast().ok())?
+            })
+            .collect();
+        let now = of_player.first()?.GetMasterVolume().ok()?;
+        let new = ((now * 100.0).round() as i32 + by).clamp(0, 100);
+        for volume in &of_player {
+            let _ = volume.SetMasterVolume(new as f32 / 100.0, std::ptr::null());
+        }
+        Some(new as u8)
+    }
+}
+
+fn sound_of(process: u32) -> Option<Sound> {
+    unsafe {
+        let handle = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, process).ok()?;
+        let (mut path, mut length) = ([0u16; 1024], 1024);
+        let named = QueryFullProcessImageNameW(handle, PROCESS_NAME_WIN32, PWSTR(path.as_mut_ptr()), &mut length);
+        let (mut app, mut app_length) = ([0u16; 256], 256);
+        let packaged = GetApplicationUserModelId(handle, &mut app_length, Some(PWSTR(app.as_mut_ptr()))).is_ok();
+        let _ = CloseHandle(handle);
+        named.ok()?;
+        let path = String::from_utf16_lossy(&path[..length as usize]);
+        Some(Sound {
+            program: path.rsplit('\\').next().unwrap_or_default().to_string(),
+            app: packaged.then(|| String::from_utf16_lossy(&app[..(app_length as usize).saturating_sub(1)])),
+        })
     }
 }
 

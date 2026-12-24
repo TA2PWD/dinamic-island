@@ -58,6 +58,50 @@
   --size-weather-medallion: 51px;
   --size-weather-medallion-icon: 26px;
 
+  /* The Music tab: its views, the progress bar, the player bar, and what the closed island shows of it. */
+  --size-music-inset: 9px;
+  --size-music-view-height: 139px;
+  --size-music-cover: 46px;
+  --size-music-cover-radius: 11.5px;
+  --size-music-cover-large: 100px;
+  --size-music-cover-row: 32px;
+  --size-music-cover-tile: 48px;
+  --size-music-cover-capsule: 20px;
+  --size-music-bar-height: 64px;
+  --size-music-who-width: 117px;
+  --size-music-controls-width: 207px;
+  --size-music-play: 41px;
+  --size-music-play-icon: 22px;
+  --size-music-icon: 18px;
+  --size-music-dot: 3px;
+  --size-music-progress-height: 13px;
+  --size-music-track: 3px;
+  --size-music-track-hover: 6px;
+  --size-music-gap-dot: 12px;
+  --size-music-card-width: 88px;
+  --size-music-card-play: 39px;
+  --size-music-badge: 25px;
+  --size-music-badge-inset: 7px;
+  --size-music-setting-height: 43px;
+  --size-music-step-height: 44px;
+  --size-music-step-gap: 4px;
+  --size-music-field-width: 300px;
+  --size-music-song-height: 35px;
+  --size-music-song-width: 286px;
+  --size-music-other-height: 36px;
+  --size-music-cross: 20px;
+  --size-music-cross-icon: 10px;
+  --size-music-message-top: 27px;
+  --size-music-glow-width: 520px;
+  --size-music-glow-height: 300px;
+  --size-music-glow-cover: 540px;
+  --size-music-view-slide: 28px;
+  --size-music-glow-top: -60px;
+  --size-music-glow-right: -16px;
+  --size-equaliser-width: 18px;
+  --size-equaliser-height: 16px;
+  --size-equaliser-bar: 2px;
+
   /* Text styles, for the `font` property. The two Display styles also take their letter spacing. */
   --font-sans: "Geist Variable", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   --font-mono: "Geist Mono Variable", "Cascadia Mono", Consolas, monospace;

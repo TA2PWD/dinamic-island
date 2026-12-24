@@ -67,9 +67,9 @@ tone means a line in `Tone` and a rule in `ui.css`.
 
 | Component | Figma | What it is | Used in |
 |---|---|---|---|
-| `Button` | `Button` | A pill with a light fill, or white with `primary`; with an icon if given one. Takes every `<button>` prop | Missed list, `TabBoundary`, Timer, Weather |
-| `IconButton` | `Timer Icon Button` | A round button with only an icon; its `label` shows under the pointer | Timer, Weather |
-| `SwitchRow` | `Switch` in a row | A setting that is on or off, with an optional remark; the whole row turns it | Weather |
+| `Button` | `Button` | A pill with a light fill, or white with `primary`; with an icon if given one. Takes every `<button>` prop | Missed list, `TabBoundary`, Timer, Weather, Music |
+| `IconButton` | `Timer Icon Button` | A round button with only an icon; its `label` shows under the pointer | Timer, Weather, Music |
+| `SwitchRow` | `Switch` in a row | A setting that is on or off, with an optional remark; the whole row turns it | Weather, Music |
 | `ListRow` | `List Row` | A 44 px row: an icon on a soft tile, a title with an optional tag and a detail line, and an optional element at the right end, such as a time | Missed list, Weather |
 | `Icon` | The `ikon/` icons on the Foundations and components page | A small icon, drawn in the text's colour, picked by `IconName` | Notch, capsule, `ListRow` |
 | `WeatherIcon` | The `hava/` weather icons | The weather in its own colours, picked by `WeatherIconName` | Notch, Weather |

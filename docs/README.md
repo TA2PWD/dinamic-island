@@ -72,6 +72,7 @@ Inside `docs/`:
 | [`user/install.md`](user/install.md) | Installing the app |
 | [`user/usage.md`](user/usage.md) | Using the island |
 | [`user/settings.md`](user/settings.md) | Changing settings |
+| [`user/spotify.md`](user/spotify.md) | Connecting Spotify, step by step |
 
 An empty file is not written yet. Do not guess its content: read the code, and ask.
 

@@ -93,7 +93,8 @@ The notch shows:
 - the date (`clockDay`), as the short weekday, the day and the short month, when the `showDate`
   setting is on; the weekday comes first, which Turkish formatting alone would not do,
 - in place of the date, the trace of an event, such as the battery's charge or a timer's ring; see [events.md](events.md). Without a trace,
-  the weather's icon and the temperature, if the Weather tab's setting is on.
+  the weather's icon and the temperature, if the Weather tab's setting is on. The music's trace has the cover in place of
+  the icon, and after the time the bars or the pause icon; the bars move only while the notch itself is on show.
 
 `useNow` renews the time just after each minute begins.
 

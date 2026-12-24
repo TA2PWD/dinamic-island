@@ -13,6 +13,8 @@ export type IslandEvent =
   | { kind: "rain"; place: string | null; offset: number; snow: boolean; start: number; end: number | null }
   | { kind: "strong-wind"; place: string | null; offset: number; at: number; speed: number }
   | { kind: "frost"; place: string | null; offset: number; at: number; temperature: number; fahrenheit: boolean }
+  | { kind: "music-started"; title: string; artist: string }
+  | { kind: "music-paused"; title: string }
   /** Made by the queue: what came while the island could not show it. */
   | { kind: "missed"; count: number };
 
@@ -27,6 +29,8 @@ interface Rule {
   instant?: true;
   /** Goes to the missed list when it cannot be shown. */
   kept?: true;
+  /** Not worth telling once the island closes: dropped while it is open. */
+  passing?: true;
   /** What this event puts an end to. */
   ends?: Kind;
 }
@@ -44,6 +48,8 @@ export const RULES: Record<Kind, Rule> = {
   rain: { seconds: 6, kept: true },
   "strong-wind": { seconds: 6, kept: true },
   frost: { seconds: 6, kept: true },
+  "music-started": { seconds: 4, passing: true, ends: "music-paused" },
+  "music-paused": { seconds: 2, passing: true, ends: "music-started" },
   missed: { seconds: 8 },
 };
 
@@ -81,5 +87,6 @@ export function rank(event: IslandEvent): number {
 /** The tab an event is about, which a press on its capsule opens. */
 export function tabOf(event: IslandEvent): string | null {
   if (isTimer(event)) return "timer";
+  if (event.kind === "music-started" || event.kind === "music-paused") return "music";
   return event.kind === "rain" || event.kind === "strong-wind" || event.kind === "frost" ? "weather" : null;
 }

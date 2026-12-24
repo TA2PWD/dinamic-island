@@ -4,6 +4,9 @@ import { tabOf } from "../events/catalogue.ts";
 import { describeTrace } from "../events/describe.ts";
 import { traceOf } from "../events/queue.ts";
 import { useLanguage } from "../i18n/index.ts";
+import { Cover, Sound } from "../music/Live.tsx";
+import { musicTrace } from "../music/state.ts";
+import { useMusic } from "../music/store.ts";
 import type { Settings } from "../settings.ts";
 import { Left, Ring } from "../timers/Live.tsx";
 import { useTimers } from "../timers/store.ts";
@@ -56,7 +59,9 @@ export function Island({ settings, start }: { settings: Settings; start: Status 
   if (events.current && events.current !== last) setLast(events.current);
 
   const { timers } = useTimers();
-  const trace = traceOf(events, timers);
+  const music = useMusic();
+  const trace = traceOf(events, timers, musicTrace(music, Date.now()), settings.eventsOff);
+  const sound = trace?.kind === "music" ? trace : null;
   const mark = trace && describeTrace(trace);
   // Without a trace, the temperature can stand in the date's place.
   const { places, choices } = useWeather();
@@ -78,7 +83,8 @@ export function Island({ settings, start }: { settings: Settings; start: Status 
     >
       <div className="body">
         <div className="closed" ref={closed} data-tone={mark?.tone} data-weather={outside ? "" : undefined} aria-hidden={shape !== "idle"}>
-          {mark && (mark.timer ? <Ring timer={mark.timer} /> : <Icon name={mark.icon} />)}
+          {sound && <Cover />}
+          {mark && !sound && (mark.timer ? <Ring timer={mark.timer} /> : <Icon name={mark.icon} />)}
           {outside && <WeatherIcon name={iconOf(outside.code, outside.day)} />}
           <time dateTime={now.toISOString()}>{clockTime(now, language, settings.hour12)}</time>
           {mark?.timer && !mark.label && (
@@ -87,11 +93,12 @@ export function Island({ settings, start }: { settings: Settings; start: Status 
             </strong>
           )}
           {mark?.label && <strong>{mark.label}</strong>}
+          {sound && <Sound playing={sound.playing} seen={shape === "idle"} />}
           {outside && <span>{degrees(outside.temperature, choices.fahrenheit)}</span>}
           {!mark && !outside && settings.showDate && <span>{clockDay(now, language)}</span>}
         </div>
         <div className="capsule" ref={capsule} role="status" onClick={openCapsule}>
-          {last && <Capsule key={last.id} event={last.event} onAnswer={stayClosed} />}
+          {last && <Capsule key={last.id} event={last.event} seen={shape === "capsule"} onAnswer={stayClosed} />}
         </div>
         <OpenIsland
           open={shape === "open"}
