@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { rustState } from "../rustState.ts";
 import { NO_NOTES, isPicture, type Colour, type NoteDraft, type NoteFile, type Notes, type NotesAction, type Staged } from "./state.ts";
 
-export const { use: useNotes, start: startNotes, act } = rustState<Notes, NotesAction>("notes", NO_NOTES);
+export const { use: useNotes, start: startNotes, act, ask } = rustState<Notes, NotesAction>("notes", NO_NOTES);
 
 /** Adds a note or changes one; its id, or `null` when it was not kept. */
 export async function saveNote(draft: NoteDraft): Promise<number | null> {

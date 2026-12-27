@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { rustState } from "../rustState.ts";
 import { EMPTY, type Action, type Item, type Refused, type Shelf } from "./state.ts";
 
-export const { use: useShelf, start: startShelf, act } = rustState<Shelf, Action>("shelf", EMPTY);
+export const { use: useShelf, start: startShelf, act, ask } = rustState<Shelf, Action>("shelf", EMPTY);
 
 const isRefused = (error: unknown): error is Refused => typeof (error as Refused | null)?.why === "string";
 

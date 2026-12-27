@@ -4,7 +4,7 @@ import { pasteWith } from "../paste.ts";
 import { rustState } from "../rustState.ts";
 import { EMPTY, type Action, type Clipboard, type Copy } from "./state.ts";
 
-export const { use: useClipboard, start: startClipboard, act } = rustState<Clipboard, Action>("clipboard", EMPTY);
+export const { use: useClipboard, start: startClipboard, act, ask } = rustState<Clipboard, Action>("clipboard", EMPTY);
 
 export const pasteCopy = (id: number, plain = false) => pasteWith("paste_copy", { id, plain });
 

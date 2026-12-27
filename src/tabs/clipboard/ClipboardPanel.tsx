@@ -1,13 +1,14 @@
 import { useEffect, useEffectEvent, useState } from "react";
 import type { Copy } from "../../clipboard/state.ts";
 import { FILTERS, filtered, searched, type Filter } from "../../clipboard/state.ts";
-import { act, pasteCopy, useClipboard, useMissing } from "../../clipboard/store.ts";
+import { act, ask, pasteCopy, useClipboard, useMissing } from "../../clipboard/store.ts";
 import { t, useLanguage } from "../../i18n/index.ts";
 import { usePasteTarget, type Outcome } from "../../paste.ts";
 import { ChangeShortcut } from "../../shortcuts/ChangeShortcut.tsx";
 import { useByShortcut } from "../../shortcuts/store.ts";
 import { Button, IconButton } from "../../ui/Button.tsx";
 import { Icon } from "../../ui/Icon.tsx";
+import { Locked } from "../../ui/Locked.tsx";
 import { Swap } from "../../ui/Swap.tsx";
 import { Cards } from "./Cards.tsx";
 import { ClipboardSettings, SkipApps } from "./ClipboardSettings.tsx";
@@ -23,11 +24,11 @@ type View = { is: "list" | "settings" | "apps" | "shortcut" } | { is: "search"; 
 /** How many steps in from the cards each screen is: a deeper one comes from the right. The search has the same cards. */
 const DEPTH = { list: 0, search: 0, settings: 1, image: 1, apps: 2, shortcut: 2 } as const;
 /** What the row above the cards can be; a later one comes from the right. */
-const LINES = ["quick", "filters", "paused", "deleted", "copied", "search"] as const;
+const LINES = ["quick", "filters", "paused", "locked", "deleted", "copied", "search"] as const;
 
 export function ClipboardPanel() {
   useLanguage();
-  const { copies, choices, deleted } = useClipboard();
+  const { copies, choices, deleted, locked } = useClipboard();
   const [missing, lookForMissing] = useMissing(copies);
   const [view, setView] = useState<View>({ is: "list" });
   const [filter, setFilter] = useState<Filter>("all");
@@ -54,6 +55,11 @@ export function ClipboardPanel() {
       setOnlyCopied(false);
     };
   }, [onlyCopied]);
+
+  // The other program may have closed the list since.
+  useEffect(() => {
+    if (locked) act({ do: "look" });
+  }, [locked]);
 
   // A search ends with the tab going out of sight.
   useEffect(() => () => setView((view) => (view.is === "search" ? { is: "list" } : view)), []);
@@ -108,6 +114,9 @@ export function ClipboardPanel() {
         <small>{t("clipboard.keys")}</small>
       </div>
     );
+  } else if (locked) {
+    line = "locked";
+    head = <Locked title={t("clipboard.locked")} look={() => ask({ do: "look" })} />;
   } else if (!choices.keep) {
     line = "paused";
     head = (
@@ -172,6 +181,7 @@ export function ClipboardPanel() {
   let nothing = null;
   if (!shown.length) {
     if (view.is === "search") nothing = <p>{t("clipboard.nothingFound")}</p>;
+    else if (locked && !copies.length) nothing = <p>{t("clipboard.lockedEmpty")}</p>;
     else nothing = <strong>{t(copies.length ? "clipboard.noneHere" : "clipboard.empty")}</strong>;
   }
   const buttons = !quick && view.is === "list";
@@ -218,7 +228,7 @@ export function ClipboardPanel() {
             {nothing && (
               <div className="nothing">
                 {nothing}
-                {!copies.length && <p>{t("clipboard.emptyDetail")}</p>}
+                {!copies.length && !locked && <p>{t("clipboard.emptyDetail")}</p>}
               </div>
             )}
           </div>

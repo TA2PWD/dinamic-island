@@ -10,13 +10,14 @@ use std::os::windows::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
-use std::{fs, io, thread};
+use std::{fs, thread};
 
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager};
 
+use crate::files::{self, List};
 use crate::formats::{self, Format, Shapes};
-use crate::{files, trace, win32};
+use crate::{trace, win32};
 
 const DAY: u64 = 24 * 60 * 60 * 1000;
 /// The pinned ones are not counted.
@@ -168,6 +169,8 @@ pub enum Action {
     Copy { text: String },
     OpenLink { id: u32 },
     ShowInFolder { id: u32 },
+    /// Whether a list that was locked can be read now.
+    Look,
 }
 
 /// Sent to the web side as `island://clipboard`; the same as in src/clipboard/state.ts.
@@ -177,6 +180,8 @@ pub struct Shown {
     choices: Choices,
     /// How many were just deleted and can be brought back.
     deleted: usize,
+    /// Another program has the list open: only what was copied since the start is here.
+    locked: bool,
 }
 
 // --- The rules ---------------------------------------------------------------------------
@@ -320,8 +325,8 @@ struct All {
 }
 
 impl All {
-    fn shown(&self) -> Shown {
-        Shown { copies: self.kept.copies.clone(), choices: self.kept.choices.clone(), deleted: self.leaving.len() }
+    fn shown(&self, locked: bool) -> Shown {
+        Shown { copies: self.kept.copies.clone(), choices: self.kept.choices.clone(), deleted: self.leaving.len(), locked }
     }
 
     fn find(&self, id: u32) -> Option<&Copy> {
@@ -399,6 +404,34 @@ impl All {
         copy.map(|copy| (copy.kind, copy.size) = (Kind::Image, Some(size))).is_some()
     }
 
+    /// Takes in the list that was locked until now. What the user chose there holds, also for what was copied since.
+    fn take_in(&mut self, before: Kept) {
+        let (new, first) = (std::mem::replace(&mut self.kept, before), Choices::default());
+        let choices = &mut self.kept.choices;
+        if new.choices.keep != first.keep {
+            choices.keep = new.choices.keep;
+        }
+        if new.choices.days != first.days {
+            choices.days = new.choices.days;
+        }
+        for app in new.choices.skipped {
+            if !choices.skipped.iter().any(|known| known.exe == app.exe) {
+                choices.skipped.push(app);
+            }
+        }
+        self.kept.next_id = new.next_id.max(self.kept.next_id);
+        for mut copy in new.copies.into_iter().rev().filter(|copy| self.takes(copy.app.as_ref())).collect::<Vec<_>>() {
+            if let Some(at) = self.kept.copies.iter().position(|known| known.same == copy.same) {
+                let known = self.kept.copies.remove(at);
+                copy.pinned |= known.pinned;
+                if copy.name.is_empty() {
+                    copy.name = known.name;
+                }
+            }
+            self.kept.copies.insert(0, copy);
+        }
+    }
+
     /// The copies whose files are still needed.
     fn ids(&self) -> HashSet<u32> {
         self.kept.copies.iter().chain(&self.leaving).map(|copy| copy.id).collect()
@@ -424,7 +457,7 @@ impl All {
                 self.kept.choices = choices.clone();
                 self.expire(now);
             }
-            Action::Copy { .. } | Action::OpenLink { .. } | Action::ShowInFolder { .. } => {}
+            Action::Copy { .. } | Action::OpenLink { .. } | Action::ShowInFolder { .. } | Action::Look => {}
         }
     }
 }
@@ -433,8 +466,6 @@ impl All {
 
 const FOLDER: &str = "clipboard";
 const LIST: &str = "copies";
-/// A list that could not be read is moved here, not lost.
-const BROKEN: &str = "copies.broken";
 /// Where a picture lies as a file while it is dragged; see `drag`.
 const DRAGGED: &str = "Dinamic Island";
 
@@ -447,8 +478,7 @@ fn small(id: u32) -> String {
 }
 
 fn write(folder: &Path, name: &str, what: &[u8]) {
-    let sealed = win32::seal(what).ok_or_else(|| io::Error::other("Windows did not seal it"));
-    if let Err(error) = sealed.and_then(|sealed| files::replace(folder, name, &sealed)) {
+    if let Err(error) = files::replace_sealed(folder, name, what) {
         eprintln!("a copy could not be written: {error}");
     }
 }
@@ -457,30 +487,20 @@ fn open(folder: &Path, name: &str) -> Option<Vec<u8>> {
     win32::unseal(&fs::read(folder.join(name)).ok()?)
 }
 
-/// Removes the files of copies that are gone.
-fn sweep(folder: &Path, ids: &HashSet<u32>) {
-    for file in fs::read_dir(folder).into_iter().flatten().flatten() {
-        let name = file.file_name();
-        let id = name.to_str().and_then(|name| name.split_once('.')).and_then(|(id, _)| id.parse().ok());
-        if id.is_some_and(|id: u32| !ids.contains(&id)) {
-            let _ = fs::remove_file(file.path());
-        }
-    }
+/// The files of the copies, each with the id of its copy.
+fn files_in(folder: &Path) -> impl Iterator<Item = (u32, PathBuf)> {
+    let all = fs::read_dir(folder).into_iter().flatten().flatten();
+    all.filter_map(|one| Some((one.file_name().to_str()?.split_once('.')?.0.parse().ok()?, one.path())))
 }
 
-fn load(folder: &Path) -> Kept {
-    let file = folder.join(LIST);
-    if !file.exists() {
-        return Kept::default();
-    }
-    let kept: Option<Kept> = open(folder, LIST).and_then(|text| serde_json::from_slice(&text).ok());
-    kept.unwrap_or_else(|| {
-        let _ = fs::rename(&file, folder.join(BROKEN));
-        // Its files stay: a new copy must not take the place of one of them.
-        let taken = |file: fs::DirEntry| file.file_name().to_str()?.split_once('.')?.0.parse().ok();
-        let next_id = fs::read_dir(folder).into_iter().flatten().flatten().filter_map(taken).max().unwrap_or(0);
-        Kept { next_id, ..Kept::default() }
-    })
+/// The copies, and the list they are kept in.
+fn load(folder: &Path) -> (Kept, List) {
+    let (list, kept) = List::open(folder, LIST, |new, before| {
+        let mut all = All { kept: new, ..All::default() };
+        all.take_in(before);
+        all.kept
+    });
+    (kept.unwrap_or_else(|| Kept { next_id: list.first_id(), ..Kept::default() }), list)
 }
 
 fn now() -> u64 {
@@ -490,18 +510,19 @@ fn now() -> u64 {
 /// The copies of the running app.
 pub struct Keeper {
     all: Mutex<All>,
+    list: List,
     folder: PathBuf,
 }
 
 impl Keeper {
     pub fn new(folder: &Path) -> Self {
         let folder = folder.join(FOLDER);
-        let kept = load(&folder);
-        Self { all: Mutex::new(All { kept, ..All::default() }), folder }
+        let (kept, list) = load(&folder);
+        Self { all: Mutex::new(All { kept, ..All::default() }), list, folder }
     }
 
     pub fn shown(&self) -> Shown {
-        self.all.lock().unwrap().shown()
+        self.all.lock().unwrap().shown(self.list.is_locked())
     }
 
     /// Changes the copies, keeps them in the file and tells the web side.
@@ -509,18 +530,41 @@ impl Keeper {
         let mut all = self.all.lock().unwrap();
         let before = all.ids();
         let result = change(&mut all);
-        match serde_json::to_vec(&all.kept) {
-            Ok(text) => write(&self.folder, LIST, &text),
-            Err(error) => eprintln!("the copies could not be written: {error}"),
-        }
+        self.write(&all.kept);
         let ids = all.ids();
         for gone in before.difference(&ids) {
             for name in [whole(*gone), small(*gone)] {
                 let _ = fs::remove_file(self.folder.join(name));
             }
         }
-        let _ = app.emit("island://clipboard", all.shown());
+        let _ = app.emit("island://clipboard", all.shown(self.list.is_locked()));
         result
+    }
+
+    fn write(&self, kept: &Kept) {
+        if let Err(error) = self.list.write(kept) {
+            eprintln!("the copies could not be written: {error}");
+        }
+    }
+
+    /// Takes in a list that was locked at the start, if it is free now.
+    fn catch_up(&self, app: &AppHandle) {
+        if self.list.is_back() {
+            // `change` writes it.
+            self.change(app, |all| self.list.catch_up(|before| all.take_in(before)));
+        }
+    }
+
+    /// Removes the files of copies that are gone. Not next to a list that could not be read: they may be its files.
+    fn sweep(&self) {
+        if self.list.is_lost() {
+            return;
+        }
+        let all = self.all.lock().unwrap();
+        let ids = all.ids();
+        for (_, path) in files_in(&self.folder).filter(|(id, _)| !ids.contains(id)) {
+            let _ = fs::remove_file(path);
+        }
     }
 
     /// Shows the kept picture files as images.
@@ -541,6 +585,8 @@ impl Keeper {
 
     /// Something was put on the clipboard.
     fn copied(&self, app: &AppHandle) {
+        // The apps whose copies are not kept are in the list.
+        self.catch_up(app);
         let from = win32::clipboard_app();
         if !self.all.lock().unwrap().takes(from.as_ref()) {
             return;
@@ -562,6 +608,7 @@ impl Keeper {
     pub fn act(&self, app: &AppHandle, action: &Action) {
         let find = |id: u32| self.all.lock().unwrap().find(id).cloned();
         match action {
+            Action::Look => self.catch_up(app),
             Action::Copy { text } => {
                 if let Err(error) = win32::copy(text) {
                     eprintln!("a text could not be copied: {error}");
@@ -686,11 +733,7 @@ pub fn follow(app: &AppHandle) {
 pub fn tidy(app: &AppHandle) {
     forget_dragged();
     let keeper = app.state::<Keeper>();
-    // After a list that could not be read, the files are left to it.
-    if !keeper.folder.join(BROKEN).exists() {
-        let all = keeper.all.lock().unwrap();
-        sweep(&keeper.folder, &all.ids());
-    }
+    keeper.sweep();
     keeper.find_pictures(app);
     loop {
         let is_due = {
@@ -823,14 +866,14 @@ mod tests {
         let mut all = all(&["one", "two", "three"]);
         let id = all.kept.copies[1].id;
         all.act(&Action::Delete { id }, 5);
-        assert_eq!((texts(&all), all.shown().deleted), (vec!["three", "one"], 1));
+        assert_eq!((texts(&all), all.leaving.len()), (vec!["three", "one"], 1));
         assert!(all.ids().contains(&id));
         all.act(&Action::Undo, 5);
-        assert_eq!((texts(&all), all.shown().deleted), (vec!["three", "two", "one"], 0));
+        assert_eq!((texts(&all), all.leaving.len()), (vec!["three", "two", "one"], 0));
 
         all.act(&Action::Pin { id, pinned: true }, 5);
         all.act(&Action::Clear, 5);
-        assert_eq!((texts(&all), all.shown().deleted), (vec!["two"], 2));
+        assert_eq!((texts(&all), all.leaving.len()), (vec!["two"], 2));
         all.add(&text("one"), Kind::Text, None, 9);
         all.act(&Action::Undo, 9);
         assert_eq!(texts(&all), ["one", "three", "two"]);
@@ -853,23 +896,96 @@ mod tests {
         assert_eq!((&*new.text, new.bytes), ("a.pdf\nb", None));
     }
 
-    #[test]
-    fn sealed_files_open_again_and_a_broken_list_is_set_aside() {
-        let folder = std::env::temp_dir().join(format!("dinamic-island-{}-copies", std::process::id()));
-        let _ = fs::remove_dir_all(&folder);
-        let kept = all(&["geheim"]).kept;
-        write(&folder, LIST, &serde_json::to_vec(&kept).unwrap());
-        assert!(!String::from_utf8_lossy(&fs::read(folder.join(LIST)).unwrap()).contains("geheim"));
-        assert_eq!(load(&folder).copies, kept.copies);
+    /// A place with copies of the ids 7 and 8, whose list only has the first; gone at its end.
+    struct Disk(PathBuf);
 
-        write(&folder, &whole(7), b"x");
-        write(&folder, &whole(8), b"x");
-        fs::write(folder.join(LIST), "oops").unwrap();
-        let new = load(&folder);
-        assert!(new.copies.is_empty() && new.next_id == 8 && folder.join(BROKEN).exists());
-        sweep(&folder, &HashSet::from([8]));
-        assert!(!folder.join(whole(7)).exists() && folder.join(whole(8)).exists() && folder.join(BROKEN).exists());
-        fs::remove_dir_all(&folder).unwrap();
+    impl Disk {
+        fn new(name: &str) -> Self {
+            let place = std::env::temp_dir().join(format!("dinamic-island-{}-copies-{name}", std::process::id()));
+            let _ = fs::remove_dir_all(&place);
+            let mut kept = all(&["geheim"]).kept;
+            (kept.copies[0].id, kept.next_id) = (7, 8);
+            let folder = place.join(FOLDER);
+            for id in [7, 8] {
+                write(&folder, &whole(id), b"geheim");
+            }
+            load(&folder).1.write(&kept).unwrap();
+            Self(place)
+        }
+
+        fn path(&self, name: &str) -> PathBuf {
+            self.0.join(FOLDER).join(name)
+        }
+
+        /// Starts as the app does: the texts, the last id, and which of the two files are still there.
+        fn start(&self) -> (Vec<String>, u32, [bool; 2]) {
+            let keeper = Keeper::new(&self.0);
+            keeper.sweep();
+            let all = keeper.all.lock().unwrap();
+            let texts = all.kept.copies.iter().map(|copy| copy.text.clone()).collect();
+            (texts, all.kept.next_id, [7, 8].map(|id| self.path(&whole(id)).exists()))
+        }
+    }
+
+    impl Drop for Disk {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.0);
+        }
+    }
+
+    #[test]
+    fn copies_are_sealed_and_open_again() {
+        let place = Disk::new("sealed");
+        for name in [LIST.to_string(), whole(7)] {
+            assert!(!String::from_utf8_lossy(&fs::read(place.path(&name)).unwrap()).contains("geheim"));
+        }
+        assert_eq!(open(&place.0.join(FOLDER), &whole(7)).unwrap(), b"geheim");
+        // The file of no copy goes at the start.
+        assert_eq!(place.start(), (vec!["geheim".into()], 8, [true, false]));
+    }
+
+    #[test]
+    fn a_broken_list_is_set_aside_and_its_files_stay() {
+        let place = Disk::new("broken");
+        fs::write(place.path(LIST), "oops").unwrap();
+        // Also at the start after that, when no new list was written.
+        for _ in 0..2 {
+            let (texts, last, files) = place.start();
+            assert!(texts.is_empty() && last > 1_700_000_000 && files == [true, true]);
+            assert!(!place.path(LIST).exists());
+        }
+    }
+
+    #[test]
+    fn a_locked_list_and_its_files_stay() {
+        let place = Disk::new("locked");
+        let locked = files::lock(&place.path(LIST));
+        let (texts, last, files) = place.start();
+        assert!(texts.is_empty() && last > 1_700_000_000 && files == [true, true]);
+        drop(locked);
+        assert_eq!(place.start(), (vec!["geheim".into()], 8, [true, false]));
+    }
+
+    #[test]
+    fn what_was_copied_while_the_list_was_locked_joins_it() {
+        let mut before = all(&["one", "two", "three"]).kept;
+        (before.copies[1].pinned, before.copies[1].name) = (true, "IBAN".into());
+        before.choices = Choices { days: Some(30), skipped: vec![app("bank.exe")], ..Choices::default() };
+        let mut now = All { kept: Kept { next_id: 1000, ..Kept::default() }, ..All::default() };
+        now.add(&text("secret"), Kind::Text, Some(app("bank.exe")), 10);
+        now.add(&text("four"), Kind::Text, None, 11);
+        now.add(&text("two"), Kind::Text, None, 12);
+        now.act(&Action::Choose { choices: Choices { skipped: vec![app("chat.exe")], ..Choices::default() } }, 12);
+        now.take_in(before);
+        assert_eq!(texts(&now), ["two", "four", "three", "one"]);
+        let two = &now.kept.copies[0];
+        assert_eq!((two.id, two.pinned, &*two.name, now.kept.next_id), (1003, true, "IBAN", 1003));
+        assert_eq!(now.kept.choices, Choices { days: Some(30), skipped: vec![app("bank.exe"), app("chat.exe")], ..Choices::default() });
+
+        // The user had turned it off.
+        let mut now = all(&["one"]);
+        now.take_in(Kept { choices: Choices { keep: false, ..Choices::default() }, ..Kept::default() });
+        assert!(now.kept.copies.is_empty() && !now.kept.choices.keep);
     }
 
     #[test]

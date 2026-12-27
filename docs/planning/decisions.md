@@ -512,3 +512,14 @@ Decisions taken before this file existed carry the date it was written, 2026-12-
 - **Reason:** The user wants what is on the shelf to be safe whatever happens to the original. The price is room on the disk and a moment for
   large files. The day is for apps that read a dropped file only later. Windows has no simple call that makes a zip.
 - **See:** [shelf.md](../tabs/shelf.md#the-copies)
+
+## 044: A locked list is looked at when its tab opens
+
+- **Date:** 2026-12-28
+- **Situation:** When another program has the list of the notes, the clipboard or the shelf open at the start, the tab starts without it.
+  Windows does not tell when a program closes a file, so the app has to look again by itself.
+- **Decision:** It looks when the tab opens and when the user presses Refresh, and never on a timer. Until then the tab says that the list is
+  locked. What is added meanwhile is written to a second file, and joined with the list later.
+- **Reason:** One look takes only about 20 µs, but a timer would go on for something that hardly ever happens, and the user would not
+  know why the tab is empty. The price: the reminders of older notes stay silent until the list has been read, and the Notes tab says so.
+- **See:** [architecture.md](../systems/architecture.md#sealed-lists)

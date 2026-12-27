@@ -61,6 +61,7 @@ The first of these that is so:
 | Zip ready, with Show in folder and Copy | For 10 s after a zip was made. Its card stands out |
 | Selected | Something is selected |
 | Not found, with Remove and Find the file | The copy of a file was deleted from the app's folder. Its card is yellow. Find begins in the folder of the original and copies the chosen file again |
+| The older items are locked, with Refresh | Another program has the list open; see [The copies](#the-copies) |
 | The number of things | Else |
 
 ### Motion
@@ -90,6 +91,8 @@ The first of these forms that is there:
 - What was half copied when the app ended is deleted at the next start.
 - The list, with its texts and links, is sealed by Windows for this user (DPAPI), as the clipboard's is. The copies are not,
   because other apps open them.
+- A list that cannot be read is moved to `items.broken`. One that another program has locked is left alone, and what is put down
+  meanwhile is kept in `items.waiting`. The copies stay in both cases. See [Sealed lists](../systems/architecture.md#sealed-lists).
 
 ## Dragging out
 
@@ -121,7 +124,7 @@ They are kept with the shelf, not in `settings.json`.
 
 ## Testing
 
-- `shelf.rs`: the limits, undo, what leaves when, names that are taken, copying a folder, the zip, a broken list.
+- `shelf.rs`: the limits, undo, what leaves when, names that are taken, copying a folder, the zip, a list that is locked or broken.
 - `formats.rs`: the names of files that lie nowhere yet.
 - `state.test.ts`: the tiles, the sizes, the date in a zip's name, long names.
 - In a plain browser, `dispatchEvent(new CustomEvent("shelf", { detail: { items: […] } }))` fills the tab.

@@ -44,7 +44,7 @@ with CSS. Rust does not know the island's shapes; it only knows the boxes the we
 | [`src-tauri/src/sign_in.rs`](../../src-tauri/src/sign_in.rs) | Signing in on a page of the browser, for Google and Spotify | [calendar.md](../tabs/calendar.md#google) |
 | [`src-tauri/src/web.rs`](../../src-tauri/src/web.rs) | Writing and reading the texts in web addresses | This document |
 | [`src-tauri/src/weather.rs`](../../src-tauri/src/weather.rs) | The places, their forecasts, and what is told of them | [weather.md](../tabs/weather.md) |
-| [`src-tauri/src/files.rs`](../../src-tauri/src/files.rs) | Replacing a file in one step | [settings.md](settings.md#writing) |
+| [`src-tauri/src/files.rs`](../../src-tauri/src/files.rs) | Replacing a file in one step, and the sealed lists of the notes, the clipboard and the shelf | [settings.md](settings.md#writing), [Sealed lists](#sealed-lists) |
 | [`src-tauri/src/settings.rs`](../../src-tauri/src/settings.rs) | The settings file | [settings.md](settings.md) |
 | [`src-tauri/src/texts.rs`](../../src-tauri/src/texts.rs) | The tray's text in the chosen language | [language.md](language.md) |
 | [`src-tauri/src/win32.rs`](../../src-tauri/src/win32.rs) | Every Windows API call | The document of the part that uses it |
@@ -206,6 +206,27 @@ sequenceDiagram
 
 When the pointer leaves the boxes, Rust lets clicks through to the app below again and reports
 `pointer: null`. The web side closes the island after `CLOSE_DELAY_MS`.
+
+### Sealed lists
+
+The notes, the clipboard and the shelf each keep a list sealed by Windows for this user (DPAPI), with files that belong to it beside it.
+`List` in `files.rs` reads and writes all three, so that a list that cannot be read costs neither itself nor its files:
+
+- **Locked by another program, such as a backup.** It is tried again for about a second. If it stays locked, the tab starts empty and
+  says so, with a Refresh button ([`Locked`](ui.md#components)). The list is looked at again when the tab opens and when Refresh is
+  pressed (`Action::Look`, and `Seen` in the notes), and before a new copy is kept. There is no timer for it
+  ([decision 044](../planning/decisions.md#044-a-locked-list-is-looked-at-when-its-tab-opens)).
+- **The waiting list.** Nothing is written over a locked list. What is added meanwhile goes to `<list>.waiting`, sealed too, so it is
+  still there when the app ends. When the list can be read again, in the tab or at the next start, the two become one, and the
+  waiting list is removed as soon as the whole is written. If the app ends just before that, they are joined a second time, which
+  changes nothing.
+- **Joining.** Each tab does it in its own way (`take_in`; `take_in_list` in `notes.rs`). A setting changed since holds; the others are
+  those of the list. What was copied from an app the user had skipped goes. The notes stay in the home they had, and one connected
+  since counts only if they had none.
+- **Broken.** The list, or the waiting list, is moved to `<list>.broken`.
+- **Their files.** Each tab deletes files that belong to nothing at the start, but not while `List::is_lost`.
+- **Numbers.** Without the list, the numbers in it are not known. New things then count on from `List::first_id`, the seconds since 1970,
+  which counting never reaches, so nothing takes the number or the files of something in the list.
 
 ### In a plain browser
 

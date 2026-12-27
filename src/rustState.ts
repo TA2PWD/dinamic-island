@@ -42,12 +42,16 @@ export function rustState<State extends object, Action>(name: string, empty: Sta
 
   let last: Promise<unknown> = Promise.resolve();
 
-  /** The Rust side does it, and tells how the state is then. */
-  function act(action: Action) {
+  /** As `act`, and ends when it is done. */
+  function ask(action: Action): Promise<unknown> {
     // One after the other: the Rust side takes them up on several threads.
     if (isTauri()) last = last.then(() => invoke(`act_on_${name}`, { action })).catch(console.error);
     else console.info(name, action);
+    return last;
   }
 
-  return { use: (): State => useSyncExternalStore(subscribe, () => state), start, act };
+  /** The Rust side does it, and tells how the state is then. */
+  const act = (action: Action) => void ask(action);
+
+  return { use: (): State => useSyncExternalStore(subscribe, () => state), start, act, ask };
 }

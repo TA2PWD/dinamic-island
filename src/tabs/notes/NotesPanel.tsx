@@ -4,9 +4,10 @@ import { letterOf } from "../../google/state.ts";
 import { useGoogle } from "../../google/store.ts";
 import { t, useLanguage } from "../../i18n/index.ts";
 import { draftOf, foldersOf, sorted, type Staged, type Tag } from "../../notes/state.ts";
-import { act, saveNote, takeDropped, useNotes } from "../../notes/store.ts";
+import { act, ask, saveNote, takeDropped, useNotes } from "../../notes/store.ts";
 import { Button, IconButton } from "../../ui/Button.tsx";
 import { Icon } from "../../ui/Icon.tsx";
+import { Locked } from "../../ui/Locked.tsx";
 import { Swap } from "../../ui/Swap.tsx";
 import { Cards, Folders, NewNote } from "./Cards.tsx";
 import { NoteForm, type Form } from "./NoteForm.tsx";
@@ -42,7 +43,7 @@ export function NotesPanel() {
   const [form, setForm] = useState<Form | null>(null);
   const [refused, setRefused] = useState(0);
 
-  // What waited for an answer is seen here; and what changed on the phone is asked for.
+  // What waited for an answer is seen here; what changed on the phone is asked for, and a locked list looked for.
   useEffect(() => act({ do: "seen" }), []);
   useEffect(() => {
     if (!refused) return;
@@ -249,7 +250,9 @@ export function NotesPanel() {
     screen = (
       <>
         <header>
-          {say(all.folders ? "folders" : "tags", head, all.folders ? 1 : 0)}
+          {all.locked
+            ? say("locked", <Locked title={t("notes.locked")} detail={t("notes.lockedDetail")} look={() => ask({ do: "look" })} />, 1)
+            : say(all.folders ? "folders" : "tags", head, all.folders ? 1 : 0)}
           {right}
         </header>
         <Swap id={shows} place={shows === "folders" ? 1 : 0}>

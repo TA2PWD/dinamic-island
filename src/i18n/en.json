@@ -449,6 +449,8 @@
     "empty": "The clipboard is empty",
     "emptyDetail": "Everything you copy is kept here, on this computer only.",
     "noneHere": "No copies of this kind",
+    "locked": "Older copies are locked",
+    "lockedEmpty": "New copies come here",
     "target": "Will be pasted into \"{{window}}\"",
     "noTarget": "What you pick is copied",
     "keys": "1–8 picks, Esc closes",
@@ -501,6 +503,11 @@
       "shortcutDetail": "Opens the clipboard from anywhere"
     }
   },
+  "locked": {
+    "why": "Open in another program",
+    "still": "Still open in another program",
+    "refresh": "Refresh"
+  },
   "shortcuts": {
     "names": {
       "open": "Open the island",
@@ -552,6 +559,7 @@
       "note": "Add to a note",
       "noteDetail": "Makes a new note"
     },
+    "locked": "Older items are locked",
     "empty": {
       "title": "The shelf is empty",
       "detail": "Drag a file, an image, a link or a text here.",
@@ -639,6 +647,8 @@
     "notRead": "That is no time",
     "refused_one": "{{count}} file could not be added. At most 100 MB, and no folders.",
     "refused_other": "{{count}} files could not be added. At most 100 MB, and no folders.",
+    "locked": "Older notes are locked",
+    "lockedDetail": "They do not remind until then",
     "deleted": "“{{title}}” deleted",
     "undo": "Undo",
     "makeTag": "New tag named “{{name}}”",
@@ -704,6 +714,7 @@
       "ended": "Google's permission has run out. The notes keep working here.",
       "permission": "The account did not allow what the notes need.",
       "turned-off": "The Drive API is off in your Google project. Open its page and turn it on.",
+      "full": "Google Drive is full. Notes without a time and files will sync once there is room.",
       "service": "Google cannot be reached"
     },
     "unsent_one": "{{count}} note will sync when the internet is back",

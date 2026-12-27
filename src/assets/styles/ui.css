@@ -74,6 +74,36 @@
   white-space: nowrap;
 }
 
+/* A tab's list could not be read, in place of what the tab's top row usually says. */
+.locked {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: var(--size-space-md);
+  padding-inline-start: var(--size-locked-inset);
+  white-space: nowrap;
+
+  i {
+    width: var(--size-locked-dot);
+    height: var(--size-locked-dot);
+    flex: none;
+    border-radius: var(--size-radius-full);
+    background: var(--tone);
+  }
+
+  strong {
+    flex: none;
+    font: var(--text-body-medium-strong);
+  }
+
+  small {
+    overflow: hidden;
+    color: var(--color-text-secondary);
+    font: var(--text-caption-medium);
+    text-overflow: ellipsis;
+  }
+}
+
 .button,
 .icon-button {
   display: flex;

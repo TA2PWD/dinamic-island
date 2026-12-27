@@ -53,16 +53,18 @@ export interface Notes {
   home: { account: string; synced: number | null; in_calendar: boolean } | null;
   /** On the way to another home. */
   moving: boolean;
-  problem: "ended" | "permission" | "turned-off" | "service" | null;
+  problem: "ended" | "permission" | "turned-off" | "full" | "service" | null;
   /** How many notes Google does not have the latest of. */
   unsent: number;
+  /** Another program has the list open: only what was written since the start is here, and only that reminds. */
+  locked: boolean;
 }
 
 /** The same as `Action` in notes.rs. */
 export type NotesAction =
   | { do: "tick"; id: number; done: boolean }
   | { do: "snooze" | "answer" | "delete" | "delete-tag"; id: number }
-  | { do: "seen" | "undo" | "stay" | "sync" }
+  | { do: "seen" | "look" | "undo" | "stay" | "sync" }
   | { do: "add-files"; id: number; files: number[] }
   | { do: "remove-file"; id: number; file: number }
   | { do: "open-file"; file: number }
@@ -103,6 +105,7 @@ export const NO_NOTES: Notes = {
   moving: false,
   problem: null,
   unsent: 0,
+  locked: false,
 };
 
 export const DAY = 24 * 60;

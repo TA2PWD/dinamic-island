@@ -61,8 +61,13 @@ and one written as `#3FD9C8`, `rgb(…)` or `hsl(…)` is a colour.
 
 In `clipboard/` in the app's local data folder: `copies` has the list and the tab's settings. `<id>.whole` has all of a
 long or formatted text, or the picture, and `<id>.small` a picture 600 px wide. Each is sealed by Windows for this user
-(DPAPI): another user of the computer cannot read them, but any program run by the user can. A list that cannot be read is
-moved to `copies.broken`. See [decision 040](../planning/decisions.md#040-the-copies-are-kept-sealed-on-the-disk).
+(DPAPI): another user of the computer cannot read them, but any program run by the user can. See
+[decision 040](../planning/decisions.md#040-the-copies-are-kept-sealed-on-the-disk).
+
+A list that cannot be read is moved to `copies.broken`. One that another program has locked is left alone, and what is copied
+meanwhile is kept in `copies.waiting`. The files of the copies stay in both cases. See
+[Sealed lists](../systems/architecture.md#sealed-lists). Which apps are skipped and whether saving is off are in the list too: while it is
+locked everything but the password managers' copies is kept, and what should not have been goes when the two are joined.
 
 ## Screens
 
@@ -112,6 +117,7 @@ depends on the type, then pin and delete. A pinned copy has a field for its name
 | Text from an image | The picture and its text, which can be corrected and pasted. Windows reads it on this computer, in the languages it has a text recognition pack for |
 | Search | Every word must be found in the text, the title, the name or the app, whatever the capitals and accents. `Enter` pastes the first |
 | Recording paused | Saving is off. The old copies can still be used |
+| The list is locked | In place of the filters: the older copies are open in another program, and Refresh. New copies come in below. Not when opened with the shortcut, where the row says which window is pasted into |
 
 ### Motion
 
@@ -134,7 +140,7 @@ Clear all deletes everything but the pinned copies.
 
 ## Testing
 
-- `clipboard.rs`: kinds, colours, duplicates, limits, undo, skipped apps, sealed files and a broken list.
+- `clipboard.rs`: kinds, colours, duplicates, limits, undo, skipped apps, sealed files, and a list that is locked or broken.
 - `formats.rs`: texts, files, pictures and link titles, there and back.
 - `state.test.ts`, `keys.test.ts`: filters, search, codes, arrow keys, reading a pressed shortcut.
 - In a plain browser, `dispatchEvent(new CustomEvent("clipboard", { detail: { copies: […] } }))` fills the tab, and

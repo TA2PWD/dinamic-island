@@ -1019,7 +1019,6 @@
     }
 
     .foot,
-    .trouble,
     .switch-row {
       margin-top: auto;
     }
@@ -1030,16 +1029,6 @@
 
       &:hover {
         background-image: none;
-      }
-    }
-
-    .trouble {
-      display: grid;
-      gap: var(--size-space-sm);
-      justify-items: end;
-
-      p {
-        justify-self: start;
       }
     }
   }

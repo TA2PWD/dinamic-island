@@ -73,6 +73,11 @@
       flex: none;
       max-width: 100%;
     }
+
+    /* The line is inset already. */
+    .locked {
+      padding-inline-start: 0;
+    }
   }
 
   .right {

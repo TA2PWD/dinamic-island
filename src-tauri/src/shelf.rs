@@ -19,9 +19,10 @@ use zip::write::{SimpleFileOptions, ZipWriter};
 
 use crate::calendar::date_of;
 use crate::clipboard::is_link;
+use crate::files::{self, List};
 use crate::formats::{self, Format, Shapes};
 use crate::notes::{file_name, may_open};
-use crate::{files, trace, win32};
+use crate::{trace, win32};
 
 const DAY: u64 = 24 * 60 * 60 * 1000;
 const MOST: usize = 100;
@@ -121,6 +122,8 @@ pub enum Action {
     ShowInFolder { id: u32 },
     Copy { id: u32 },
     Choose { choices: Choices },
+    /// Whether a list that was locked can be read now.
+    Look,
 }
 
 /// The same as in src/shelf/state.ts.
@@ -144,6 +147,8 @@ pub struct Shown {
     choices: Choices,
     /// How many just left and can be brought back.
     left: usize,
+    /// Another program has the list open: only what was put here since the start is shown.
+    locked: bool,
 }
 
 /// Why something was not put on the shelf.
@@ -247,7 +252,7 @@ impl Kept {
 }
 
 impl All {
-    fn shown(&self) -> Shown {
+    fn shown(&self, locked: bool) -> Shown {
         let show = |item: &Item| ShownItem {
             id: item.id,
             kind: item.kind,
@@ -257,7 +262,7 @@ impl All {
             from: item.from.as_ref().map(|from| from.file_name().unwrap_or(from.as_os_str()).to_string_lossy().into_owned()),
             copying: item.copying,
         };
-        Shown { items: self.kept.items.iter().map(show).collect(), choices: self.kept.choices.clone(), left: self.leaving.len() }
+        Shown { items: self.kept.items.iter().map(show).collect(), choices: self.kept.choices.clone(), left: self.leaving.len(), locked }
     }
 
     fn find(&mut self, id: u32) -> Option<&mut Item> {
@@ -304,6 +309,28 @@ impl All {
         let back = self.kept.gone.extract_if(.., |gone| ids.contains(&gone.item.id));
         self.kept.items.extend(back.map(|gone| Item { touched: now, ..gone.item }));
         self.kept.items.sort_by_key(|item| std::cmp::Reverse(item.id));
+    }
+
+    /// Takes in the list that was locked until now. What was put down since comes first.
+    fn take_in(&mut self, mut before: Kept) {
+        // It may have been taken in already; see `List::open`.
+        let known = self.kept.ids();
+        before.items.retain(|item| !known.contains(&item.id));
+        before.gone.retain(|gone| !known.contains(&gone.item.id));
+        let (new, first) = (std::mem::replace(&mut self.kept, before), Choices::default());
+        let choices = &mut self.kept.choices;
+        for (choice, new, first) in [
+            (&mut choices.open, new.choices.open, first.open),
+            (&mut choices.leave, new.choices.leave, first.leave),
+            (&mut choices.old, new.choices.old, first.old),
+        ] {
+            if new != first {
+                *choice = new;
+            }
+        }
+        self.kept.items.splice(0..0, new.items);
+        self.kept.gone.extend(new.gone);
+        self.kept.next_id = new.next_id.max(self.kept.next_id);
     }
 
     fn touch(&mut self, ids: &[u32], now: u64) {
@@ -450,8 +477,6 @@ fn write_zip(to: &Path, parts: &[(String, Part)], done: &mut dyn FnMut(u64) -> b
 
 const FOLDER: &str = "shelf";
 const LIST: &str = "items";
-/// A list that could not be read is moved here, not lost.
-const BROKEN: &str = "items.broken";
 /// Each item's own folder is in here, by its id.
 const FILES: &str = "files";
 /// Where texts and links lie as files while they are dragged together with files.
@@ -466,17 +491,14 @@ fn folders_in(folder: &Path) -> impl Iterator<Item = (u32, PathBuf)> {
     all.filter_map(|one| Some((one.file_name().to_str()?.parse().ok()?, one.path())))
 }
 
-fn load(folder: &Path) -> Kept {
-    let file = folder.join(LIST);
-    if !file.exists() {
-        return Kept::default();
-    }
-    let text = fs::read(&file).ok().and_then(|sealed| win32::unseal(&sealed));
-    text.and_then(|text| serde_json::from_slice(&text).ok()).unwrap_or_else(|| {
-        let _ = fs::rename(&file, folder.join(BROKEN));
-        // Its files stay: a new one must not take the place of one of them.
-        Kept { next_id: folders_in(folder).map(|(id, _)| id).max().unwrap_or(0), ..Kept::default() }
-    })
+/// The shelf, and the list it is kept in.
+fn load(folder: &Path) -> (Kept, List) {
+    let (list, kept) = List::open(folder, LIST, |new, before| {
+        let mut all = All { kept: new, ..All::default() };
+        all.take_in(before);
+        all.kept
+    });
+    (kept.unwrap_or_else(|| Kept { next_id: list.first_id(), ..Kept::default() }), list)
 }
 
 fn forget_dragged() {
@@ -486,14 +508,15 @@ fn forget_dragged() {
 /// The shelf of the running app.
 pub struct Keeper {
     all: Mutex<All>,
+    list: List,
     folder: PathBuf,
 }
 
 impl Keeper {
     pub fn new(folder: &Path) -> Self {
         let folder = folder.join(FOLDER);
-        let kept = load(&folder);
-        Self { all: Mutex::new(All { kept, ..All::default() }), folder }
+        let (kept, list) = load(&folder);
+        Self { all: Mutex::new(All { kept, ..All::default() }), list, folder }
     }
 
     fn all(&self) -> MutexGuard<'_, All> {
@@ -501,7 +524,7 @@ impl Keeper {
     }
 
     pub fn shown(&self) -> Shown {
-        self.all().shown()
+        self.all().shown(self.list.is_locked())
     }
 
     /// Whether the closed island opens for something dragged onto it.
@@ -524,17 +547,42 @@ impl Keeper {
         let result = change(&mut all);
         let kept = all.kept.whole();
         if kept != before {
-            let text = serde_json::to_vec(&kept).map_err(io::Error::from);
-            let sealed = text.and_then(|text| win32::seal(&text).ok_or_else(|| io::Error::other("Windows did not seal it")));
-            if let Err(error) = sealed.and_then(|sealed| files::replace(&self.folder, LIST, &sealed)) {
-                eprintln!("the shelf could not be written: {error}");
-            }
+            self.write(&kept);
         }
         for gone in ids.difference(&all.kept.ids()) {
             let _ = fs::remove_dir_all(self.folder_of(*gone));
         }
-        let _ = app.emit("island://shelf", all.shown());
+        let _ = app.emit("island://shelf", all.shown(self.list.is_locked()));
         result
+    }
+
+    fn write(&self, kept: &Kept) {
+        if let Err(error) = self.list.write(kept) {
+            eprintln!("the shelf could not be written: {error}");
+        }
+    }
+
+    /// Takes in a list that was locked at the start, if it is free now.
+    fn catch_up(&self, app: &AppHandle) {
+        if self.list.is_back() {
+            self.change(app, |all| {
+                if self.list.catch_up(|before| all.take_in(before)) {
+                    self.write(&all.kept.whole());
+                }
+            });
+        }
+    }
+
+    /// Removes what was half copied when the app ended. Not next to a list that could not be read: it may be its files.
+    fn sweep(&self) {
+        if self.list.is_lost() {
+            return;
+        }
+        let all = self.all();
+        let ids = all.kept.ids();
+        for (_, path) in folders_in(&self.folder).filter(|(id, _)| !ids.contains(id)) {
+            let _ = fs::remove_dir_all(path);
+        }
     }
 
     /// Fills the place of an item. `make` writes its file or folder to a path and tells of each part of it, in bytes.
@@ -551,7 +599,7 @@ impl Keeper {
             let mut all = self.all();
             let Some(item) = all.find(id) else { return false };
             item.copying = Some((there * 100).checked_div(item.bytes).unwrap_or(0).min(99) as u8);
-            let _ = app.emit("island://shelf", all.shown());
+            let _ = app.emit("island://shelf", all.shown(self.list.is_locked()));
             true
         };
         let folder = self.folder_of(id);
@@ -643,6 +691,7 @@ impl Keeper {
             }
         };
         match action {
+            Action::Look => self.catch_up(app),
             Action::Open { id } => {
                 let Some(item) = find(id) else { return };
                 let path = self.path_of(&item);
@@ -815,14 +864,7 @@ pub fn load_of_text(text: String, title: Option<String>) -> Option<Load> {
 pub fn tidy(app: &AppHandle) {
     forget_dragged();
     let keeper = app.state::<Keeper>();
-    // What was half copied when the app ended. After a list that could not be read, the files are left to it.
-    if !keeper.folder.join(BROKEN).exists() {
-        let all = keeper.all();
-        let ids = all.kept.ids();
-        for (_, path) in folders_in(&keeper.folder).filter(|(id, _)| !ids.contains(id)) {
-            let _ = fs::remove_dir_all(path);
-        }
-    }
+    keeper.sweep();
     loop {
         let is_due = {
             let all = keeper.all();
@@ -1005,10 +1047,62 @@ mod tests {
     #[test]
     fn a_broken_list_is_set_aside_and_its_files_stay() {
         let place = Place::new("broken");
-        fs::create_dir_all(place.0.join("files/7")).unwrap();
-        fs::write(place.0.join(LIST), "not a list").unwrap();
-        assert_eq!(load(&place.0), Kept { next_id: 7, ..Kept::default() });
-        assert!(place.0.join(BROKEN).exists() && place.0.join("files/7").exists());
-        assert_eq!(load(&place.0), Kept::default());
+        fs::create_dir_all(place.0.join("shelf/files/7")).unwrap();
+        fs::write(place.0.join("shelf").join(LIST), "not a list").unwrap();
+        // Also at the start after that, when no new list was written.
+        for _ in 0..2 {
+            let keeper = Keeper::new(&place.0);
+            keeper.sweep();
+            assert!(keeper.all().kept.items.is_empty() && keeper.all().kept.next_id > 1_700_000_000);
+            assert!(!place.0.join("shelf").join(LIST).exists() && place.0.join("shelf/files/7").exists());
+        }
+    }
+
+    #[test]
+    fn what_was_put_down_while_the_list_was_locked_joins_it() {
+        let mut before = all(&["a.pdf", "b.pdf"]);
+        before.remove(5, |item| item.name == "a.pdf");
+        before.kept.choices = Choices { leave: false, ..Choices::default() };
+        let mut now = All { kept: Kept { next_id: 1000, ..Kept::default() }, ..All::default() };
+        now.add(item(Kind::File, "c.pdf", 1)).unwrap();
+        now.add(item(Kind::File, "d.pdf", 1)).unwrap();
+        now.remove(6, |item| item.name == "c.pdf");
+        now.kept.choices.old = true;
+        now.take_in(before.kept.clone());
+        // It comes a second time when the app ended before the waiting list was removed.
+        now.take_in(before.kept);
+        assert_eq!((names(&now), now.kept.gone.len(), now.kept.next_id), (vec!["d.pdf", "b.pdf"], 2, 1002));
+        assert_eq!(now.kept.choices, Choices { open: true, leave: false, old: true });
+        // What left just now can still be brought back.
+        now.undo(7);
+        assert_eq!(names(&now), ["d.pdf", "c.pdf", "b.pdf"]);
+    }
+
+    #[test]
+    fn a_locked_list_and_its_files_stay() {
+        let place = Place::new("locked");
+        for id in ["7", "8"] {
+            fs::create_dir_all(place.0.join("shelf/files").join(id)).unwrap();
+        }
+        let items = vec![Item { id: 7, ..item(Kind::File, "a.pdf", 1) }];
+        let kept = Kept { items, next_id: 8, ..Kept::default() };
+        load(&place.0.join("shelf")).1.write(&kept).unwrap();
+
+        let locked = files::lock(&place.0.join("shelf").join(LIST));
+        let keeper = Keeper::new(&place.0);
+        keeper.sweep();
+        assert!(keeper.all().kept.items.is_empty() && place.0.join("shelf/files/7").exists());
+        assert!(keeper.shown().locked);
+        drop(locked);
+        // It is taken in once it is free.
+        assert!(keeper.list.catch_up(|before| keeper.all().take_in(before)));
+        assert_eq!(keeper.all().kept.items, kept.items);
+        assert!(!keeper.shown().locked);
+
+        // The next start reads it, and removes only what is not in it.
+        let keeper = Keeper::new(&place.0);
+        keeper.sweep();
+        assert_eq!(keeper.all().kept, kept);
+        assert!(place.0.join("shelf/files/7").exists() && !place.0.join("shelf/files/8").exists());
     }
 }

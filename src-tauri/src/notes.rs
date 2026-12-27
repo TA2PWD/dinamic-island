@@ -20,9 +20,10 @@ use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager};
 
 use crate::calendar::{self, date_of, days_to};
+use crate::files::List;
 use crate::notes_sync::{Item, Place};
 use crate::shelf::Load;
-use crate::{files, google, trace, win32};
+use crate::{google, trace, win32};
 
 const DAY_MINUTES: i64 = 24 * 60;
 const SNOOZE: i64 = 10;
@@ -249,6 +250,8 @@ pub enum Problem {
     Permission,
     /// The Drive or the Calendar API is not turned on.
     TurnedOff,
+    /// Drive has no room left.
+    Full,
     /// No internet, or Google does not answer.
     Service,
 }
@@ -280,6 +283,8 @@ pub enum Action {
     Answer { id: u32 },
     /// The tab is open: what waited for an answer has been seen.
     Seen,
+    /// Whether a list that was locked can be read now. `Seen` looks too.
+    Look,
     Delete { id: u32 },
     Undo,
     /// Files that were picked or dropped, for a note that is there already.
@@ -347,6 +352,8 @@ struct Shown<'a> {
     problem: Option<Problem>,
     /// How many notes Google does not have the latest of.
     unsent: usize,
+    /// Another program has the list open: only what was written since the start is here, and only that reminds.
+    locked: bool,
 }
 
 /// `island://event`; the same as in src/events/catalogue.ts.
@@ -402,7 +409,7 @@ pub fn file_name(name: &str) -> String {
 }
 
 impl All {
-    fn shown(&self) -> Shown<'_> {
+    fn shown(&self, locked: bool) -> Shown<'_> {
         let Kept { notes, tags, folders, home, moving, .. } = &self.kept;
         Shown {
             notes,
@@ -413,6 +420,7 @@ impl All {
             moving: moving.is_some(),
             problem: self.problem.filter(|_| home.is_some()),
             unsent: if home.is_some() { notes.iter().filter(|note| note.unsent).count() } else { 0 },
+            locked,
         }
     }
 
@@ -574,6 +582,46 @@ impl All {
         }
     }
 
+    /// Takes in the list that was locked until now, and puts what was written since into it.
+    fn take_in_list(&mut self, before: Kept) {
+        let mut new = std::mem::replace(&mut self.kept, before);
+        let kept = &mut self.kept;
+        kept.next_id = new.next_id.max(kept.next_id);
+        kept.folders |= new.folders;
+        for tag in new.tags {
+            let Some(known) = kept.tags.iter().find(|known| plain_name(&known.name) == plain_name(&tag.name)) else {
+                kept.tags.push(tag);
+                continue;
+            };
+            let notes = new.notes.iter_mut().chain(self.leaving.iter_mut().map(|one| &mut one.note));
+            notes.filter(|note| note.tag == Some(tag.id)).for_each(|note| note.tag = Some(known.id));
+        }
+        // The notes go on living where they did. An account connected since is their home only if they had none.
+        let account = |home: &Option<Home>| home.as_ref().map(|home| home.account.clone());
+        if kept.home.is_none() && new.home.is_some() {
+            (kept.home, kept.moving, kept.former) = (new.home, new.moving, new.former);
+            kept.gone.extend(new.gone);
+            kept.notes.iter_mut().for_each(|note| note.unsent = true);
+        } else if kept.home.is_some() && account(&kept.home) != account(&new.home) {
+            for note in &mut new.notes {
+                (note.place, note.unsent) = (None, true);
+                note.files.iter_mut().for_each(|file| file.drive = None);
+            }
+        }
+        for note in new.notes {
+            // From Google it may have come a second time.
+            match kept.notes.iter_mut().find(|known| known.uid == note.uid) {
+                Some(known) if note.changed > known.changed => {
+                    let (id, place, mut files) = (known.id, known.place.take(), std::mem::take(&mut known.files));
+                    files.extend(note.files.into_iter().filter(|file| file.drive.is_none()));
+                    *known = Note { id, place, files, unsent: true, ..note };
+                }
+                Some(_) => {}
+                None => kept.notes.push(note),
+            }
+        }
+    }
+
     /// Something the accounts tell: the one asked for may now be used, or the home is gone.
     fn accounts_changed(&mut self, accounts: &[google::Account]) {
         let is_known = |account: &str| accounts.iter().any(|one| one.id == account);
@@ -644,7 +692,7 @@ impl All {
                     home.in_calendar = *on;
                 }
             }
-            Action::OpenFile { .. } | Action::Sync => {}
+            Action::OpenFile { .. } | Action::Sync | Action::Look => {}
         }
     }
 
@@ -690,10 +738,7 @@ impl All {
 
 const FOLDER: &str = "notes";
 const LIST: &str = "notes";
-/// A list that could not be read is moved here, not lost.
-const BROKEN: &str = "notes.broken";
 const FILES: &str = "files";
-
 pub fn clock() -> u64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |since| since.as_millis() as u64)
 }
@@ -710,17 +755,14 @@ fn folders_in(folder: &Path) -> impl Iterator<Item = (u32, PathBuf)> {
     all.filter_map(|one| Some((one.file_name().to_str()?.parse().ok()?, one.path())))
 }
 
-fn load(folder: &Path) -> Kept {
-    let file = folder.join(LIST);
-    if !file.exists() {
-        return Kept::default();
-    }
-    let text = fs::read(&file).ok().and_then(|sealed| win32::unseal(&sealed));
-    text.and_then(|text| serde_json::from_slice(&text).ok()).unwrap_or_else(|| {
-        let _ = fs::rename(&file, folder.join(BROKEN));
-        // Its files stay: a new one must not take the place of one of them.
-        Kept { next_id: folders_in(folder).map(|(id, _)| id).max().unwrap_or(0), ..Kept::default() }
-    })
+/// The notes, and the list they are kept in.
+fn load(folder: &Path) -> (Kept, List) {
+    let (list, kept) = List::open(folder, LIST, |new, before| {
+        let mut all = All { kept: new, ..All::default() };
+        all.take_in_list(before);
+        all.kept
+    });
+    (kept.unwrap_or_else(|| Kept { next_id: list.first_id(), ..Kept::default() }), list)
 }
 
 /// The notes of the running app.
@@ -728,6 +770,7 @@ pub struct Keeper {
     all: Mutex<All>,
     /// The web side listens: reminders can be told.
     listening: AtomicBool,
+    list: List,
     folder: PathBuf,
     /// Asks for a sync.
     wake: Sender<()>,
@@ -736,21 +779,21 @@ pub struct Keeper {
 impl Keeper {
     pub fn new(folder: &Path, wake: Sender<()>) -> Self {
         let folder = folder.join(FOLDER);
-        let is_whole = !folder.join(BROKEN).exists();
-        let all = All { kept: load(&folder), ..All::default() };
+        let (kept, list) = load(&folder);
+        let all = All { kept, ..All::default() };
         // Files picked for a note that was never saved, or of one deleted just before the end. Not next to a list that
         // could not be read: they may be its files.
-        if is_whole && !folder.join(BROKEN).exists() {
+        if !list.is_lost() {
             let needed = all.file_ids();
             for (_, path) in folders_in(&folder).filter(|(id, _)| !needed.contains(id)) {
                 let _ = fs::remove_dir_all(path);
             }
         }
-        Self { all: Mutex::new(all), listening: AtomicBool::new(false), folder, wake }
+        Self { all: Mutex::new(all), listening: AtomicBool::new(false), list, folder, wake }
     }
 
     pub fn shown(&self) -> serde_json::Value {
-        serde_json::to_value(self.all().shown()).unwrap_or_default()
+        serde_json::to_value(self.all().shown(self.list.is_locked())).unwrap_or_default()
     }
 
     /// The web side has begun to listen.
@@ -785,16 +828,28 @@ impl Keeper {
         for gone in files.difference(&all.file_ids()) {
             let _ = fs::remove_dir_all(self.file_folder(*gone));
         }
-        let _ = app.emit("island://notes", serde_json::to_value(all.shown()).unwrap_or_default());
+        let _ = app.emit("island://notes", serde_json::to_value(all.shown(self.list.is_locked())).unwrap_or_default());
         result
     }
 
     fn write(&self, kept: &Kept) {
-        let text = serde_json::to_vec(kept).map_err(io::Error::from);
-        let sealed = text.and_then(|text| win32::seal(&text).ok_or_else(|| io::Error::other("Windows did not seal it")));
-        if let Err(error) = sealed.and_then(|sealed| files::replace(&self.folder, LIST, &sealed)) {
+        if let Err(error) = self.list.write(kept) {
             eprintln!("the notes could not be written: {error}");
         }
+    }
+
+    /// Takes in a list that was locked at the start, if it is free now.
+    fn catch_up(&self, app: &AppHandle) {
+        if !self.list.is_back() {
+            return;
+        }
+        self.change(app, |all| {
+            if self.list.catch_up(|before| all.take_in_list(before)) {
+                self.write(&all.kept);
+            }
+        });
+        // It says where the notes live.
+        self.accounts_changed(app);
     }
 
     fn file_folder(&self, id: u32) -> PathBuf {
@@ -828,6 +883,8 @@ impl Keeper {
     pub fn act(&self, app: &AppHandle, action: Action, done: String) {
         match &action {
             Action::Sync => return self.sync(),
+            Action::Look => return self.catch_up(app),
+            Action::Seen => self.catch_up(app),
             Action::OpenFile { file } => {
                 let Some(file) = self.find_file(*file) else { return };
                 let path = self.path_of(&file);
@@ -999,6 +1056,10 @@ mod tests {
         all.save(draft, format!("uid of {title}"), now(), 1000).unwrap()
     }
 
+    fn titles(all: &All) -> Vec<&str> {
+        all.kept.notes.iter().map(|note| &*note.title).collect()
+    }
+
     fn told(all: &mut All, now: i64) -> usize {
         all.remind(now).len()
     }
@@ -1133,6 +1194,150 @@ mod tests {
         // The account was removed: the notes stay here.
         all.accounts_changed(&[]);
         assert_eq!((all.kept.home.as_ref(), all.kept.notes.len()), (None, 1));
+    }
+
+    /// One without a list, that counts on from a number of its own, with these notes.
+    fn since(notes: &[&str]) -> All {
+        let mut all = All { kept: Kept { next_id: 1000, ..Kept::default() }, ..All::default() };
+        for title in notes {
+            add(&mut all, title, None, None);
+        }
+        all
+    }
+
+    #[test]
+    fn notes_written_while_the_list_was_locked_join_it() {
+        let mut before = all();
+        let (home, car) = (before.tag_named("Ev işleri", None), before.tag_named("Araba", None));
+        let oil = add(&mut before, "Oil", None, None);
+        before.find(oil).unwrap().tag = car;
+
+        let mut now = since(&["Milk", "Wash", "Old"]);
+        let (same, own) = (now.tag_named("ev_işleri", None), now.tag_named("Okul", None));
+        (now.kept.notes[0].tag, now.kept.notes[1].tag, now.kept.notes[2].tag) = (same, own, same);
+        now.act(&Action::Delete { id: 1003 }, 0, 1);
+        now.take_in_list(before.kept);
+
+        assert_eq!(titles(&now), ["Oil", "Milk", "Wash"]);
+        assert_eq!(now.kept.notes.iter().map(|note| note.tag).collect::<Vec<_>>(), [car, home, own]);
+        assert_eq!(now.kept.tags.len(), 3);
+        // They go to where the notes live.
+        assert_eq!(now.kept.home.as_ref().unwrap().account, "1");
+        assert!(now.kept.notes.iter().all(|note| note.unsent && note.place.is_none()));
+        // One deleted since can still be brought back, with its tag.
+        now.act(&Action::Undo, 0, 1);
+        assert_eq!((now.kept.notes[3].tag, now.kept.next_id), (home, 1005));
+    }
+
+    #[test]
+    fn an_account_connected_while_the_list_was_locked() {
+        // The notes had no home: now all of them go there.
+        let mut now = since(&["Milk"]);
+        now.move_in("2".into());
+        let mut before = since(&["Oil"]).kept;
+        before.notes[0].unsent = false;
+        now.take_in_list(before);
+        assert_eq!(now.kept.home.as_ref().unwrap().account, "2");
+        assert!(now.kept.notes.iter().all(|note| note.unsent));
+
+        // They lived there already, and came from there a second time; one was changed since.
+        let place = Some(Place::drive("x".into()));
+        let mut before = all();
+        for title in ["Oil", "Milk"] {
+            let id = add(&mut before, title, None, None);
+            let note = before.find(id).unwrap();
+            (note.place, note.unsent) = (place.clone(), false);
+            note.files = vec![File { id: 7, name: "a.pdf".into(), bytes: 1, drive: Some("f".into()) }];
+        }
+        let mut now = All { kept: before.kept.clone(), ..All::default() };
+        now.kept.notes.iter_mut().for_each(|note| note.id += 1000);
+        (now.kept.notes[1].text, now.kept.notes[1].changed) = ("2 litres".into(), 5000);
+        now.take_in_list(before.kept.clone());
+        assert_eq!(now.kept.notes[0], before.kept.notes[0]);
+        let milk = Note { text: "2 litres".into(), changed: 5000, unsent: true, ..before.kept.notes[1].clone() };
+        assert_eq!(now.kept.notes[1..], [milk]);
+
+        // In another account since: what is there means nothing here.
+        let mut now = since(&["Wash"]);
+        now.move_in("2".into());
+        (now.kept.notes[0].place, now.kept.notes[0].unsent) = (place, false);
+        now.take_in_list(before.kept);
+        assert_eq!(now.kept.home.as_ref().unwrap().account, "1");
+        assert!(now.kept.notes[2].place.is_none() && now.kept.notes[2].unsent);
+    }
+
+    /// A folder with a list of one note and its file, gone at its end.
+    struct Disk(PathBuf);
+
+    impl Disk {
+        fn new(name: &str, list: &[u8]) -> Self {
+            let place = std::env::temp_dir().join(format!("dinamic-island-notes-{name}-{}", std::process::id()));
+            let _ = fs::remove_dir_all(&place);
+            fs::create_dir_all(place.join("notes/files/7")).unwrap();
+            fs::write(place.join("notes/files/7/a.pdf"), "a").unwrap();
+            fs::write(place.join("notes").join(LIST), list).unwrap();
+            Self(place)
+        }
+
+        fn has(&self, name: &str) -> bool {
+            self.0.join("notes").join(name).exists()
+        }
+
+        fn keeper(&self) -> Keeper {
+            Keeper::new(&self.0, std::sync::mpsc::channel().0)
+        }
+    }
+
+    impl Drop for Disk {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.0);
+        }
+    }
+
+    fn list() -> Vec<u8> {
+        let files = vec![File { id: 7, name: "a.pdf".into(), bytes: 1, drive: None }];
+        let notes = vec![Note { id: 1, title: "Oil".into(), files, ..Note::default() }];
+        win32::seal(&serde_json::to_vec(&Kept { notes, next_id: 7, ..Kept::default() }).unwrap()).unwrap()
+    }
+
+    #[test]
+    fn a_locked_list_and_its_files_stay() {
+        let place = Disk::new("locked", &list());
+        let locked = crate::files::lock(&place.0.join("notes").join(LIST));
+        let keeper = place.keeper();
+        assert!(keeper.all().kept.notes.is_empty() && place.has("files/7/a.pdf"));
+        assert!(keeper.all().kept.next_id > 1_700_000_000);
+        assert_eq!(keeper.shown()["locked"], true);
+        // What is written meanwhile is kept, also when the app ends.
+        add(&mut keeper.all(), "Milk", None, None);
+        keeper.write(&keeper.all().kept);
+        assert_eq!(titles(&place.keeper().all()), ["Milk"]);
+        drop(locked);
+        assert_eq!(titles(&place.keeper().all()), ["Oil", "Milk"]);
+        // It is taken in once it is free.
+        assert!(keeper.list.catch_up(|before| keeper.all().take_in_list(before)));
+        keeper.write(&keeper.all().kept);
+        assert_eq!((titles(&place.keeper().all()), &keeper.shown()["locked"]), (vec!["Oil", "Milk"], &false.into()));
+        assert!(place.has("files/7/a.pdf"));
+    }
+
+    #[test]
+    fn a_broken_list_is_set_aside_and_its_files_stay() {
+        let place = Disk::new("broken", b"not a list");
+        // Also at the start after that, when no new list was written.
+        for _ in 0..2 {
+            let keeper = place.keeper();
+            assert!(keeper.all().kept.notes.is_empty() && keeper.all().kept.next_id > 1_700_000_000);
+            assert!(!place.has(LIST) && place.has("files/7/a.pdf"));
+        }
+    }
+
+    #[test]
+    fn files_of_no_note_go_at_the_start() {
+        let place = Disk::new("sweep", &list());
+        fs::create_dir_all(place.0.join("notes/files/8")).unwrap();
+        place.keeper();
+        assert!(place.has("files/7/a.pdf") && !place.has("files/8"));
     }
 
     #[test]

@@ -5,9 +5,10 @@ import { t, useLanguage } from "../../i18n/index.ts";
 import { draftOf } from "../../notes/state.ts";
 import { saveNote, takeDropped } from "../../notes/store.ts";
 import { bytesOf, shortName, zipDate, type Choices, type Refused } from "../../shelf/state.ts";
-import { act, findShelved, shelveDropped, useMissing, useShelf, zipShelved } from "../../shelf/store.ts";
+import { act, ask, findShelved, shelveDropped, useMissing, useShelf, zipShelved } from "../../shelf/store.ts";
 import { Button, IconButton } from "../../ui/Button.tsx";
 import { Icon, type IconName } from "../../ui/Icon.tsx";
+import { Locked } from "../../ui/Locked.tsx";
 import { Swap } from "../../ui/Swap.tsx";
 import { SwitchRow } from "../../ui/Switch.tsx";
 import { useOpenTab } from "../open.ts";
@@ -21,7 +22,7 @@ const ZIP_MS = 10_000;
 const CHOICES = ["open", "leave", "old"] as const satisfies (keyof Choices)[];
 
 /** What the row above the cards can be; a later one comes from the right. */
-const LINES = ["count", "missing", "chosen", "zip", "left", "refused"] as const;
+const LINES = ["count", "locked", "missing", "chosen", "zip", "left", "refused"] as const;
 
 /** Where each screen stands: the settings come from the right, the others fade in. */
 const SCREENS = { places: 0, bare: 0, list: 0, settings: 1 } as const;
@@ -66,7 +67,7 @@ function Target({ to, icon, over }: { to: "shelf" | "note"; icon: IconName; over
 
 export function ShelfPanel() {
   const language = useLanguage();
-  const { items, choices, left } = useShelf();
+  const { items, choices, left, locked } = useShelf();
   const [missing, lookForMissing] = useMissing(items);
   const [settings, setSettings] = useState(false);
   const [picked, setPicked] = useState(NOTHING);
@@ -75,6 +76,11 @@ export function ShelfPanel() {
   const [refused, setRefused] = usePassing<{ title: string; detail?: string }>(NOTICE_MS);
   const [made, setMade] = usePassing<{ id: number; count: number }>(ZIP_MS);
   const openTab = useOpenTab();
+
+  // The other program may have closed the list since.
+  useEffect(() => {
+    if (locked) act({ do: "look" });
+  }, [locked]);
 
   const refuse = (what: Refused | null) => what && setRefused({ title: t(`shelf.refused.${what.why}`, { name: shortName(what.name) }), detail: t(`shelf.refused.${what.why}Detail`) });
   const toNote = async () => {
@@ -122,6 +128,15 @@ export function ShelfPanel() {
       {settingsButton}
     </Say>
   );
+  if (locked) {
+    line = "locked";
+    head = (
+      <div className="line">
+        <Locked title={t("shelf.locked")} look={() => ask({ do: "look" })} />
+        <span className="right">{settingsButton}</span>
+      </div>
+    );
+  }
   if (lost) {
     line = "missing";
     head = (

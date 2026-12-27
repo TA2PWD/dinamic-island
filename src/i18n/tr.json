@@ -449,6 +449,8 @@
     "empty": "Pano boş",
     "emptyDetail": "Kopyaladığın her şey burada birikir, yalnızca bu bilgisayarda durur.",
     "noneHere": "Bu türde kopya yok",
+    "locked": "Eski kopyalar kilitli",
+    "lockedEmpty": "Yeni kopyalar buraya gelir",
     "target": "\"{{window}}\" penceresine yapıştırılacak",
     "noTarget": "Seçtiğin panoya kopyalanacak",
     "keys": "1–8 seçer, Esc kapatır",
@@ -501,6 +503,11 @@
       "shortcutDetail": "Panoyu her yerden açar"
     }
   },
+  "locked": {
+    "why": "Başka bir programda açık",
+    "still": "Hâlâ başka bir programda açık",
+    "refresh": "Yenile"
+  },
   "shortcuts": {
     "names": {
       "open": "Adayı açma",
@@ -552,6 +559,7 @@
       "note": "Nota ekle",
       "noteDetail": "Yeni bir not olur"
     },
+    "locked": "Eski öğeler kilitli",
     "empty": {
       "title": "Raf boş",
       "detail": "Dosya, görsel, bağlantı ya da metin sürükleyip bırak.",
@@ -639,6 +647,8 @@
     "notRead": "Saat anlaşılmadı",
     "refused_one": "{{count}} dosya eklenemedi. En çok 100 MB, klasör olmaz.",
     "refused_other": "{{count}} dosya eklenemedi. En çok 100 MB, klasör olmaz.",
+    "locked": "Eski notlar kilitli",
+    "lockedDetail": "Açılana kadar hatırlatmazlar",
     "deleted": "“{{title}}” silindi",
     "undo": "Geri al",
     "makeTag": "“{{name}}” adında yeni etiket",
@@ -704,6 +714,7 @@
       "ended": "Google izninin süresi doldu. Notlar burada çalışmaya devam eder.",
       "permission": "Hesap notlar için gereken izinleri vermemiş.",
       "turned-off": "Google projende Drive API kapalı. Sayfasını açıp etkinleştir.",
+      "full": "Google Drive dolu. Zamansız notlar ve dosyalar yer açılınca eşitlenecek.",
       "service": "Google'a ulaşılamıyor"
     },
     "unsent_one": "İnternet gelince {{count}} not eşitlenecek",

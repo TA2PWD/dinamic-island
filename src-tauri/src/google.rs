@@ -135,6 +135,8 @@ pub enum Fail {
     Forbidden,
     /// The service is not turned on in the user's project.
     TurnedOff,
+    /// Drive has no room left.
+    Full,
     NotFound,
     /// No answer, or one that says to try later.
     Service,
@@ -192,6 +194,7 @@ fn parse_fail(status: u32, body: &Value) -> Fail {
     match (status, reason) {
         (401, _) => Fail::Ended,
         (403, "accessNotConfigured") => Fail::TurnedOff,
+        (403, "storageQuotaExceeded") => Fail::Full,
         (403, "rateLimitExceeded" | "userRateLimitExceeded" | "quotaExceeded") => Fail::Service,
         (403, _) => Fail::Forbidden,
         (404 | 410, _) => Fail::NotFound,
@@ -556,6 +559,7 @@ mod tests {
         let because = |reason: &str| json!({ "error": { "errors": [{ "reason": reason }] } });
         assert_eq!(parse_fail(403, &because("accessNotConfigured")), Fail::TurnedOff);
         assert_eq!(parse_fail(403, &because("userRateLimitExceeded")), Fail::Service);
+        assert_eq!(parse_fail(403, &because("storageQuotaExceeded")), Fail::Full);
         assert_eq!(parse_fail(403, &because("forbiddenForNonOrganizer")), Fail::Forbidden);
         assert_eq!(parse_fail(410, &because("deleted")), Fail::NotFound);
         assert_eq!(parse_fail(500, &Value::Null), Fail::Service);

@@ -69,6 +69,10 @@ export function Place({ onBack }: { onBack: () => void }) {
   const files = notes.reduce((sum, note) => sum + note.files.length, 0);
   const count = { notes: notes.length, files };
 
+  // What is wrong with the account that is shown. Connecting again makes no room in Drive.
+  const lost = home && !other && !moving && !google.waiting && problem !== "service" ? problem : null;
+  const helps = lost !== null && lost !== "full";
+
   let side;
   if (google.waiting) {
     side = (
@@ -121,17 +125,13 @@ export function Place({ onBack }: { onBack: () => void }) {
       </>
     );
   } else {
-    const lost = home && problem && problem !== "service" ? problem : null;
     side = (
       <>
         <Used />
         {lost ? (
-          <div className="trouble">
-            <p data-tone="warning">{t(`notes.problem.${lost}`)}</p>
-            <Button onClick={() => (lost === "turned-off" ? askGoogle({ do: "open-page", page: "drive" }) : askGoogle({ do: "add", address: account.address, notes: true }))}>
-              {t(lost === "turned-off" ? "notes.place.openDrive" : "notes.place.reconnect")}
-            </Button>
-          </div>
+          <p className="foot" data-tone="warning">
+            {t(`notes.problem.${lost}`)}
+          </p>
         ) : home ? (
           <SwitchRow label={t("notes.place.inCalendar")} on={home.in_calendar} onChange={(on) => act({ do: "in-calendar", on })} />
         ) : (
@@ -152,6 +152,14 @@ export function Place({ onBack }: { onBack: () => void }) {
         {!home && account && !google.waiting && (
           <Button primary onClick={live}>
             {t("notes.place.connect")}
+          </Button>
+        )}
+        {helps && account && (
+          <Button
+            primary
+            onClick={() => (lost === "turned-off" ? askGoogle({ do: "open-page", page: "drive" }) : askGoogle({ do: "add", address: account.address, notes: true }))}
+          >
+            {t(lost === "turned-off" ? "notes.place.openDrive" : "notes.place.reconnect")}
           </Button>
         )}
         {home && state && <small>{state}</small>}

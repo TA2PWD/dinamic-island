@@ -357,6 +357,18 @@ fn start_again(all: &mut All, kind: Kind) {
     }
 }
 
+/// Sends each of them. One that finds no room in Drive does not hold up the others, and is told at the end.
+fn send_each<T>(all: impl Iterator<Item = T>, send: impl Fn(T) -> Result<(), Fail>) -> Result<(), Fail> {
+    let mut result = Ok(());
+    for one in all {
+        match send(one) {
+            Err(Fail::Full) => result = Err(Fail::Full),
+            sent => sent?,
+        }
+    }
+    result
+}
+
 // --- A round -----------------------------------------------------------------------------
 
 struct Round<'a> {
@@ -636,15 +648,17 @@ impl Round<'_> {
             self.remove(&gone.place, calendar.as_deref())?;
             self.keeper.change(self.app, |all| all.kept.gone.retain(|one| *one != gone));
         }
+        let sent = send_each(kept.notes.iter().filter(|note| note.unsent), |note| self.send_note(note, &kept));
+        if !matches!(sent, Ok(()) | Err(Fail::Full)) {
+            return sent;
+        }
+        // The files come last, and end at the first without room: a large one may be refused only once all of it was sent.
         for note in &kept.notes {
-            if note.unsent {
-                self.send_note(note, &kept)?;
-            }
             for file in note.files.iter().filter(|file| file.drive.is_none()) {
                 self.send_file(note, file)?;
             }
         }
-        Ok(())
+        sent
     }
 }
 
@@ -694,6 +708,7 @@ fn problem_of(fail: Fail) -> Problem {
         Fail::Ended => Problem::Ended,
         Fail::Forbidden => Problem::Permission,
         Fail::TurnedOff => Problem::TurnedOff,
+        Fail::Full => Problem::Full,
         Fail::NotFound | Fail::Service => Problem::Service,
     }
 }
@@ -772,7 +787,8 @@ pub fn follow(app: AppHandle, wakes: Receiver<()>, name: impl Fn() -> String) {
             Ok(()) => while wakes.recv_timeout(SETTLE).is_ok() {},
         }
         let result = round(&app, &keeper, &name);
-        rest = if result.is_ok() { EVERY } else { AFTER_FAILURE };
+        // Room in Drive does not come by itself, and each try may send a large file again.
+        rest = if matches!(result, Ok(()) | Err(Problem::Full)) { EVERY } else { AFTER_FAILURE };
         if let Err(problem) = result {
             trace::mark("notes", format_args!("{problem:?}"));
         }
@@ -920,6 +936,21 @@ mod tests {
         let added = all.kept.notes.last().unwrap();
         // A copy made there gets a number of its own, and Google learns it.
         assert!(added.uid != uid(1) && added.unsent);
+    }
+
+    #[test]
+    fn a_full_drive_does_not_hold_up_the_other_notes() {
+        let tried = std::cell::RefCell::new(Vec::new());
+        let send = |fail: Fail| {
+            tried.borrow_mut().clear();
+            send_each(1..=3, |note| {
+                tried.borrow_mut().push(note);
+                if note == 1 { Err(fail) } else { Ok(()) }
+            })
+        };
+        assert_eq!((send(Fail::Full), tried.borrow().len()), (Err(Fail::Full), 3));
+        assert_eq!((send(Fail::Service), tried.borrow().len()), (Err(Fail::Service), 1));
+        assert_eq!(problem_of(Fail::Full), Problem::Full);
     }
 
     #[test]

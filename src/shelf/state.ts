@@ -34,14 +34,16 @@ export interface Shelf {
   choices: Choices;
   /** How many just left and can be brought back. */
   left: number;
+  /** Another program has the list open: only what was put here since the start is shown. */
+  locked: boolean;
 }
 
-export const EMPTY: Shelf = { items: [], choices: { open: true, leave: true, old: false }, left: 0 };
+export const EMPTY: Shelf = { items: [], choices: { open: true, leave: true, old: false }, left: 0, locked: false };
 
 export type Action =
   | { do: "remove"; ids: number[] }
   | { do: "open" | "show-in-folder" | "copy"; id: number }
-  | { do: "clear" | "undo" }
+  | { do: "clear" | "undo" | "look" }
   | { do: "choose"; choices: Choices };
 
 /** The first thing that was not taken, and why. */

@@ -41,15 +41,17 @@ export interface Clipboard {
   choices: Choices;
   /** How many were just deleted and can be brought back. */
   deleted: number;
+  /** Another program has the list open: only what was copied since the start is here. */
+  locked: boolean;
 }
 
-export const EMPTY: Clipboard = { copies: [], choices: { keep: true, days: 7, skipped: [] }, deleted: 0 };
+export const EMPTY: Clipboard = { copies: [], choices: { keep: true, days: 7, skipped: [] }, deleted: 0, locked: false };
 
 export type Action =
   | { do: "pin"; id: number; pinned: boolean }
   | { do: "name"; id: number; name: string }
   | { do: "delete" | "open-link" | "show-in-folder"; id: number }
-  | { do: "clear" | "undo" }
+  | { do: "clear" | "undo" | "look" }
   | { do: "choose"; choices: Choices }
   | { do: "copy"; text: string };
 

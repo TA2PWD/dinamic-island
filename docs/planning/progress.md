@@ -3,6 +3,15 @@
 What was done, newest first. One heading per date, a short line for each thing done. Open work is in
 [tasks.md](tasks.md); the reasons behind larger choices are in [decisions.md](decisions.md).
 
+## 2026-12-28
+
+- Notes, Clipboard and Shelf: a list that another program has locked at the start no longer costs the tab its files. The tab says so with a
+  Refresh button, looks again whenever it opens, and keeps what is added meanwhile on the disk until the two can be joined
+  ([decision 044](decisions.md#044-a-locked-list-is-looked-at-when-its-tab-opens)). The three share `List` in `files.rs` ([architecture.md](../systems/architecture.md#sealed-lists)).
+- The Notes tab: a full Drive is told as such, and no longer holds up the notes that need no room there ([notes.md](../tabs/notes.md#data)).
+  What its account screen shows when Drive is full, the Drive API is off or the permission ended is in Figma now, and the code follows
+  it: the button moved to the top right, because it stuck out of the card.
+
 ## 2026-12-24
 
 - The Shelf tab: files, folders, pictures, links and texts dropped on the island, kept as copies and dragged out again, several at once,
