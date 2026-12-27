@@ -161,6 +161,9 @@ variables. The `Docs/` and `Illustration/` styles are for the Figma pages only, 
   tabs use `List Row`, `Card`, `Button`, `Icon Button`, `Tab Item`, `Tab Folder`, `Switch`, `Tag` and
   `Icon Tile`.
 - **Name it as the rest.** Component names in English, their descriptions in Turkish; see [Names](#names).
+- **Draw each screen once.** Before adding a screen, look for one that shows the same or nearly the same. Change that one so that it
+  serves both, and say in its label when it shows; do not draw a second one beside it. This holds for settings, connecting, empty
+  states and every other shared screen. A new feature's own section holds only what is found nowhere else.
 - **Keep the file clean.** Delete rejected options and trial frames.
 - **Check every change.** Take a screenshot and look for overflow and overlap.
 - **Keep the prototype in step.** When a tab's scene changes, replace its copy on Prototype.

@@ -13,6 +13,8 @@ under them: the song's lyrics, the queue, and the pinned playlists.
 
 Built, and used with Spotify, a connected account and a browser on Windows 11.
 
+[YouTube Music](#youtube-music) is planned and drawn, and waits for the user's approval of the screens. None of it is built.
+
 ## Figma
 
 - **Page:** Music, `27:703`.
@@ -219,6 +221,78 @@ In Rust: [`music.rs`](../../src-tauri/src/music.rs) (the players), [`lyrics.rs`]
 - **The playlists.** The API does not tell which ones are pinned in Spotify. At first they are Liked Songs and the first
   five of the user's playlists.
 
+## YouTube Music
+
+**Planned, not built.** The island plays YouTube Music itself: it opens music.youtube.com in a hidden window of its own (WebView2,
+which the island already runs on). No browser, other app, extension or Google project is needed
+([decision 048](../planning/decisions.md#048-the-island-plays-youtube-music-itself)). Each screen is drawn once on
+the Music page: what both services share is in "Settings and connecting" (`283:1932`) and "Special states" (`31:2016`), and only what
+YouTube Music does in its own way is in the "YouTube Music" section (`399:2410`). So Figma's settings and its "not connected" screen
+already show both services, ahead of the code.
+
+### When the player is open
+
+The player costs about 450 MB while it is open and nothing while it is closed, so it is open only when it is needed.
+
+| What happens | The player |
+|---|---|
+| A YouTube Music playlist is clicked in the island | Opens, and plays after about 2 s |
+| The song is paused | Stays for 5 minutes, then closes. The trace of the paused song leaves the notch at the same time |
+| Play is pressed after that | Opens again, and goes on with the same song from the same second |
+| Music starts in another player, such as Spotify | Closes at once. A video in a browser does not close it |
+| Spotify plays, or YouTube Music is open in the browser | Never opens. A song in the browser has the controls, without the heart and the queue; its lyrics wait for [issue #3](https://github.com/TA2PWD/dinamic-island/issues/3) |
+| The playlists are looked at | Stays closed: their names and pictures are kept on the disk |
+| The user signs in, or the kept playlists are read again | Opens for a short time |
+
+### What is different from Spotify
+
+| Part | With YouTube Music |
+|---|---|
+| Queue | A click on a song plays it. The row under the pointer is lit, and a play icon shows over its cover |
+| Shuffle | Mixes the queue once. It has no state, so it is never coloured |
+| Advertisement | Without Premium, YouTube plays them. The tab says "Ad" and which song comes next; only pause works, and Next once YouTube lets it be skipped. The island never blocks or skips one by itself, and an ad makes no capsule and is not kept as the last song |
+| Signing in | Google's page in a window of its own. No client ID and no steps |
+
+### Which playlists show
+
+- The playlists view follows the service that plays. When nothing plays, it stays with the one that played last; right after
+  signing in it shows the new one.
+- With both connected, a button beside the settings button, only under the pointer, opens the playlists of the other service.
+  Without it, those of YouTube Music could not be reached while Spotify plays. The view follows the player again when a song starts.
+- Each service has its own choice of six. It is opened from the service's row in the settings, which takes the place of the
+  Playlists row.
+- With neither connected, the message offers both.
+
+### Special states
+
+| State | What shows |
+|---|---|
+| A playlist is starting | Its name in the accent colour, its cover and "Starting" in the player bar; the controls are dimmed |
+| The player was closed after a pause | The song in large, marked "Paused". Play, lyrics, queue and playlists work, the rest is dimmed |
+| The sign-in window is open | A message with Cancel, the same screen as while Spotify's page is open. Closing the window goes back to the screen before |
+| Google ended the session | A message with "Sign in again" in place of the playlists |
+| YouTube changed its page | What cannot be read is hidden, such as the heart; playing and the controls come from Windows and stay |
+
+### Safety
+
+- The page gets none of the island's commands: the hidden window has no permission in `capabilities/`.
+- The island runs its script on music.youtube.com alone, never on Google's sign-in page, and does not read the password.
+- The session is kept by WebView2 in a folder of its own in the app's local data, not in Windows Credential Manager: the page
+  needs its cookies. Signing out deletes the folder.
+
+### Tried before the plan
+
+On 2026-12-28, with a small app outside the repository:
+
+- Playing in a hidden window, without a click; Windows shows its media session, with play, next, previous and seeking.
+- Reading a queue of 50 songs and whether the song is liked.
+- 449 to 461 MB while open. Three seconds after closing, no process was left; it played again after 2.1 s.
+- Signing in with a real account. The session was still there after closing and opening, and the playlists and the liked songs came.
+
+- YouTube Music's page tells no album, signed out. The cover of a recording is square, that of an ad wide.
+
+Not tried yet: liking a song, playing one of the user's own playlists, going on from the same second, and skipping an ad.
+
 ## Actions
 
 - Play, pause, previous, next, shuffle, repeat.
@@ -272,6 +346,8 @@ folder. The permission is in neither.
 
 ## Known gaps
 
+- YouTube Music has no official interface for this. A change of its page can break the heart, the queue and the playlists, and Google
+  can close its sign-in to windows inside apps.
 - Whether Liked Songs can be played as a whole is not known yet: the account it was tried with has none. With none,
   a click on it opens Liked Songs in the Spotify app.
 - While the first 50 of Liked Songs play one by one, a song started in Spotify by itself still marks Liked Songs.

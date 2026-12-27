@@ -557,3 +557,18 @@ Decisions taken before this file existed carry the date it was written, 2026-12-
   know why the tab is empty. The price: the reminders of older notes stay silent until the island has been opened once after the lock is
   gone, and the Notes tab says so.
 - **See:** [architecture.md](../systems/architecture.md#sealed-lists)
+
+## 048: The island plays YouTube Music itself
+
+- **Date:** 2026-12-28
+- **Situation:** The user wants the heart, the queue and the playlists of YouTube Music, as with Spotify. YouTube Music has no official
+  interface; the one of YouTube does not tell the queue, and would find the playing song only by searching. An extension has to be
+  installed in each browser, and the YTM Desktop app by every user, who would have to listen there.
+- **Decision:** The island opens music.youtube.com in a hidden window of its own and plays there. The window is open only while it plays
+  and for 5 minutes after a pause, and closes at once when music starts in another player. The playlists view follows the service that
+  plays, with a button under the pointer for the other one. A song that plays in the browser is shown as before.
+- **Reason:** Nothing has to be installed or registered. The user accepted about 450 MB only while the island plays, since no browser
+  is open then; closing the window was measured to free all of it. Reading the browser's cookies or steering it from outside was
+  ruled out: either would open the user's whole account or browser. The price: a change of YouTube's page can break it, YouTube's
+  terms do not provide for it, and the session is kept by WebView2 and not in Windows Credential Manager.
+- **See:** [music.md](../tabs/music.md#youtube-music)

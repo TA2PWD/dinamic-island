@@ -15,6 +15,8 @@ are done; see [performance.md](performance.md) and [language.md](../systems/lang
   public pages, so that the Google project can be published and the permission does not end every seven days. Draw the steps to a Google project in Figma,
   and add its sizes as variables. See [calendar.md](../tabs/calendar.md#known-gaps).
 - [ ] Music: see whether Liked Songs can be played as a whole, with an account that has some, and measure the bars in the notch. See [music.md](../tabs/music.md#known-gaps).
+- [ ] YouTube Music in the Music tab: planned, drawn and approved. Try what is not tried yet, and write it: the hidden
+  player and signing in first, then the playlists, the queue and the heart. Its motion is talked over last. See [music.md](../tabs/music.md#youtube-music).
 - [ ] Timer: draw in Figma what was added while writing it (the chips under the mode picker, the break-finished capsule),
   and add its sizes as variables.
 - [ ] Shelf: its sizes as variables in Figma.
