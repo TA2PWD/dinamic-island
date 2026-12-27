@@ -3,17 +3,17 @@ import type { IconName } from "../../assets/icons/names.ts";
 import { t, useLanguage } from "../../i18n/index.ts";
 import { Cover } from "../../music/Live.tsx";
 import { Progress } from "../../music/Progress.tsx";
-import { digits, type Action } from "../../music/state.ts";
-import { act, useCover, useMusic, usePosition } from "../../music/store.ts";
+import { digits } from "../../music/state.ts";
+import { act, askYouTube, useCover, useMusic, usePosition, useResumes } from "../../music/store.ts";
 import { Icon, TabIcon } from "../../ui/Icon.tsx";
 import { useOpenTab } from "../open.ts";
 
 /** There is no room for two times that long. */
 const HOUR = 3_600_000;
 
-function Control({ icon, label, disabled, action }: { icon: IconName; label: string; disabled: boolean; action: Action }) {
+function Control({ icon, label, disabled, onPress }: { icon: IconName; label: string; disabled: boolean; onPress: () => void }) {
   return (
-    <button type="button" aria-label={label} title={label} disabled={disabled} onClick={() => act(action)}>
+    <button type="button" aria-label={label} title={label} disabled={disabled} onClick={onPress}>
       <Icon name={icon} />
     </button>
   );
@@ -23,13 +23,16 @@ function Control({ icon, label, disabled, action }: { icon: IconName; label: str
 export function MusicCard() {
   useLanguage();
   const openTab = useOpenTab();
-  const { song, here, playing, can } = useMusic();
+  const { song, here, ad, playing, can } = useMusic();
+  const resumes = useResumes();
   const tint = useCover()?.tint;
   const position = usePosition(250);
   /** Where the pointer holds the progress bar's knob, in milliseconds. */
   const [held, setHeld] = useState<number | null>(null);
   if (!song) return null;
   const at = digits(held ?? position);
+  const title = ad ? t("music.ad") : song.title;
+  const detail = ad ? t("music.adThen", { title: song.title, artist: song.artist }) : song.artist;
   return (
     <div className="card player" style={tint ? ({ "--progress": tint } as CSSProperties) : undefined}>
       <button type="button" className="to-music" aria-label={t("tabs.music")} onClick={() => openTab("music")}>
@@ -40,18 +43,18 @@ export function MusicCard() {
       </button>
       <div className="song">
         <span className="words">
-          <strong title={song.title}>{song.title}</strong>
-          <small title={here ? song.artist : undefined}>{here ? song.artist : t("music.lastPlayed")}</small>
+          <strong title={title}>{title}</strong>
+          <small title={here ? detail : undefined}>{here ? detail : t(resumes ? "music.paused" : "music.lastPlayed")}</small>
         </span>
         <div className="controls">
-          <Control icon="previous" label={t("music.previous")} disabled={!here || !can.previous} action={{ do: "previous" }} />
+          <Control icon="previous" label={t("music.previous")} disabled={!here || !can.previous} onPress={() => act({ do: "previous" })} />
           <Control
             icon={playing ? "pause" : "play"}
             label={t(playing ? "music.pause" : "music.play")}
-            disabled={!here || !can.toggle}
-            action={{ do: playing ? "pause" : "play" }}
+            disabled={!resumes && (!here || !can.toggle)}
+            onPress={() => (resumes ? askYouTube({ do: "resume" }) : act({ do: playing ? "pause" : "play" }))}
           />
-          <Control icon="next" label={t("music.next")} disabled={!here || !can.next} action={{ do: "next" }} />
+          <Control icon="next" label={t("music.next")} disabled={!here || !can.next} onPress={() => act({ do: "next" })} />
           {song.length > 0 && <time>{song.length < HOUR ? `${at} / ${digits(song.length)}` : at}</time>}
         </div>
         <Progress onHold={setHeld} />

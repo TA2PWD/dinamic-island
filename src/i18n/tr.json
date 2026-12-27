@@ -273,8 +273,14 @@
     "songs_one": "{{count}} şarkı",
     "songs_other": "{{count}} şarkı",
     "queueNothing": "Sırada bir şey yok",
-    "queueNothingDetail": "Spotify'da bir şarkı çaldığında sıradakiler burada görünür.",
-    "loading": "Spotify'dan alınıyor",
+    "queueNothingDetail": {
+      "spotify": "Spotify'da bir şarkı çaldığında sıradakiler burada görünür.",
+      "youtube": "YouTube Music'ten bir şarkı çaldığında sıradakiler burada görünür."
+    },
+    "loading": {
+      "spotify": "Spotify'dan alınıyor",
+      "youtube": "YouTube Music'ten alınıyor"
+    },
     "noneChosen": "Seçili liste yok",
     "noneChosenDetail": "Göstermek istediğin listeleri seç.",
     "choose": "Listeleri seç",
@@ -283,13 +289,11 @@
     "glow": "Işıma",
     "glowDetail": "Arkadaki renk kapaktan alınır",
     "spotify": "Spotify",
-    "account": "{{name}} olarak bağlı",
     "notConnected": "Bağlı değil",
     "ended": "Bağlantının süresi doldu",
     "disconnect": "Bağlantıyı kes",
     "connectShort": "Bağla",
     "reconnect": "Yeniden bağla",
-    "change": "Değiştir",
     "chosenWithLiked_one": "Beğenilenler ve {{count}} liste",
     "chosenWithLiked_other": "Beğenilenler ve {{count}} liste",
     "chosen_one": "{{count}} liste",
@@ -304,8 +308,6 @@
       "premium": "Premium hesap ister",
       "message": "Listelerin burada görünecek",
       "messageDetail": "Kontroller ve sözler hesap bağlamadan da çalışır",
-      "endedMessage": "Spotify bağlantısının süresi doldu",
-      "endedDetail": "İzin altı ay geçerlidir. Yeniden bağlaman yeterli.",
       "app": "Spotify geliştirici sayfasında bir uygulama oluştur",
       "openPage": "Sayfayı aç",
       "address": "Yönlendirme adresi olarak bunu ekle",
@@ -315,18 +317,52 @@
       "clientField": "İstemci kimliği",
       "privacy": "Kimlik ve izin yalnızca bu bilgisayarda kalır",
       "go": "Bağlan",
-      "waiting": "Tarayıcıda Spotify'ın sayfası açıldı",
-      "waitingDetail": "Orada izin verince burası kendiliğinden devam eder.",
       "cancel": "Vazgeç",
       "done": "Spotify bağlandı. Bu sayfayı kapatabilirsin."
     },
     "problem": {
       "refused": "Bağlanamadı. Kimliği ve yönlendirme adresini denetle.",
       "service": "Spotify yanıt vermedi",
-      "forbidden": "Spotify izin vermedi. Uygulamanın sahibinde Premium olmalı."
+      "forbidden": "Spotify izin vermedi. Uygulamanın sahibinde Premium olmalı.",
+      "youtube": "YouTube Music yanıt vermedi"
     },
     "retry": "Yeniden dene",
-    "fromPlaylist": "{{name}} listesinden"
+    "fromPlaylist": "{{name}} listesinden",
+    "waiting": {
+      "spotify": "Tarayıcıda Spotify'ın sayfası açıldı",
+      "youtube": "Giriş penceresi açıldı"
+    },
+    "waitingDetail": {
+      "spotify": "Orada izin verince burası kendiliğinden devam eder.",
+      "youtube": "Girişini orada yapınca burası kendiliğinden devam eder"
+    },
+    "endedMessage": {
+      "spotify": "Spotify bağlantısının süresi doldu",
+      "youtube": "YouTube Music oturumun kapandı"
+    },
+    "endedDetail": {
+      "spotify": "İzin altı ay geçerlidir. Yeniden bağlaman yeterli.",
+      "youtube": "Yeniden girince listelerin geri gelir"
+    },
+    "youtube": "YouTube Music",
+    "accountAndLists": "{{name}}, {{lists}}",
+    "signOut": "Çıkış yap",
+    "ad": "Reklam",
+    "adThen": "Ardından {{title}}, {{artist}}",
+    "starting": "Başlatılıyor",
+    "notStarted": "Başlatılamadı",
+    "signIn": {
+      "title": "YouTube Music'e gir",
+      "plays": "Ada kendisi çalar",
+      "playsDetail": "Tarayıcı ya da ek uygulama gerekmez",
+      "opens": "Yalnızca çalarken açılır",
+      "opensDetail": "Çalarken yaklaşık 450 MB bellek kullanır, kapanınca boşaltır",
+      "unofficial": "Resmî bir bağlantı değildir",
+      "unofficialDetail": "YouTube sayfasını değiştirirse kalp, sıra ve listeler çalışmayabilir",
+      "privacy": "Ada şifreni okumaz ve saklamaz. Oturum bu bilgisayarda kalır",
+      "go": "Giriş yap",
+      "again": "Yeniden gir"
+    }
   },
   "calendar": {
     "today": "Bugün",

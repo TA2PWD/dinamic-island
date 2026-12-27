@@ -1,13 +1,14 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { t, useLanguage } from "../../i18n/index.ts";
-import { LIKED, REDIRECT, isClient } from "../../music/spotify.ts";
-import { act, askSpotify, useMusic, useSpotify } from "../../music/store.ts";
+import { LIKED, SERVICES, type ServiceName } from "../../music/services.ts";
+import { REDIRECT, isClient } from "../../music/spotify.ts";
+import { act, askService, askSpotify, askYouTube, useMusic, useServices, useSpotify, useYouTube } from "../../music/store.ts";
 import { Button } from "../../ui/Button.tsx";
 import { SwitchRow } from "../../ui/Switch.tsx";
 import { ScreenHead } from "./parts.tsx";
-import { Waiting } from "./SpotifyViews.tsx";
+import { Waiting, useReconnect } from "./ServiceViews.tsx";
 
-function Row({ title, detail, children }: { title: string; detail: string; children: ReactNode }) {
+function Row({ title, detail, children }: { title: string; detail: string; children?: ReactNode }) {
   return (
     <div className="setting">
       <span>{title}</span>
@@ -17,29 +18,47 @@ function Row({ title, detail, children }: { title: string; detail: string; child
   );
 }
 
+/** A service: whose account it is, what shows of it, and what can be done with it. */
+function ServiceRow({ name, onConnect, onChoose }: { name: ServiceName; onConnect: () => void; onChoose: () => void }) {
+  useLanguage();
+  const { link, account, chosen } = useServices()[name];
+  const reconnect = useReconnect(name);
+  const liked = chosen.includes(LIKED);
+  const lists = t(liked ? "music.chosenWithLiked" : "music.chosen", { count: chosen.length - (liked ? 1 : 0) });
+  const said = {
+    off: t("music.notConnected"),
+    waiting: t(`music.waiting.${name}`),
+    on: account ? t("music.accountAndLists", { name: account, lists }) : lists,
+    ended: t("music.ended"),
+  };
+  const leave = () => (name === "spotify" ? askSpotify({ do: "disconnect" }) : askYouTube({ do: "sign-out" }));
+  const buttons = {
+    off: <Button onClick={onConnect}>{t("music.connectShort")}</Button>,
+    waiting: <Button onClick={() => askService(name, { do: "cancel" })}>{t("music.connect.cancel")}</Button>,
+    on: (
+      <>
+        <Button onClick={onChoose}>{t("music.playlists")}</Button>
+        <Button onClick={leave}>{t(name === "spotify" ? "music.disconnect" : "music.signOut")}</Button>
+      </>
+    ),
+    ended: <Button onClick={reconnect}>{t("music.reconnect")}</Button>,
+  };
+  return (
+    <Row title={t(`music.${name}`)} detail={said[link]}>
+      <span>{buttons[link]}</span>
+    </Row>
+  );
+}
+
 interface Props {
   onBack: () => void;
-  onConnect: () => void;
-  onChoose: () => void;
+  onConnect: (name: ServiceName) => void;
+  onChoose: (name: ServiceName) => void;
 }
 
 export function MusicSettings({ onBack, onConnect, onChoose }: Props) {
   useLanguage();
   const { choices } = useMusic();
-  const { link, account, client, chosen } = useSpotify();
-  const liked = chosen.includes(LIKED);
-  const said = {
-    off: t("music.notConnected"),
-    waiting: t("music.connect.waiting"),
-    on: t("music.account", { name: account ?? "" }),
-    ended: t("music.ended"),
-  };
-  const button = {
-    off: <Button onClick={onConnect}>{t("music.connectShort")}</Button>,
-    waiting: <Button onClick={() => askSpotify({ do: "cancel" })}>{t("music.connect.cancel")}</Button>,
-    on: <Button onClick={() => askSpotify({ do: "disconnect" })}>{t("music.disconnect")}</Button>,
-    ended: <Button onClick={() => askSpotify({ do: "connect", client })}>{t("music.reconnect")}</Button>,
-  };
   return (
     <>
       <ScreenHead title={t("music.settings")} onBack={onBack} />
@@ -56,18 +75,38 @@ export function MusicSettings({ onBack, onConnect, onChoose }: Props) {
           on={choices.glow}
           onChange={(glow) => act({ do: "choose", choices: { ...choices, glow } })}
         />
-        <Row title={t("music.spotify")} detail={said[link]}>
-          {button[link]}
-        </Row>
-        {link === "on" ? (
-          <Row
-            title={t("music.playlists")}
-            detail={t(liked ? "music.chosenWithLiked" : "music.chosen", { count: chosen.length - (liked ? 1 : 0) })}
-          >
-            <Button onClick={onChoose}>{t("music.change")}</Button>
-          </Row>
-        ) : null}
+        {SERVICES.map((name) => (
+          <ServiceRow key={name} name={name} onConnect={() => onConnect(name)} onChoose={() => onChoose(name)} />
+        ))}
       </div>
+    </>
+  );
+}
+
+const ABOUT = ["plays", "opens", "unofficial"] as const;
+
+/** What the island's own player is, before the user signs in to YouTube Music. */
+export function SignIn({ onBack, onDone }: { onBack: () => void; onDone: () => void }) {
+  useLanguage();
+  const { link } = useYouTube();
+  useEffect(() => {
+    if (link === "on") onDone();
+  }, [link, onDone]);
+  if (link === "waiting") return <Waiting name="youtube" />;
+  return (
+    <>
+      <ScreenHead title={t("music.signIn.title")} onBack={onBack} />
+      <div className="rows">
+        {ABOUT.map((one) => (
+          <Row key={one} title={t(`music.signIn.${one}`)} detail={t(`music.signIn.${one}Detail`)} />
+        ))}
+      </div>
+      <footer>
+        <span>{t("music.signIn.privacy")}</span>
+        <Button primary onClick={() => askYouTube({ do: "sign-in" })}>
+          {t("music.signIn.go")}
+        </Button>
+      </footer>
     </>
   );
 }
@@ -88,58 +127,55 @@ export function Connect({ onBack, onDone }: { onBack: () => void; onDone: () => 
     const timer = setTimeout(() => setCopied(false), COPIED_MS);
     return () => clearTimeout(timer);
   }, [copied]);
+  if (link === "waiting") return <Waiting name="spotify" />;
   return (
     <>
       <ScreenHead title={t("music.connect.title")} onBack={onBack}>
         {t("music.connect.premium")}
       </ScreenHead>
-      {link === "waiting" ? (
-        <Waiting />
-      ) : (
-        <form
-          className="steps"
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (isClient(client)) askSpotify({ do: "connect", client: client.trim() });
-          }}
-        >
-          <div className="setting">
-            <b>1</b>
-            <span>{t("music.connect.app")}</span>
-            <Button onClick={() => askSpotify({ do: "open-dashboard" })}>{t("music.connect.openPage")}</Button>
-          </div>
-          <div className="setting">
-            <b>2</b>
-            <span>{t("music.connect.address")}</span>
-            <code>{REDIRECT}</code>
-            <Button
-              onClick={() => {
-                askSpotify({ do: "copy-address" });
-                setCopied(true);
-              }}
-            >
-              {t(copied ? "music.connect.copied" : "music.connect.copy")}
-            </Button>
-          </div>
-          <label className="setting">
-            <b>3</b>
-            <span>{t("music.connect.client")}</span>
-            <input
-              value={client}
-              aria-label={t("music.connect.clientField")}
-              spellCheck={false}
-              autoComplete="off"
-              onChange={(event) => setClient(event.target.value)}
-            />
-          </label>
-          <footer>
-            {problem ? <span data-tone="error">{t(`music.problem.${problem}`)}</span> : <span>{t("music.connect.privacy")}</span>}
-            <Button primary type="submit" disabled={!isClient(client)}>
-              {t("music.connect.go")}
-            </Button>
-          </footer>
-        </form>
-      )}
+      <form
+        className="steps"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (isClient(client)) askSpotify({ do: "connect", client: client.trim() });
+        }}
+      >
+        <div className="setting">
+          <b>1</b>
+          <span>{t("music.connect.app")}</span>
+          <Button onClick={() => askSpotify({ do: "open-dashboard" })}>{t("music.connect.openPage")}</Button>
+        </div>
+        <div className="setting">
+          <b>2</b>
+          <span>{t("music.connect.address")}</span>
+          <code>{REDIRECT}</code>
+          <Button
+            onClick={() => {
+              askSpotify({ do: "copy-address" });
+              setCopied(true);
+            }}
+          >
+            {t(copied ? "music.connect.copied" : "music.connect.copy")}
+          </Button>
+        </div>
+        <label className="setting">
+          <b>3</b>
+          <span>{t("music.connect.client")}</span>
+          <input
+            value={client}
+            aria-label={t("music.connect.clientField")}
+            spellCheck={false}
+            autoComplete="off"
+            onChange={(event) => setClient(event.target.value)}
+          />
+        </label>
+        <footer>
+          {problem ? <span data-tone="error">{t(`music.problem.${problem}`)}</span> : <span>{t("music.connect.privacy")}</span>}
+          <Button primary type="submit" disabled={!isClient(client)}>
+            {t("music.connect.go")}
+          </Button>
+        </footer>
+      </form>
     </>
   );
 }

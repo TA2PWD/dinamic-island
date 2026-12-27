@@ -73,6 +73,7 @@ Inside `docs/`:
 | [`user/usage.md`](user/usage.md) | Using the island |
 | [`user/settings.md`](user/settings.md) | Changing settings |
 | [`user/spotify.md`](user/spotify.md) | Connecting Spotify, step by step |
+| [`user/youtube-music.md`](user/youtube-music.md) | Signing in to YouTube Music, and what to expect of it |
 | [`user/google.md`](user/google.md) | Connecting Google, step by step |
 
 An empty file is not written yet. Do not guess its content: read the code, and ask.

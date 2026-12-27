@@ -5,11 +5,14 @@ What was done, newest first. One heading per date, a short line for each thing d
 
 ## 2026-12-28
 
+- YouTube Music in the Music tab: the hidden player that opens and closes by itself, signing in and out, the playlists, a queue whose songs can be
+  clicked, the heart, shuffle and repeat, and the screens for both services ([music.md](../tabs/music.md#youtube-music)). Tried in the app signed out;
+  the account and the motion come next.
 - Lyrics for every player, not only for Spotify: YouTube Music in the browser, clips, and files without details
   ([decision 049](decisions.md#049-lyrics-are-looked-for-whatever-plays), issue #3). Songs of YouTube Music in the browser make a capsule too.
 - YouTube Music planned with the user and drawn in Figma, joined with the screens of Spotify so that each is there once: the island plays it itself, in a hidden window that is open only
   while it is needed ([decision 048](decisions.md#048-the-island-plays-youtube-music-itself)). Tried outside the app first: the queue, the
-  memory, and signing in with a real account. Nothing of it is in the code yet.
+  memory, and signing in with a real account.
 - Notes, Clipboard and Shelf: a list that another program has locked at the start no longer costs the tab its files. The tab says so with a
   Refresh button, looks again whenever it opens, and keeps what is added meanwhile on the disk until the two can be joined
   ([decision 047](decisions.md#047-a-locked-list-is-looked-at-when-its-tab-opens)). The three share `List` in `files.rs` ([architecture.md](../systems/architecture.md#sealed-lists)).

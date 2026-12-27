@@ -24,6 +24,7 @@ mod notes;
 mod notes_sync;
 mod on_top;
 mod paste;
+mod playlists;
 mod settings;
 mod shelf;
 mod shortcuts;
@@ -38,6 +39,7 @@ mod weather;
 mod web;
 mod win32;
 mod window;
+mod youtube;
 
 use std::path::Path;
 use std::sync::Mutex;
@@ -574,10 +576,20 @@ fn act_on_spotify(action: spotify::Action, app: AppHandle) {
     app.state::<spotify::Keeper>().act(&app, action, done);
 }
 
-/// A cover of Spotify; empty when it did not come. Off the main thread: it waits for the internet.
+#[tauri::command]
+fn youtube(keeper: State<youtube::Keeper>) -> youtube::YouTube {
+    keeper.youtube()
+}
+
+#[tauri::command]
+fn act_on_youtube(action: youtube::Action, keeper: State<youtube::Keeper>) {
+    keeper.wake(youtube::Wake::Do(action));
+}
+
+/// A picture of a music service; empty when it did not come. Off the main thread: it waits for the internet.
 #[tauri::command(async)]
-fn spotify_picture(address: String) -> Response {
-    Response::new(spotify::picture(&address).unwrap_or_default())
+fn service_picture(address: String) -> Response {
+    Response::new(playlists::picture(&address).unwrap_or_default())
 }
 
 fn language(settings: &Settings) -> &'static str {
@@ -641,6 +653,7 @@ pub fn run() {
             act_on_spotify,
             act_on_timers,
             act_on_weather,
+            act_on_youtube,
             announce,
             batteries,
             calendar,
@@ -673,12 +686,12 @@ pub fn run() {
             save_note,
             save_tag,
             search_places,
+            service_picture,
             set_regions,
             settings,
             shelf,
             shelve_dropped,
             spotify,
-            spotify_picture,
             status,
             take_dropped_files,
             take_keyboard,
@@ -688,11 +701,14 @@ pub fn run() {
             turn_volume,
             weather,
             windows_language,
+            youtube,
             zip_shelved
         ])
         .on_window_event(|window, event| {
-            // Alt+F4 while typing in the island closes only the island.
-            if let WindowEvent::CloseRequested { api, .. } = event {
+            // Alt+F4 while typing in the island closes only the island. The window for signing in to YouTube Music does close.
+            if let WindowEvent::CloseRequested { api, .. } = event
+                && window.label() == "island"
+            {
                 api.prevent_close();
                 ask_keyboard(window.app_handle(), Ask::Release);
             }
@@ -712,6 +728,8 @@ pub fn run() {
             let (music_wake, music_wakes) = mpsc::channel();
             app.manage(music::Keeper::new(app.path().app_local_data_dir()?, music_wake));
             app.manage(spotify::Keeper::new(app.path().app_local_data_dir()?));
+            let (youtube_wake, youtube_wakes) = mpsc::channel();
+            app.manage(youtube::Keeper::new(app.path().app_local_data_dir()?, youtube_wake));
             app.manage(batteries::Keeper::new());
             app.manage(claude::Keeper::new(app.path().app_local_data_dir()?));
             app.manage(clipboard::Keeper::new(&app.path().app_local_data_dir()?));
@@ -807,6 +825,8 @@ pub fn run() {
             });
             let playing = app.clone();
             thread::spawn(move || music::follow(playing, music_wakes));
+            let singing = app.clone();
+            thread::spawn(move || youtube::follow(singing, youtube_wakes));
             thread::spawn(move || signals::follow(app, news, arriving));
             Ok(())
         })

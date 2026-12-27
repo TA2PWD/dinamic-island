@@ -1,13 +1,33 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { rustState } from "../rustState.ts";
+import type { ServiceName, ServiceState } from "./services.ts";
 import { NO_SPOTIFY, type Spotify, type SpotifyAction } from "./spotify.ts";
 import { NONE, dimOf, positionAt, tintOf, type Action, type Line, type Music, type Song } from "./state.ts";
+import { NO_YOUTUBE, type YouTube, type YouTubeAction } from "./youtube.ts";
 
 /** What is playing, renewed whenever its player tells of a change. */
 export const { use: useMusic, start: startMusic, act } = rustState<Music, Action>("music", NONE);
 
 export const { use: useSpotify, start: startSpotify, act: askSpotify } = rustState<Spotify, SpotifyAction>("spotify", NO_SPOTIFY);
+
+export const { use: useYouTube, start: startYouTube, act: askYouTube } = rustState<YouTube, YouTubeAction>("youtube", NO_YOUTUBE);
+
+export function useServices(): Record<ServiceName, ServiceState> {
+  return { spotify: useSpotify(), youtube: useYouTube() };
+}
+
+/** What can be asked of either of them. */
+type ServiceAction = Extract<SpotifyAction, YouTubeAction> | { do: "cancel" | "read-playlists" } | { do: "play"; id: string };
+
+export const askService = (name: ServiceName, action: ServiceAction) => (name === "spotify" ? askSpotify(action) : askYouTube(action));
+
+/** The island's own player was closed after a pause, and the song on show can go on. */
+export function useResumes(): boolean {
+  const { here, service, song } = useMusic();
+  const { link, resumes, player } = useYouTube();
+  return !here && song !== null && service === "youtube" && link === "on" && resumes && player === "closed";
+}
 
 /** Where the song is, renewed every `step` milliseconds while it plays and this can be `seen`. */
 export function usePosition(step: number, seen = true): number {
@@ -94,11 +114,11 @@ export function useCover(): Cover | null {
 const pictures = new Map<string, Promise<string | null>>();
 const MOST_PICTURES = 80;
 
-/** A picture of Spotify: the web side itself has no way to the internet. */
+/** A picture of a service: the web side itself has no way to the internet. */
 function loadPicture(address: string): Promise<string | null> {
   const known = pictures.get(address);
   if (known) return known;
-  const loading = invoke<ArrayBuffer>("spotify_picture", { address }).then((bytes) => {
+  const loading = invoke<ArrayBuffer>("service_picture", { address }).then((bytes) => {
     if (!bytes.byteLength) {
       // It did not come: asked again when it is needed again.
       pictures.delete(address);
@@ -136,8 +156,9 @@ let lastLyrics: { key: string; lyrics: Lyrics } | null = null;
 
 /** The lyrics of the song on show, asked for only while this can be seen. */
 export function useLyrics(): Lyrics {
-  const { song, here, choices } = useMusic();
-  const wanted = here && song !== null && choices.lyrics;
+  const { song, here, ad, choices } = useMusic();
+  const resumes = useResumes();
+  const wanted = (here || resumes) && !ad && song !== null && choices.lyrics;
   const key = wanted ? JSON.stringify([song.title, song.artist, song.album, Math.round(song.length / 1000)]) : null;
   const [found, setFound] = useState(lastLyrics);
   useEffect(() => {

@@ -15,6 +15,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use tauri::{AppHandle, Emitter, Manager};
 
+use crate::playlists::{LIKED, NEXT, Playlist, Track, choose, is_picture, same_title};
 use crate::win32::{self, Answer, Request};
 use crate::sign_in::{self, Ask, NotGranted, redirect};
 use crate::{files, trace, web};
@@ -28,15 +29,9 @@ const DASHBOARD: &str = "https://developer.spotify.com/dashboard";
 const SECRET: &str = "Dinamic Island/Spotify";
 /// The port in the address the user registers; Spotify asks for one, and then takes any.
 const REGISTERED_PORT: u16 = 8000;
-/// Stands for Liked Songs among the playlists.
-const LIKED: &str = "liked";
-/// The playlists shown in the tab.
-const SHOWN: usize = 6;
 const PAGE: usize = 50;
 /// At most this many playlists are read.
 const MOST: usize = 200;
-/// The songs kept of the queue: those shown, and a few to move up when the first ones have played.
-const NEXT: usize = 9;
 /// Spotify's servers may learn of a new song a moment after Windows: how long to wait before asking again.
 const ASK_AGAIN: [Duration; 4] =
     [Duration::from_millis(300), Duration::from_millis(600), Duration::from_millis(1200), Duration::from_millis(2000)];
@@ -62,25 +57,6 @@ enum Problem {
     Service,
     /// Spotify does not allow it: the owner of the app has no Premium, or the account is not a user of the app.
     Forbidden,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Playlist {
-    /// Its address in Spotify, like "spotify:playlist:...", or `LIKED`.
-    id: String,
-    /// Empty for Liked Songs: the web side names it in its own language.
-    name: String,
-    count: Option<u32>,
-    picture: Option<String>,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
-pub struct Track {
-    title: String,
-    artist: String,
-    /// In milliseconds.
-    length: u64,
-    picture: Option<String>,
 }
 
 /// Sent to the web side as `island://spotify`; the same as in src/music/spotify.ts.
@@ -172,13 +148,6 @@ fn is_playlist(id: &str) -> bool {
     id.strip_prefix("spotify:playlist:").is_some_and(|rest| !rest.is_empty() && rest.bytes().all(|b| b.is_ascii_alphanumeric()))
 }
 
-/// Only Spotify's own pictures are fetched.
-fn is_picture(address: &str) -> bool {
-    let host = address.strip_prefix("https://").and_then(|rest| rest.split('/').next()).unwrap_or_default();
-    [".scdn.co", ".spotifycdn.com"].iter().any(|end| host.ends_with(end))
-        && host.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'.' || b == b'-')
-}
-
 /// The smallest picture that is still at least `size` wide, or else the first one.
 fn picture_of(images: &Value, size: u64) -> Option<String> {
     let images = images.as_array()?;
@@ -193,6 +162,7 @@ fn parse_track(track: &Value) -> Option<Track> {
     let artist = if artists.is_empty() { track["show"]["name"].as_str().unwrap_or_default().into() } else { artists.join(", ") };
     let images = if track["album"]["images"].is_array() { &track["album"]["images"] } else { &track["images"] };
     Some(Track {
+        id: None,
         title: track["name"].as_str()?.into(),
         artist,
         length: track["duration_ms"].as_u64().unwrap_or(0),
@@ -239,21 +209,6 @@ fn parse_device(answer: &Value) -> Option<String> {
     let active = devices.iter().find(|device| device["is_active"] == true);
     let chosen = active.or_else(|| devices.iter().find(|device| device["type"] == "Computer")).or_else(|| devices.first())?;
     chosen["id"].as_str().map(Into::into)
-}
-
-/// Those that are still there, at most six; without a choice Liked Songs and the first five.
-fn choose(playlists: &[Playlist], chosen: Option<&[String]>) -> Vec<String> {
-    let known = |id: &&String| playlists.iter().any(|playlist| playlist.id == **id);
-    match chosen {
-        Some(chosen) => chosen.iter().filter(known).take(SHOWN).cloned().collect(),
-        None => playlists.iter().take(SHOWN).map(|playlist| playlist.id.clone()).collect(),
-    }
-}
-
-/// The two sources may write a title a little differently.
-fn same_title(a: &str, b: &str) -> bool {
-    let plain = |text: &str| text.chars().filter(|c| c.is_alphanumeric()).flat_map(char::to_lowercase).collect::<String>();
-    plain(a) == plain(b)
 }
 
 /// The user registers the address with `REGISTERED_PORT`; Spotify takes any port of it with PKCE.
@@ -719,22 +674,9 @@ impl Keeper {
     }
 }
 
-/// A cover from Spotify; the web side itself has no way to the internet.
-pub fn picture(address: &str) -> Option<Vec<u8>> {
-    if !is_picture(address) {
-        return None;
-    }
-    let answer = win32::request(Request { method: "GET", address, ..Request::default() }).ok()?;
-    (answer.status == 200).then_some(answer.body)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    fn playlist(id: &str) -> Playlist {
-        Playlist { id: id.into(), name: id.into(), count: Some(1), picture: None }
-    }
 
     #[test]
     fn a_client_id_and_an_address() {
@@ -744,11 +686,6 @@ mod tests {
         assert!(is_playlist("spotify:playlist:37i9dQZF1DX"));
         assert!(!is_playlist("spotify:playlist:"));
         assert!(!is_playlist("https://example.com"));
-        assert!(is_picture("https://i.scdn.co/image/ab67"));
-        assert!(is_picture("https://image-cdn-ak.spotifycdn.com/image/ab"));
-        assert!(!is_picture("https://example.com/i.scdn.co/x"));
-        assert!(!is_picture("https://x@evil.com:1.scdn.co/x"));
-        assert!(!is_picture("http://i.scdn.co/image/ab67"));
     }
 
     #[test]
@@ -769,7 +706,7 @@ mod tests {
         let queue = parse_queue(&json!({ "queue": songs }));
         assert_eq!(queue.len(), NEXT);
         let picture = Some("https://i.scdn.co/b".into());
-        assert_eq!(queue[0], Track { title: "Şarkı 0".into(), artist: "Ezhel, Ceza".into(), length: 207_000, picture });
+        assert_eq!(queue[0], Track { id: None, title: "Şarkı 0".into(), artist: "Ezhel, Ceza".into(), length: 207_000, picture });
         let episode = json!({ "name": "Bölüm", "duration_ms": 1, "show": { "name": "Yayın" }, "images": [] });
         assert_eq!(parse_track(&episode).unwrap().artist, "Yayın");
         assert_eq!(parse_queue(&Value::Null), []);
@@ -810,21 +747,6 @@ mod tests {
     }
 
     #[test]
-    fn the_chosen_playlists() {
-        let all: Vec<Playlist> = [LIKED, "a", "b", "c", "d", "e", "f"].map(playlist).into();
-        assert_eq!(choose(&all, None), [LIKED, "a", "b", "c", "d", "e"]);
-        let chosen = ["f", "gone", "a"].map(String::from);
-        assert_eq!(choose(&all, Some(&chosen)), ["f", "a"]);
-        assert!(choose(&all, Some(&[])).is_empty());
-    }
-
-    #[test]
-    fn titles_are_compared_by_their_letters() {
-        assert!(same_title("Şarkı – (Live)", "şarkı - live"));
-        assert!(!same_title("Aya", "Nefret"));
-    }
-
-    #[test]
     fn a_secret_there_and_back() {
         let name = format!("Dinamic Island/test {}", std::process::id());
         assert_eq!(win32::secret(&name), None);
@@ -844,6 +766,6 @@ mod tests {
         assert_eq!(keeper.ask_token(&values), Err(Fail::Ended));
         let refused = win32::request(Request { method: "PUT", address: &format!("{API}/me/library?uris=x"), ..Request::default() });
         assert_eq!(refused.map(|answer| answer.status), Ok(401));
-        assert_eq!(picture("https://i.scdn.co/image/none"), None);
+        assert_eq!(crate::playlists::picture("https://i.scdn.co/image/none"), None);
     }
 }

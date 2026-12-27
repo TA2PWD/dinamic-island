@@ -13,9 +13,9 @@ const shareAt = (event: PointerEvent<HTMLElement>) => {
 
 /**
  * `Progress Bar` in Figma. A press or a drag jumps to that point of the song. `onHold` tells where the pointer holds
- * the knob, in milliseconds, and `null` when it lets go.
+ * the knob, in milliseconds, and `null` when it lets go. `empty`: what comes has not begun.
  */
-export function Progress({ onHold }: { onHold?: (position: number | null) => void }) {
+export function Progress({ onHold, empty = false }: { onHold?: (position: number | null) => void; empty?: boolean }) {
   useLanguage();
   const { song, here, can } = useMusic();
   const position = usePosition(250);
@@ -26,8 +26,8 @@ export function Progress({ onHold }: { onHold?: (position: number | null) => voi
     setHeld(share);
     onHold?.(share === null ? null : share * length);
   };
-  const on = here && can.seek && length > 0;
-  const share = held ?? (length ? position / length : 0);
+  const on = here && can.seek && length > 0 && !empty;
+  const share = empty ? 0 : (held ?? (length ? position / length : 0));
   return (
     <div
       className="progress"

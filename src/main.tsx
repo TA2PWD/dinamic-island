@@ -10,7 +10,7 @@ import { startClipboard } from "./clipboard/store.ts";
 import { startGoogle } from "./google/store.ts";
 import { chooseLanguage, setLanguage } from "./i18n/index.ts";
 import { loadStatus } from "./island/useStatus.ts";
-import { startMusic, startSpotify } from "./music/store.ts";
+import { startMusic, startSpotify, startYouTube } from "./music/store.ts";
 import { loadSettings, loadWindowsLanguage } from "./settings.ts";
 import { startNotes } from "./notes/store.ts";
 import { startShelf } from "./shelf/store.ts";
@@ -40,6 +40,7 @@ const [settings, start, windowsLanguage] = await Promise.all([
   startMusic(),
   startBatteries(),
   startSpotify(),
+  startYouTube(),
   startCalendar(),
   startGoogle(),
   startClaude(),

@@ -13,6 +13,7 @@ use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager};
 
 use crate::win32::{Media, MediaNews};
+use crate::youtube::{self, Own};
 use crate::{files, trace, win32};
 
 /// A change is told once it has lasted this long: skipping quickly tells only of the last song, and the
@@ -65,6 +66,44 @@ pub struct Reading {
     pub can: Can,
     /// Its cover is as wide as it is high.
     pub square: bool,
+    /// The island plays it itself (`youtube.rs`).
+    pub own: bool,
+    /// An advertisement in the island's own player. Its title and artist are then those of the song after it.
+    pub ad: bool,
+}
+
+/// The app Windows names for whatever plays in WebView2, where the island's own player is.
+const WEBVIEW: &str = "msedgewebview2.exe";
+
+/// Marks the island's own player among the others, and adds what its page tells. Another program may use WebView2 too, so
+/// it is known by its title, and between two songs by `known`, its id until now. It is left out until its page has told
+/// whether a song or an advertisement plays.
+fn mark_own(players: &mut Vec<Reading>, own: Option<&Own>, known: &mut Option<String>) {
+    let Some(own) = own else {
+        *known = None;
+        return;
+    };
+    let ours = |player: &Reading| player.app.eq_ignore_ascii_case(WEBVIEW);
+    if !own.known {
+        players.retain(|player| !ours(player));
+        return;
+    }
+    let find = |is: &dyn Fn(&Reading) -> bool| players.iter().position(|player| ours(player) && is(player));
+    let at = find(&|player| own.told.as_ref() == Some(&player.title))
+        .or_else(|| find(&|player| known.as_ref() == Some(&player.id)))
+        .or_else(|| find(&|_| true));
+    let Some(player) = at.map(|at| &mut players[at]) else { return };
+    *known = Some(player.id.clone());
+    player.own = true;
+    (player.shuffle, player.repeat) = (own.shuffle, own.repeat);
+    if let Some((title, artist)) = &own.ad {
+        player.ad = true;
+        (player.title, player.artist, player.album) = (title.clone(), artist.clone(), String::new());
+        // Jumping or skipping would end the advertisement, and only YouTube may do that.
+        player.can = Can { toggle: player.can.toggle, ..Can::default() };
+    } else {
+        (player.can.shuffle, player.can.repeat) = (true, true);
+    }
 }
 
 /// A program that makes a sound.
@@ -92,11 +131,14 @@ impl Reading {
     /// Not a video: only music makes a capsule and a trace. A browser marks everything alike, so there a song is
     /// known by its album or by its cover: that of a song is square, that of a video wide.
     fn is_music(&self) -> bool {
-        !self.video && (browser(&self.app).is_none() || !self.album.is_empty() || self.square)
+        !self.ad && !self.video && (self.own || browser(&self.app).is_none() || !self.album.is_empty() || self.square)
     }
 
-    fn is_spotify(&self) -> bool {
-        self.app.to_lowercase().contains("spotify")
+    fn service(&self) -> Option<Service> {
+        if self.own {
+            return Some(Service::Youtube);
+        }
+        self.app.to_lowercase().contains("spotify").then_some(Service::Spotify)
     }
 
     /// Whether the sound is this player's.
@@ -108,6 +150,15 @@ impl Reading {
         let program = program.strip_suffix(".exe").unwrap_or(&program);
         browser(&self.app).map_or_else(|| !program.is_empty() && self.app.to_lowercase().contains(program), |name| program == name)
     }
+}
+
+/// A player whose queue, playlists and heart the island knows.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Service {
+    Spotify,
+    /// Only when the island plays it itself.
+    Youtube,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -153,9 +204,11 @@ pub struct Music {
     shuffle: bool,
     repeat: Repeat,
     can: Can,
-    /// Not a video.
+    /// Not a video, and not an advertisement.
     is_music: bool,
-    spotify: bool,
+    /// `song` is the one after the advertisement, with the length of the advertisement.
+    ad: bool,
+    service: Option<Service>,
     /// Names the cover, for `music_cover`; `None` without one.
     cover: Option<u32>,
     choices: Choices,
@@ -272,7 +325,7 @@ impl Music {
                 at: now,
                 rate: 1.0,
                 is_music: true,
-                spotify: self.spotify && same,
+                service: self.service.filter(|_| same),
                 cover: self.cover.filter(|_| same),
                 choices: self.choices,
                 ..Self::default()
@@ -282,7 +335,7 @@ impl Music {
         let song = Song { title: player.title.clone(), artist: player.artist.clone(), album: player.album.clone(), length: player.length };
         // Some players never say when.
         let at = if player.at == 0 || player.at > now { now } else { player.at };
-        let same = self.here && self.song.as_ref().is_some_and(|old| old.title == song.title && old.artist == song.artist);
+        let same = self.here && self.ad == player.ad && self.song.as_ref().is_some_and(|old| old.title == song.title && old.artist == song.artist);
         let ours = counted(self.position, self.at, self.rate, self.playing, now);
         let theirs = counted(player.position, at, player.rate, player.playing, now);
         let steady = same && self.playing == player.playing && self.rate == player.rate && ours.abs_diff(theirs) < STEADY;
@@ -298,7 +351,8 @@ impl Music {
         self.repeat = player.repeat;
         self.can = player.can;
         self.is_music = player.is_music();
-        self.spotify = player.is_spotify();
+        self.ad = player.ad;
+        self.service = player.service();
     }
 }
 
@@ -308,8 +362,8 @@ impl Music {
 struct Kept {
     choices: Choices,
     last: Option<Song>,
-    /// The last song was played by Spotify.
-    spotify: bool,
+    /// What played the last song.
+    service: Option<Service>,
 }
 
 const FILE: &str = "music.json";
@@ -368,6 +422,8 @@ pub enum Wake {
     Do(Command),
     /// By so many percent; the new volume goes back.
     Turn(i32, Sender<Option<u8>>),
+    /// The island's own player is about to play: the others pause.
+    Quiet,
 }
 
 /// The music of the running app.
@@ -387,7 +443,7 @@ impl Keeper {
             song: kept.last.clone(),
             rate: 1.0,
             is_music: true,
-            spotify: kept.spotify,
+            service: kept.service,
             cover: cover.as_deref().map(name_of),
             choices: kept.choices,
             ..Music::default()
@@ -425,6 +481,15 @@ impl Keeper {
         let (answer, answers) = mpsc::channel();
         self.wake.send(Wake::Turn(by, answer)).ok()?;
         answers.recv_timeout(Duration::from_secs(3)).ok()?
+    }
+
+    /// What the island's own player tells of itself has changed.
+    pub fn look_again(&self) {
+        let _ = self.wake.send(Wake::Media(MediaNews::Playback));
+    }
+
+    pub fn quiet(&self) {
+        let _ = self.wake.send(Wake::Quiet);
     }
 
     fn change(&self, app: &AppHandle, change: impl FnOnce(&mut Music)) {
@@ -474,7 +539,7 @@ impl Keeper {
         });
         let music = self.music();
         if player.is_some_and(Reading::is_music) {
-            self.keep(|kept| (kept.last, kept.spotify) = (music.song.clone(), music.spotify));
+            self.keep(|kept| (kept.last, kept.service) = (music.song.clone(), music.service));
             if music.cover != before.cover || music.song != before.song {
                 let kept = match &*self.cover.lock().unwrap() {
                     Some(bytes) => fs::create_dir_all(&self.folder).and_then(|()| fs::write(self.folder.join(COVER), bytes)),
@@ -502,19 +567,43 @@ pub fn follow(app: AppHandle, wakes: Receiver<Wake>) {
             return;
         }
     };
+    let youtube = app.state::<youtube::Keeper>();
     let (mut chooser, mut teller) = (Chooser::default(), Teller::default());
     let mut shown: Option<Reading> = None;
+    let (mut own, mut other): (Option<String>, Option<String>) = (None, None);
+    let mut is_bridged = false;
     let mut news = Some(MediaNews::Song);
     loop {
         if let Some(what) = news.take() {
             // A player between two songs has none for a moment.
-            let players: Vec<Reading> = media.players().into_iter().filter(|player| !player.title.is_empty()).collect();
+            let mut players: Vec<Reading> = media.players().into_iter().filter(|player| !player.title.is_empty()).collect();
+            // A song and an advertisement look alike to Windows, and the page tells which one a new title is.
+            let is_new = |told: String| {
+                let mut titles = players.iter().filter(|player| player.app.eq_ignore_ascii_case(WEBVIEW)).map(|player| &player.title).peekable();
+                titles.peek().is_some() && titles.all(|title| *title != told)
+            };
+            if youtube.own().and_then(|own| own.told).is_some_and(is_new) {
+                youtube.look_now();
+            }
+            let page = youtube.own();
+            mark_own(&mut players, page.as_ref(), &mut own);
+            // Windows forgets the island's own player for a second between two songs. It is still there.
+            let bridged = page.is_some_and(|page| page.known) && !players.iter().any(|player| player.own);
+            let bridged = shown.as_ref().filter(|player| bridged && player.own).cloned();
+            let was_bridged = std::mem::replace(&mut is_bridged, bridged.is_some());
+            players.extend(bridged);
             let mut chosen = chooser.choose(&players).cloned();
             let another = chosen.as_ref().map(|player| (&player.id, &player.title)) != shown.as_ref().map(|old| (&old.id, &old.title));
             trace::mark("music", format_args!("{what:?}"));
-            keeper.show(&app, &media, chosen.as_mut(), what == MediaNews::Song || another);
+            keeper.show(&app, &media, chosen.as_mut(), !is_bridged && (what == MediaNews::Song || another || was_bridged));
             let heard = chosen.as_ref().filter(|player| player.is_music());
             teller.hear(heard.map(|player| (player.title.clone(), player.artist.clone(), player.playing)), Instant::now());
+            // The island's own player makes way for music that begins elsewhere, not for a video.
+            let elsewhere = heard.filter(|player| player.playing && !player.own).map(|player| player.id.clone());
+            if elsewhere.is_some() && elsewhere != other {
+                youtube.wake(youtube::Wake::OtherPlays);
+            }
+            other = elsewhere;
             shown = chosen;
         }
         if let Some(event) = teller.tell(Instant::now()) {
@@ -537,12 +626,28 @@ pub fn follow(app: AppHandle, wakes: Receiver<Wake>) {
                 Wake::Media(MediaNews::Playback) => news = news.or(Some(MediaNews::Playback)),
                 Wake::Do(command) => {
                     if let Some(player) = &shown {
-                        media.command(&player.id, command);
+                        match command {
+                            Command::Shuffle { on } if player.own => youtube.wake(youtube::Wake::Shuffle(on)),
+                            Command::Repeat { mode } if player.own => youtube.wake(youtube::Wake::Repeat(mode)),
+                            _ => media.command(&player.id, command),
+                        }
                     }
                 }
                 Wake::Turn(by, answer) => {
-                    let volume = shown.as_ref().and_then(|player| win32::turn_volume(by, |sound| player.makes(sound)));
-                    let _ = answer.send(volume);
+                    let turn = |player: &Reading| match player.own {
+                        true => youtube.turn(by),
+                        false => win32::turn_volume(by, |sound| player.makes(sound)),
+                    };
+                    let _ = answer.send(shown.as_ref().and_then(turn));
+                }
+                Wake::Quiet => {
+                    // A browser's other pages stay: of them only the one on show is known to be music.
+                    let is_shown = |player: &Reading| shown.as_ref().is_some_and(|shown| shown.id == player.id && shown.is_music());
+                    for player in media.players().iter().filter(|player| player.playing) {
+                        if (player.is_music() || is_shown(player)) && own.as_ref() != Some(&player.id) {
+                            media.command(&player.id, Command::Pause);
+                        }
+                    }
                 }
             }
         }
@@ -695,7 +800,42 @@ mod tests {
         music.follow(None, &last, NOW + 1_000);
         assert_eq!((music.here, music.playing, music.position), (false, false, 11_000));
         assert_eq!(music.song, last);
-        assert!(music.spotify && !music.choices.lyrics);
+        assert!(music.service == Some(Service::Spotify) && !music.choices.lyrics);
+    }
+
+    #[test]
+    fn the_islands_own_player_is_known_among_others() {
+        let all = || vec![player("Spotify.exe", false), Reading { title: "Bir video".into(), ..player("MSEdgeWebView2.exe", true) }, Reading { id: "ours".into(), title: "Sürahi".into(), ..player(WEBVIEW, true) }];
+        let own = |players: &[Reading]| players.iter().position(|player| player.own);
+        let (mut players, mut known) = (all(), None);
+        mark_own(&mut players, None, &mut known);
+        assert_eq!(own(&players), None);
+        // Its page is still loading.
+        mark_own(&mut players, Some(&Own::default()), &mut known);
+        assert_eq!(players.len(), 1);
+        let mut players = all();
+        let told = Own { known: true, told: Some("Sürahi".into()), repeat: Repeat::All, ..Own::default() };
+        mark_own(&mut players, Some(&told), &mut known);
+        assert_eq!((own(&players), known.as_deref()), (Some(2), Some("ours")));
+        assert_eq!((players[2].service(), players[2].repeat, players[2].is_music()), (Some(Service::Youtube), Repeat::All, true));
+        // The next song plays, and the page has not told of it yet.
+        let mut players = all();
+        players[2].title = "Nefret".into();
+        mark_own(&mut players, Some(&told), &mut known);
+        assert_eq!(own(&players), Some(2));
+    }
+
+    #[test]
+    fn an_advertisement_is_not_music_and_only_pauses() {
+        let can = Can { toggle: true, next: true, seek: true, ..Can::default() };
+        let mut players = vec![Reading { can, title: "Bir reklam".into(), ..player(WEBVIEW, true) }];
+        let own = Own { known: true, told: Some("Bir reklam".into()), ad: Some(("Sürahi".into(), "Sagopa Kajmer".into())), ..Own::default() };
+        mark_own(&mut players, Some(&own), &mut None);
+        assert!(!players[0].is_music());
+        assert_eq!(players[0].can, Can { toggle: true, ..Can::default() });
+        let mut music = Music::default();
+        music.follow(Some(&players[0]), &None, NOW);
+        assert_eq!((music.ad, music.song.unwrap().title.as_str()), (true, "Sürahi"));
     }
 
     #[test]

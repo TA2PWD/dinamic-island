@@ -1,7 +1,7 @@
-import { useRef, useState, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { t, useLanguage } from "../../i18n/index.ts";
-import { MOST_PLAYLISTS, moved } from "../../music/spotify.ts";
-import { askSpotify, useSpotify } from "../../music/store.ts";
+import { MOST_PLAYLISTS, moved, type ServiceName } from "../../music/services.ts";
+import { askService, askYouTube, useServices } from "../../music/store.ts";
 import { Icon } from "../../ui/Icon.tsx";
 import { PlaylistCover, ScreenHead, nameOf, songsOf } from "./parts.tsx";
 
@@ -9,14 +9,18 @@ import { PlaylistCover, ScreenHead, nameOf, songsOf } from "./parts.tsx";
 const DRAG_FROM = 5;
 
 /** Which playlists the tab shows, and in what order. A choice takes effect at once. */
-export function Choose({ onBack }: { onBack: () => void }) {
+export function Choose({ name, onBack }: { name: ServiceName; onBack: () => void }) {
   useLanguage();
-  const { playlists, chosen } = useSpotify();
+  const { playlists, chosen } = useServices()[name];
   const list = useRef<HTMLUListElement>(null);
   const start = useRef<{ x: number; id: string } | null>(null);
   /** The order while one is dragged. */
   const [drag, setDrag] = useState<{ id: string; order: string[] } | null>(null);
-  const choose = (next: string[]) => askSpotify({ do: "choose", chosen: next });
+  const choose = (next: string[]) => askService(name, { do: "choose", chosen: next });
+  // The tab reads those of Spotify when it opens. Reading these opens the player, so only now, and not if they are new.
+  useEffect(() => {
+    if (name === "youtube") askYouTube({ do: "read-playlists" });
+  }, [name]);
 
   const order = drag?.order ?? chosen;
   const shown = order.flatMap((id) => playlists.find((playlist) => playlist.id === id) ?? []);

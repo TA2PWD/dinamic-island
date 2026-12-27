@@ -13,7 +13,8 @@ under them: the song's lyrics, the queue, and the pinned playlists.
 
 Built, and used with Spotify, a connected account and a browser on Windows 11.
 
-[YouTube Music](#youtube-music) is planned and drawn, and waits for the user's approval of the screens. None of it is built.
+[YouTube Music](#youtube-music) is written, and matches its screens in Figma. It was tried in the app signed out; with a real account it still has to be
+used, and its motion is not talked over yet.
 
 ## Figma
 
@@ -35,7 +36,7 @@ progress bar with the time played and the length, and the buttons. There is no p
 
 | Playing | Cover | Buttons | Views |
 |---|---|---|---|
-| Spotify, or the last played song | Square | Shuffle, previous, play, next, repeat, and the heart | Lyrics, queue, playlists |
+| Spotify, the island's own YouTube Music, or the last played song | Square | Shuffle, previous, play, next, repeat, and the heart | Lyrics, queue, playlists |
 | A song of another player | Square | Previous, 10 s back, play, 10 s forward, next | Lyrics, playlists |
 | A video | Wide, 16:9; the title takes up to two lines | The same | Playlists |
 
@@ -101,7 +102,7 @@ Everything is one click or the wheel.
 | Move the pointer onto the song in large, or onto the area above the player bar | The settings button shows at the top right |
 | Click 10 s back or forward | The song jumps, but not past its beginning or end |
 | Click the button of the open view | The song shows in large again |
-| Click a song in the queue | Nothing: Spotify's API cannot jump to a song in the queue |
+| Click a song in the queue | With YouTube Music it plays. With Spotify nothing: its API cannot jump to a song in the queue |
 
 ### Special states
 
@@ -113,23 +114,26 @@ Everything is one click or the wheel.
 | The lyrics service did not answer | The same, saying so. They are asked for again when the tab is opened |
 | A video in a browser | The song in large, with a wide cover and the channel. When lyrics are found for it, such as for a clip, it is shown as a song |
 | The player does not allow an action | Its button is dimmed and stays in its place, such as shuffle in a browser |
-| Another player than Spotify is playing | The heart and the queue button are hidden |
+| Another player than Spotify and the island's own YouTube Music is playing | The heart and the queue button are hidden |
 | Nothing playing | The last played song waits, marked "Last played": in large, or in the player bar under an open view. Its buttons are dimmed: its player is closed |
-| Spotify not connected | A connect message replaces the queue and the playlists, and the heart is hidden |
+| No service connected | A connect message replaces the queue and the playlists, and the heart is hidden |
 | Glow turned off | The background stays flat |
 
 The connect message says the user's playlists will show here, and that the controls and lyrics work
-without connecting an account. Under it is a "Connect Spotify" button.
+without connecting an account. Under it is a button for each service. The special states of YouTube Music are
+[in its section](#special-states-1).
 
-### Settings and Spotify
+### Settings and connecting
 
 The settings button opens the settings; the back button returns to the player.
 
 | Screen | What shows |
 |---|---|
-| Settings | Two switches, the Spotify row and the Playlists row; see [Settings](#settings) |
+| Settings | Two switches and a row for each service; see [Settings](#settings) |
 | Connecting Spotify | Three steps: create an app on Spotify's developer page (Open page), add the redirect address to it (Copy), paste the client ID. Then Connect. It says that Premium is needed, and that the ID and the permission stay on this computer |
-| Choosing playlists | The chosen playlists on top, at most six, and the user's others below. A click removes or adds one, dragging changes the order. Liked Songs can be removed too. With six chosen, adding is dimmed. A choice takes effect at once |
+| Signing in to YouTube Music | What it means: the island plays it itself, about 450 MB while it plays, not an official connection. Then Sign in |
+| Waiting for the user | The message alone, with Cancel: Spotify's page is open in the browser, or Google's in a window of its own |
+| Choosing playlists | The same for both services. The chosen playlists on top, at most six, and the user's others below. A click removes or adds one, dragging changes the order. Liked Songs can be removed too. With six chosen, adding is dimmed. A choice takes effect at once |
 
 ## Parts
 
@@ -141,7 +145,8 @@ The settings button opens the settings; the back button returns to the player.
 | Which view shows, and the 10 s jump | [`views.ts`](../../src/tabs/music/views.ts). Pure |
 | `Progress Bar` | [`Progress.tsx`](../../src/music/Progress.tsx), shared with the home page |
 | `Lyrics` | [`LyricsView.tsx`](../../src/tabs/music/LyricsView.tsx) |
-| `Playlist Card`, `Song Row` | [`SpotifyViews.tsx`](../../src/tabs/music/SpotifyViews.tsx) |
+| What the player shows in place of the song: a playlist that starts, an advertisement | [`useHead.tsx`](../../src/tabs/music/useHead.tsx) |
+| `Playlist Card`, `Song Row`, for both services | [`ServiceViews.tsx`](../../src/tabs/music/ServiceViews.tsx) |
 | `Glow` | [`MusicPanel.tsx`](../../src/tabs/music/MusicPanel.tsx), with the three views |
 | The cover and the rest gliding between the two | [`useGlide.ts`](../../src/tabs/music/useGlide.ts) |
 | The queue's movement | [`useMoves.ts`](../../src/tabs/music/useMoves.ts) |
@@ -153,13 +158,15 @@ Outside the tab, in [`src/music/`](../../src/music/), because the closed island 
 | File | Role |
 |---|---|
 | `state.ts` | What is playing, its position, the rows of the lyrics, how much a cover is dimmed. Pure |
-| `spotify.ts` | What Spotify tells. Pure |
-| `store.ts` | Both as they are now; the cover, the pictures, the lyrics and the volume from Rust |
+| `services.ts` | What both services share, and which of them the tab shows. Pure |
+| `spotify.ts`, `youtube.ts` | What each of them tells besides. Pure |
+| `store.ts` | All of them as they are now; the cover, the pictures, the lyrics and the volume from Rust |
 | `Progress.tsx` | The progress bar |
 | `Live.tsx` | The cover, the cover with its ring, and the moving bars |
 
 In Rust: [`music.rs`](../../src-tauri/src/music.rs) (the players), [`lyrics.rs`](../../src-tauri/src/lyrics.rs),
-[`spotify.rs`](../../src-tauri/src/spotify.rs), and `Media`, `turn_volume`, `request` and the secrets in
+[`spotify.rs`](../../src-tauri/src/spotify.rs), [`youtube.rs`](../../src-tauri/src/youtube.rs) with
+[`youtube.js`](../../src-tauri/src/youtube.js), [`playlists.rs`](../../src-tauri/src/playlists.rs) (what the two services share), and `Media`, `turn_volume`, `request` and the secrets in
 [`win32.rs`](../../src-tauri/src/win32.rs).
 
 ## Data
@@ -168,16 +175,16 @@ In Rust: [`music.rs`](../../src-tauri/src/music.rs) (the players), [`lyrics.rs`]
 |---|---|
 | The playing song: title, artist, album, cover, length, position | The media session of Windows |
 | Play state, shuffle, repeat, and what the player allows | The media session of Windows |
-| Volume | The player's own volume in the Windows mixer. For a browser it is that of the whole browser |
+| Volume | The player's own volume in the Windows mixer. For a browser it is that of the whole browser, for the island's own player that of the page |
 | Lyrics with the time of each line | [LRCLIB](https://lrclib.net) |
-| The next six songs and their playlist | Spotify |
-| The playlists: cover, name, number of songs | Spotify |
-| Whether the song is in Liked Songs | Spotify |
+| The next six songs and their playlist | Spotify, or the page of YouTube Music |
+| The playlists: cover, name, number of songs | The same |
+| Whether the song is in Liked Songs | The same |
 | The last played song | Kept by the island |
 
 ### The player
 
-- Windows tells of every change; nothing is polled.
+- Windows tells of every change; nothing is polled, except the page of the island's own player.
 - With several players, the one that began to play last is shown. When it stops while another plays, that one is shown.
 - **Music or a video.** What a player marks as a video is one. A browser marks everything alike, so there it is music
   when it has an album or a square cover: a recording on YouTube Music has no album, but its cover came as 120×120, while clips, videos
@@ -220,19 +227,18 @@ In Rust: [`music.rs`](../../src-tauri/src/music.rs) (the players), [`lyrics.rs`]
 - **Playing a playlist** through the API needs Premium. Without it, the playlist opens in the Spotify app.
 - **Liked Songs** has no documented address for playing. The island tries `spotify:user:<id>:collection`; if Spotify
   refuses it, the first 50 songs play one by one. Spotify does not say then where they come from, so the island remembers.
-- **Pictures** come through Rust, only from Spotify's own hosts; the web side has no way to the internet.
+- **Pictures** come through Rust, only from the hosts of the two services (`playlists.rs`); the web side has no way to the internet.
 - **When Spotify asks for a rest** (429), nothing is asked until the time it gives is over.
 - **The playlists.** The API does not tell which ones are pinned in Spotify. At first they are Liked Songs and the first
   five of the user's playlists.
 
 ## YouTube Music
 
-**Planned, not built.** The island plays YouTube Music itself: it opens music.youtube.com in a hidden window of its own (WebView2,
+The island plays YouTube Music itself: it opens music.youtube.com in a hidden window of its own (WebView2,
 which the island already runs on). No browser, other app, extension or Google project is needed
 ([decision 048](../planning/decisions.md#048-the-island-plays-youtube-music-itself)). Each screen is drawn once on
 the Music page: what both services share is in "Settings and connecting" (`283:1932`) and "Special states" (`31:2016`), and only what
-YouTube Music does in its own way is in the "YouTube Music" section (`399:2410`). So Figma's settings and its "not connected" screen
-already show both services, ahead of the code.
+YouTube Music does in its own way is in the "YouTube Music" section (`399:2410`).
 
 ### When the player is open
 
@@ -240,31 +246,32 @@ The player costs about 450 MB while it is open and nothing while it is closed, s
 
 | What happens | The player |
 |---|---|
-| A YouTube Music playlist is clicked in the island | Opens, and plays after about 2 s |
+| A YouTube Music playlist is clicked in the island | Opens, and plays after 2 to 4 s. Music in other players is paused, so that two songs do not play at once |
 | The song is paused | Stays for 5 minutes, then closes. The trace of the paused song leaves the notch at the same time |
 | Play is pressed after that | Opens again, and goes on with the same song from the same second |
 | Music starts in another player, such as Spotify | Closes at once. A video in a browser does not close it |
 | Spotify plays, or YouTube Music is open in the browser | Never opens. A song in the browser has the controls and the lyrics, without the heart and the queue |
 | The playlists are looked at | Stays closed: their names and pictures are kept on the disk |
-| The user signs in, or the kept playlists are read again | Opens for a short time |
+| The user signs in, or chooses among playlists that were read more than 10 minutes ago | Opens for a short time |
+| It does not begin within 30 s | Closes, and the player bar says so for 6 s |
 
 ### What is different from Spotify
 
 | Part | With YouTube Music |
 |---|---|
 | Queue | A click on a song plays it. The row under the pointer is lit, and a play icon shows over its cover |
-| Shuffle | Mixes the queue once. It has no state, so it is never coloured |
-| Advertisement | Without Premium, YouTube plays them. The tab says "Ad" and which song comes next; only pause works, and Next once YouTube lets it be skipped. The island never blocks or skips one by itself, and an ad makes no capsule and is not kept as the last song |
+| Shuffle | The page's own button. Its state shows as with Spotify; the page may go to another song when it is pressed |
+| Advertisement | Without Premium, YouTube plays them. The tab says "Ad" and which song comes next; only pause works. The island never blocks or skips one: a jump or a shuffle would end it, so they are off, and YouTube takes its "Skip" only from a real click. An ad makes no capsule and is not kept as the last song |
 | Signing in | Google's page in a window of its own. No client ID and no steps |
 
 ### Which playlists show
 
 - The playlists view follows the service that plays. When nothing plays, it stays with the one that played last; right after
   signing in it shows the new one.
+- What the user picked with the button below shows until another service plays.
 - With both connected, a button beside the settings button, only under the pointer, opens the playlists of the other service.
-  Without it, those of YouTube Music could not be reached while Spotify plays. The view follows the player again when a song starts.
-- Each service has its own choice of six. It is opened from the service's row in the settings, which takes the place of the
-  Playlists row.
+  Without it, those of YouTube Music could not be reached while Spotify plays.
+- Each service has its own choice of six, opened from its row in the settings.
 - With neither connected, the message offers both.
 
 ### Special states
@@ -284,18 +291,32 @@ The player costs about 450 MB while it is open and nothing while it is closed, s
 - The session is kept by WebView2 in a folder of its own in the app's local data, not in Windows Credential Manager: the page
   needs its cookies. Signing out deletes the folder.
 
-### Tried before the plan
+### How it works
 
-On 2026-12-28, with a small app outside the repository:
+- **One thread** (`youtube::follow`) owns the window. It rests while the window is closed. While it is open it asks the page
+  how it is: every 0.25 s until it plays, then every second.
+- **`youtube.js`** is the only thing that runs in the page. It reads the queue, the heart, repeat and shuffle, and whether an
+  advertisement plays, from the page's own fields, and presses the page's own buttons. What is missing is told as null, and the
+  tab hides it.
+- **The song, its cover and the controls** come from Windows, as with every other player. Windows calls it
+  `msedgewebview2.exe`, which other apps may be too, so it is known by the title the page gave Windows.
+- **A song or an advertisement** look alike to Windows. So the player is not shown until its page has told, and with each new
+  title the page is asked before anything is shown.
+- **Between two songs** Windows forgets the player for a second. The song before stays meanwhile.
+- **The playlists** are read by the page itself while it plays, or in a window opened for it, and kept in `youtube.json`. The page
+  has at most 8 parts of them read.
+- **Going on:** the song, its playlist and its second are kept when the player closes, also over a restart of the island.
+- **The window** is hidden, not in the taskbar, and opens nothing: no other windows, no downloads, only `https`.
 
-- Playing in a hidden window, without a click; Windows shows its media session, with play, next, previous and seeking.
-- Reading a queue of 50 songs and whether the song is liked.
-- 449 to 461 MB while open. Three seconds after closing, no process was left; it played again after 2.1 s.
-- Signing in with a real account. The session was still there after closing and opening, and the playlists and the liked songs came.
+### Tried
 
-- YouTube Music's page tells no album, signed out. The cover of a recording is square, that of an ad wide.
+On 2026-12-28, in a copy of the app with a folder of its own, signed out and with a public playlist: starting it (3 to 4 s), a song of the
+queue, seeking, volume, repeat, shuffle, pausing, closing (no program of it left 2.5 s later), going on (2.5 s, at the same second), an advertisement,
+signing out (the folder was gone). It used 496 MB in 8 programs. Before that, outside the app, signing in with a real account, whose session
+was still there after closing.
 
-Not tried yet: liking a song, playing one of the user's own playlists, going on from the same second, and skipping an ad.
+Not tried yet: in the app with a real account, so its playlists, the heart, a playlist of the user's own and Liked Songs; and what the page's
+question "still there?" does after hours of playing.
 
 ## Actions
 
@@ -305,7 +326,8 @@ Not tried yet: liking a song, playing one of the user's own playlists, going on 
 - Play a pinned playlist.
 - Add the playing song to Liked Songs, or remove it.
 - Choose the playlists and their order.
-- Connect and disconnect a Spotify account.
+- Connect and disconnect a Spotify account; sign in to and out of YouTube Music.
+- Play a song of the queue, with YouTube Music.
 
 ## Events
 
@@ -333,19 +355,21 @@ Inside the tab, behind the settings button:
 |---|---|
 | Get lyrics from the internet; the row says what is sent to LRCLIB, and that this holds for videos too | On |
 | Glow | On |
-| Spotify: the account, and Connect, Connect again or Disconnect | Not connected |
-| Playlists: opens the choice; only while connected | Liked Songs and the first five |
+| Spotify: the account and what is chosen; Connect, or Playlists and Disconnect | Not connected; then Liked Songs and the first five |
+| YouTube Music: the same, with Sign out | The same |
 
-They are kept in `music.json`, the client ID and the chosen playlists in `spotify.json`, both in the app's local data
-folder. The permission is in neither.
+They are kept in `music.json`, the client ID and the chosen playlists in `spotify.json` and `youtube.json`, all in the app's local data
+folder. The permission and the session are in none of them.
 
 ## Testing
 
-- `music.rs`: which player is shown, music or video, the size of a cover, whose sound it is, what is told and when, the position, the last song.
+- `music.rs`: which player is shown, the island's own one among others, an advertisement, music or video, the size of a cover, whose sound it is, what is told and when, the position, the last song.
 - `lyrics.rs`: reading the times, what is sent, the artist in a title, the length, what is kept.
-- `spotify.rs`: the sign-in address and its answer, reading Spotify's answers, the device, the chosen playlists, the secret.
-- `music.test.ts`: the position, the lines and silences, the trace, how much a cover is dimmed. `queue.test.ts`: the two events.
-- `views.test.ts`: which views are offered, when the song shows in large, the 10 s jump.
+- `youtube.rs`: reading the page's answers, what goes into an address, when a window is closed, going on after an advertisement.
+- `playlists.rs`: the chosen playlists, whose pictures are fetched.
+- `spotify.rs`: the sign-in address and its answer, reading Spotify's answers, the device, the secret.
+- `music.test.ts`: which service shows, the position, the lines and silences, the trace, how much a cover is dimmed. `queue.test.ts`: the two events.
+- `views.test.ts`: which views are offered, when the song shows in large, the 10 s jump, what shows in place of the song.
 - By hand, with the real players and services: `cargo test --lib -- --ignored`.
 
 ## Known gaps
@@ -360,3 +384,4 @@ folder. The permission is in neither.
 - A silence between two lines that LRCLIB does not mark shows the last line until the next one.
 - The volume of a player that Windows cannot match to a program, and of one that is silent, cannot be turned.
 - Playing a song from the queue: Spotify's API cannot.
+- An advertisement of YouTube Music cannot be skipped from the island.

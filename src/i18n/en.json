@@ -273,8 +273,14 @@
     "songs_one": "{{count}} song",
     "songs_other": "{{count}} songs",
     "queueNothing": "Nothing in the queue",
-    "queueNothingDetail": "The next songs show here once a song plays in Spotify.",
-    "loading": "Reading from Spotify",
+    "queueNothingDetail": {
+      "spotify": "The next songs show here once a song plays in Spotify.",
+      "youtube": "The next songs show here once a song plays from YouTube Music."
+    },
+    "loading": {
+      "spotify": "Reading from Spotify",
+      "youtube": "Reading from YouTube Music"
+    },
     "noneChosen": "No playlist chosen",
     "noneChosenDetail": "Choose the playlists you want to see.",
     "choose": "Choose playlists",
@@ -283,13 +289,11 @@
     "glow": "Glow",
     "glowDetail": "The colour behind comes from the cover",
     "spotify": "Spotify",
-    "account": "Connected as {{name}}",
     "notConnected": "Not connected",
     "ended": "The connection has run out",
     "disconnect": "Disconnect",
     "connectShort": "Connect",
     "reconnect": "Connect again",
-    "change": "Change",
     "chosenWithLiked_one": "Liked Songs and {{count}} playlist",
     "chosenWithLiked_other": "Liked Songs and {{count}} playlists",
     "chosen_one": "{{count}} playlist",
@@ -304,8 +308,6 @@
       "premium": "Needs a Premium account",
       "message": "Your playlists will show here",
       "messageDetail": "The controls and the lyrics work without an account too",
-      "endedMessage": "The connection to Spotify has run out",
-      "endedDetail": "The permission lasts six months. Connecting again is enough.",
       "app": "Create an app on Spotify's developer page",
       "openPage": "Open page",
       "address": "Add this as its redirect URI",
@@ -315,18 +317,52 @@
       "clientField": "Client ID",
       "privacy": "The ID and the permission stay on this computer",
       "go": "Connect",
-      "waiting": "Spotify's page is open in the browser",
-      "waitingDetail": "Once you agree there, this goes on by itself.",
       "cancel": "Cancel",
       "done": "Spotify is connected. You can close this page."
     },
     "problem": {
       "refused": "It did not connect. Check the ID and the redirect URI.",
       "service": "Spotify did not answer",
-      "forbidden": "Spotify did not allow it. The owner of the app needs Premium."
+      "forbidden": "Spotify did not allow it. The owner of the app needs Premium.",
+      "youtube": "YouTube Music did not answer"
     },
     "retry": "Try again",
-    "fromPlaylist": "From {{name}}"
+    "fromPlaylist": "From {{name}}",
+    "waiting": {
+      "spotify": "Spotify's page is open in the browser",
+      "youtube": "The sign-in window is open"
+    },
+    "waitingDetail": {
+      "spotify": "Once you agree there, this goes on by itself.",
+      "youtube": "Once you sign in there, this goes on by itself"
+    },
+    "endedMessage": {
+      "spotify": "The connection to Spotify has run out",
+      "youtube": "You are signed out of YouTube Music"
+    },
+    "endedDetail": {
+      "spotify": "The permission lasts six months. Connecting again is enough.",
+      "youtube": "Your playlists come back once you sign in again"
+    },
+    "youtube": "YouTube Music",
+    "accountAndLists": "{{name}}, {{lists}}",
+    "signOut": "Sign out",
+    "ad": "Ad",
+    "adThen": "Then {{title}}, {{artist}}",
+    "starting": "Starting",
+    "notStarted": "It did not start",
+    "signIn": {
+      "title": "Sign in to YouTube Music",
+      "plays": "The island plays it itself",
+      "playsDetail": "No browser or other app is needed",
+      "opens": "Open only while it plays",
+      "opensDetail": "Uses about 450 MB of memory while playing, and frees it once closed",
+      "unofficial": "Not an official connection",
+      "unofficialDetail": "If YouTube changes its page, the heart, the queue and the playlists may stop working",
+      "privacy": "The island does not read or keep your password. The session stays on this computer",
+      "go": "Sign in",
+      "again": "Sign in again"
+    }
   },
   "calendar": {
     "today": "Today",

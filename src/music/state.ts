@@ -1,5 +1,7 @@
 /** What is playing, as src-tauri/src/music.rs tells it, and what follows from it and the time. Pure. */
 
+import type { ServiceName } from "./services.ts";
+
 export type Repeat = "off" | "one" | "all";
 
 export interface Song {
@@ -30,9 +32,12 @@ export interface Music {
   shuffle: boolean;
   repeat: Repeat;
   can: Record<"toggle" | "next" | "previous" | "seek" | "shuffle" | "repeat", boolean>;
-  /** Not a video, as far as Windows can tell. A clip may have lyrics all the same. */
+  /** Not a video, as far as Windows can tell, and not an advertisement. A clip may have lyrics all the same. */
   isMusic: boolean;
-  spotify: boolean;
+  /** An advertisement in the island's own player: `song` is the one after it, with the length of the advertisement. */
+  ad: boolean;
+  /** The service whose player it is, or was. */
+  service: ServiceName | null;
   /** Names the cover; `null` without one. */
   cover: number | null;
   choices: Choices;
@@ -64,7 +69,8 @@ export const NONE: Music = {
   repeat: "off",
   can: { toggle: false, next: false, previous: false, seek: false, shuffle: false, repeat: false },
   isMusic: true,
-  spotify: false,
+  ad: false,
+  service: null,
   cover: null,
   choices: { lyrics: true, glow: true },
 };

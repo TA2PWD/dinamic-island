@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { isClient, moved } from "./spotify.ts";
+import { moved, serviceOf } from "./services.ts";
+import { isClient } from "./spotify.ts";
 import { GAP_MS, NONE, PAUSED_TRACE_MS, digits, dimOf, musicTrace, positionAt, rowAt, rowsOf, shareOf, tintOf, type Line, type Music, type Row } from "./state.ts";
 
 const song = { title: "Sürahi", artist: "Sagopa Kajmer", album: "", length: 200_000 };
@@ -86,4 +87,16 @@ test("a dark colour is made light enough to be seen, and a grey cover has none",
   assert.ok(r === 255 && g > 40 && g === b);
   assert.equal(tintOf(picture([5, 10, 10, 10], [5, 240, 240, 240])), null);
   assert.equal(tintOf([]), null);
+});
+
+test("the playlists follow the player, unless the user picked the other service", () => {
+  const both = { spotify: "on", youtube: "on" } as const;
+  assert.equal(serviceOf(both, "youtube", null), "youtube");
+  assert.equal(serviceOf(both, "youtube", "spotify"), "spotify");
+  assert.equal(serviceOf(both, null, null), "spotify");
+  // Something plays in Spotify, but only YouTube Music is connected.
+  assert.equal(serviceOf({ spotify: "off", youtube: "on" }, "spotify", null), "youtube");
+  assert.equal(serviceOf({ spotify: "ended", youtube: "on" }, null, null), "youtube");
+  assert.equal(serviceOf({ spotify: "ended", youtube: "off" }, null, null), "spotify");
+  assert.equal(serviceOf({ spotify: "waiting", youtube: "off" }, "spotify", null), null);
 });

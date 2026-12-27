@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import type { IconName } from "../../assets/icons/names.ts";
 import { t, useLanguage } from "../../i18n/index.ts";
-import { LIKED, type Playlist } from "../../music/spotify.ts";
+import { LIKED, type Playlist } from "../../music/services.ts";
 import { usePicture } from "../../music/store.ts";
 import { IconButton } from "../../ui/Button.tsx";
 import { Icon, TabIcon } from "../../ui/Icon.tsx";
@@ -29,7 +29,7 @@ export function Message({ title, detail, children }: { title: string; detail: st
   );
 }
 
-/** A cover of Spotify, or a note until it comes. Its size comes from around it. */
+/** A cover of a service, or a note until it comes. Its size comes from around it. */
 export function Picture({ address }: { address: string | null }) {
   const url = usePicture(address);
   return <span className="cover">{url ? <img src={url} alt="" draggable={false} /> : <TabIcon name="music" selected />}</span>;

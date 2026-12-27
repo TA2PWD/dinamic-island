@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import { t, useLanguage } from "../../i18n/index.ts";
 import { nextRepeat } from "../../music/state.ts";
-import { act, askSpotify, useMusic, useSpotify, type Lyrics } from "../../music/store.ts";
+import { act, askService, askYouTube, useMusic, useServices, useYouTube, useResumes, type Lyrics } from "../../music/store.ts";
 import { Icon } from "../../ui/Icon.tsx";
 import { Plain } from "./parts.tsx";
 import { SKIP_MS, skipTo, type View } from "./views.ts";
@@ -11,15 +11,18 @@ export const SAID = { off: "music.lyricsOff", loading: "music.searching", none: 
 
 export function Heart() {
   useLanguage();
-  const { song, here, spotify: isSpotify } = useMusic();
-  const { link, liked, song: of } = useSpotify();
-  if (!here || !isSpotify || link !== "on" || liked === null || of !== song?.title) return null;
+  const { song, here, service, ad } = useMusic();
+  const services = useServices();
+  const { player } = useYouTube();
+  if (!here || !service || ad || player === "opening") return null;
+  const { link, liked, song: of } = services[service];
+  if (link !== "on" || liked === null || of !== song?.title) return null;
   return (
     <Plain
       icon={liked ? "heart-filled" : "heart"}
       label={t(liked ? "music.unlike" : "music.like")}
       pressed={liked}
-      onClick={() => askSpotify({ do: "like", on: !liked })}
+      onClick={() => askService(service, { do: "like", on: !liked })}
     />
   );
 }
@@ -28,7 +31,11 @@ export function Heart() {
 export function Controls({ skips = false }: { skips?: boolean }) {
   useLanguage();
   const music = useMusic();
-  const { here, playing, shuffle, repeat, can } = music;
+  const { player } = useYouTube();
+  const resumes = useResumes();
+  const waits = player === "opening" || player === "failed";
+  const { playing, shuffle, repeat, can } = music;
+  const here = music.here && !waits;
   const skip = (by: number) => act({ do: "seek", to: skipTo(music, Date.now(), by) });
   const previous = <Plain icon="previous" label={t("music.previous")} disabled={!here || !can.previous} onClick={() => act({ do: "previous" })} />;
   const next = <Plain icon="next" label={t("music.next")} disabled={!here || !can.next} onClick={() => act({ do: "next" })} />;
@@ -37,10 +44,10 @@ export function Controls({ skips = false }: { skips?: boolean }) {
       type="button"
       className="play"
       aria-label={t(playing ? "music.pause" : "music.play")}
-      disabled={!here || !can.toggle}
-      onClick={() => act({ do: playing ? "pause" : "play" })}
+      disabled={!resumes && (!here || !can.toggle)}
+      onClick={() => (resumes ? askYouTube({ do: "resume" }) : act({ do: playing ? "pause" : "play" }))}
     >
-      <Icon name={playing ? "pause" : "play"} />
+      <Icon name={here && playing ? "pause" : "play"} />
     </button>
   );
   if (skips)

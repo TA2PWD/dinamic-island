@@ -571,6 +571,8 @@ Decisions taken before this file existed carry the date it was written, 2026-12-
   is open then; closing the window was measured to free all of it. Reading the browser's cookies or steering it from outside was
   ruled out: either would open the user's whole account or browser. The price: a change of YouTube's page can break it, YouTube's
   terms do not provide for it, and the session is kept by WebView2 and not in Windows Credential Manager.
+- **Found while building:** An advertisement cannot be skipped from the island, not even once YouTube offers it: its button takes only a real
+  click, and Windows' Next goes on to the next song. Imitating a real click was left out, as it would go around a protection of YouTube.
 - **See:** [music.md](../tabs/music.md#youtube-music)
 
 ## 049: Lyrics are looked for whatever plays

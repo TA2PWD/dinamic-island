@@ -199,7 +199,7 @@ mod tests {
     fn the_artist_may_stand_in_the_title() {
         let named = |title: &str, artist: &str| searches(&Song { title: title.into(), artist: artist.into(), ..Song::default() });
         let nefret = search_url("Nefret", "Ezhel");
-        assert_eq!(named("Nefret", "Ezhel"), [nefret.clone()]);
+        assert_eq!(named("Nefret", "Ezhel"), std::slice::from_ref(&nefret));
         // A clip of a channel, and a file without details.
         assert_eq!(named("Ezhel - Nefret (Official Video)", "Kanal"), [search_url("Ezhel", "Kanal"), nefret.clone()]);
         assert_eq!(named("Ezhel – Nefret", ""), [nefret]);

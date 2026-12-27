@@ -1633,6 +1633,8 @@ impl Heard {
             },
             // Known once the cover is read.
             square: false,
+            own: false,
+            ad: false,
         })
     }
 

@@ -1,16 +1,17 @@
 /** Which view the Music tab shows. Pure. */
 
 import { positionAt, type Music } from "../../music/state.ts";
+import type { YouTube } from "../../music/youtube.ts";
 
 export type View = "lyrics" | "queue" | "playlists";
 export const VIEWS: readonly View[] = ["lyrics", "queue", "playlists"];
 
 /** Whether it is shown as a video. One with lyrics is a song. */
-export const isVideo = ({ song, isMusic }: Music, hasLyrics: boolean) => song !== null && !isMusic && !hasLyrics;
+export const isVideo = ({ song, isMusic, ad }: Music, hasLyrics: boolean) => song !== null && !isMusic && !ad && !hasLyrics;
 
-/** What can be opened over the song: a video has no lyrics, and only Spotify tells its queue. */
+/** What can be opened over the song: a video has no lyrics, and only the services tell their queues. */
 export function viewsOf(music: Music, hasLyrics: boolean): readonly View[] {
-  if (!music.here || music.spotify) return VIEWS;
+  if (!music.here || music.service) return VIEWS;
   return isVideo(music, hasLyrics) ? ["playlists"] : ["lyrics", "playlists"];
 }
 
@@ -26,4 +27,16 @@ export const SKIP_MS = 10_000;
 export function skipTo(music: Music, now: number, by: number): number {
   const to = Math.max(0, positionAt(music, now) + by);
   return Math.round(music.song?.length ? Math.min(to, music.song.length) : to);
+}
+
+/** What the player shows in place of the song that plays; `null` when it is that song. */
+export type Stage = "starting" | "failed" | "ad" | "resumes" | "last" | "nothing" | null;
+
+/** `resumes`: the song can go on in the island's own player. */
+export function stageOf({ song, here, ad }: Music, player: YouTube["player"], resumes: boolean): Stage {
+  if (player === "opening") return "starting";
+  if (player === "failed") return "failed";
+  if (!song) return "nothing";
+  if (here) return ad ? "ad" : null;
+  return resumes ? "resumes" : "last";
 }

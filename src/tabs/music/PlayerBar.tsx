@@ -1,11 +1,11 @@
 import { useEffect, useEffectEvent, useRef, useState, type RefObject } from "react";
 import { t, useLanguage } from "../../i18n/index.ts";
-import { Cover } from "../../music/Live.tsx";
 import { Progress } from "../../music/Progress.tsx";
 import { digits } from "../../music/state.ts";
 import { turnVolume, useMusic, usePosition } from "../../music/store.ts";
 import { Controls, Heart, ViewButtons, type ViewsProps } from "./controls.tsx";
 import { useGlide } from "./useGlide.ts";
+import { isWaiting, useHead } from "./useHead.tsx";
 
 const VOLUME_STEP = 5;
 const VOLUME_SHOWN_MS = 1200;
@@ -61,24 +61,25 @@ function Time() {
 /** `Player Bar` in Figma, under the progress bar: at the bottom of the tab while a view is open. */
 export function PlayerBar(props: ViewsProps) {
   useLanguage();
-  const { song, here } = useMusic();
+  const { here } = useMusic();
+  const { stage, title, detail, cover } = useHead();
   const foot = useGlide<HTMLDivElement>();
   const bar = useRef<HTMLDivElement>(null);
   const volume = useVolume(bar, here);
   return (
     <div className="foot" ref={foot}>
-      <Progress />
+      <Progress empty={isWaiting(stage)} />
       <div className="player" ref={bar}>
-        <Cover />
+        {cover}
         <div className="who">
           <span className="words">
-            <strong title={song?.title}>{song ? song.title : t("music.nothing")}</strong>
-            <span title={here ? song?.artist : undefined}>{!song ? t("music.nothingDetail") : here ? song.artist : t("music.lastPlayed")}</span>
+            <strong title={title}>{title}</strong>
+            <span title={detail}>{stage === "last" ? t("music.lastPlayed") : stage === "resumes" ? t("music.paused") : detail}</span>
           </span>
           <Heart />
         </div>
         <Controls />
-        <time>{volume === null ? <Time /> : t("music.volume", { percent: volume })}</time>
+        <time>{volume === null ? !isWaiting(stage) && <Time /> : t("music.volume", { percent: volume })}</time>
         <ViewButtons {...props} />
       </div>
     </div>
