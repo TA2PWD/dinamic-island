@@ -3,7 +3,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { rustState } from "../rustState.ts";
 import type { ServiceName, ServiceState } from "./services.ts";
 import { NO_SPOTIFY, type Spotify, type SpotifyAction } from "./spotify.ts";
-import { NONE, dimOf, positionAt, tintOf, type Action, type Line, type Music, type Song } from "./state.ts";
+import { NONE, dimOf, positionAt, tintOf, type Action, type Line, type Music, type Song, type VolumeChange } from "./state.ts";
 import { NO_YOUTUBE, type YouTube, type YouTubeAction } from "./youtube.ts";
 
 /** What is playing, renewed whenever its player tells of a change. */
@@ -76,13 +76,14 @@ async function tintIn(picture: Blob): Promise<string | null> {
   return context && tintOf(context.getImageData(0, 0, SIZE, SIZE).data);
 }
 
-let cover: Cover | null = null;
+/** `of`: the name of the cover it was made from. */
+let cover: { of: number | null; made: Cover | null } = { of: null, made: null };
 let coverOf: number | null = null;
 const coverListeners = new Set<() => void>();
 
-function setCover(next: Cover | null) {
-  const old = cover;
-  cover = next;
+function setCover(of: number | null, made: Cover | null) {
+  const old = cover.made;
+  cover = { of, made };
   for (const listener of coverListeners) listener();
   // Once nothing is drawn with it any more.
   if (old) setTimeout(() => [old.url, old.glow].forEach((url) => url && URL.revokeObjectURL(url)), 1000);
@@ -91,12 +92,12 @@ function setCover(next: Cover | null) {
 async function readCover(name: number | null) {
   if (name === coverOf) return;
   coverOf = name;
-  if (name === null || !isTauri()) return setCover(null);
+  if (name === null || !isTauri()) return setCover(name, null);
   const picture = new Blob([await invoke<ArrayBuffer>("music_cover")]);
   const made = (making: (picture: Blob) => Promise<string | null>) => (picture.size ? making(picture).catch(() => null) : null);
   const [glow, tint] = await Promise.all([made(glowIn), made(tintIn)]);
   // Another song may have come meanwhile. The one before stays until then, so that no empty cover flashes.
-  if (name === coverOf) setCover(picture.size ? { url: URL.createObjectURL(picture), glow, tint } : null);
+  if (name === coverOf) setCover(name, picture.size ? { url: URL.createObjectURL(picture), glow, tint } : null);
 }
 
 function subscribeCover(listener: () => void) {
@@ -104,14 +105,25 @@ function subscribeCover(listener: () => void) {
   return () => void coverListeners.delete(listener);
 }
 
-/** The cover of the song on show; `null` without one. */
-export function useCover(): Cover | null {
+function useMadeCover() {
   const name = useMusic().cover;
   useEffect(() => void readCover(name).catch(console.error), [name]);
-  return useSyncExternalStore(subscribeCover, () => cover);
+  const made = useSyncExternalStore(subscribeCover, () => cover);
+  return { ...made, isNew: made.of === name };
+}
+
+/** The cover of the song on show; `null` without one. */
+export const useCover = (): Cover | null => useMadeCover().made;
+
+/** The address of the cover of the song on show; `undefined` while it is still that of the song before. */
+export function useCoverUrl(): string | null | undefined {
+  const { made, isNew } = useMadeCover();
+  return isNew ? (made?.url ?? null) : undefined;
 }
 
 const pictures = new Map<string, Promise<string | null>>();
+/** Those of them that have come, so that they show at once. */
+const come = new Map<string, string>();
 const MOST_PICTURES = 80;
 
 /** A picture of a service: the web side itself has no way to the internet. */
@@ -124,28 +136,33 @@ function loadPicture(address: string): Promise<string | null> {
       pictures.delete(address);
       return null;
     }
-    return URL.createObjectURL(new Blob([bytes]));
+    const url = URL.createObjectURL(new Blob([bytes]));
+    come.set(address, url);
+    return url;
   });
   pictures.set(address, loading);
   const [oldest] = pictures.keys();
   if (pictures.size > MOST_PICTURES) {
     void pictures.get(oldest)?.then((url) => url && URL.revokeObjectURL(url));
     pictures.delete(oldest);
+    come.delete(oldest);
   }
   return loading;
 }
 
-export function usePicture(address: string | null): string | null {
+/** `undefined` while it is on its way, `null` when there is none. */
+export function usePicture(address: string | null): string | null | undefined {
   const [found, setFound] = useState<{ address: string; url: string | null } | null>(null);
   useEffect(() => {
     if (!address || !isTauri()) return;
     let here = true;
     loadPicture(address)
-      .then((url) => here && setFound({ address, url }))
-      .catch(console.error);
+      .catch((error: unknown) => (console.error(error), null))
+      .then((url) => here && setFound({ address, url }));
     return () => void (here = false);
   }, [address]);
-  return found && found.address === address ? found.url : null;
+  if (!address || !isTauri()) return null;
+  return found?.address === address ? found.url : come.get(address);
 }
 
 export type Lyrics = { state: "off" | "loading" | "none" | "failed" } | { state: "found"; lines: Line[] };
@@ -189,7 +206,7 @@ export function useLyrics(): Lyrics {
   return found?.key === key ? found.lyrics : { state: "loading" };
 }
 
-/** Turns the volume of the player, and gives the new one; `null` when it makes no sound now. */
-export async function turnVolume(by: number): Promise<number | null> {
-  return isTauri() ? invoke<number | null>("turn_volume", { by }) : null;
+/** Changes the volume of the player alone, and gives the new one; `null` when it makes no sound now. */
+export async function turnVolume(volume: VolumeChange): Promise<number | null> {
+  return isTauri() ? invoke<number | null>("turn_volume", { volume }) : null;
 }

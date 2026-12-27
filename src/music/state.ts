@@ -51,6 +51,9 @@ export type Action =
   | { do: "repeat"; mode: Repeat }
   | { do: "choose"; choices: Choices };
 
+/** The same as `Volume` in music.rs, in percent. By 0 only asks how loud it is. */
+export type VolumeChange = { by: number } | { to: number };
+
 export interface Line {
   at: number;
   /** Empty while nobody sings. */

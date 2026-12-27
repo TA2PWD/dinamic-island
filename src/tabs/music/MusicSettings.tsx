@@ -4,6 +4,7 @@ import { LIKED, SERVICES, type ServiceName } from "../../music/services.ts";
 import { REDIRECT, isClient } from "../../music/spotify.ts";
 import { act, askService, askSpotify, askYouTube, useMusic, useServices, useSpotify, useYouTube } from "../../music/store.ts";
 import { Button } from "../../ui/Button.tsx";
+import { Swap } from "../../ui/Swap.tsx";
 import { SwitchRow } from "../../ui/Switch.tsx";
 import { ScreenHead } from "./parts.tsx";
 import { Waiting, useReconnect } from "./ServiceViews.tsx";
@@ -83,6 +84,17 @@ export function MusicSettings({ onBack, onConnect, onChoose }: Props) {
   );
 }
 
+/** The steps to a service, and beside them the wait while the user is on its page. That stays until the tab moves on. */
+function Steps({ name, children }: { name: ServiceName; children: ReactNode }) {
+  const { link } = useServices()[name];
+  const waits = link === "waiting" || link === "on";
+  return (
+    <Swap id={waits ? "waiting" : "steps"} place={waits ? 1 : 0}>
+      <div className="screen">{waits ? <Waiting name={name} /> : children}</div>
+    </Swap>
+  );
+}
+
 const ABOUT = ["plays", "opens", "unofficial"] as const;
 
 /** What the island's own player is, before the user signs in to YouTube Music. */
@@ -92,9 +104,8 @@ export function SignIn({ onBack, onDone }: { onBack: () => void; onDone: () => v
   useEffect(() => {
     if (link === "on") onDone();
   }, [link, onDone]);
-  if (link === "waiting") return <Waiting name="youtube" />;
   return (
-    <>
+    <Steps name="youtube">
       <ScreenHead title={t("music.signIn.title")} onBack={onBack} />
       <div className="rows">
         {ABOUT.map((one) => (
@@ -107,7 +118,7 @@ export function SignIn({ onBack, onDone }: { onBack: () => void; onDone: () => v
           {t("music.signIn.go")}
         </Button>
       </footer>
-    </>
+    </Steps>
   );
 }
 
@@ -127,9 +138,8 @@ export function Connect({ onBack, onDone }: { onBack: () => void; onDone: () => 
     const timer = setTimeout(() => setCopied(false), COPIED_MS);
     return () => clearTimeout(timer);
   }, [copied]);
-  if (link === "waiting") return <Waiting name="spotify" />;
   return (
-    <>
+    <Steps name="spotify">
       <ScreenHead title={t("music.connect.title")} onBack={onBack}>
         {t("music.connect.premium")}
       </ScreenHead>
@@ -176,6 +186,6 @@ export function Connect({ onBack, onDone }: { onBack: () => void; onDone: () => 
           </Button>
         </footer>
       </form>
-    </>
+    </Steps>
   );
 }

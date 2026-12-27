@@ -15,6 +15,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use tauri::{AppHandle, Emitter, Manager};
 
+use crate::music::Volume;
 use crate::playlists::{LIKED, NEXT, Playlist, Track, choose, is_picture, same_title};
 use crate::win32::{self, Answer, Request};
 use crate::sign_in::{self, Ask, NotGranted, redirect};
@@ -35,6 +36,9 @@ const MOST: usize = 200;
 /// Spotify's servers may learn of a new song a moment after Windows: how long to wait before asking again.
 const ASK_AGAIN: [Duration; 4] =
     [Duration::from_millis(300), Duration::from_millis(600), Duration::from_millis(1200), Duration::from_millis(2000)];
+
+/// At least this long between two changes of the volume: too many requests, and Spotify answers none for a while.
+const TURNS: Duration = Duration::from_millis(250);
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "kebab-case")]
@@ -212,6 +216,15 @@ fn parse_device(answer: &Value) -> Option<String> {
 }
 
 /// The user registers the address with `REGISTERED_PORT`; Spotify takes any port of it with PKCE.
+/// How loud the device that plays is; nothing for one whose volume cannot be changed, like some phones.
+fn parse_volume(player: &Value) -> Option<u8> {
+    let device = &player["device"];
+    if device["supports_volume"] == false {
+        return None;
+    }
+    device["volume_percent"].as_u64().map(|volume| volume.min(100) as u8)
+}
+
 fn sign_in_address(client: &str, ask: &Ask) -> String {
     let values = [
         ("client_id", client),
@@ -257,6 +270,10 @@ pub struct Keeper {
     track: Mutex<Option<String>>,
     /// Liked Songs plays song by song: Spotify does not say then where they come from.
     one_by_one: AtomicBool,
+    /// How loud it was made last, and when.
+    volume: Mutex<Option<(u8, Instant)>>,
+    /// Spotify does not let this account change it: it has no Premium.
+    volume_is_fixed: AtomicBool,
     /// Which sign-in is the running one; a newer one or Cancel ends it.
     sign_in: AtomicU32,
     /// Which reading of the queue is the newest; an older one is not shown.
@@ -289,6 +306,8 @@ impl Keeper {
             quiet_until: Mutex::new(None),
             track: Mutex::new(None),
             one_by_one: AtomicBool::new(false),
+            volume: Mutex::new(None),
+            volume_is_fixed: AtomicBool::new(false),
             sign_in: AtomicU32::new(0),
             looked: AtomicU32::new(0),
             folder,
@@ -399,6 +418,7 @@ impl Keeper {
         let result = result.and_then(|()| self.read_account(app).map_err(|fail| fail.problem().unwrap_or(Problem::Refused)));
         match result {
             Ok(()) => {
+                self.volume_is_fixed.store(false, Ordering::Relaxed);
                 self.change(app, |spotify| (spotify.link, spotify.problem) = (Link::On, None));
                 let result = self.read_playlists(app);
                 self.told(app, result);
@@ -608,6 +628,43 @@ impl Keeper {
         self.told(app, result.map(|_| ()));
     }
 
+    /// Changes the volume inside Spotify, and gives the new one; `None` when it cannot be changed.
+    pub fn turn(&self, app: &AppHandle, change: Volume) -> Option<u8> {
+        if self.spotify().link != Link::On || self.volume_is_fixed.load(Ordering::Relaxed) {
+            return None;
+        }
+        // One after the other, each from where the one before ended.
+        let mut last = self.volume.lock().unwrap();
+        let result = self.turn_from(&mut last, change);
+        drop(last);
+        match result {
+            Err(Fail::Forbidden) => self.volume_is_fixed.store(true, Ordering::Relaxed),
+            Err(Fail::Ended) => self.told(app, Err(Fail::Ended)),
+            _ => {}
+        }
+        result.ok()
+    }
+
+    fn turn_from(&self, last: &mut Option<(u8, Instant)>, change: Volume) -> Result<u8, Fail> {
+        let known = last.filter(|(_, at)| at.elapsed() < Duration::from_secs(5)).map(|(volume, _)| volume);
+        let now = match (known, change) {
+            // Spotify may still tell of the one before.
+            (Some(volume), _) => volume,
+            (None, Volume::To(_)) => 0,
+            (None, Volume::By(_)) => parse_volume(&self.call("GET", "/me/player", None)?).ok_or(Fail::NotFound)?,
+        };
+        if change == Volume::By(0) {
+            return Ok(now);
+        }
+        if let Some((_, at)) = last {
+            thread::sleep(TURNS.saturating_sub(at.elapsed()));
+        }
+        let new = change.after(now.into()) as u8;
+        self.call("PUT", &format!("/me/player/volume?volume_percent={new}"), None)?;
+        *last = Some((new, Instant::now()));
+        Ok(new)
+    }
+
     fn play(&self, app: &AppHandle, id: &str) {
         if id != LIKED && !is_playlist(id) {
             return;
@@ -745,6 +802,16 @@ mod tests {
         assert_eq!(pick(vec![device("pc", "Computer", false), device("phone", "Smartphone", true)]).as_deref(), Some("phone"));
         assert_eq!(pick(vec![device("phone", "Smartphone", false), device("pc", "Computer", false)]).as_deref(), Some("pc"));
         assert_eq!(pick(vec![]), None);
+    }
+
+    #[test]
+    fn the_volume_of_the_device_that_plays() {
+        let player = |supports: bool, volume: Value| json!({ "device": { "supports_volume": supports, "volume_percent": volume } });
+        assert_eq!(parse_volume(&player(true, json!(59))), Some(59));
+        assert_eq!(parse_volume(&player(false, json!(59))), None);
+        assert_eq!(parse_volume(&player(true, Value::Null)), None);
+        // Nothing plays.
+        assert_eq!(parse_volume(&Value::Null), None);
     }
 
     #[test]

@@ -36,6 +36,9 @@
   --motion-press: 90ms ease-out;
   --motion-pin-in: 320ms var(--motion-spring);
 
+  /* The light that runs along the progress bar until the song begins. */
+  --motion-wait: 1.4s ease-in-out infinite;
+
   /* The dot of a locked list lights up once, when its row has come. */
   --motion-shine: 700ms ease-out 220ms;
 

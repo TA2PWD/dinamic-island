@@ -255,6 +255,7 @@
     "unlike": "Remove from Liked Songs",
     "position": "Position in the song",
     "volume": "Volume {{percent}}%",
+    "volumeLevel": "Volume",
     "paused": "Paused",
     "lastPlayed": "Last played",
     "nothing": "Nothing is playing",

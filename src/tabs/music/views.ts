@@ -1,6 +1,6 @@
 /** Which view the Music tab shows. Pure. */
 
-import { positionAt, type Music } from "../../music/state.ts";
+import { positionAt, type Music, type VolumeChange } from "../../music/state.ts";
 import type { YouTube } from "../../music/youtube.ts";
 
 export type View = "lyrics" | "queue" | "playlists";
@@ -27,6 +27,12 @@ export const SKIP_MS = 10_000;
 export function skipTo(music: Music, now: number, by: number): number {
   const to = Math.max(0, positionAt(music, now) + by);
   return Math.round(music.song?.length ? Math.min(to, music.song.length) : to);
+}
+
+/** Two changes of the volume in one: the second after the first. */
+export function joined(first: VolumeChange | null, then: VolumeChange): VolumeChange {
+  if (!first || "to" in then) return then;
+  return "to" in first ? { to: Math.min(100, Math.max(0, first.to + then.by)) } : { by: first.by + then.by };
 }
 
 /** What the player shows in place of the song that plays; `null` when it is that song. */

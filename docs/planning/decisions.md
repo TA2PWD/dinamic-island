@@ -604,3 +604,13 @@ Decisions taken before this file existed carry the date it was written, 2026-12-
 - **Decision:** The run goes first. The number of sessions comes back when it is over.
 - **Reason:** A run is over in minutes and is waited for. The number of sessions can wait that long.
 - **See:** [events.md](../systems/events.md#5-traces-in-the-notch)
+
+## 052: The volume is the one inside the player
+
+- **Date:** 2026-12-28
+- **Situation:** The island turned a player's volume in the Windows mixer. The slider in Spotify stayed where it was, so the two disagreed.
+- **Decision:** For Spotify and the island's own YouTube Music, the island turns the volume inside the player: through Spotify's API, and through the
+  page. The mixer stays for every other player only. When Spotify cannot be reached that way, nothing is turned.
+- **Reason:** The user wants the volume they see in the player. Falling back to the mixer would turn a second volume without saying so. The price:
+  Spotify needs a connected account with Premium.
+- **See:** [music.md](../tabs/music.md#the-volume)

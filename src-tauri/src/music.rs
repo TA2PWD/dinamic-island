@@ -80,7 +80,13 @@ const WEBVIEW: &str = "msedgewebview2.exe";
 /// whether a song or an advertisement plays.
 fn mark_own(players: &mut Vec<Reading>, own: Option<&Own>, known: &mut Option<String>) {
     let Some(own) = own else {
-        *known = None;
+        // Windows tells of it for a moment after its window has closed. Taken for a player of someone else, its song would
+        // lose its service, and could not go on.
+        let there = players.len();
+        players.retain(|player| known.as_ref() != Some(&player.id));
+        if players.len() == there {
+            *known = None;
+        }
         return;
     };
     let ours = |player: &Reading| player.app.eq_ignore_ascii_case(WEBVIEW);
@@ -232,6 +238,24 @@ pub enum Command {
     Repeat {
         mode: Repeat,
     },
+}
+
+/// How a volume changes, in percent. By nothing only asks how it is.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Volume {
+    By(i32),
+    To(i32),
+}
+
+impl Volume {
+    pub fn after(self, now: i32) -> i32 {
+        match self {
+            Self::By(by) => now.saturating_add(by),
+            Self::To(to) => to,
+        }
+        .clamp(0, 100)
+    }
 }
 
 /// What the user does in the tab.
@@ -420,8 +444,8 @@ fn is_square(picture: &[u8]) -> bool {
 pub enum Wake {
     Media(MediaNews),
     Do(Command),
-    /// By so many percent; the new volume goes back.
-    Turn(i32, Sender<Option<u8>>),
+    /// The new volume goes back.
+    Turn(Volume, Sender<Option<u8>>),
     /// The island's own player is about to play: the others pause.
     Quiet,
 }
@@ -455,6 +479,11 @@ impl Keeper {
         self.music.lock().unwrap().clone()
     }
 
+    pub fn shows_spotify(&self) -> bool {
+        let music = self.music.lock().unwrap();
+        music.here && music.service == Some(Service::Spotify)
+    }
+
     pub fn cover(&self) -> Option<Vec<u8>> {
         self.cover.lock().unwrap().clone()
     }
@@ -477,9 +506,9 @@ impl Keeper {
     }
 
     /// Turns the player's own volume, and gives the new one.
-    pub fn turn(&self, by: i32) -> Option<u8> {
+    pub fn turn(&self, volume: Volume) -> Option<u8> {
         let (answer, answers) = mpsc::channel();
-        self.wake.send(Wake::Turn(by, answer)).ok()?;
+        self.wake.send(Wake::Turn(volume, answer)).ok()?;
         answers.recv_timeout(Duration::from_secs(3)).ok()?
     }
 
@@ -633,10 +662,10 @@ pub fn follow(app: AppHandle, wakes: Receiver<Wake>) {
                         }
                     }
                 }
-                Wake::Turn(by, answer) => {
+                Wake::Turn(volume, answer) => {
                     let turn = |player: &Reading| match player.own {
-                        true => youtube.turn(by),
-                        false => win32::turn_volume(by, |sound| player.makes(sound)),
+                        true => youtube.turn(volume),
+                        false => win32::turn_volume(volume, |sound| player.makes(sound)),
                     };
                     let _ = answer.send(shown.as_ref().and_then(turn));
                 }
@@ -826,6 +855,31 @@ mod tests {
     }
 
     #[test]
+    fn the_song_of_the_closed_player_can_go_on() {
+        let told = Own { known: true, told: Some("Sürahi".into()), ..Own::default() };
+        let ours = || Reading { id: "ours".into(), ..player(WEBVIEW, true) };
+        let (mut players, mut known, mut music) = (vec![ours()], None, Music::default());
+        mark_own(&mut players, Some(&told), &mut known);
+        music.follow(players.first(), &None, NOW);
+        // Its window has closed, and Windows still tells of it, beside one of another program.
+        let mut players = vec![ours(), Reading { id: "other".into(), ..player(WEBVIEW, false) }];
+        mark_own(&mut players, None, &mut known);
+        assert_eq!(players.iter().map(|player| player.id.as_str()).collect::<Vec<_>>(), ["other"]);
+        let last = music.song.clone();
+        music.follow(None, &last, NOW + 1_000);
+        assert_eq!((music.here, music.service), (false, Some(Service::Youtube)));
+        // Once it is gone, its name is free for another.
+        mark_own(&mut Vec::new(), None, &mut known);
+        assert_eq!(known, None);
+    }
+
+    #[test]
+    fn a_volume_stays_between_nothing_and_all() {
+        assert_eq!([Volume::By(5), Volume::By(-90), Volume::By(90), Volume::By(0), Volume::To(30), Volume::To(170)].map(|volume| volume.after(40)), [45, 0, 100, 40, 30, 100]);
+        assert_eq!(serde_json::from_str::<Volume>(r#"{"to":30}"#).unwrap(), Volume::To(30));
+    }
+
+    #[test]
     fn an_advertisement_is_not_music_and_only_pauses() {
         let can = Can { toggle: true, next: true, seek: true, ..Can::default() };
         let mut players = vec![Reading { can, title: "Bir reklam".into(), ..player(WEBVIEW, true) }];
@@ -872,7 +926,7 @@ mod tests {
         for player in media.players() {
             let cover = media.cover(&player.id);
             println!("{player:#?}\ncover: {:?} bytes, {:?}", cover.as_ref().map(Vec::len), cover.as_deref().and_then(size_of));
-            println!("volume: {:?}", win32::turn_volume(0, |sound| player.makes(sound)));
+            println!("volume: {:?}", win32::turn_volume(Volume::By(0), |sound| player.makes(sound)));
         }
     }
 }

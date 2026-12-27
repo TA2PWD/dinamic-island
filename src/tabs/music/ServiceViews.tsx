@@ -1,10 +1,12 @@
 import type { ReactNode } from "react";
+import { SERVICE_STEP } from "../../assets/theme/island.ts";
 import { t, useLanguage } from "../../i18n/index.ts";
 import { MOST_SONGS, SERVICES, type ServiceName, type Track } from "../../music/services.ts";
 import { digits } from "../../music/state.ts";
 import { act, askService, askSpotify, askYouTube, useMusic, useResumes, useServices, useSpotify, useYouTube } from "../../music/store.ts";
 import { Button } from "../../ui/Button.tsx";
 import { Icon } from "../../ui/Icon.tsx";
+import { Swap } from "../../ui/Swap.tsx";
 import { Equaliser } from "../../music/Live.tsx";
 import { Message, Picture, PlaylistCover, nameOf, songsOf } from "./parts.tsx";
 import { useMoves } from "./useMoves.ts";
@@ -44,23 +46,37 @@ interface LinkedProps {
   children: (name: ServiceName) => ReactNode;
 }
 
-/** The queue or the playlists of a service, or what is in their way. */
+/** The queue or the playlists of a service, or what is in their way. The two services lie side by side. */
 export function Linked({ name, onConnect, children }: LinkedProps) {
   useLanguage();
   const services = useServices();
-  if (name) return services[name].link === "ended" ? <Ended name={name} /> : children(name);
+  if (name) {
+    const ended = services[name].link === "ended";
+    return (
+      <Swap id={ended ? `${name} ended` : name} place={SERVICES.indexOf(name)} step={SERVICE_STEP}>
+        {ended ? <Ended name={name} /> : children(name)}
+      </Swap>
+    );
+  }
   const waiting = SERVICES.find((one) => services[one].link === "waiting");
-  if (waiting) return <Waiting name={waiting} />;
+  if (waiting)
+    return (
+      <Swap id="waiting" place={SERVICES.length}>
+        <Waiting name={waiting} />
+      </Swap>
+    );
   return (
-    <Message title={t("music.connect.message")} detail={t("music.connect.messageDetail")}>
-      <span>
-        {SERVICES.map((one) => (
-          <Button key={one} onClick={() => onConnect(one)}>
-            {t(`music.${one}`)}
-          </Button>
-        ))}
-      </span>
-    </Message>
+    <Swap id="none" place={-1}>
+      <Message title={t("music.connect.message")} detail={t("music.connect.messageDetail")}>
+        <span>
+          {SERVICES.map((one) => (
+            <Button key={one} onClick={() => onConnect(one)}>
+              {t(`music.${one}`)}
+            </Button>
+          ))}
+        </span>
+      </Message>
+    </Swap>
   );
 }
 

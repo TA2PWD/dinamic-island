@@ -3,9 +3,26 @@
   --size-icon-button-size: var(--size-button-height);
 
   position: relative;
-  display: flex;
   height: 100%;
-  flex-direction: column;
+
+  .swap,
+  .screen {
+    height: 100%;
+  }
+
+  .screen {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* A copy on its way out has come already: nothing in it comes again. */
+  .swap > [inert],
+  .swap > [inert] *,
+  .gone * {
+    transition: none !important;
+    animation: none !important;
+  }
 
   /* Behind everything, up to the tab bar and the panel's right edge. */
   .glow {
@@ -19,6 +36,11 @@
     opacity: 0.55;
     overflow: hidden;
     pointer-events: none;
+    transition: opacity var(--motion-tab-in);
+
+    &[data-off] {
+      opacity: 0;
+    }
 
     img {
       position: absolute;
@@ -54,6 +76,7 @@
   }
 
   .words {
+    position: relative;
     min-width: 0;
 
     > * {
@@ -166,6 +189,62 @@
 
     .keys > .plain[aria-pressed="true"] {
       color: var(--color-accent-music);
+    }
+  }
+
+  /* At the bottom of the large cover, while the pointer is over it. */
+  .volume {
+    --cover: var(--size-music-cover-large);
+
+    position: absolute;
+    z-index: 2;
+    bottom: calc((100% - var(--size-music-cover-large)) / 2 + var(--size-music-volume-inset));
+    left: calc(var(--size-music-inset) + var(--cover) / 2);
+    display: flex;
+    width: var(--size-music-volume-width);
+    align-items: center;
+    gap: var(--size-space-sm);
+    padding: var(--size-space-xs) var(--size-space-sm);
+    border-radius: var(--size-radius-full);
+    background: var(--color-background-surface);
+    color: var(--color-text-secondary);
+    opacity: 0;
+    transition: opacity var(--motion-hover);
+    translate: -50%;
+
+    [data-video] > & {
+      --cover: var(--size-music-cover-wide);
+    }
+
+    /* A player that makes no sound has no volume to turn. */
+    &[data-unknown] {
+      pointer-events: none;
+    }
+
+    .cover:hover + &:not([data-unknown]),
+    &:is(:hover, :focus-within, [data-held]):not([data-unknown]) {
+      opacity: 1;
+    }
+
+    > [role="slider"] {
+      display: flex;
+      height: var(--size-music-progress-height);
+      flex: 1;
+      align-items: center;
+      outline: 0;
+      touch-action: none;
+
+      &::before {
+        width: 100%;
+        height: var(--size-music-track);
+        border-radius: var(--size-radius-full);
+        background: linear-gradient(var(--color-text-primary) 0 0) 0 / calc(var(--level) * 100%) 100% no-repeat var(--color-fill-selected);
+        content: "";
+      }
+
+      &:is(:hover, :focus-visible, :active)::before {
+        height: var(--size-music-track-hover);
+      }
     }
   }
 
@@ -393,7 +472,7 @@
   }
 
   /* Alone in the tab. */
-  > .message {
+  .screen > .message {
     margin-block: auto;
     padding-top: 0;
   }
@@ -452,6 +531,11 @@
       margin-inline: calc(-1 * var(--size-space-xs));
       background: none;
       color: inherit;
+      transition: scale var(--motion-press);
+
+      &:enabled:active {
+        scale: 0.97;
+      }
 
       &:enabled:is(:hover, :focus-visible) {
         background: var(--color-fill-selected);
@@ -508,6 +592,11 @@
       border: 0;
       background: none;
       color: inherit;
+      transition: scale var(--motion-press);
+
+      &:active {
+        scale: 0.97;
+      }
 
       &[aria-current] strong {
         color: var(--color-accent-music);
@@ -546,6 +635,11 @@
       place-items: center;
       border-radius: var(--size-radius-full);
       background: var(--color-background-surface);
+      transition: scale var(--motion-pin-in);
+
+      @starting-style {
+        scale: 0;
+      }
 
       .equaliser {
         --size-equaliser-width: 10px;
@@ -587,6 +681,7 @@
   }
 
   .player {
+    position: relative;
     display: flex;
     height: var(--size-music-bar-height);
     flex: none;
@@ -660,6 +755,10 @@
       outline: var(--size-border-focus) solid var(--color-border-focus);
       outline-offset: var(--size-border-focus);
     }
+  }
+
+  .heart {
+    display: grid;
   }
 
   .who .plain[aria-pressed="true"] {
@@ -909,13 +1008,38 @@
     }
   }
 
-  > footer {
+  .screen > footer {
     margin-top: auto;
+  }
+
+  /* The playlists to choose from; the ones on their way out lie over them. */
+  .stage {
+    position: relative;
+    display: grid;
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr);
+
+    &:has(.tiles) {
+      flex: none;
+    }
+
+    .gone {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    .tiles.gone > li {
+      width: calc(100% / 6);
+    }
+
+    .others.gone > li {
+      width: calc((100% - var(--size-space-sm)) / 2);
+    }
   }
 
   .tiles {
     display: grid;
-    flex: none;
     grid-template-columns: repeat(6, 1fr);
 
     > li {
@@ -989,7 +1113,7 @@
     }
   }
 
-  > h3 {
+  .screen > h3 {
     margin-block: var(--size-space-md) var(--size-space-xs);
     padding-inline-start: var(--size-space-lg);
   }

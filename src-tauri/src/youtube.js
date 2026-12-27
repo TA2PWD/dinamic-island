@@ -100,7 +100,7 @@
       for (let press = 0; press < 3 && queue().repeatMode !== value; press++) bar.onRepeatButtonClick();
     },
     like: () => heart.updateLikeStatus(value ? "LIKE" : "INDIFFERENT"),
-    volume: () => player.setVolume(Math.min(100, Math.max(0, player.getVolume() + value))),
+    volume: () => player.setVolume(Math.min(100, Math.max(0, value.to ?? player.getVolume() + value.by))),
     read,
   };
   if (ask) attempt(does[ask]);

@@ -131,11 +131,50 @@
     translate: -50% 0;
   }
 
+  /* Nothing moves in it while it does not show. */
+  > i {
+    position: absolute;
+    inset-inline: 0;
+    display: none;
+    height: var(--size-music-track);
+    border-radius: var(--size-radius-full);
+    opacity: 0;
+    overflow: hidden;
+    transition:
+      opacity var(--motion-tab-in),
+      display var(--motion-tab-in) allow-discrete;
+
+    &::after {
+      position: absolute;
+      width: 40%;
+      height: 100%;
+      animation: progress-wait var(--motion-wait);
+      background: linear-gradient(to right, transparent, var(--played), transparent);
+      content: "";
+      translate: -100%;
+    }
+  }
+
+  &[data-starting] > i {
+    display: block;
+    opacity: 1;
+
+    @starting-style {
+      opacity: 0;
+    }
+  }
+
   &:not([aria-disabled="true"]):is(:hover, :focus-visible, :active) {
     --track: var(--size-music-track-hover);
 
     &::after {
       opacity: 1;
     }
+  }
+}
+
+@keyframes progress-wait {
+  to {
+    translate: 250%;
   }
 }

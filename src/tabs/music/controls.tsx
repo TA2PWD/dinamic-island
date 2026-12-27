@@ -4,10 +4,21 @@ import { nextRepeat } from "../../music/state.ts";
 import { act, askService, askYouTube, useMusic, useServices, useYouTube, useResumes, type Lyrics } from "../../music/store.ts";
 import { Icon } from "../../ui/Icon.tsx";
 import { Plain } from "./parts.tsx";
+import { useGiveWay } from "./useGiveWay.ts";
 import { SKIP_MS, skipTo, type View } from "./views.ts";
 
 /** Why there are no lyrics. */
 export const SAID = { off: "music.lyricsOff", loading: "music.searching", none: "music.noLyrics", failed: "music.lyricsFailed" } as const;
+
+/** Swells as it fills, but not for being that of another song. */
+function HeartIcon({ liked, of }: { liked: boolean; of: string }) {
+  const heart = useGiveWay<HTMLSpanElement>(liked ? "liked" : "unliked", liked ? "liked" : "unliked", of);
+  return (
+    <span className="heart" ref={heart}>
+      <Icon name={liked ? "heart-filled" : "heart"} />
+    </span>
+  );
+}
 
 export function Heart() {
   useLanguage();
@@ -23,7 +34,9 @@ export function Heart() {
       label={t(liked ? "music.unlike" : "music.like")}
       pressed={liked}
       onClick={() => askService(service, { do: "like", on: !liked })}
-    />
+    >
+      <HeartIcon liked={liked} of={song.title} />
+    </Plain>
   );
 }
 

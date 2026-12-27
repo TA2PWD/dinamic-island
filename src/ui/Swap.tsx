@@ -17,6 +17,8 @@ interface Props {
   /** Where it stands beside the others, such as its day; a later one comes from the right. */
   place: number;
   className?: string;
+  /** How far they slide, in pixels. */
+  step?: number;
   /** Only one element. */
   children: ReactNode;
 }
@@ -24,7 +26,7 @@ interface Props {
 const within = (element: Element) => [element, ...element.querySelectorAll("*")];
 
 /** Shows one thing at a time: the new one slides in while a copy of the old one slides out. */
-export function Swap({ id, place, className = "", children }: Props) {
+export function Swap({ id, place, className = "", step = SWAP.step, children }: Props) {
   const key = String(id);
   const stage = useRef<HTMLDivElement>(null);
   const last = useRef<Shown | null>(null);
@@ -40,7 +42,7 @@ export function Swap({ id, place, className = "", children }: Props) {
       last.current = { ...before, place, element };
       return;
     }
-    const from = before ? Math.sign(place - before.place) * SWAP.step : 0;
+    const from = before ? Math.sign(place - before.place) * step : 0;
     last.current = { id: key, place, element, coming: null, from };
     if (!before || !element || isStill()) return;
 

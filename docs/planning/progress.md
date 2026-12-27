@@ -5,6 +5,13 @@ What was done, newest first. One heading per date, a short line for each thing d
 
 ## 2026-12-28
 
+- The motion of the Music tab for YouTube Music, chosen by the user and shared with Spotify: the light while a playlist starts, the cover and the words
+  giving way to the next, the services side by side, the screens, choosing playlists, the heart ([music.md](../tabs/music.md#motion)). Looked at frame by
+  frame in a browser with made-up data; not in the app yet.
+- The volume on the cover of the song in large (issue #4), the one of three options the user picked. It turns the volume inside Spotify and YouTube Music,
+  not the one in Windows ([decision 052](decisions.md#052-the-volume-is-the-one-inside-the-player)). Looked at in a browser with made-up data; not in the app yet.
+- A song of YouTube Music goes on again after its player closed: Play stayed dimmed, because Windows listed the closed player a moment longer.
+- The example tab was removed (issue #5). How a tab is made is in [tab-framework.md](../systems/tab-framework.md#adding-a-tab).
 - The GitHub tab, its first stage: three ways of signing in, what waits for the user, Actions with the log of a broken run, issues, pull requests with
   merging, choosing repos, six events and the trace of a run ([decision 050](decisions.md#050-github-is-read-with-a-token-from-one-of-three-places)).
   Tried in the real app, signing in in all three ways by the user; [what is left to try](../tabs/github.md#to-try).

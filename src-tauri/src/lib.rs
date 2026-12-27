@@ -590,10 +590,12 @@ fn music_cover(app: AppHandle) -> Response {
     Response::new(app.state::<music::Keeper>().cover().unwrap_or_default())
 }
 
-/// Off the main thread: it waits for the music's thread.
+/// Off the main thread: it waits for the music's thread, or for the internet.
 #[tauri::command(async)]
-fn turn_volume(by: i32, app: AppHandle) -> Option<u8> {
-    app.state::<music::Keeper>().turn(by)
+fn turn_volume(volume: music::Volume, app: AppHandle) -> Option<u8> {
+    let music = app.state::<music::Keeper>();
+    // The volume inside Spotify, and not that of its program in Windows.
+    if music.shows_spotify() { app.state::<spotify::Keeper>().turn(&app, volume) } else { music.turn(volume) }
 }
 
 /// Off the main thread: it waits for the internet.

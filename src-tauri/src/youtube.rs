@@ -17,7 +17,7 @@ use serde_json::{Value, json};
 use tauri::webview::NewWindowResponse;
 use tauri::{AppHandle, Emitter, Manager, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 
-use crate::music::{self, Repeat};
+use crate::music::{self, Repeat, Volume};
 use crate::playlists::{LIKED, NEXT, Playlist, Track, choose, is_picture};
 use crate::{files, trace};
 
@@ -112,6 +112,8 @@ struct Kept {
     /// `None` until the user has changed it.
     chosen: Option<Vec<String>>,
     last: Option<Last>,
+    /// What the user made it, in percent: a new window does not know.
+    volume: Option<u8>,
 }
 
 /// What the user does in the tab.
@@ -150,8 +152,8 @@ pub enum Wake {
     Do(Action),
     Shuffle(bool),
     Repeat(Repeat),
-    /// By so many percent; the new volume goes back.
-    Turn(i32, Sender<Option<u8>>),
+    /// The new volume goes back.
+    Turn(Volume, Sender<Option<u8>>),
     /// Music began in another player.
     OtherPlays,
     /// Windows tells of something new: the page is asked at once, and it is said when that is done.
@@ -504,9 +506,9 @@ impl Keeper {
     }
 
     /// Turns the player's own volume, and gives the new one.
-    pub fn turn(&self, by: i32) -> Option<u8> {
+    pub fn turn(&self, volume: Volume) -> Option<u8> {
         let (answer, answers) = mpsc::channel();
-        self.wake.send(Wake::Turn(by, answer)).ok()?;
+        self.wake.send(Wake::Turn(volume, answer)).ok()?;
         answers.recv_timeout(Duration::from_secs(2)).ok()?
     }
 
@@ -746,9 +748,14 @@ impl Keeper {
                 };
                 player.map(|player| player.ask("repeat", json!(mode)));
             }
-            Wake::Turn(by, answer) => {
-                let page = player.and_then(|player| player.ask("volume", json!(by)));
-                let _ = answer.send(page.and_then(|page| page.volume).map(|volume| volume.clamp(0.0, 100.0) as u8));
+            Wake::Turn(volume, answer) => {
+                let page = player.and_then(|player| player.ask("volume", json!(volume)));
+                let loud = page.and_then(|page| page.volume).map(|volume| volume.clamp(0.0, 100.0) as u8);
+                if loud.is_some() && volume != Volume::By(0) {
+                    // Written with the next song, or once the player closes: a drag changes it many times.
+                    self.kept.lock().unwrap().volume = loud;
+                }
+                let _ = answer.send(loud);
             }
             Wake::OtherPlays if player.is_some() => self.close(app, open, End::Done),
             Wake::OtherPlays | Wake::Look(_) => {}
@@ -772,6 +779,14 @@ impl Keeper {
             now_open.life.read = true;
         }
         let page = now_open.ask("", Value::Null);
+        // Before it is heard.
+        if now_open.life.goal == Goal::Play
+            && !now_open.life.began
+            && let Some(kept) = self.kept.lock().unwrap().volume
+            && page.as_ref().and_then(|page| page.volume).is_some_and(|volume| volume as u8 != kept)
+        {
+            now_open.ask("volume", json!(Volume::To(kept.into())));
+        }
         for step in now_open.life.hear(page.as_ref(), Instant::now()) {
             match step {
                 Step::SignedIn => {

@@ -87,5 +87,14 @@ export const CARDS = { ms: 380, outMs: 140, small: "0.9", step: 88, nextMs: 45 }
 /** A list that is locked (`Locked`): the turn of the Refresh icon, the row shaken when it still is, in pixels, and how long its cards may still come one by one. */
 export const LOCKED = { turnMs: 600, shakeMs: 320, shake: [0, -4, 4, -3, 2, 0], backMs: 1000 } as const;
 
+/**
+ * What the player shows giving way to what comes next (`useGiveWay`). The cover before shrinks to `small`, and the new one
+ * grows from there; the words fade; a liked heart swells to `heart`. `waitMs`: how much later the new one comes.
+ */
+export const SONG = { ms: 420, wordsMs: 220, outMs: 140, waitMs: 80, small: "0.85", heart: "1.25" } as const;
+
+/** How far the playlists of a service slide when those of the other one take their place, in pixels. */
+export const SERVICE_STEP = 64;
+
 /** The songs of the queue moving up; a new list comes in one song after the other. */
 export const QUEUE = { ms: 450, step: 35 } as const;

@@ -54,13 +54,15 @@ interface PlainProps {
   disabled?: boolean;
   pressed?: boolean;
   onClick: () => void;
+  /** Drawn in place of the icon alone. */
+  children?: ReactNode;
 }
 
 /** A small button of the player bar: only its icon. */
-export function Plain({ icon, label, disabled, pressed, onClick }: PlainProps) {
+export function Plain({ icon, label, disabled, pressed, onClick, children }: PlainProps) {
   return (
     <button type="button" className="plain" aria-label={label} title={label} disabled={disabled} aria-pressed={pressed} onClick={onClick}>
-      <Icon name={icon} />
+      {children ?? <Icon name={icon} />}
     </button>
   );
 }

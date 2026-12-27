@@ -1,10 +1,17 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { NONE, type Music } from "../../music/state.ts";
-import { SKIP_MS, isVideo, shownOf, skipTo, stageOf, viewsOf } from "./views.ts";
+import { SKIP_MS, isVideo, joined, shownOf, skipTo, stageOf, viewsOf } from "./views.ts";
 
 const song = { title: "Sürahi", artist: "Sagopa Kajmer", album: "", length: 60_000 };
 const music: Music = { ...NONE, song, here: true, service: "spotify", position: 20_000 };
+
+test("what changes the volume while it waits goes in one", () => {
+  assert.deepEqual(joined(null, { by: 5 }), { by: 5 });
+  assert.deepEqual(joined({ by: 5 }, { by: 5 }), { by: 10 });
+  assert.deepEqual(joined({ to: 98 }, { by: 5 }), { to: 100 });
+  assert.deepEqual(joined({ by: 5 }, { to: 30 }), { to: 30 });
+});
 
 test("only what the player can fill is offered", () => {
   const video = { ...music, service: null, isMusic: false };

@@ -4,6 +4,7 @@ import { t, useLanguage } from "../../i18n/index.ts";
 import { isLinked, serviceOf, type ServiceName } from "../../music/services.ts";
 import { askSpotify, useCover, useLyrics, useMusic, useResumes, useServices, useSpotify, type Cover, type Lyrics } from "../../music/store.ts";
 import { Button, IconButton } from "../../ui/Button.tsx";
+import { Swap } from "../../ui/Swap.tsx";
 import { isStill, wave } from "../../ui/motion.ts";
 import { Choose } from "./Choose.tsx";
 import { LyricsView } from "./LyricsView.tsx";
@@ -15,6 +16,9 @@ import { SAID } from "./controls.tsx";
 import { VIEWS, isVideo, shownOf, viewsOf, type View } from "./views.ts";
 
 type Screen = "player" | "settings" | `${"connect" | "choose"}-${ServiceName}`;
+
+/** How deep a screen lies: a deeper one comes from the right. */
+const DEPTH: Record<Screen, number> = { player: 0, settings: 1, "connect-spotify": 2, "connect-youtube": 2, "choose-spotify": 2, "choose-youtube": 2 };
 
 /** The playlists are read again when the tab is opened this long after the last time. */
 const PLAYLISTS_OLD_MS = 10 * 60_000;
@@ -125,20 +129,20 @@ function Player({ chosen, onChoose, onScreen, service, onService }: PlayerProps)
   );
 }
 
-/** The cover, very blurred, behind the right side. The one before stays under it while it comes. */
-function Glow() {
+/** The cover, very blurred, behind the right side. The one before stays under it while it comes. `on`: the player shows. */
+function Glow({ on }: { on: boolean }) {
   const cover = useCover();
   const [[now, before], setShown] = useState<[Cover | null, Cover | null]>([cover, null]);
   if (cover !== now) setShown([cover, now]);
   const covers = now ? [before, now] : [];
   const wandering = useRef<HTMLSpanElement>(null);
   useEffect(() => {
-    if (isStill()) return;
+    if (!on || isStill()) return;
     const timer = setInterval(() => wandering.current?.style.setProperty("--way", wave(performance.now(), GLOW.ms).toFixed(4)), GLOW.frameMs);
     return () => clearInterval(timer);
-  }, []);
+  }, [on]);
   return (
-    <span ref={wandering} className="glow" data-plain={now?.glow ? undefined : ""} aria-hidden>
+    <span ref={wandering} className="glow" data-plain={now?.glow ? undefined : ""} data-off={on ? undefined : ""} aria-hidden>
       {covers.map((one) => (one?.glow ? <img key={one.url} src={one.glow} alt="" draggable={false} /> : null))}
     </span>
   );
@@ -174,8 +178,10 @@ export function MusicPanel() {
   };
   return (
     <div className="music">
-      {choices.glow && screen === "player" ? <Glow /> : null}
-      {screens[screen]()}
+      {choices.glow ? <Glow on={screen === "player"} /> : null}
+      <Swap id={screen} place={DEPTH[screen]}>
+        <div className="screen">{screens[screen]()}</div>
+      </Swap>
     </div>
   );
 }

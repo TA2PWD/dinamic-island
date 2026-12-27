@@ -255,6 +255,7 @@
     "unlike": "Beğenilenlerden çıkar",
     "position": "Şarkının neresinde",
     "volume": "Ses %{{percent}}",
+    "volumeLevel": "Ses seviyesi",
     "paused": "Duraklatıldı",
     "lastPlayed": "Son çalan",
     "nothing": "Çalan bir şey yok",

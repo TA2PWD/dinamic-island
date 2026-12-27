@@ -13,8 +13,8 @@ under them: the song's lyrics, the queue, and the pinned playlists.
 
 Built, and used with Spotify, a connected account and a browser on Windows 11.
 
-[YouTube Music](#youtube-music) is written, and matches its screens in Figma. It was tried in the app signed out; with a real account it still has to be
-used, and its motion is not talked over yet.
+[YouTube Music](#youtube-music) is written, matches its screens in Figma and has its [motion](#motion). It was tried in the app signed out; with a
+real account it still has to be used.
 
 ## Figma
 
@@ -99,6 +99,7 @@ Everything is one click or the wheel.
 | Click the heart | The song is added to Liked Songs and the heart fills; a second click removes it |
 | Click the progress bar | The bar thickens, shows a knob, and the song jumps to that point |
 | Turn the wheel over the player bar, or anywhere on the song in large | The player's own volume changes in steps of 5 %, and shows in place of the time |
+| Move the pointer onto the cover of the song in large | The volume shows on it: a speaker and a line. A click on the line or a drag sets it, and at nothing the speaker is crossed out. In the player bar the cover is too small for it, so there only the wheel turns it |
 | Move the pointer onto the song in large, or onto the area above the player bar | The settings button shows at the top right |
 | Click 10 s back or forward | The song jumps, but not past its beginning or end |
 | Click the button of the open view | The song shows in large again |
@@ -117,6 +118,7 @@ Everything is one click or the wheel.
 | Another player than Spotify and the island's own YouTube Music is playing | The heart and the queue button are hidden |
 | Nothing playing | The last played song waits, marked "Last played": in large, or in the player bar under an open view. Its buttons are dimmed: its player is closed |
 | No service connected | A connect message replaces the queue and the playlists, and the heart is hidden |
+| The volume cannot be told, such as that of a silent player, or of Spotify without a connected account | No line on the cover, and the wheel does nothing |
 | Glow turned off | The background stays flat |
 
 The connect message says the user's playlists will show here, and that the controls and lyrics work
@@ -135,6 +137,23 @@ The settings button opens the settings; the back button returns to the player.
 | Waiting for the user | The message alone, with Cancel: Spotify's page is open in the browser, or Google's in a window of its own |
 | Choosing playlists | The same for both services. The chosen playlists on top, at most six, and the user's others below. A click removes or adds one, dragging changes the order. Liked Songs can be removed too. With six chosen, adding is dimmed. A choice takes effect at once |
 
+### Motion
+
+Chosen by the user. What a view, the lyrics and the queue do is told with [them](#the-three-views).
+
+- **While a playlist starts**, a light in the accent colour runs along the empty progress bar, and fades when the song begins.
+- **When what plays changes** (another song, a playlist that starts, an advertisement), the cover before shrinks and fades, and the new one grows in
+  with a slight spring; the title and the line under it fade. The cover waits for its picture. The same cover from another place, such as when a
+  paused song goes on, takes its place unseen, and nothing moves for what changed while the tab was hidden
+  ([`useGiveWay`](../../src/tabs/music/useGiveWay.ts)).
+- **The two services** lie side by side: the playlists of YouTube Music come from the right, those of Spotify from the left. So does the queue.
+- **The screens** slide: a deeper one comes from the right, going back from the left, and so does the wait for the user
+  ([`Swap`](../systems/ui.md#components)). The glow fades with the player.
+- **Choosing playlists:** one that is added grows in, one that is removed shrinks away, and the others glide to their new places, also while one is
+  dragged ([`useCardMoves`](../../src/ui/useCardMoves.ts)).
+- **The heart** swells a little as it fills; taken back, it only fades.
+- A playlist and a song of the queue give way a little while they are pressed, and the badge of the playing playlist grows in.
+
 ## Parts
 
 | Component in Figma | In the code |
@@ -143,12 +162,14 @@ The settings button opens the settings; the back button returns to the player.
 | `Player Bar` | [`PlayerBar.tsx`](../../src/tabs/music/PlayerBar.tsx) |
 | `Player Controls`, the heart, the buttons of the views | [`controls.tsx`](../../src/tabs/music/controls.tsx) |
 | Which view shows, and the 10 s jump | [`views.ts`](../../src/tabs/music/views.ts). Pure |
+| `Volume` | [`Volume.tsx`](../../src/tabs/music/Volume.tsx), with [`useVolume.ts`](../../src/tabs/music/useVolume.ts), which the wheel uses too |
 | `Progress Bar` | [`Progress.tsx`](../../src/music/Progress.tsx), shared with the home page |
 | `Lyrics` | [`LyricsView.tsx`](../../src/tabs/music/LyricsView.tsx) |
 | What the player shows in place of the song: a playlist that starts, an advertisement | [`useHead.tsx`](../../src/tabs/music/useHead.tsx) |
 | `Playlist Card`, `Song Row`, for both services | [`ServiceViews.tsx`](../../src/tabs/music/ServiceViews.tsx) |
 | `Glow` | [`MusicPanel.tsx`](../../src/tabs/music/MusicPanel.tsx), with the three views |
 | The cover and the rest gliding between the two | [`useGlide.ts`](../../src/tabs/music/useGlide.ts) |
+| The cover, the words and the heart giving way to the next | [`useGiveWay.ts`](../../src/tabs/music/useGiveWay.ts) |
 | The queue's movement | [`useMoves.ts`](../../src/tabs/music/useMoves.ts) |
 | The settings, connecting | [`MusicSettings.tsx`](../../src/tabs/music/MusicSettings.tsx) |
 | Choosing playlists | [`Choose.tsx`](../../src/tabs/music/Choose.tsx) |
@@ -175,7 +196,7 @@ In Rust: [`music.rs`](../../src-tauri/src/music.rs) (the players), [`lyrics.rs`]
 |---|---|
 | The playing song: title, artist, album, cover, length, position | The media session of Windows |
 | Play state, shuffle, repeat, and what the player allows | The media session of Windows |
-| Volume | The player's own volume in the Windows mixer. For a browser it is that of the whole browser, for the island's own player that of the page |
+| Volume | Of Spotify and of YouTube Music, their own: the one their own slider shows ([below](#the-volume)). Of any other player, its volume in the Windows mixer; for a browser that is the whole browser |
 | Lyrics with the time of each line | [LRCLIB](https://lrclib.net) |
 | The next six songs and their playlist | Spotify, or the page of YouTube Music |
 | The playlists: cover, name, number of songs | The same |
@@ -194,6 +215,16 @@ In Rust: [`music.rs`](../../src-tauri/src/music.rs) (the players), [`lyrics.rs`]
 - The position is counted on from the last one the player told, and drawn only while it can be seen.
 - The glow is made from the cover on the computer, once for each cover: a small blurred copy, drawn large. Without a
   cover it is the accent colour.
+
+### The volume
+
+The volume in Spotify and the volume Windows gives Spotify are two different things. The island turns the first, so the slider in the app moves along
+([decision 052](../planning/decisions.md#052-the-volume-is-the-one-inside-the-player)).
+
+- **Spotify:** through its API, on the device that plays, which may be another one than this computer. It needs a connected account with Premium.
+  Without it the volume is not changed; the mixer does not step in. While the wheel or a drag goes on, Spotify is told at most every 0.25 s, and the last one counts.
+- **YouTube Music in the island:** through the page's own player. It is remembered, so a player that opens again is as loud as before.
+- The volume is asked for when the pointer comes onto the song, not all the time.
 
 ### The lyrics
 
@@ -305,7 +336,8 @@ The player costs about 450 MB while it is open and nothing while it is closed, s
 - **Between two songs** Windows forgets the player for a second. The song before stays meanwhile.
 - **The playlists** are read by the page itself while it plays, or in a window opened for it, and kept in `youtube.json`. The page
   has at most 8 parts of them read.
-- **Going on:** the song, its playlist and its second are kept when the player closes, also over a restart of the island.
+- **Going on:** the song, its playlist and its second are kept when the player closes, also over a restart of the island. Windows lists a closed player
+  a moment longer. It is left out until it is gone; taken for a player of someone else, it would leave Play dimmed.
 - **The window** is hidden, not in the taskbar, and opens nothing: no other windows, no downloads, only `https`.
 
 ### Tried
@@ -322,7 +354,7 @@ question "still there?" does after hours of playing.
 
 - Play, pause, previous, next, shuffle, repeat.
 - Jump to a point: by the progress bar, by a lyric line, or by 10 s.
-- Change the volume with the wheel.
+- Change the volume with the wheel, or on the cover.
 - Play a pinned playlist.
 - Add the playing song to Liked Songs, or remove it.
 - Choose the playlists and their order.
@@ -363,13 +395,13 @@ folder. The permission and the session are in none of them.
 
 ## Testing
 
-- `music.rs`: which player is shown, the island's own one among others, an advertisement, music or video, the size of a cover, whose sound it is, what is told and when, the position, the last song.
+- `music.rs`: which player is shown, the island's own one among others, an advertisement, music or video, the size of a cover, whose sound it is, the limits of the volume, a closed player that Windows still lists, what is told and when, the position, the last song.
 - `lyrics.rs`: reading the times, what is sent, the artist in a title, the length, what is kept.
 - `youtube.rs`: reading the page's answers, what goes into an address, when a window is closed, going on after an advertisement.
 - `playlists.rs`: the chosen playlists, whose pictures are fetched.
-- `spotify.rs`: the sign-in address and its answer, reading Spotify's answers, the device, the secret.
+- `spotify.rs`: the sign-in address and its answer, reading Spotify's answers, the device and its volume, the secret.
 - `music.test.ts`: which service shows, the position, the lines and silences, the trace, how much a cover is dimmed. `queue.test.ts`: the two events.
-- `views.test.ts`: which views are offered, when the song shows in large, the 10 s jump, what shows in place of the song.
+- `views.test.ts`: which views are offered, turns of the volume that become one, when the song shows in large, the 10 s jump, what shows in place of the song.
 - By hand, with the real players and services: `cargo test --lib -- --ignored`.
 
 ## Known gaps
@@ -382,6 +414,9 @@ folder. The permission and the session are in none of them.
 - What the moving bars cost is known only roughly: about 70 ms of processor time a second in 20 s during part of which the
   island was the thin line. As the thin line it costs nothing.
 - A silence between two lines that LRCLIB does not mark shows the last line until the next one.
-- The volume of a player that Windows cannot match to a program, and of one that is silent, cannot be turned.
+- The volume of a player that Windows cannot match to a program, and of one that is silent, cannot be turned. Neither can Spotify's without a connected
+  account and Premium, nor on a device that does not allow it.
+- The volume inside Spotify and YouTube Music was tried with made-up answers only, not yet with a real account.
+- The line of the volume only fades in and out; its motion was not talked over yet.
 - Playing a song from the queue: Spotify's API cannot.
 - An advertisement of YouTube Music cannot be skipped from the island.

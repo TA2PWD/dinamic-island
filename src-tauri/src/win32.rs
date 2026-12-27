@@ -134,7 +134,7 @@ use windows::core::{BOOL, GUID, HRESULT, HSTRING, Interface, PCWSTR, PWSTR, Ref,
 use crate::clipboard::{App, Clip};
 use crate::formats::{self, Format};
 use crate::geometry::Rect;
-use crate::music::{Can, Command, Reading, Repeat, Sound};
+use crate::music::{Can, Command, Reading, Repeat, Sound, Volume};
 use crate::shortcuts::{self, Press, Shortcut};
 use crate::batteries::Entry;
 use crate::calendar;
@@ -1747,9 +1747,9 @@ impl Media {
     }
 }
 
-/// Turns the volume of the sounds `is` picks by `by` percent, as the volume mixer of Windows does. Gives the
+/// Changes the volume of the sounds `is` picks, as the volume mixer of Windows does. Gives the
 /// new volume; `None` when none of them is there.
-pub fn turn_volume(by: i32, is: impl Fn(&Sound) -> bool) -> Option<u8> {
+pub fn turn_volume(change: Volume, is: impl Fn(&Sound) -> bool) -> Option<u8> {
     unsafe {
         // Not an error when it was done before on this thread.
         let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
@@ -1763,9 +1763,11 @@ pub fn turn_volume(by: i32, is: impl Fn(&Sound) -> bool) -> Option<u8> {
             })
             .collect();
         let now = of_player.first()?.GetMasterVolume().ok()?;
-        let new = ((now * 100.0).round() as i32 + by).clamp(0, 100);
-        for volume in &of_player {
-            let _ = volume.SetMasterVolume(new as f32 / 100.0, std::ptr::null());
+        let new = change.after((now * 100.0).round() as i32);
+        if change != Volume::By(0) {
+            for volume in &of_player {
+                let _ = volume.SetMasterVolume(new as f32 / 100.0, std::ptr::null());
+            }
         }
         Some(new as u8)
     }

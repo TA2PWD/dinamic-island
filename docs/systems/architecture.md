@@ -138,7 +138,7 @@ The web side calls Rust through commands; Rust tells the web side through events
 | Web → Rust | `act_on_music`, `act_on_spotify`, `act_on_youtube` | One `Action`, such as pause or like | The user does something in the Music tab |
 | Web → Rust | `music_cover`, `service_picture` | A picture as bytes, empty without one | The cover changes; a playlist or a queued song is drawn |
 | Web → Rust | `lyrics` | The lines of a song, `null` without any, an error when the service did not answer | A new song while the Music tab can be seen |
-| Web → Rust | `turn_volume` | The player's volume changes by so many percent; gives the new one | The wheel over the player bar |
+| Web → Rust | `turn_volume` | The player's volume changes by so many percent (`by`), or to one (`to`); gives the new one, or null. `by: 0` only asks | The wheel over the player bar and the song, the line on the cover |
 | Web → Rust | `weather` | The places and their forecasts | Before the first drawing (`startWeather`), and again after listening to `island://weather` |
 | Web → Rust | `act_on_weather` | One `Action`, such as add or remove | The user changes a place or a choice |
 | Web → Rust | `search_places` | A text; the answer is the places with that name | The user types in the search |

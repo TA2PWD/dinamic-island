@@ -4,9 +4,10 @@ import { Progress } from "../../music/Progress.tsx";
 import { digits } from "../../music/state.ts";
 import { useMusic, usePosition } from "../../music/store.ts";
 import { Controls, Heart, ViewButtons, type ViewsProps } from "./controls.tsx";
-import { useVolume } from "./PlayerBar.tsx";
+import { Volume } from "./Volume.tsx";
 import { useGlide } from "./useGlide.ts";
-import { isWaiting, useHead } from "./useHead.tsx";
+import { HeadCover, HeadWords, isWaiting, useHead } from "./useHead.tsx";
+import { useVolume } from "./useVolume.ts";
 
 function Elapsed() {
   return <>{digits(usePosition(250))}</>;
@@ -16,20 +17,21 @@ function Elapsed() {
 export function NowPlaying({ note, video, children, ...views }: ViewsProps & { note: string | null; video: boolean; children: ReactNode }) {
   useLanguage();
   const { song, here, service } = useMusic();
-  const { stage, title, detail, cover } = useHead();
+  const { stage, title, detail, art } = useHead();
   const waits = isWaiting(stage);
   const whole = useGlide<HTMLDivElement>();
-  const volume = useVolume(whole, here);
+  const loudness = useVolume(whole, here);
+  const { told: volume, look } = loudness;
   return (
-    <div className="now" data-video={video || undefined} ref={whole}>
-      {cover}
+    <div className="now" data-video={video || undefined} ref={whole} onPointerEnter={here ? look : undefined}>
+      <HeadCover art={art} />
+      {here && !waits && <Volume {...loudness} />}
       <div>
         <span className="words">
-          <strong title={title}>{title}</strong>
-          <span title={detail}>{detail}</span>
+          <HeadWords title={title} detail={detail} />
           {note && !waits && <small>{note}</small>}
         </span>
-        <Progress empty={waits} />
+        <Progress empty={waits} starting={stage === "starting"} />
         <div className="times">
           <time>{song && !waits && <Elapsed />}</time>
           <time>{volume !== null ? t("music.volume", { percent: volume }) : song?.length && !waits ? digits(song.length) : null}</time>
