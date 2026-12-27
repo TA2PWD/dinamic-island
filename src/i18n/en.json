@@ -14,7 +14,6 @@
     "claude": "Claude Code",
     "github": "GitHub",
     "weather": "Weather",
-    "example": "Example",
     "failed": "This tab could not be opened",
     "retry": "Try again"
   },
@@ -29,11 +28,6 @@
       "sat": "Sa",
       "sun": "Su"
     }
-  },
-  "example": {
-    "intro": "New tabs will come here.",
-    "field": "Text to try",
-    "placeholder": "Write something"
   },
   "connection": {
     "lost": "No internet",

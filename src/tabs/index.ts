@@ -4,7 +4,6 @@ import type { TextKey } from "../i18n/index.ts";
 import { CalendarPanel } from "./calendar/CalendarPanel.tsx";
 import { ClaudePanel } from "./claude-code/ClaudePanel.tsx";
 import { ClipboardPanel } from "./clipboard/ClipboardPanel.tsx";
-import { ExamplePanel } from "./example/ExamplePanel.tsx";
 import { GithubPanel } from "./github/GithubPanel.tsx";
 import { HomePanel } from "./home/HomePanel.tsx";
 import { MusicPanel } from "./music/MusicPanel.tsx";
@@ -35,7 +34,6 @@ export const TABS: [Tab, ...Tab[]] = [
   { id: "github", title: "tabs.github", icon: "github", Panel: GithubPanel },
   { id: "claude-code", title: "tabs.claude", icon: "claude", Panel: ClaudePanel },
   { id: "weather", title: "tabs.weather", icon: "weather", Panel: WeatherPanel },
-  { id: "example", title: "tabs.example", icon: "tools", Panel: ExamplePanel },
 ];
 
 /** The tab `by` places away, going round at the ends. */

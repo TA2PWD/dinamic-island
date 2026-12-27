@@ -95,8 +95,9 @@ tab bar, every tab gets the same content area, 608×224, as `.panel`. Switching 
 
 1. Plan it with the user, and write the plan as its document in [`docs/tabs/`](../tabs/).
 2. Check its page in Figma; see [figma.md](../design/figma.md).
-3. Copy `src/tabs/example/` to `src/tabs/<name>/`, and rename the panel and its root class. Copy
-   `src/assets/styles/tabs/example.css` to `<name>.css`, and import it in `src/assets/styles/index.css`.
+3. Make `src/tabs/<name>/<Name>Panel.tsx`: a component without props, whose root has the tab's name as its class and fills the height. Make
+   `src/assets/styles/tabs/<name>.css`, with everything nested under that class, and import it in `src/assets/styles/index.css`.
+   [`WeatherPanel.tsx`](../../src/tabs/weather/WeatherPanel.tsx) is one to look at.
 4. Give it its icon by name. If the icon is not in `src/assets/icons/tabs/` yet, export it from Figma;
    see [theme.md](theme.md#an-icon).
 5. Add its texts to every file in `src/i18n/`, its title under `tabs` and the rest under the tab's own name.
@@ -121,13 +122,12 @@ tab bar, every tab gets the same content area, 608×224, as `.panel`. Switching 
 
 ## Testing
 
-There are no tests for the tab framework yet. In a plain browser (`npm run dev`), the example tab shows
-that a tab keeps its state: type in its text field, close the island, open it again.
+There are no tests for the tab framework yet. By hand: type something into a new note, close the
+island and open it again; the text is still there.
 
 ## Known gaps
 
-- Only Home, Music, Calendar, Timer, Notes, Clipboard, Shelf and Weather are real tabs. `example`, a tab to copy, is a placeholder. The
-  other tabs are designed in Figma and not written yet.
+- The tabs that are not in `TABS` are designed in Figma and not written yet.
 - The fixed settings tab on the right does not exist.
 - The user cannot turn tabs on or off, or reorder them; `TABS` is fixed in code.
 - Folders of tabs do not exist.

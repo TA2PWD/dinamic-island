@@ -14,7 +14,6 @@
     "claude": "Claude Code",
     "github": "GitHub",
     "weather": "Hava durumu",
-    "example": "Örnek",
     "failed": "Bu sekme açılamadı",
     "retry": "Yeniden dene"
   },
@@ -29,11 +28,6 @@
       "sat": "Ct",
       "sun": "Pa"
     }
-  },
-  "example": {
-    "intro": "Yeni sekmeler buraya gelecek.",
-    "field": "Deneme yazısı",
-    "placeholder": "Bir şey yaz"
   },
   "connection": {
     "lost": "İnternet yok",

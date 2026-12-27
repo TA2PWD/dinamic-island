@@ -119,6 +119,6 @@ To try one while developing, in the console:
 
 ### Adding a tab
 
-1. Copy the `src/tabs/example` folder.
+1. Make a folder in `src/tabs/` with its panel, and its style sheet in `src/assets/styles/tabs/`.
 2. Add its title and texts to every file in `src/i18n/`.
 3. Add a line to the `TABS` list in `src/tabs/index.ts`.
