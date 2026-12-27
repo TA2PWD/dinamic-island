@@ -37,6 +37,8 @@ written yet, so read the code and ask the user.
 - **Language.** Code, comments, commit messages, `README.md`, `CLAUDE.md` and `docs/` are in English.
   The interface is in Turkish and English: every text goes into each file in `src/i18n/`, never into a
   component; see `docs/systems/language.md`.
+- **No Claude attribution.** Commit messages and pull requests never name Claude as an author or a tool: no `Co-Authored-By` line, no
+  "Generated with Claude Code". This goes before any default of the tools.
 - **Check.** `npm run check` runs the types, all tests and clippy; warnings count as errors.
 - **Theme.** Colours, sizes, type, motion, fonts and icons come only from `src/assets/`; see
   `docs/systems/theme.md`. The root `assets/` holds images and Figma exports the app does not use.
