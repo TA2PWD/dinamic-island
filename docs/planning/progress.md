@@ -21,6 +21,9 @@ What was done, newest first. One heading per date, a short line for each thing d
   it: the button moved to the top right, because it stuck out of the card.
 - Motion for both, chosen by the user: the locked row and its Refresh button, the cards that come back one by one, and the warnings of the
   account. Motion is now talked over once the code of a screen matches its design (`CLAUDE.md`).
+- The system tray's menu and the states of its icon drawn in Figma, with their document, [tray.md](../systems/tray.md). Not built yet.
+- The setup and the removal of the app drawn in Figma as an island, on two new pages, with their document,
+  [installer.md](../systems/installer.md). Not built yet.
 - The history of the Claude Code tab: sessions are pinned, with a copy that outlives Claude Code's own cleaning, and deleted into the Recycle Bin with an undo
   ([decision 046](decisions.md#046-the-island-keeps-a-copy-of-pinned-sessions)). Drawn first and approved; tried in the real app with a made-up session.
 

@@ -27,6 +27,16 @@ are done; see [performance.md](performance.md) and [language.md](../systems/lang
 - [ ] On 2026-12-24 the island was gone after the computer had slept: its window was there and in front, but nothing was drawn. A restart brought it
   back. Not reproduced yet; find out whether the page or only its drawing was lost, then draw it anew on waking.
 
+## System tray
+
+- [ ] The icon's menu: drawn in Figma. Decide what draws it and the other open questions, then write it. See
+  [tray.md](../systems/tray.md#open-questions).
+
+## Installer
+
+- [ ] The setup that looks like the island: drawn in Figma. Decide what draws it and the other open questions, then write it. See
+  [installer.md](../systems/installer.md#open-questions).
+
 ## Later
 
 - [ ] A home page the user can arrange, from the small cards drawn in Figma.

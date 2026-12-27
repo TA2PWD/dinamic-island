@@ -42,6 +42,8 @@ Inside `docs/`:
 | [`systems/tab-framework.md`](systems/tab-framework.md) | How tabs are registered, drawn, kept and isolated |
 | [`systems/ui.md`](systems/ui.md) | Shared components in code |
 | [`systems/theme.md`](systems/theme.md) | The theme, fonts and icons in `src/assets/`, and how to add to them |
+| [`systems/tray.md`](systems/tray.md) | The icon beside the clock and its menu |
+| [`systems/installer.md`](systems/installer.md) | Installing, updating and removing the app: the setup that looks like the island |
 | [`design/figma.md`](design/figma.md) | The Figma file: its pages and how to change it |
 | [`design/design-language.md`](design/design-language.md) | Colours, type, icons, buttons, motion |
 | [`tabs/home.md`](tabs/home.md) | The home tab |

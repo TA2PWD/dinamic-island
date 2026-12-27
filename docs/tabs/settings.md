@@ -179,6 +179,8 @@ Some of these are already in `settings.json`; see [systems/settings.md](../syste
 - Change the General settings.
 - Check for updates; export, import or reset the settings; quit the app.
 
+Starting with the computer, checking for updates and quitting are also in the menu of the [system tray](../systems/tray.md#the-menu).
+
 ## Events
 
 The tab has no events of its own. The Events view turns the other events on and off; see

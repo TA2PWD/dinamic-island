@@ -32,6 +32,9 @@ Pages are in this order, grouped under divider pages. The ids open a page direct
 | Island | Backgrounds | `192:35870` | The island on white, black, dark and colourful backgrounds |
 | Island | Prototype | `198:29338` | The clickable version |
 | Island | Settings | `146:1589` | The settings tab |
+| Island | System tray | `391:338` | The icon beside the clock, its menu and their states |
+| Setup | Setup | `385:2331` | Installing, updating and repairing the app, and the parts of the Setup group |
+| Setup | Removal | `385:2332` | Removing the app |
 | Daily | Home | `23:703` | Tab |
 | Daily | Music | `27:703` | Tab |
 | Daily | Calendar | `33:703` | Tab |
@@ -65,6 +68,8 @@ Each page maps to a part of the documentation:
 | Tab icons | [tab-framework.md](../systems/tab-framework.md) |
 | Closed island | [island.md](../systems/island.md), [events.md](../systems/events.md) |
 | Open island | [island.md](../systems/island.md), [tab-framework.md](../systems/tab-framework.md) |
+| System tray | [tray.md](../systems/tray.md) |
+| Setup, Removal | [installer.md](../systems/installer.md) |
 | A tab's page | Its document in [`docs/tabs/`](../tabs/) |
 
 ## How a page is laid out
@@ -98,6 +103,16 @@ The open island's shell, and its transitions: opening and closing, changing tabs
 from the thin line, and a folder opening. A timings section gives each one's timings and curves. The
 "Kaçırdıkların" scene is the missed list, which shows first when the island opens with something missed:
 a header row (`size/row/header-height`) with a `Button`, then `List Row` instances, the newest first.
+
+### System tray
+
+Laid out like a tab's page. The menu stands above a drawn taskbar, and a table under it says what each row does and whether it
+works while the island is stuck. Its Parts section has the menu, its row, the states of the icon and the `tepsi/` icons.
+
+### Setup and Removal
+
+Laid out like a tab's page, with the flow from the first shape to the last at the top. The scenes use `Setup Panel`, the open
+island without its tab bar, and the other screens `Detail Panel`. The Parts section of Setup serves both pages.
 
 ### Foundations and components
 
