@@ -5,6 +5,9 @@ What was done, newest first. One heading per date, a short line for each thing d
 
 ## 2026-12-28
 
+- The GitHub tab, its first stage: three ways of signing in, what waits for the user, Actions with the log of a broken run, issues, pull requests with
+  merging, choosing repos, six events and the trace of a run ([decision 050](decisions.md#050-github-is-read-with-a-token-from-one-of-three-places)).
+  Tried in the real app, signing in in all three ways by the user; [what is left to try](../tabs/github.md#to-try).
 - YouTube Music in the Music tab: the hidden player that opens and closes by itself, signing in and out, the playlists, a queue whose songs can be
   clicked, the heart, shuffle and repeat, and the screens for both services ([music.md](../tabs/music.md#youtube-music)). Tried in the app signed out;
   the account and the motion come next.
@@ -22,6 +25,11 @@ What was done, newest first. One heading per date, a short line for each thing d
 - Motion for both, chosen by the user: the locked row and its Refresh button, the cards that come back one by one, and the warnings of the
   account. Motion is now talked over once the code of a screen matches its design (`CLAUDE.md`).
 - The system tray's menu and the states of its icon drawn in Figma, with their document, [tray.md](../systems/tray.md). Not built yet.
+- GitHub: the Issues list can also show the unassigned or all issues of the chosen repos, chosen in Account, and an unassigned one can be taken.
+  Drawn first; reading tried with a real account.
+- GitHub: the PRs list can also show the open pull requests of others in the chosen repos, chosen in Account.
+- GitHub tried in the real app with a private repo. Corrected: a repo chosen during a reading told its old runs as new, a merged pull request still offered Merge
+  and was told to the one who merged it, and long steps pushed their times out of sight.
 - The setup and the removal of the app drawn in Figma as an island, on two new pages, with their document,
   [installer.md](../systems/installer.md). Not built yet.
 - The history of the Claude Code tab: sessions are pinned, with a copy that outlives Claude Code's own cleaning, and deleted into the Recycle Bin with an undo

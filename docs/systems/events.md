@@ -101,6 +101,16 @@ Claude Code, `claude.rs`; see [claude-code.md](../tabs/claude-code.md#events):
 | `claude-full` | `resets` | A usage limit is reached |
 | `claude-renewed` | | That limit's time has come round |
 
+GitHub, `github.rs`; see [github.md](../tabs/github.md#events). `thing` tells two of a kind apart:
+
+| Event | Payload | When |
+|---|---|---|
+| `github-broken` | `thing`, `run`, `name`, `repo`, `branch` | A run broke in a chosen repo |
+| `github-passed` | `thing`, `name`, `repo`, `took` | A run that the user started passed |
+| `github-review`, `github-merged` | `thing`, `repo`, `number`, `title` | A review is asked of the user; the user's pull request was merged |
+| `github-mention` | `thing`, `repo`, `number`, `who` | Someone mentions the user |
+| `github-issue` | `thing`, `repo`, `number`, `title`, `mine` | An issue is assigned to the user (`mine`), or is new while all are told |
+
 And the music, `music.rs`; see [music.md](../tabs/music.md#events):
 
 | Event | Payload | When |
@@ -153,6 +163,7 @@ Two readings are forgiving on purpose:
 | `claude-full` | | Yes | | 3.6 |
 | `claude-renewed` | | Yes | `claude-full` | 3.6 |
 | `strong-wind`, `frost` | | Yes | | 5 |
+| `github-broken`, `github-review`, `github-mention`, `github-issue`, `github-passed`, `github-merged` | | Yes | | 5.5 |
 | `online` | | | `offline` | 6 |
 | `charging` | Yes | | `battery-low` | 7 |
 | `caps-lock`, `num-lock` | Yes | | | 7 |
@@ -178,8 +189,8 @@ Two readings are forgiving on purpose:
 
 When an event arrives (`receive`):
 
-1. The kind it ends, and any older event of the same thing, are removed: one of its own kind and, for a timer or a note, of the
-   same one.
+1. The kind it ends, and any older event of the same thing, are removed: one of its own kind and, for a timer, a note or
+   something on GitHub, of the same one.
 2. If the island is hidden, or it is quiet hours and the event is not important, the event goes to the
    missed list if it is kept.
 3. If the island is open, the event waits; an instant or a passing one is dropped.
@@ -217,12 +228,13 @@ one trace (`traceOf`), in this order:
 4. The number of notes whose reminder has no answer.
 5. The running timer that ends first: a ring and the time left. It is drawn again only when its text changes, once a
    minute, and every second in the last minute.
-6. The number of sessions of Claude Code that run. It stands in place of the clock. `claude-running` in `eventsOff` turns it off.
-7. The number of missed events, until the list is cleared.
-8. The music (`musicTrace` in `src/music/state.ts`): a small cover, and moving bars while it plays or a pause icon for
+6. The run on GitHub that started last, while it goes: its time and its name, in place of the clock. `github-running` in `eventsOff` turns it off. It goes before Claude Code because it is over in minutes.
+7. The number of sessions of Claude Code that run. It stands in place of the clock. `claude-running` in `eventsOff` turns it off.
+8. The number of missed events, until the list is cleared.
+9. The music (`musicTrace` in `src/music/state.ts`): a small cover, and moving bars while it plays or a pause icon for
    5 minutes after a pause.
 
-The timers' two, the notes', Claude Code's and the music's are read from those themselves, not from events, so they are right after a restart too.
+The timers' two, the notes', Claude Code's, GitHub's and the music's are read from those themselves, not from events, so they are right after a restart too.
 
 Without a trace, the temperature can stand in the same place, if the Weather tab's setting is on.
 
@@ -246,7 +258,7 @@ the offline trace.
 `describe` gives each event an icon, a tone, a title and a detail line in the chosen language; for `offline`, the
 title says there is no internet and the detail that the connection was lost. A `missed` capsule also has
 a Show button. A press anywhere on the capsule opens the island, at the tab the event is about (`tabOf`); the Show button
-only says so. Claude Code's open what they are about inside the tab, too (`src/claude/wanted.ts`). A button with an action of its own (`act`, `onNotes` or `join` in `CapsuleButton`) does it and leaves the island closed. `describeTrace` and
+only says so. Claude Code's and GitHub's open what they are about inside the tab, too (`wanted.ts` in `src/claude/` and `src/github/`). A button with an action of its own (such as `act`, `onNotes`, `onGithub` or `later` in `CapsuleButton`) does it and leaves the island closed. `describeTrace` and
 `describeMissed` do the same for the notch and the missed list.
 
 ## Adding an event
@@ -280,6 +292,7 @@ only says so. Claude Code's open what they are about inside the tab, too (`src/c
 | The weather's events | `Event` in `weather.rs` | `IslandEvent` in `catalogue.ts` |
 | The music's events | `Event` in `music.rs` | `IslandEvent` in `catalogue.ts` |
 | Claude Code's events | `Event` in `claude.rs` | `IslandEvent` in `catalogue.ts` |
+| GitHub's events | `Event` in `github.rs` | `IslandEvent` in `catalogue.ts` |
 | Turned-off events | `events_off` in `settings.rs` | `eventsOff` in `settings.ts` |
 
 The low limit (20 %) is in `Battery::alarm` in Rust, and in `src/batteries/state.ts` for the rings of the home page.
@@ -290,6 +303,7 @@ The low limit (20 %) is in `Battery::alarm` in Rust, and in `src/batteries/state
   only; plugging in and out; a computer without a battery; the connection and the lock keys; the JSON names.
 - `queue.test.ts`: duration, rank, covering, instant events, replacing, traces, `ends`, the hidden and
   quiet modes, waiting while open and being missed, turned-off events, the pointer holding a capsule, the timers' events and traces, and Claude Code's requests and trace.
+- `src/github/state.test.ts`: GitHub's events, what their capsules open, and its trace.
 - `weather.test.ts`: what the capsules of the weather say.
 - `timers.test.ts`: what the capsule of a timer says, and what its buttons do.
 
@@ -301,7 +315,7 @@ dispatchEvent(new CustomEvent("island", { detail: { kind: "offline" } }))
 
 ## Known gaps
 
-- Only the computer's, the timers', the calendar's, the notes', the shelf's, the weather's, the music's and Claude Code's events exist. Others come with their tabs.
+- Only the computer's, the timers', the calendar's, the notes', the shelf's, the weather's, the music's, Claude Code's and GitHub's events exist. Others come with their tabs.
 - The missed list is lost when the app quits.
 - After a long wait behind the open island, a missed event gets no `missed` capsule when the island
   closes; it shows only in the notch's trace and the missed list.

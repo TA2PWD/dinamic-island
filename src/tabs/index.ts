@@ -5,6 +5,7 @@ import { CalendarPanel } from "./calendar/CalendarPanel.tsx";
 import { ClaudePanel } from "./claude-code/ClaudePanel.tsx";
 import { ClipboardPanel } from "./clipboard/ClipboardPanel.tsx";
 import { ExamplePanel } from "./example/ExamplePanel.tsx";
+import { GithubPanel } from "./github/GithubPanel.tsx";
 import { HomePanel } from "./home/HomePanel.tsx";
 import { MusicPanel } from "./music/MusicPanel.tsx";
 import { NotesPanel } from "./notes/NotesPanel.tsx";
@@ -31,6 +32,7 @@ export const TABS: [Tab, ...Tab[]] = [
   { id: "notes", title: "tabs.notes", icon: "notes", Panel: NotesPanel },
   { id: "clipboard", title: "tabs.clipboard", icon: "clipboard", Panel: ClipboardPanel },
   { id: "shelf", title: "tabs.shelf", icon: "shelf", Panel: ShelfPanel },
+  { id: "github", title: "tabs.github", icon: "github", Panel: GithubPanel },
   { id: "claude-code", title: "tabs.claude", icon: "claude", Panel: ClaudePanel },
   { id: "weather", title: "tabs.weather", icon: "weather", Panel: WeatherPanel },
   { id: "example", title: "tabs.example", icon: "tools", Panel: ExamplePanel },

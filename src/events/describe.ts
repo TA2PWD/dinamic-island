@@ -1,6 +1,8 @@
 import { lineOf, type Action as ClaudeAction } from "../claude/state.ts";
 import { filesText, resetsText } from "../claude/text.ts";
 import { sizeText } from "../clipboard/state.ts";
+import { pageOfIssue, pageOfReview, type Action as GithubAction, type Ask } from "../github/state.ts";
+import { brokeText, tookText } from "../github/text.ts";
 import { currentLanguage, t } from "../i18n/index.ts";
 import { clockAt, clockUntil } from "../island/clock.ts";
 import { isBreak, isLastRound, type Action, type Timer } from "../timers/state.ts";
@@ -26,6 +28,12 @@ export interface CapsuleButton {
   onNotes?: NotesAction;
   /** What it answers Claude Code. */
   onClaude?: ClaudeAction;
+  /** What it does on GitHub. */
+  onGithub?: GithubAction;
+  /** What it sends to GitHub. */
+  toGithub?: Ask;
+  /** It only puts the capsule away. */
+  later?: true;
   /** The event of the calendar whose meeting it opens. */
   join?: string;
 }
@@ -156,6 +164,53 @@ export function describe(event: IslandEvent, hour12 = false): Description {
       };
     case "claude-renewed":
       return { icon: "context", tone: "success", title: t("claude.event.renewed"), detail: t("claude.event.renewedDetail") };
+    case "github-passed":
+      return {
+        icon: "passed",
+        tone: "success",
+        title: t("github.event.passed", { name: event.name }),
+        detail: `${event.repo}, ${tookText(event.took)}`,
+      };
+    case "github-broken":
+      return {
+        icon: "broken",
+        tone: "error",
+        title: brokeText(event.name),
+        detail: `${event.repo}, ${event.branch}`,
+        buttons: [
+          { label: t("github.runs.log"), tone: "neutral" },
+          { label: t("github.runs.rerun"), toGithub: { do: "rerun", repo: event.repo, run: event.run, broken: false } },
+        ],
+      };
+    case "github-review":
+      return {
+        icon: "pull-request",
+        tone: "notification",
+        title: t("github.event.review"),
+        detail: t("github.event.numbered", event),
+        buttons: [
+          { label: t("github.event.later"), tone: "neutral", later: true },
+          { label: t("github.todo.look"), onGithub: { do: "open", address: pageOfReview(event) } },
+        ],
+      };
+    case "github-mention":
+      return {
+        icon: "mention",
+        tone: "info",
+        title: t("github.todo.mention", { who: event.who }),
+        detail: t("github.event.numbered", { title: event.repo, number: event.number }),
+        buttons: [{ label: t("github.event.later"), tone: "neutral", later: true }, { label: t("github.todo.reply") }],
+      };
+    case "github-issue":
+      return {
+        icon: "issue",
+        tone: "success",
+        title: t("github.event.numbered", { title: event.title, number: event.number }),
+        detail: event.mine ? t("github.event.mine", { repo: event.repo }) : event.repo,
+        buttons: [{ label: t("github.open"), onGithub: { do: "open", address: pageOfIssue(event) } }],
+      };
+    case "github-merged":
+      return { icon: "merged", tone: "notification", title: t("github.event.merged"), detail: t("github.event.numbered", event) };
     case "music-started":
       return { icon: "play", tone: "music", title: event.title, detail: event.artist };
     case "music-paused":
@@ -236,9 +291,9 @@ export function describeMissed(event: IslandEvent, hour12 = false): Description 
 
 /**
  * `timer`: the notch draws a ring for it in place of the icon, and without a label the time it has left.
- * `count` stands in place of the clock.
+ * `count` stands in place of the clock, and so does the time since `since`.
  */
-export function describeTrace(trace: Trace): { icon: IconName; tone: Tone; label?: string; timer?: Timer; count?: number } {
+export function describeTrace(trace: Trace): { icon: IconName; tone: Tone; label?: string; timer?: Timer; count?: number; since?: number } {
   switch (trace.kind) {
     case "offline":
       return { icon: "wifi-off", tone: "warning" };
@@ -250,6 +305,8 @@ export function describeTrace(trace: Trace): { icon: IconName; tone: Tone; label
       return { icon: "bell", tone: isBreak(trace.timer) ? "success" : "progress", timer: trace.timer };
     case "claude":
       return { icon: "running", tone: "warning", label: t("claude.trace"), count: trace.running };
+    case "github":
+      return { icon: "running", tone: "progress", label: trace.run.name, since: trace.run.started };
     case "notes":
       return { icon: "bell", tone: "note", label: t("notes.trace", { count: trace.count }) };
     case "missed":

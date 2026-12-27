@@ -30,6 +30,13 @@ export type IslandEvent =
   /** `resets`: in seconds since the Unix epoch. */
   | { kind: "claude-full"; resets: number | null }
   | { kind: "claude-renewed" }
+  /** Runs of Actions on GitHub; `thing` is what tells two events of a kind apart. `took` is in milliseconds. */
+  | { kind: "github-passed"; thing: string; name: string; repo: string; took: number }
+  | { kind: "github-broken"; thing: string; run: number; name: string; repo: string; branch: string }
+  | { kind: "github-review" | "github-merged"; thing: string; repo: string; number: number; title: string }
+  | { kind: "github-mention"; thing: string; repo: string; number: number; who: string }
+  /** `mine`: assigned to the user, and not only new. */
+  | { kind: "github-issue"; thing: string; repo: string; number: number; title: string; mine: boolean }
   | { kind: "music-started"; title: string; artist: string }
   | { kind: "music-paused"; title: string }
   /** Made by the queue: what came while the island could not show it. */
@@ -75,6 +82,12 @@ export const RULES: Record<Kind, Rule> = {
   "claude-stopped": { seconds: 8, kept: true },
   "claude-full": { seconds: 6, kept: true },
   "claude-renewed": { seconds: 4, kept: true, ends: "claude-full" },
+  "github-passed": { seconds: 4, kept: true },
+  "github-broken": { seconds: 10, kept: true },
+  "github-review": { seconds: 8, kept: true },
+  "github-mention": { seconds: 8, kept: true },
+  "github-issue": { seconds: 6, kept: true },
+  "github-merged": { seconds: 4, kept: true },
   "music-started": { seconds: 4, passing: true, ends: "music-paused" },
   "music-paused": { seconds: 2, passing: true, ends: "music-started" },
   missed: { seconds: 8 },
@@ -118,6 +131,13 @@ export function rank(event: IslandEvent): number {
     case "strong-wind":
     case "frost":
       return 5;
+    case "github-passed":
+    case "github-broken":
+    case "github-review":
+    case "github-mention":
+    case "github-issue":
+    case "github-merged":
+      return 5.5;
     case "online":
       return 6;
     default:
@@ -132,6 +152,7 @@ export function tabOf(event: IslandEvent): string | null {
   if (event.kind === "note-due") return "notes";
   if (event.kind === "shelved") return "shelf";
   if (event.kind.startsWith("claude-")) return "claude-code";
+  if (event.kind.startsWith("github-")) return "github";
   if (event.kind === "music-started" || event.kind === "music-paused") return "music";
   return event.kind === "rain" || event.kind === "strong-wind" || event.kind === "frost" ? "weather" : null;
 }

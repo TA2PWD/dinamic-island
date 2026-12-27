@@ -53,9 +53,10 @@ use windows::Win32::Networking::NetworkListManager::{
     INetworkListManager, INetworkListManagerEvents, INetworkListManagerEvents_Impl, NLM_CONNECTIVITY, NetworkListManager,
 };
 use windows::Win32::Networking::WinHttp::{
-    INTERNET_DEFAULT_HTTPS_PORT, WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_FLAG_SECURE, WINHTTP_QUERY_FLAG_NUMBER,
-    WINHTTP_QUERY_LOCATION, WINHTTP_QUERY_RETRY_AFTER, WINHTTP_QUERY_STATUS_CODE, WinHttpCloseHandle, WinHttpConnect, WinHttpOpen, WinHttpOpenRequest,
-    WinHttpQueryHeaders, WinHttpReadData, WinHttpReceiveResponse, WinHttpSendRequest, WinHttpSetTimeouts,
+    INTERNET_DEFAULT_HTTPS_PORT, WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_FLAG_SECURE, WINHTTP_OPTION_REDIRECT_POLICY,
+    WINHTTP_OPTION_REDIRECT_POLICY_NEVER, WINHTTP_QUERY_ETAG, WINHTTP_QUERY_FLAG_NUMBER, WINHTTP_QUERY_LOCATION, WINHTTP_QUERY_RETRY_AFTER,
+    WINHTTP_QUERY_STATUS_CODE, WinHttpCloseHandle, WinHttpConnect, WinHttpOpen, WinHttpOpenRequest, WinHttpQueryHeaders, WinHttpReadData,
+    WinHttpReceiveResponse, WinHttpSendRequest, WinHttpSetOption, WinHttpSetTimeouts,
 };
 use windows::Win32::Security::Credentials::{
     CRED_PERSIST_LOCAL_MACHINE, CRED_TYPE_GENERIC, CREDENTIALW, CredDeleteW, CredFree, CredReadW, CredWriteW,
@@ -1274,6 +1275,8 @@ pub struct Request<'a> {
     /// Each as "Name: value".
     pub headers: &'a [String],
     pub body: &'a [u8],
+    /// A redirect is the answer, and is not followed: the headers, with a token in them, would go to the other address, too.
+    pub stay: bool,
 }
 
 pub struct Answer {
@@ -1282,6 +1285,8 @@ pub struct Answer {
     pub retry_after: Option<u64>,
     /// The address the service says to go on with.
     pub location: Option<String>,
+    /// The mark of this version of the answer.
+    pub etag: Option<String>,
     pub body: Vec<u8>,
 }
 
@@ -1336,6 +1341,9 @@ fn send(host: &HSTRING, path: &HSTRING, asked: Request, ms: i32) -> windows::cor
         let connection = Http::new(WinHttpConnect(session.0, host, INTERNET_DEFAULT_HTTPS_PORT, 0))?;
         let method = HSTRING::from(asked.method);
         let request = Http::new(WinHttpOpenRequest(connection.0, &method, path, None, None, std::ptr::null(), WINHTTP_FLAG_SECURE))?;
+        if asked.stay {
+            WinHttpSetOption(Some(request.0), WINHTTP_OPTION_REDIRECT_POLICY, Some(&WINHTTP_OPTION_REDIRECT_POLICY_NEVER.to_ne_bytes()))?;
+        }
         let headers = (!headers.is_empty()).then_some(headers.as_slice());
         let body = (!asked.body.is_empty()).then(|| asked.body.as_ptr().cast());
         let length = asked.body.len() as u32;
@@ -1349,16 +1357,19 @@ fn send(host: &HSTRING, path: &HSTRING, asked: Request, ms: i32) -> windows::cor
         };
         let status = number(WINHTTP_QUERY_STATUS_CODE)?;
         let retry_after = number(WINHTTP_QUERY_RETRY_AFTER).ok().map(u64::from);
-        let mut address = [0u16; 2048];
-        let mut size = size_of_val(&address) as u32;
-        let found = WinHttpQueryHeaders(request.0, WINHTTP_QUERY_LOCATION, None, Some(address.as_mut_ptr().cast()), &mut size, std::ptr::null_mut());
-        let location = found.is_ok().then(|| String::from_utf16_lossy(&address[..size as usize / 2]));
+        let text = |what: u32| {
+            let mut text = [0u16; 2048];
+            let mut size = size_of_val(&text) as u32;
+            let found = WinHttpQueryHeaders(request.0, what, None, Some(text.as_mut_ptr().cast()), &mut size, std::ptr::null_mut());
+            found.is_ok().then(|| String::from_utf16_lossy(&text[..size as usize / 2]))
+        };
+        let (location, etag) = (text(WINHTTP_QUERY_LOCATION), text(WINHTTP_QUERY_ETAG));
         let (mut body, mut part) = (Vec::new(), [0u8; 8192]);
         loop {
             let mut read = 0;
             WinHttpReadData(request.0, part.as_mut_ptr().cast(), part.len() as u32, &mut read)?;
             if read == 0 {
-                return Ok(Answer { status, retry_after, location, body });
+                return Ok(Answer { status, retry_after, location, etag, body });
             }
             body.extend_from_slice(&part[..read as usize]);
         }

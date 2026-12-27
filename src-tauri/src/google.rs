@@ -378,6 +378,7 @@ impl Keeper {
             address: TOKEN,
             headers: &["Content-Type: application/x-www-form-urlencoded".into()],
             body: web::form(&values).as_bytes(),
+            stay: false,
         })
         .map_err(|_| Problem::Service)?;
         let all: Value = serde_json::from_slice(&answer.body).map_err(|_| Problem::Service)?;
@@ -476,6 +477,7 @@ impl Keeper {
                 address: REVOKE,
                 headers: &["Content-Type: application/x-www-form-urlencoded".into()],
                 body: web::form(&[("token", &refresh)]).as_bytes(),
+                stay: false,
             });
         }
     }
@@ -503,7 +505,7 @@ impl Message<'_> {
         if !self.kind.is_empty() {
             headers.push(format!("Content-Type: {}", self.kind));
         }
-        let request = Request { method: self.method, address: self.address, headers: &headers, body: self.body };
+        let request = Request { method: self.method, address: self.address, headers: &headers, body: self.body, stay: false };
         if self.large { win32::request_within(LARGE_TIME, request) } else { win32::request(request) }
     }
 }
@@ -584,6 +586,7 @@ mod tests {
             address: TOKEN,
             headers: &["Content-Type: application/x-www-form-urlencoded".into()],
             body: web::form(&values).as_bytes(),
+            stay: false,
         })
         .unwrap();
         let all: Value = serde_json::from_slice(&answer.body).unwrap();

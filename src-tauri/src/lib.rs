@@ -15,6 +15,8 @@ mod clipboard;
 mod files;
 mod formats;
 mod geometry;
+mod github;
+mod github_api;
 mod google;
 mod hook;
 mod keyboard;
@@ -171,8 +173,10 @@ fn announce(
     weather: State<weather::Keeper>,
     calendar: State<calendar::Keeper>,
     notes: State<notes::Keeper>,
+    github: State<github::Keeper>,
 ) {
     calendar.announce();
+    github.wake(github::Wake::Announce);
     notes.announce();
     keeper.wake(timers::Wake::Announce);
     weather.wake(weather::Wake::Announce);
@@ -362,6 +366,41 @@ fn change_shortcut(name: String, keys: String, take: bool, app: AppHandle) -> Re
     new.shortcuts.set(&name, keys);
     let folder = app.path().app_config_dir().map_err(|_| Refused::Unwritten)?;
     settings::save(&folder, &new).map_err(|_| Refused::Unwritten)
+}
+
+#[tauri::command]
+fn github(keeper: State<github::Keeper>) -> github::Shown {
+    keeper.shown()
+}
+
+/// Off the main thread: it writes a file, and may wait for the internet or for `gh`.
+#[tauri::command(async)]
+fn act_on_github(action: github::Action, app: AppHandle) {
+    app.state::<github::Keeper>().act(&app, action);
+}
+
+/// Signs in with a token the user pasted, and tells why it does not work.
+#[tauri::command(async)]
+fn use_github_token(token: String, app: AppHandle) -> Result<(), github::Problem> {
+    app.state::<github::Keeper>().use_token(&app, &token)
+}
+
+/// Sends a comment, an issue, a merge or a rerun, and tells why it was not done. Off the main thread: it waits for the internet.
+#[tauri::command(async)]
+fn send_to_github(ask: github::Ask, app: AppHandle) -> Result<(), github_api::Fail> {
+    app.state::<github::Keeper>().send(&app, ask)
+}
+
+/// The steps of a broken run and the end of its log.
+#[tauri::command(async)]
+fn github_log(repo: String, run: u64, app: AppHandle) -> Result<github_api::Broken, github_api::Fail> {
+    app.state::<github::Keeper>().broken(&repo, run)
+}
+
+/// The labels of a repo, for a new issue.
+#[tauri::command(async)]
+fn github_labels(repo: String, app: AppHandle) -> Vec<String> {
+    app.state::<github::Keeper>().labels(&repo)
 }
 
 #[tauri::command]
@@ -646,6 +685,7 @@ pub fn run() {
             act_on_calendar,
             act_on_claude,
             act_on_clipboard,
+            act_on_github,
             act_on_google,
             act_on_music,
             act_on_notes,
@@ -668,6 +708,9 @@ pub fn run() {
             drag_copy,
             drag_shelved,
             find_shelved,
+            github,
+            github_labels,
+            github_log,
             google,
             lyrics,
             missing_copies,
@@ -686,6 +729,7 @@ pub fn run() {
             save_note,
             save_tag,
             search_places,
+            send_to_github,
             service_picture,
             set_regions,
             settings,
@@ -699,6 +743,7 @@ pub fn run() {
             trace,
             trace_on,
             turn_volume,
+            use_github_token,
             weather,
             windows_language,
             youtube,
@@ -726,6 +771,8 @@ pub fn run() {
             let (weather_wake, weather_wakes) = mpsc::channel();
             app.manage(weather::Keeper::new(app.path().app_local_data_dir()?, weather_wake));
             let (music_wake, music_wakes) = mpsc::channel();
+            let (github_wake, github_wakes) = mpsc::channel();
+            app.manage(github::Keeper::new(app.path().app_local_data_dir()?, github_wake));
             app.manage(music::Keeper::new(app.path().app_local_data_dir()?, music_wake));
             app.manage(spotify::Keeper::new(app.path().app_local_data_dir()?));
             let (youtube_wake, youtube_wakes) = mpsc::channel();
@@ -823,6 +870,8 @@ pub fn run() {
                     texts::text(language(&settings.state::<Island>().settings.lock().unwrap()), "tabs.notes")
                 });
             });
+            let asking_github = app.clone();
+            thread::spawn(move || github::follow(&asking_github, &github_wakes));
             let playing = app.clone();
             thread::spawn(move || music::follow(playing, music_wakes));
             let singing = app.clone();

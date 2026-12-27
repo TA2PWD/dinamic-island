@@ -149,7 +149,7 @@ Drawn on the Closed island page (`0:1`), but for the question; see [events.md](.
 
 | Event | When | Time on screen | Notes |
 |---|---|---|---|
-| Claude running | Sessions are running | While they run | Only in the notch: how many are running, in place of the clock |
+| Claude running | Sessions are running | While they run | Only in the notch: how many are running, in place of the clock. A run on GitHub goes before it |
 | Work is done | A session has ended its turn, and no subagent of it still works | 10 s | A click shows the last message and the changed files; Go brings its window forward |
 | Command stopped | A background command failed | 8 s | A click shows its output |
 | Usage limit reached | The 5-hour or the weekly limit is full | 6 s | |

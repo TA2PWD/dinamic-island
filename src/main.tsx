@@ -7,6 +7,7 @@ import { turnOffBrowserDefaults } from "./browserDefaults.ts";
 import { startCalendar } from "./calendar/store.ts";
 import { startClaude } from "./claude/store.ts";
 import { startClipboard } from "./clipboard/store.ts";
+import { startGithub } from "./github/store.ts";
 import { startGoogle } from "./google/store.ts";
 import { chooseLanguage, setLanguage } from "./i18n/index.ts";
 import { loadStatus } from "./island/useStatus.ts";
@@ -42,6 +43,7 @@ const [settings, start, windowsLanguage] = await Promise.all([
   startSpotify(),
   startYouTube(),
   startCalendar(),
+  startGithub(),
   startGoogle(),
   startClaude(),
   startClipboard(),

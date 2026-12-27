@@ -4,8 +4,8 @@ GitHub shows the user's work on GitHub: what is waiting for them, Actions runs, 
 repos. It also works with the repos on the computer: branches, commits, pushes and the commands in
 `package.json`.
 
-This document records what the design has decided so far. Everything else is decided when the tab is
-built, and is listed under [Open questions](#open-questions).
+It was planned with the user on 2026-12-28. What is not settled yet is listed under
+[Open questions](#open-questions).
 
 ## Purpose
 
@@ -17,7 +17,13 @@ built, and is listed under [Open questions](#open-questions).
 
 ## Status
 
-Designed in Figma, not built. There is no folder for it in `src/tabs/` yet.
+It is built in two stages:
+
+1. **GitHub**, built on 2026-12-28: signing in, Assigned to me, Actions, Issues, PRs, Choosing repos, and the events. See
+   [How it works](#how-it-works) and [To try](#to-try).
+2. **The computer**, not built: Repos and Repo detail, Repo folders, cloning, commits, branches and the commands.
+
+Until the second stage, the Repos chip is not there, and the repo button opens Choosing repos.
 
 ## Figma
 
@@ -53,16 +59,18 @@ removes it from the list.
 
 - One row per run: the workflow's name, the repo, the branch and the commit or the step that broke.
 - A running run stays at the top, with an orange counter (such as "1:12 running").
-- A passed run shows how long it took.
-- Selecting a broken run shows Log and Rerun.
+- A passed run shows how long it took; one that was stopped or skipped says so.
+- Hovering a broken run shows Log and Rerun; the others show Open.
 
 ### Issues
 
-Issues assigned to the user and issues they opened.
+Issues assigned to the user and issues they opened. A choice in Account adds those of the chosen repos that nobody is assigned to, or all of them.
 
 - One row per issue: the title, the number, a label (such as bug, suggestion or performance), the repo,
   and the time.
-- Hovering a row shows Comment and Close. Both are done from the island.
+- When others are listed too, the second line also says whose an issue is: "unassigned" or "assigned to ali".
+- Hovering a row shows its buttons, all done from the island: Comment always, Assign to me when nobody is assigned to the issue, and Close when it is
+  assigned to the user or opened by them. So an issue that the user opened and nobody has taken shows all three.
 
 ### PRs
 
@@ -70,7 +78,10 @@ Issues assigned to the user and issues they opened.
   approvals (such as "tests passed 5/5, 2 approvals").
 - The icon shows the state: ready (green), a test broke or waiting for approval (red), draft (grey, with
   a Draft label) and merged (purple).
-- Hovering a ready pull request shows Open and Merge. Merge opens [Merging](#other-screens).
+- They are the user's own, and with All chosen in [Account](#other-screens) also the open ones of others in the chosen repos. Those say who opened them:
+  "company/api, opened by ali, tests passed 5/5, 1 approval". The merged ones of others are not listed.
+- The open ones come first, the last changed on top, then the merged ones.
+- Hovering a ready pull request that the user may merge shows Open and Merge, whoever opened it. Merge opens [Merging](#other-screens).
 
 ### Repos
 
@@ -98,16 +109,31 @@ Opened by a click on a repo card. Everything here runs locally.
 
 | Screen | What shows |
 |---|---|
-| Merging | Asks first. It says which branch goes into which (such as "the feature/animation branch will be added to main"), the tests, the approvals and whether there are conflicts. The merge method is Squash, Merge or Rebase, and a switch deletes the branch after merging (drawn on). Buttons: Cancel and Merge |
+| Merging | Asks first. It says which branch goes into which (such as "the feature/animation branch will be added to main"), the tests, the approvals and whether there are conflicts. The merge method is Squash, Merge or Rebase, and a switch deletes the branch after merging (on for the user's own pull request, off for that of someone else, whose name stands beside the title). Buttons: Cancel and Merge |
 | New issue | The repo, the labels and the assignee on one screen: a title, an optional description, chips for the repo and labels with Add label, and an Assign to me switch (drawn on). Button: Create |
 | Broken step | Shows the last lines of the error. On the left, the run's steps with their times; the broken step is red and the steps after it are skipped. On the right, the last lines of the log, and "The full log opens on GitHub". Buttons: Only failed and Rerun |
 | Choosing repos | "Your choices feed the lists and the notifications", and how many are chosen. The repos are grouped by personal account and organisation, each with a switch. A repo that needs the organisation's approval is drawn in yellow with "Organisation approval needed" |
 | Writing a comment | A reply to a mention, from the island. It shows the comment being answered, then a field for the reply. Button: Send |
-| Connecting | GitHub device sign-in; no password is typed. It shows a code (such as `WDJB-MJHT`), the address `github.com/login/device`, and Copy and open browser. On the right, the permissions asked for: repos (the chosen ones), issues and PRs (read and write), Actions (read and run), code (read only). At the bottom, "Waiting for your approval" in yellow |
+| Choosing how to sign in | The tab opens with this while no account is connected. Three rows: Continue with `gh` (with the account `gh` is signed in to; not there when `gh` is not found), Sign in in the browser, and Paste a token. See [Signing in](#signing-in) |
+| Connecting | GitHub device sign-in; no password is typed. It shows a code (such as `WDJB-MJHT`), the address `github.com/login/device`, and Copy and open browser. On the right, the permissions asked for: repos (all the user can reach), issues and PRs (read and write), Actions (read and run), code (read and write). At the bottom, "Waiting for your approval" in yellow |
+| Pasting a token | A field, the permissions a classic and a fine-grained token need, and a button that opens GitHub's page for making one. Button: Connect |
+| Account | Opened by the account button. The user name, how the island is signed in and where the token is; which issues are listed: Mine (the default), Unassigned too, or All; which pull requests are listed: Mine (the default) or All; and a switch to tell of all new issues (drawn off). Button: Disconnect, which asks first as on the Settings page. The rows scroll under the title, and the edge with more behind it fades |
+| Closed issue | "Issue closed" with Undo takes the place of the chips for 5 seconds; the issue is out of the list meanwhile |
+| Whole command | While the pointer is on a command in Repo detail, the card on the left shows it whole in place of the changed files |
 | Committing | Shows which files go in. A field for the message, the changed files each with a tick, and a switch to push after the commit (drawn on). Button: Commit |
 | Switching branch | Asks first when there are changes not committed. One row per branch; the current one says "you are here now", and hovering another shows Stash and switch. A yellow note says, for example, "3 changes not committed. They are stashed while switching, and come back when you return to main". Button: New branch |
 | Command running | Shows the last lines of the output, the repo and how long it has run. "It keeps running when the island closes. If it errors, you are told." Buttons: Open in browser and Stop |
 | Repo folders | Repos on the computer are searched for here. One row per folder with the number of repos in it and a remove button. A switch: also show repos not on GitHub. "Removing a folder from the list does not delete it." Button: Add folder |
+
+### The top buttons
+
+The repo button opens Repo folders, the account button opens Account, and the Choose repo card opens Choosing repos.
+
+### Not in Figma
+
+- Something that failed, or no internet, is a yellow row over the list. What was read last stays under it.
+- An empty list, the first reading and no chosen repo are a card with an icon and one line, as in the Claude Code tab.
+- Disconnecting asks on a screen of its own, which says what it empties, what stops and where the token is deleted from.
 
 ## Parts
 
@@ -128,7 +154,37 @@ passed, broken, running, merged, comment, repo, code, pull, push, branch and sta
 | For each local repo: branch, ahead and behind, changed files with lines added and removed, other branches | Read locally |
 | Commands in each local repo's `package.json`, and the ones running | Run locally |
 
-The data from GitHub is refreshed once a minute, and more often while a run is going.
+### Signing in
+
+There are three ways. Each gives a token, and everything after that is the same.
+
+| Way | For whom | Where the token is |
+|---|---|---|
+| The `gh` command-line tool | Offered only when `gh` is found and signed in | Stays with `gh`. The island asks for it with `gh auth token` and keeps no copy, so signing out of `gh` signs the island out, too |
+| Device sign-in | Everyone else | Windows Credential Manager |
+| A personal access token, pasted | Who wants to give narrower permissions, or whose organisation does not allow the app | Windows Credential Manager |
+
+- The island looks for `gh` when the tab is opened and no account is connected. While it is the way of signing in, it is asked for its token again
+  every 10 minutes, so another account in `gh` is seen, too.
+- Device sign-in uses one OAuth app, registered once for everybody. Its client ID, `Ov23lixlhDT1M4ZK5srV`, is not a secret; device sign-in needs no
+  client secret. It asks for the `repo` permission.
+- A pasted token is tried before it is kept, and is never shown again. What it does not allow says so in its place; the rest works.
+- One account at a time.
+
+### Reading
+
+- Everything from GitHub comes from its API with that token. `gh` is not needed for anything but its own way of signing in.
+- The lists come once a minute from one GraphQL query. Tried on 2026-12-28 with a real account, it cost 4 of the 5,000 points of an hour, so 240 an hour.
+  With 12 repos, listing the pull requests of others adds 2 points to a reading. At most 100 of them are asked for in all, 5 to 30 of each repo.
+  With the issues of others in 12 chosen repos it cost 11, so 660 an hour.
+- Of the issues of others, the 50 changed last are read of each repo; fewer when more than 6 repos are chosen, down to 10, so that the cost stays low.
+- The runs are asked for each chosen repo, with the `ETag` of the last answer: an answer that nothing changed does not count against
+  the limit. The repos with a run that is going are asked for every 10 seconds.
+- The list of repos is read every 10 minutes.
+- When GitHub does not answer, the time between two readings doubles, up to 15 minutes. A time that GitHub gives itself is kept to.
+- Mentions are found by searching, because GitHub's notifications do not take every kind of token. So Read counts only on the island.
+- GitHub answers for a log with an address on another host. The log is fetched from there without the token.
+- The repos on the computer are read with the `git` command-line tool. Without it, the rest of the tab works and Repos says what is missing.
 
 ## Actions
 
@@ -139,19 +195,54 @@ The data from GitHub is refreshed once a minute, and more often while a run is g
 - Choose the repos and the repo folders.
 - Connect and disconnect the account.
 
+### Rules
+
+- Merging asks first, on its own screen. It is refused when the branch has changed since the screen was drawn.
+- Assign to me first looks whether somebody has taken the issue meanwhile, and then leaves it. An issue taken this way is not told as an event.
+- Which issues and pull requests are listed changes neither Assigned to me nor the events.
+- Closing an issue does not ask: it is sent after 5 seconds, and Undo stops it before that. When the app quits within them, it is not closed.
+- A push goes with the sign-in `git` already has, not with the island's token. The island never forces a push.
+- A pull is `git pull --ff-only`: it never makes a merge by itself.
+- Changes set aside while switching branch come back when the user returns to that branch from the island. If they do not fit any more, they
+  stay in the stash and the island says so.
+- A `package.json` command runs at a press, without asking; its full text shows while the pointer is on its row.
+- The code opens in VS Code, the terminal in Windows Terminal and the folder in File Explorer.
+
 ## Events
 
-Six events, drawn on the Closed island page (`0:1`). None is in the event catalogue yet; see
-[events.md](../systems/events.md).
+Drawn on the Closed island page (`0:1`); how they are shown is in [events.md](../systems/events.md).
 
-| Event | When | Time on screen | Notes |
-|---|---|---|---|
-| Actions running | A run is going in a chosen repo | 10 s | A ring turns in the notch. If the run breaks, a capsule with buttons shows |
-| Actions passed | A run the user started passes | 4 s | Only for runs the user started. If it breaks, the capsule above shows |
-| Review request | Someone asks the user for a review | 8 s | If the user says Later, it stays in Assigned to me |
-| Mention | Someone mentions the user | 8 s | Reply opens Writing a comment |
-| New issue | An issue is assigned to the user | 6 s | All new issues can be turned on in the settings |
-| PR merged | The user's pull request is merged | 4 s | |
+| Event | Name | When | Time on screen | Notes |
+|---|---|---|---|---|
+| Actions running | `github-running` | A run is going in a chosen repo | As long as it goes | No capsule: the notch shows how long it has run and its name, before the sessions of Claude Code |
+| Actions broke | `github-broken` | A run breaks in a chosen repo, whoever started it | 10 s | Log opens the broken step; Rerun runs it again |
+| Actions passed | `github-passed` | A run the user started passes | 4 s | Only within 10 minutes |
+| Review request | `github-review` | Someone asks the user for a review | 8 s | If the user says Later, it stays in Assigned to me |
+| Mention | `github-mention` | Someone mentions the user | 8 s | Reply opens Writing a comment |
+| New issue | `github-issue` | An issue is assigned to the user | 6 s | All new issues can be turned on in Account |
+| PR merged | `github-merged` | The user's pull request is merged | 4 s | Not told when the user merged it from the island |
+
+- During quiet hours none of them shows; they go to the missed list.
+- A run is first seen when the lists are read, once a minute. One that is over before that is told only by how it ended.
+- What was there when the account was connected or the repo was chosen is not told, nor is anything older than a day.
+
+## How it works
+
+| File | What is in it |
+|---|---|
+| [`github_api.rs`](../../src-tauri/src/github_api.rs) | What is asked of GitHub and how its answers are read. Its tests need no network |
+| [`github.rs`](../../src-tauri/src/github.rs) | `All`: what is known, what waits, and what is told, without Windows or the network. `Keeper`: signing in, reading, sending |
+| [`src/github/`](../../src/github/) | The state as the web side reads it, its texts, and what a capsule opens in the tab (`wanted.ts`) |
+| [`src/tabs/github/`](../../src/tabs/github/) | The screens, one file for each view; `GithubPanel.tsx` picks one |
+| [`github.css`](../../src/assets/styles/tabs/github.css) | Their styles |
+
+- **Kept on disk:** `github.json` in the app's folder holds the way of signing in, the user name, the chosen repos, which issues and pull requests are listed, the switch, and what was read
+  and told. The token is never in it. The lists themselves are only in memory.
+- **Chosen at first:** the five repos pushed to last. After the first change the user's own choice counts.
+- **A broken run waits** in Assigned to me when it is the last one of its workflow and branch, is the user's own or on the default branch, and is
+  less than 7 days old.
+- **A merged pull request** stays in PRs for 14 days.
+- **The end of a log** is the last 60 lines up to the error of the step that broke. GitHub deletes logs after a time; then the screen says so.
 
 ## Settings
 
@@ -161,17 +252,27 @@ On the Settings page, the Accounts section has a GitHub row: the user name, what
 issues, PRs and Actions) and Disconnect. Disconnecting first says what will stop, and says that the repos
 on the computer and the data on GitHub are not touched.
 
+## Background work
+
+- The refreshing goes on while the island is closed, for the events.
+- A `package.json` command keeps running while the island is closed, and stops when the app closes, together with everything it started. Its last
+  output is kept in memory only.
+
+## To try
+
+Tried on 2026-12-28 in the real app, with a private repo made for it: opening an issue with a label, commenting, answering a mention, taking, closing with Undo,
+merging and deleting the branch, a merge refused because the branch had changed, running again in both ways, the log, the six events and their capsules,
+the choice of listed issues, and signing in through `gh`.
+The user tried device sign-in, a pasted token and disconnecting. The rest is tried as it comes up in daily use:
+
+- The buttons of the review and issue capsules, those of the mention capsule, and Read in Assigned to me.
+- Merging with Merge or Rebase; only Squash was tried.
+- Taking an issue that somebody else took meanwhile.
+- Merging a pull request of someone else. Reading them was tried.
+- The trace of a run in the notch with a run from GitHub; it was seen with sample data only.
+- No internet, waking from sleep, a repo that needs the approval of its organisation, and a computer without `gh`.
+
 ## Open questions
 
-- How GitHub is read: the `gh` command-line tool, the API, or both. How the local repos are read: the
-  `git` command-line tool or a library.
-- Where the device sign-in token is kept. By the project rules it goes into Windows Credential Manager.
-- What the repo button and the account button in the top row open.
-- Where the setting for all new issues lives; it is not drawn on the Settings page.
-- How the full command is shown before an action runs (commit, push, merge, a `package.json` command),
-  as the project rules ask.
-- What a command keeps doing when the app closes, and how its output is kept.
-- Which programs open the code, the folder and the terminal.
-- How faster refreshing while a run is going fits GitHub's rate limits.
-- Whether the island shows GitHub events during quiet hours.
-- The tab's folder name in `src/tabs/`.
+- The capsules name a repo with its owner (`deniz/dinamic-island`); Figma leaves the user's own name out, as the lists do.
+- Whether every list works with a fine-grained personal access token; to be tried.

@@ -585,3 +585,22 @@ Decisions taken before this file existed carry the date it was written, 2026-12-
 - **Reason:** Whether there are lyrics is better asked than guessed. The user accepted the price: while the Music tab is open, the title, the
   channel and the length of a video go to LRCLIB too. The switch in the settings says so and stops it.
 - **See:** [music.md](../tabs/music.md#the-lyrics)
+
+## 050: GitHub is read with a token from one of three places
+
+- **Date:** 2026-12-28
+- **Situation:** The island needs the user's work on GitHub, also on the PCs of friends, who may not have the `gh` tool. Reading everything through `gh` would
+  start a process for each question.
+- **Decision:** The island asks GitHub's API itself. The token comes from `gh`, from signing in with a code in the browser, or from the user, who pastes one. The
+  last two are kept in Windows Credential Manager; the one of `gh` is never kept. The lists are asked for every minute, the runs with the `ETag` of the last answer.
+- **Reason:** Who has `gh` is signed in with one press, and nobody needs it. A pasted token serves those whose organisation does not allow the app. Webhooks would
+  need an address open to the outside.
+- **See:** [github.md](../tabs/github.md#signing-in)
+
+## 051: A run on GitHub goes before Claude Code in the notch
+
+- **Date:** 2026-12-28
+- **Situation:** The notch has room for one trace. Sessions of Claude Code run for hours, so a run on GitHub was hardly ever seen there.
+- **Decision:** The run goes first. The number of sessions comes back when it is over.
+- **Reason:** A run is over in minutes and is waited for. The number of sessions can wait that long.
+- **See:** [events.md](../systems/events.md#5-traces-in-the-notch)

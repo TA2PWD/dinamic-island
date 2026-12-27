@@ -431,6 +431,7 @@ impl Keeper {
             address: &format!("{ACCOUNTS}/api/token"),
             headers: &["Content-Type: application/x-www-form-urlencoded".into()],
             body: web::form(values).as_bytes(),
+            stay: false,
         })
         .map_err(|_| Fail::Service)?;
         match answer.status {
@@ -502,7 +503,7 @@ impl Keeper {
             headers.push("Content-Type: application/json".into());
         }
         let address = format!("{API}{path}");
-        win32::request(Request { method, address: &address, headers: &headers, body: body.as_bytes() }).map_err(|_| Fail::Service)
+        win32::request(Request { method, address: &address, headers: &headers, body: body.as_bytes(), stay: false }).map_err(|_| Fail::Service)
     }
 
     fn read_account(&self, app: &AppHandle) -> Result<(), Fail> {

@@ -128,7 +128,11 @@
   }
 
   strong {
+    overflow: hidden;
+    max-width: var(--size-notch-label);
     font: var(--text-body-small-strong);
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   [data-shape="idle"] & {

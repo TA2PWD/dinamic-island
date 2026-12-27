@@ -71,12 +71,12 @@ tone means a line in `Tone` and a rule in `ui.css`.
 
 | Component | Figma | What it is | Used in |
 |---|---|---|---|
-| `Button` | `Button` | A pill with a light fill, or white with `primary`; with an icon if given one. Takes every `<button>` prop | Missed list, `TabBoundary`, Calendar, Notes, Clipboard, Shelf, Timer, Weather, Music |
-| `IconButton` | `Timer Icon Button` | A round button with only an icon; its `label` shows under the pointer | Notes, Clipboard, Shelf, Timer, Weather, Music |
-| `SwitchRow` | `Switch` in a row | A setting that is on or off, with an optional remark; the whole row turns it | Notes, Clipboard, Shelf, Weather, Music |
-| `ListRow` | `List Row` | A 44 px row: an icon on a soft tile, a title with an optional pin and tag, and a detail line, and an optional element at the right end, such as a time. With `onClick` the whole row can be pressed | Missed list, Weather, Claude Code |
+| `Button` | `Button` | A pill with a light fill, or white with `primary`; with an icon if given one. Takes every `<button>` prop | Missed list, `TabBoundary`, Calendar, Notes, Clipboard, Shelf, Timer, Weather, Music, Claude Code, GitHub |
+| `IconButton` | `Timer Icon Button` | A round button with only an icon; its `label` shows under the pointer | Notes, Clipboard, Shelf, Timer, Weather, Music, Claude Code, GitHub |
+| `SwitchRow` | `Switch` in a row | A setting that is on or off, with an optional icon and remark; the whole row turns it | Notes, Clipboard, Shelf, Weather, Music, Claude Code, GitHub |
+| `ListRow` | `List Row` | A 44 px row: an icon on a soft tile, a title with an optional pin and tag, and a detail line, and an optional element at the right end, such as a time. With `onClick` the whole row can be pressed | Missed list, Weather, Claude Code, GitHub |
 | `Locked` | The "Liste kilitliyken" scenes of the three tabs | Says that a tab's list is open in another program, with a Refresh button. When that did not help, it says so. Its dot shines once when the row has come, the icon turns once at every press, the new words slide in, and the row shakes a little at every press after that | Notes, Clipboard, Shelf |
-| `Swap` | None | Shows one thing at a time: when its `id` changes, the new one slides in and the old one out, by their `place` | Home, Calendar, Notes, Clipboard, Shelf |
+| `Swap` | None | Shows one thing at a time: when its `id` changes, the new one slides in and the old one out, by their `place` | Home, Calendar, Notes, Clipboard, Shelf, Claude Code, GitHub |
 | `Icon` | The `ikon/` icons on the Foundations and components page | A small icon, drawn in the text's colour, picked by `IconName` | Notch, capsule, `ListRow` |
 | `WeatherIcon` | The `hava/` weather icons | The weather in its own colours, picked by `WeatherIconName` | Notch, Home, Weather |
 | `TabIcon` | The `sekme/` and `sekme-dolu/` icons | A tab icon, in its outline or selected version, picked by `TabIconName` | The tab bar |

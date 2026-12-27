@@ -42,6 +42,9 @@
   /* The widest the texts of a capsule become. */
   --size-capsule-words: 300px;
 
+  /* The widest the name of a run becomes in the notch. */
+  --size-notch-label: 140px;
+
   /* The home page: its clock, its week and its cards. */
   --size-home-column-gap: 10px;
   --size-home-row-gap: 9px;
@@ -181,6 +184,25 @@
   --size-claude-fact-gap: 14px;
   --size-claude-message: 51px;
   --size-claude-setting-gap: 7px;
+
+  /* The GitHub tab: what comes first in large, the wide rows, the code to type, the steps and the repos. */
+  --size-github-first: 268px;
+  --size-github-inset: 14px;
+  --size-github-head-gap: 10px;
+  --size-github-square: 8px;
+  --size-github-square-gap: 2px;
+  --size-github-wide: 56px;
+  --size-github-fade: 14px;
+  --size-github-half-gap: 10px;
+  --size-github-code: 345px;
+  --size-github-code-spacing: 0.04em;
+  --size-github-names: 95px;
+  --size-github-field: 48px;
+  --size-github-steps: 220px;
+  --size-github-owner: 20px;
+  --size-github-repo: 36px;
+  --size-github-tile: 51px;
+  --size-github-tile-icon: 26px;
 
   /* The Shelf tab: its cards and the places to drop on. */
   --size-shelf-inset: 9px;

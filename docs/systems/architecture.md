@@ -45,6 +45,8 @@ with CSS. Rust does not know the island's shapes; it only knows the boxes the we
 | [`src-tauri/src/claude_start.rs`](../../src-tauri/src/claude_start.rs) | Opening it in the terminal or in VS Code | [claude-code.md](../tabs/claude-code.md#starting-a-session) |
 | [`src-tauri/src/hook.rs`](../../src-tauri/src/hook.rs) | The app started by Claude Code as its hook and status line, and by itself to find a terminal's window | [claude-code.md](../tabs/claude-code.md#the-hooks) |
 | [`src-tauri/src/claude_setup.rs`](../../src-tauri/src/claude_setup.rs) | The island in the settings of Claude Code | [claude-code.md](../tabs/claude-code.md#setup-and-undo) |
+| [`src-tauri/src/github.rs`](../../src-tauri/src/github.rs) | The GitHub account, what waits there for the user, and what is told of it | [github.md](../tabs/github.md) |
+| [`src-tauri/src/github_api.rs`](../../src-tauri/src/github_api.rs) | What is asked of GitHub, and reading its answers | [github.md](../tabs/github.md#reading) |
 | [`src-tauri/src/clipboard.rs`](../../src-tauri/src/clipboard.rs) | The copies, what is kept of them and for how long | [clipboard.md](../tabs/clipboard.md) |
 | [`src-tauri/src/shelf.rs`](../../src-tauri/src/shelf.rs) | The shelf, its copies of files and the zip | [shelf.md](../tabs/shelf.md) |
 | [`src-tauri/src/formats.rs`](../../src-tauri/src/formats.rs) | The shapes of texts, files and pictures on the clipboard | [clipboard.md](../tabs/clipboard.md) |
@@ -71,6 +73,7 @@ with CSS. Rust does not know the island's shapes; it only knows the boxes the we
 | [`src/calendar/`](../../src/calendar/) | The calendar as the web side reads it, and reading a sentence | [calendar.md](../tabs/calendar.md) |
 | [`src/notes/`](../../src/notes/) | The notes as the web side reads them, and reading a sentence | [notes.md](../tabs/notes.md) |
 | [`src/claude/`](../../src/claude/) | Claude Code as the web side reads it | [claude-code.md](../tabs/claude-code.md) |
+| [`src/github/`](../../src/github/) | GitHub as the web side reads it | [github.md](../tabs/github.md) |
 | [`src/clipboard/`](../../src/clipboard/) | The copies as the web side reads them | [clipboard.md](../tabs/clipboard.md) |
 | [`src/paste.ts`](../../src/paste.ts) | Pasting, from the web side | [input.md](input.md#pasting) |
 | [`src/shortcuts/`](../../src/shortcuts/) | A tab's own shortcut, and the screen that changes one | [input.md](input.md#the-shortcuts) |
@@ -110,6 +113,7 @@ with CSS. Rust does not know the island's shapes; it only knows the boxes the we
    | Notes in Google | `notes_sync::follow` | Syncs every 5 minutes, or when the user or a change wakes it |
    | Claude Code | `claude::follow` | Waits for a hook to open the pipe; each hook gets a thread of its own until it has its answer |
    | Claude Code's sessions | `claude::watch` | Reads the sessions' own files every 2 s, and every 10 s while none is open; every hour a thread of its own renews the copies of the pinned ones |
+   | GitHub | `github::follow` | Reads the lists every minute and the runs that are going every 10 s, or when the user, the internet or the computer waking wakes it; rests while no account is connected |
    | Clipboard | `win32::follow_clipboard` | Waits for Windows to tell of something new on the clipboard |
    | Lock keys | `signals::follow_keys` | Looks every `KEYS_EVERY` (100 ms) |
 
@@ -153,6 +157,11 @@ The web side calls Rust through commands; Rust tells the web side through events
 | Web → Rust | `act_on_claude` | One `Action`, such as an answer or the setup | The user does something in the Claude Code tab or on its capsule |
 | Web → Rust | `claude_history` | The recent sessions that are not open, and whether one can be brought back | History or New session is shown |
 | Web → Rust | `claude_output` | The end of what a background command wrote, `null` without any | Its output is shown, and again while it runs |
+| Web → Rust | `github` | The account, the repos and the lists | Before the first drawing, and again after listening to `island://github` |
+| Web → Rust | `act_on_github` | One `Action`, such as read or choose | The user does something in the GitHub tab or on its capsule |
+| Web → Rust | `use_github_token` | A pasted token; why it was refused, or `null` | The user pastes a token |
+| Web → Rust | `send_to_github` | One `Ask`: a comment, a new issue, taking an issue, a merge or running again; why it failed, or `null` | The user sends one |
+| Web → Rust | `github_log`, `github_labels` | The steps and the end of the log of a broken run; the labels of a repo | A broken run is opened; New issue is shown |
 | Web → Rust | `clipboard` | The copies and the tab's choices | Before the first drawing, and again after listening to `island://clipboard` |
 | Web → Rust | `act_on_clipboard` | One `Action`, such as pin or delete | The user does something in the Clipboard tab |
 | Web → Rust | `clipboard_picture`, `missing_copies` | The small picture of a copy as bytes; the copies whose files are gone | A picture is drawn; the tab is shown or the copies change |
@@ -181,6 +190,7 @@ The web side calls Rust through commands; Rust tells the web side through events
 | Rust → Web | `island://shelf` | The same as the command `shelf` | Whenever it changes, and while a file is copied |
 | Rust → Web | `island://claude` | The same as the command `claude` | Whenever it changes; before the event that tells of it |
 | Rust → Web | `island://claude-history` | The same as the command `claude_history` | After a session was pinned, unpinned, deleted or brought back |
+| Rust → Web | `island://github` | The same as the command `github` | Whenever it changes; before the event that tells of it |
 | Rust → Web | `island://clipboard` | The same as the command `clipboard` | Whenever it changes |
 | Rust → Web | `island://shortcut` | The name of a tab | That tab's own shortcut is pressed |
 | Rust → Web | `island://batteries` | The batteries | Whenever they change |
@@ -277,7 +287,7 @@ These exist in both halves and must change together.
 | Presence | `Presence` in `visibility.rs` | `Presence` in `shape.ts` |
 | Parts and boxes | `Part`, `Region` in `geometry.rs` | `Part`, `Region` in `shape.ts` |
 | Settings and their defaults | `Settings` in `settings.rs` | `Settings`, `DEFAULTS` in `settings.ts` |
-| Event names | `Event` in `signals.rs`, `timers.rs`, `weather.rs`, `music.rs` and `claude.rs`, `Told` in `calendar.rs`, `notes.rs` and `shelf.rs` | `Incoming` in `catalogue.ts` |
+| Event names | `Event` in `signals.rs`, `timers.rs`, `weather.rs`, `music.rs`, `claude.rs` and `github.rs`, `Told` in `calendar.rs`, `notes.rs` and `shelf.rs` | `Incoming` in `catalogue.ts` |
 | Timers and what can be done with them, and their limits | `Timers`, `Action` in `timers.rs` | `Timers`, `Action` in `src/timers/state.ts` |
 | Music and its services, what can be done with them, and how many playlists show | `Music`, `Spotify`, `YouTube`, their `Action`s, `Playlist`, `Track`, `LIKED` and `SHOWN` in `music.rs`, `spotify.rs`, `youtube.rs` and `playlists.rs` | The same in `state.ts`, `spotify.ts`, `youtube.ts` and `services.ts` in `src/music/` |
 | Weather, what can be done with it, and its limits | `Weather`, `Action`, `WET_CHANCE` and the wind limits in `weather.rs` | `Weather`, `Action` and the same limits in `src/weather/state.ts` |
@@ -286,6 +296,7 @@ These exist in both halves and must change together.
 | What is carried over the island | `FilesOver` in `lib.rs` | `Told` in `src/dropped.ts` |
 | Claude Code: its sessions, what runs behind them, what they ask for, the usage and the setup | `Shown`, `Ask`, `Choices`, `Action` in `claude.rs`, `Session`, `Item` in `claude_sessions.rs`, `Past`, `History` in `claude_history.rs`, `Setup` in `claude_setup.rs` | `Claude`, `Request`, `Choices`, `Action`, `Session`, `Item`, `Past`, `History`, `Setup` in `src/claude/state.ts` |
 | The shelf and what can be done with it | `Shown`, `Choices`, `Action`, `Refused` in `shelf.rs` | `Shelf`, `Choices`, `Action`, `Refused` in `src/shelf/state.ts` |
+| GitHub: the account, the lists, what can be done with them, and why something failed | `Shown`, `Action`, `Ask`, `Problem` in `github.rs`, `Pull`, `Issue`, `Mention`, `Run`, `Repo`, `Broken`, `Scope`, `Fail` in `github_api.rs` | The same names, and `Github`, in `src/github/state.ts` |
 | Copies and what can be done with them | `Shown`, `Copy`, `Choices`, `Action` in `clipboard.rs` | `Clipboard`, `Copy`, `Choices`, `Action` in `src/clipboard/state.ts` |
 | Google accounts | `Google`, `Action`, `Page` in `google.rs` | `Google`, `GoogleAction` in `src/google/state.ts` |
 | Batteries | `Batteries`, `Action` in `batteries.rs` | `Batteries`, `Action` in `src/batteries/state.ts` |

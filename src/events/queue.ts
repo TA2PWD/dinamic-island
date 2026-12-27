@@ -9,6 +9,7 @@
 
 import { CRITICAL_BATTERY, RULES, isImportant, isLasting, rank, type Incoming, type IslandEvent, type Kind } from "./catalogue.ts";
 import type { Request } from "../claude/state.ts";
+import type { Run } from "../github/state.ts";
 import type { musicTrace } from "../music/state.ts";
 import type { Note } from "../notes/state.ts";
 import { asksForBreak, soonest, type Timer } from "../timers/state.ts";
@@ -35,6 +36,8 @@ export type Trace =
   | { kind: "timer"; timer: Timer }
   /** Sessions of Claude Code that work now. */
   | { kind: "claude"; running: number }
+  /** A run of Actions that is going. */
+  | { kind: "github"; run: Run }
   /** Reminders without an answer. */
   | { kind: "notes"; count: number }
   | { kind: "missed"; count: number }
@@ -98,7 +101,7 @@ function without(state: EventState, gone: (event: IslandEvent) => boolean): Even
 
 const withoutKind = (state: EventState, kind: Kind) => without(state, (event) => event.kind === kind);
 
-const thingOf = (event: IslandEvent) => ("id" in event ? event.id : "key" in event ? event.key : "note" in event ? event.note : "request" in event ? event.request : "session" in event ? event.session : "item" in event ? event.item : null);
+const thingOf = (event: IslandEvent) => ("thing" in event ? event.thing : "id" in event ? event.id : "key" in event ? event.key : "note" in event ? event.note : "request" in event ? event.request : "session" in event ? event.session : "item" in event ? event.item : null);
 
 /** Two events tell of the same thing; two timers are two things, and so are two events of the calendar or two notes. */
 const same = (a: IslandEvent, b: IslandEvent) => a.kind === b.kind && thingOf(a) === thingOf(b);
@@ -215,6 +218,7 @@ export function traceOf(
   off: readonly string[] = [],
   notes: readonly Note[] = [],
   claudes = 0,
+  runs: readonly Run[] = [],
 ): Trace | null {
   if (state.offline) return { kind: "offline" };
   if (state.battery !== null) return { kind: "battery", percent: state.battery };
@@ -224,6 +228,9 @@ export function traceOf(
   if (asking) return { kind: "notes", count: asking };
   const running = soonest(timers);
   if (running) return { kind: "timer", timer: running };
+  // Over in minutes, and then the sessions of Claude Code show again.
+  const going = runs.find(({ state }) => state === "running");
+  if (going && !off.includes("github-running")) return { kind: "github", run: going };
   if (claudes && !off.includes("claude-running")) return { kind: "claude", running: claudes };
   if (state.missed.length) return { kind: "missed", count: state.missed.length };
   if (music && !off.includes(`music-${music === "playing" ? "started" : "paused"}`)) return { kind: "music", playing: music === "playing" };
