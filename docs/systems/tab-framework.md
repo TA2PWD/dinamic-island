@@ -103,6 +103,8 @@ tab bar, every tab gets the same content area, 608×224, as `.panel`. Switching 
    Then add a line to `TABS` in `index.ts`.
 6. Use the shared components in [`src/ui/`](../../src/ui/); see [ui.md](ui.md).
 7. Move any work that must go on while the island is closed out of the tab.
+8. When the screens match the design, talk their motion over with the user, and add what was chosen; see
+   [design-language.md](../design/design-language.md#motion).
 
 ## Rules
 

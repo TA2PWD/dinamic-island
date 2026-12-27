@@ -32,6 +32,8 @@ written yet, so read the code and ask the user.
 
 - **Design first.** Look at the Figma design of a screen before coding it. If the code contradicts the
   design, match the design or ask the user.
+- **Motion last.** Once the code of a screen matches its design, talk its motion over with the user, with choices to pick from, and only
+  then add it; see `docs/design/design-language.md#motion`. Until that talk, the screen is not finished.
 - **Plan tabs together.** Before starting a tab, plan it with the user; the plan becomes its document
   in `docs/tabs/`.
 - **Language.** Code, comments, commit messages, `README.md`, `CLAUDE.md` and `docs/` are in English.
