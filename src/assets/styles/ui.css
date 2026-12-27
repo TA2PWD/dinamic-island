@@ -74,6 +74,16 @@
   white-space: nowrap;
 }
 
+@keyframes shine {
+  from {
+    box-shadow: 0 0 0 0 var(--tone);
+  }
+
+  to {
+    box-shadow: 0 0 0 var(--size-locked-shine) transparent;
+  }
+}
+
 /* A tab's list could not be read, in place of what the tab's top row usually says. */
 .locked {
   display: flex;
@@ -89,6 +99,12 @@
     flex: none;
     border-radius: var(--size-radius-full);
     background: var(--tone);
+    animation: shine var(--motion-shine) backwards;
+  }
+
+  /* The copy on its way out has shone already. */
+  [inert] & i {
+    animation: none;
   }
 
   strong {
@@ -96,7 +112,13 @@
     font: var(--text-body-medium-strong);
   }
 
+  > .swap.why {
+    height: auto;
+    flex: 0 1 auto;
+  }
+
   small {
+    display: block;
     overflow: hidden;
     color: var(--color-text-secondary);
     font: var(--text-caption-medium);

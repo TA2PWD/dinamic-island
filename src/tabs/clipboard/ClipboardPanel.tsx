@@ -10,6 +10,7 @@ import { Button, IconButton } from "../../ui/Button.tsx";
 import { Icon } from "../../ui/Icon.tsx";
 import { Locked } from "../../ui/Locked.tsx";
 import { Swap } from "../../ui/Swap.tsx";
+import { useCameBack } from "../../ui/useCameBack.ts";
 import { Cards } from "./Cards.tsx";
 import { ClipboardSettings, SkipApps } from "./ClipboardSettings.tsx";
 import { ImageText } from "./ImageText.tsx";
@@ -29,6 +30,7 @@ const LINES = ["quick", "filters", "paused", "locked", "deleted", "copied", "sea
 export function ClipboardPanel() {
   useLanguage();
   const { copies, choices, deleted, locked } = useClipboard();
+  const cameBack = useCameBack(locked);
   const [missing, lookForMissing] = useMissing(copies);
   const [view, setView] = useState<View>({ is: "list" });
   const [filter, setFilter] = useState<Filter>("all");
@@ -221,6 +223,7 @@ export function ClipboardPanel() {
               missing={missing}
               numbered={quick && view.is === "list" ? NUMBERED : 0}
               first={quick !== null || view.is === "search"}
+              back={cameBack}
               onPaste={paste}
               onPasted={pasted}
               onReadImage={(id) => setView({ is: "image", id })}

@@ -11,6 +11,7 @@ import { Icon, type IconName } from "../../ui/Icon.tsx";
 import { Locked } from "../../ui/Locked.tsx";
 import { Swap } from "../../ui/Swap.tsx";
 import { SwitchRow } from "../../ui/Switch.tsx";
+import { useCameBack } from "../../ui/useCameBack.ts";
 import { useOpenTab } from "../open.ts";
 import { Cards } from "./Cards.tsx";
 
@@ -68,6 +69,7 @@ function Target({ to, icon, over }: { to: "shelf" | "note"; icon: IconName; over
 export function ShelfPanel() {
   const language = useLanguage();
   const { items, choices, left, locked } = useShelf();
+  const cameBack = useCameBack(locked);
   const [missing, lookForMissing] = useMissing(items);
   const [settings, setSettings] = useState(false);
   const [picked, setPicked] = useState(NOTHING);
@@ -232,7 +234,7 @@ export function ShelfPanel() {
             {head}
           </Swap>
         </header>
-        <Cards items={items} missing={missing} chosen={chosenIds} made={zipped?.id ?? null} onChoose={choose} onGone={lookForMissing}>
+        <Cards items={items} missing={missing} chosen={chosenIds} made={zipped?.id ?? null} back={cameBack} onChoose={choose} onGone={lookForMissing}>
           {!items.length && (
             <div className="nothing">
               <Icon name="shelf" />

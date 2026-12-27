@@ -22,6 +22,7 @@ few shared components tabs build with. What the colours mean and how things shou
 | [`src/ui/Locked.tsx`](../../src/ui/Locked.tsx) | `Locked` |
 | [`src/ui/Swap.tsx`](../../src/ui/Swap.tsx) | `Swap` |
 | [`src/ui/useCardMoves.ts`](../../src/ui/useCardMoves.ts) | `useCardMoves`: moves the cards of a grid to their new places |
+| [`src/ui/useCameBack.ts`](../../src/ui/useCameBack.ts) | `useCameBack`: whether a locked list can be read since just now, so that its cards come one after the other |
 | [`src/ui/Icon.tsx`](../../src/ui/Icon.tsx) | `Icon`, `TabIcon` and `WeatherIcon` |
 | [`src/ui/tone.ts`](../../src/ui/tone.ts) | `Tone` |
 | [`src/assets/styles/ui.css`](../../src/assets/styles/ui.css) | The tones and the shared components' styles |
@@ -74,7 +75,7 @@ tone means a line in `Tone` and a rule in `ui.css`.
 | `IconButton` | `Timer Icon Button` | A round button with only an icon; its `label` shows under the pointer | Notes, Clipboard, Shelf, Timer, Weather, Music |
 | `SwitchRow` | `Switch` in a row | A setting that is on or off, with an optional remark; the whole row turns it | Notes, Clipboard, Shelf, Weather, Music |
 | `ListRow` | `List Row` | A 44 px row: an icon on a soft tile, a title with an optional pin and tag, and a detail line, and an optional element at the right end, such as a time. With `onClick` the whole row can be pressed | Missed list, Weather, Claude Code |
-| `Locked` | The "Liste kilitliyken" scenes of the three tabs | Says that a tab's list is open in another program, with a Refresh button. When that did not help, it says so | Notes, Clipboard, Shelf |
+| `Locked` | The "Liste kilitliyken" scenes of the three tabs | Says that a tab's list is open in another program, with a Refresh button. When that did not help, it says so. Its dot shines once when the row has come, the icon turns once at every press, the new words slide in, and the row shakes a little at every press after that | Notes, Clipboard, Shelf |
 | `Swap` | None | Shows one thing at a time: when its `id` changes, the new one slides in and the old one out, by their `place` | Home, Calendar, Notes, Clipboard, Shelf |
 | `Icon` | The `ikon/` icons on the Foundations and components page | A small icon, drawn in the text's colour, picked by `IconName` | Notch, capsule, `ListRow` |
 | `WeatherIcon` | The `hava/` weather icons | The weather in its own colours, picked by `WeatherIconName` | Notch, Home, Weather |

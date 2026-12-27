@@ -70,6 +70,7 @@ The first of these that is so:
 - **The two targets** and the empty shelf fade in and out, the settings come from the right, and the top line slides
   ([`Swap`](../systems/ui.md#components)).
 - A card gives way a little while it is pressed, and the tick of a selected one grows in.
+- When a locked list can be read again, its cards grow in one after the other ([`useCameBack`](../../src/ui/useCameBack.ts)).
 
 ## What is dropped
 

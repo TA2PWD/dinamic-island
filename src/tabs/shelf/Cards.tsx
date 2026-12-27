@@ -90,6 +90,8 @@ interface Props {
   chosen: ReadonlySet<number>;
   /** The zip made just now. */
   made: number | null;
+  /** The list was locked until now. */
+  back: boolean;
   /** `add`: with Ctrl, beside those already chosen. */
   onChoose: (id: number, add: boolean) => void;
   /** Something could not be dragged, because its copy is gone. */
@@ -98,9 +100,9 @@ interface Props {
   children?: ReactNode;
 }
 
-export function Cards({ items, missing, chosen, made, onChoose, onGone, children }: Props) {
+export function Cards({ items, missing, chosen, made, back, onChoose, onGone, children }: Props) {
   useLanguage();
-  const [cards, gone] = useCardMoves<HTMLDivElement, HTMLDivElement>("shelf");
+  const [cards, gone] = useCardMoves<HTMLDivElement, HTMLDivElement>("shelf", back);
   const [dragged, setDragged] = useState<readonly number[]>([]);
   const drag = (id: number) => {
     // One of the chosen ones takes all of them.

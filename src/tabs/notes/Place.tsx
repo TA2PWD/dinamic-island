@@ -128,17 +128,21 @@ export function Place({ onBack }: { onBack: () => void }) {
     side = (
       <>
         <Used />
-        {lost ? (
-          <p className="foot" data-tone="warning">
-            {t(`notes.problem.${lost}`)}
-          </p>
-        ) : home ? (
-          <SwitchRow label={t("notes.place.inCalendar")} on={home.in_calendar} onChange={(on) => act({ do: "in-calendar", on })} />
-        ) : (
-          <p className="foot" data-tone={google.problem ? "error" : undefined}>
-            {google.problem ? t(`google.problem.${google.problem}`) : t(account.work ? "notes.place.firstWork" : "notes.place.privacy")}
-          </p>
-        )}
+        <Swap id={lost ?? (home ? "switch" : "first")} place={lost ? 1 : 0} className="below">
+          <div>
+            {lost ? (
+              <p className="foot" data-tone="warning">
+                {t(`notes.problem.${lost}`)}
+              </p>
+            ) : home ? (
+              <SwitchRow label={t("notes.place.inCalendar")} on={home.in_calendar} onChange={(on) => act({ do: "in-calendar", on })} />
+            ) : (
+              <p className="foot" data-tone={google.problem ? "error" : undefined}>
+                {google.problem ? t(`google.problem.${google.problem}`) : t(account.work ? "notes.place.firstWork" : "notes.place.privacy")}
+              </p>
+            )}
+          </div>
+        </Swap>
       </>
     );
   }
@@ -157,6 +161,7 @@ export function Place({ onBack }: { onBack: () => void }) {
         {helps && account && (
           <Button
             primary
+            data-comes
             onClick={() => (lost === "turned-off" ? askGoogle({ do: "open-page", page: "drive" }) : askGoogle({ do: "add", address: account.address, notes: true }))}
           >
             {t(lost === "turned-off" ? "notes.place.openDrive" : "notes.place.reconnect")}

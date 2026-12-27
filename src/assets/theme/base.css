@@ -37,6 +37,7 @@
   /* `Locked`: a tab's list that could not be read. */
   --size-locked-dot: 9px;
   --size-locked-inset: 9px;
+  --size-locked-shine: 7px;
 
   /* The widest the texts of a capsule become. */
   --size-capsule-words: 300px;

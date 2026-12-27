@@ -9,6 +9,13 @@
   animation: none !important;
 }
 
+@keyframes notes-come {
+  from {
+    opacity: 0;
+    scale: 0.8;
+  }
+}
+
 [data-colour] {
   --tag: var(--color-text-secondary);
   --tag-soft: var(--color-fill-selected);
@@ -209,6 +216,11 @@
     scrollbar-width: none;
   }
 
+  /* The button that helps. */
+  [data-comes] {
+    animation: notes-come var(--motion-pin-in) backwards;
+  }
+
   .account {
     position: relative;
     display: grid;
@@ -232,6 +244,13 @@
       border-radius: var(--size-radius-full);
       background: var(--color-status-warning);
       box-shadow: 0 0 0 var(--size-border-focus) var(--color-background-surface);
+      scale: 0;
+      transition: scale var(--motion-hover);
+
+      &[data-on] {
+        scale: 1;
+        transition: scale var(--motion-pin-in);
+      }
     }
   }
 
@@ -1018,8 +1037,9 @@
       margin-top: auto;
     }
 
-    .foot,
-    .switch-row {
+    /* What is wrong, or the switch in its place. */
+    .below {
+      align-items: end;
       margin-top: auto;
     }
 

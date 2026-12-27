@@ -61,12 +61,14 @@ interface Props {
   picked: number | null;
   /** The note that files are carried over, or `null` beside the notes. */
   over: number | null | undefined;
+  /** The list was locked until now. */
+  back: boolean;
   onOpen: (id: number) => void;
   onNew: () => void;
 }
 
-export function Cards({ list, notes, tags, picked, over, onOpen, onNew }: Props) {
-  const [cards, gone] = useCardMoves<HTMLDivElement, HTMLDivElement>(list);
+export function Cards({ list, notes, tags, picked, over, back, onOpen, onNew }: Props) {
+  const [cards, gone] = useCardMoves<HTMLDivElement, HTMLDivElement>(list, back);
   return (
     <div className="stage">
       <div className="cards" ref={cards}>

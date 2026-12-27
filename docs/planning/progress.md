@@ -11,6 +11,8 @@ What was done, newest first. One heading per date, a short line for each thing d
 - The Notes tab: a full Drive is told as such, and no longer holds up the notes that need no room there ([notes.md](../tabs/notes.md#data)).
   What its account screen shows when Drive is full, the Drive API is off or the permission ended is in Figma now, and the code follows
   it: the button moved to the top right, because it stuck out of the card.
+- Motion for both, chosen by the user: the locked row and its Refresh button, the cards that come back one by one, and the warnings of the
+  account. Motion is now talked over once the code of a screen matches its design (`CLAUDE.md`).
 - The history of the Claude Code tab: sessions are pinned, with a copy that outlives Claude Code's own cleaning, and deleted into the Recycle Bin with an undo
   ([decision 046](decisions.md#046-the-island-keeps-a-copy-of-pinned-sessions)). Drawn first and approved; tried in the real app with a made-up session.
 

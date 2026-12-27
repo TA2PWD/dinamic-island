@@ -93,15 +93,17 @@ interface Props {
   numbered: number;
   /** The first one stands out: Enter pastes it. */
   first: boolean;
+  /** The list was locked until now. */
+  back: boolean;
   onPaste: (copy: Copy, plain?: boolean) => void;
   onPasted: (outcome: Outcome) => void;
   onReadImage: (id: number) => void;
 }
 
-export function Cards({ list, copies, missing, numbered, first, onPaste, onPasted, onReadImage }: Props) {
+export function Cards({ list, copies, missing, numbered, first, back, onPaste, onPasted, onReadImage }: Props) {
   const [preview, setPreview] = useState<number | null>(null);
   const place = useRef<HTMLDivElement>(null);
-  const [cards, gone] = useCardMoves<HTMLDivElement, HTMLDivElement>(list);
+  const [cards, gone] = useCardMoves<HTMLDivElement, HTMLDivElement>(list, back);
   const timer = useRef(0);
   useEffect(
     () => () => {

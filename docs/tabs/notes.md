@@ -105,6 +105,10 @@ The first view.
   changes, the row above them, and what is said beside the places where notes can live ([`Swap`](../systems/ui.md#components)).
 - What opens over a screen, such as the tags and the time, fades in, as do added chips and files. A tick grows in.
 - A card and a folder give way a little while they are pressed.
+- **When a locked list can be read again**, its cards grow in one after the other ([`useCameBack`](../../src/ui/useCameBack.ts)). What the row
+  itself does is in [`Locked`](../systems/ui.md#components).
+- **When something is wrong with the account**, the warning dot of its button grows in, and shrinks away when it is over. On the account
+  screen the warning slides into the place of the switch, and the button that helps grows in.
 
 ### Google account
 

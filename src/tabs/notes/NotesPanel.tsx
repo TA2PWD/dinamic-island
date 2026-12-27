@@ -9,6 +9,7 @@ import { Button, IconButton } from "../../ui/Button.tsx";
 import { Icon } from "../../ui/Icon.tsx";
 import { Locked } from "../../ui/Locked.tsx";
 import { Swap } from "../../ui/Swap.tsx";
+import { useCameBack } from "../../ui/useCameBack.ts";
 import { Cards, Folders, NewNote } from "./Cards.tsx";
 import { NoteForm, type Form } from "./NoteForm.tsx";
 import { OpenNote } from "./OpenNote.tsx";
@@ -35,6 +36,7 @@ export function NotesPanel() {
   useLanguage();
   const all = useNotes();
   const { notes, tags, deleted, home, problem, unsent } = all;
+  const cameBack = useCameBack(all.locked);
   const { accounts } = useGoogle();
   const [view, setView] = useState<View>({ is: "list" });
   /** The folder a deeper screen was opened from. */
@@ -115,7 +117,7 @@ export function NotesPanel() {
     <span className="right">
       <button type="button" className="account" aria-label={accountTip} title={accountTip} onClick={() => setView({ is: "place" })}>
         {account ? letterOf(account) : <Icon name="computer" />}
-        {trouble && <i />}
+        <i data-on={Boolean(trouble) || undefined} />
       </button>
       <span className="views" role="radiogroup" aria-label={t("notes.account")}>
         {[false, true].map((folders) => (
@@ -186,7 +188,7 @@ export function NotesPanel() {
     screen = (
       <>
         <ScreenHead title={say("name", name)} onBack={back} />
-        <Cards list="folder" notes={own} tags={tags} picked={null} over={under} onOpen={(id) => setView({ is: "note", id })} onNew={() => write()} />
+        <Cards list="folder" notes={own} tags={tags} picked={null} over={under} back={cameBack} onOpen={(id) => setView({ is: "note", id })} onNew={() => write()} />
       </>
     );
   } else {
@@ -242,7 +244,7 @@ export function NotesPanel() {
       );
     } else {
       const first = filter === null ? shown : [...shown.filter(({ tag }) => tag === filter), ...shown.filter(({ tag }) => tag !== filter)];
-      body = <Cards list={`all ${filter}`} notes={first} tags={tags} picked={filter} over={under} onOpen={(id) => setView({ is: "note", id })} onNew={() => write()} />;
+      body = <Cards list={`all ${filter}`} notes={first} tags={tags} picked={filter} over={under} back={cameBack} onOpen={(id) => setView({ is: "note", id })} onNew={() => write()} />;
     }
     let head: React.ReactNode = chips;
     if (empty) head = <span />;

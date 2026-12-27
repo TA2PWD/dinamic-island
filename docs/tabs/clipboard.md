@@ -126,6 +126,7 @@ depends on the type, then pin and delete. A pinned copy has a field for its name
 - **The preview** slides out of the card it belongs to and back to it ([`Swap`](../systems/ui.md#components)).
 - **The row above the cards** and the screens slide: a deeper screen comes from the right, going back from the left.
 - A card gives way a little while it is pressed, and the pin of a copy pinned just now grows in.
+- When a locked list can be read again, its cards grow in one after the other ([`useCameBack`](../../src/ui/useCameBack.ts)).
 
 ## Settings
 
