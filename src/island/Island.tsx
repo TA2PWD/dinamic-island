@@ -7,7 +7,7 @@ import { useLanguage } from "../i18n/index.ts";
 import { Cover, Sound } from "../music/Live.tsx";
 import { musicTrace } from "../music/state.ts";
 import { useMusic } from "../music/store.ts";
-import { useNotes } from "../notes/store.ts";
+import { act as actOnNotes, useNotes } from "../notes/store.ts";
 import type { Settings } from "../settings.ts";
 import { followShortcuts, type ByShortcut } from "../shortcuts/store.ts";
 import { Left, Ring } from "../timers/Live.tsx";
@@ -80,7 +80,12 @@ export function Island({ settings, start }: { settings: Settings; start: Status 
   if (events.current && events.current !== last) setLast(events.current);
 
   const { timers } = useTimers();
-  const { notes } = useNotes();
+  const { notes, locked } = useNotes();
+  // The older notes do not remind until their list has been read, so it does not wait for the Notes tab.
+  const isOpen = shape === "open";
+  useEffect(() => {
+    if (isOpen && locked) actOnNotes({ do: "look" });
+  }, [isOpen, locked]);
   const music = useMusic();
   const trace = traceOf(events, timers, musicTrace(music, Date.now()), settings.eventsOff, notes);
   const sound = trace?.kind === "music" ? trace : null;
@@ -123,7 +128,7 @@ export function Island({ settings, start }: { settings: Settings; start: Status 
           {last && <Capsule key={last.id} event={last.event} seen={shape === "capsule"} onAnswer={stayClosed} />}
         </div>
         <OpenIsland
-          open={shape === "open"}
+          open={isOpen}
           keyboard={keyboard}
           now={now}
           wanted={wanted}

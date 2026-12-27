@@ -518,8 +518,10 @@ Decisions taken before this file existed carry the date it was written, 2026-12-
 - **Date:** 2026-12-28
 - **Situation:** When another program has the list of the notes, the clipboard or the shelf open at the start, the tab starts without it.
   Windows does not tell when a program closes a file, so the app has to look again by itself.
-- **Decision:** It looks when the tab opens and when the user presses Refresh, and never on a timer. Until then the tab says that the list is
-  locked. What is added meanwhile is written to a second file, and joined with the list later.
+- **Decision:** It looks when the tab opens and when the user presses Refresh, and never on a timer. For the notes it looks whenever the
+  island opens, on any tab, because they remind. Until then the tab says that the list is locked. What is added meanwhile is written to a
+  second file, and joined with the list later.
 - **Reason:** One look takes only about 20 µs, but a timer would go on for something that hardly ever happens, and the user would not
-  know why the tab is empty. The price: the reminders of older notes stay silent until the list has been read, and the Notes tab says so.
+  know why the tab is empty. The price: the reminders of older notes stay silent until the island has been opened once after the lock is
+  gone, and the Notes tab says so.
 - **See:** [architecture.md](../systems/architecture.md#sealed-lists)

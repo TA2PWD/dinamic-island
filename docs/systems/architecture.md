@@ -214,7 +214,8 @@ The notes, the clipboard and the shelf each keep a list sealed by Windows for th
 
 - **Locked by another program, such as a backup.** It is tried again for about a second. If it stays locked, the tab starts empty and
   says so, with a Refresh button ([`Locked`](ui.md#components)). The list is looked at again when the tab opens and when Refresh is
-  pressed (`Action::Look`, and `Seen` in the notes), and before a new copy is kept. There is no timer for it
+  pressed (`Action::Look`, and `Seen` in the notes), and before a new copy is kept. The notes are looked at whenever the island opens,
+  on any tab, because of their reminders (`Island.tsx`). There is no timer for it
   ([decision 044](../planning/decisions.md#044-a-locked-list-is-looked-at-when-its-tab-opens)).
 - **The waiting list.** Nothing is written over a locked list. What is added meanwhile goes to `<list>.waiting`, sealed too, so it is
   still there when the app ends. When the list can be read again, in the tab or at the next start, the two become one, and the

@@ -195,8 +195,8 @@ The list of notes is sealed by Windows for this user (DPAPI), as the clipboard's
 apps open them. All notes are kept here even when they live in Google, so the tab and its reminders work without internet.
 
 They are in the `notes` folder beside `settings.json`. A list that cannot be read is moved to `notes.broken`. One that
-another program has locked is left alone, and what is written meanwhile is kept in `notes.waiting`. The files of the notes stay in both
-cases. See [Sealed lists](../systems/architecture.md#sealed-lists).
+another program has locked is left alone, and what is written meanwhile is kept in `notes.waiting`; the list is looked at again
+whenever the island opens. The files of the notes stay in both cases. See [Sealed lists](../systems/architecture.md#sealed-lists).
 
 A time is kept as what the clock on the wall shows, in minutes since the start of 1970, so 09.00 stays 09.00 in another time
 zone. `wallOf` and `dateOf` in `state.ts` change it to a date and back.
