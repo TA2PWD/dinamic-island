@@ -63,6 +63,8 @@ pub struct Reading {
     pub shuffle: bool,
     pub repeat: Repeat,
     pub can: Can,
+    /// Its cover is as wide as it is high.
+    pub square: bool,
 }
 
 /// A program that makes a sound.
@@ -87,10 +89,10 @@ fn browser(app: &str) -> Option<&'static str> {
 }
 
 impl Reading {
-    /// Not a video: only music makes a capsule and a trace, and only its lyrics are looked for. In a browser a
-    /// song has an album, a video does not.
+    /// Not a video: only music makes a capsule and a trace. A browser marks everything alike, so there a song is
+    /// known by its album or by its cover: that of a song is square, that of a video wide.
     fn is_music(&self) -> bool {
-        !self.video && (browser(&self.app).is_none() || !self.album.is_empty())
+        !self.video && (browser(&self.app).is_none() || !self.album.is_empty() || self.square)
     }
 
     fn is_spotify(&self) -> bool {
@@ -334,6 +336,32 @@ pub fn name_of(bytes: &[u8]) -> u32 {
     bytes.iter().fold(0x811c_9dc5, |hash, byte| (hash ^ u32::from(*byte)).wrapping_mul(0x0100_0193))
 }
 
+/// The width and the height of a PNG or a JPEG, from its first bytes.
+fn size_of(picture: &[u8]) -> Option<(u32, u32)> {
+    if picture.starts_with(b"\x89PNG\r\n\x1a\n") {
+        let side = |at: usize| Some(u32::from_be_bytes(picture.get(at..at + 4)?.try_into().ok()?));
+        return Some((side(16)?, side(20)?));
+    }
+    let mut rest = picture.strip_prefix(b"\xff\xd8")?;
+    // One part after the other: its mark, its length, and what is in it.
+    while let [0xff, mark, high, low, inside @ ..] = rest {
+        let side = |at: usize| Some(u32::from(u16::from_be_bytes([*inside.get(at)?, *inside.get(at + 1)?])));
+        // The parts that begin a picture, and three that have a number between theirs.
+        if matches!(mark, 0xc0..=0xcf) && !matches!(mark, 0xc4 | 0xc8 | 0xcc) {
+            return Some((side(3)?, side(1)?));
+        }
+        rest = rest.get(2 + usize::from(u16::from_be_bytes([*high, *low]))..)?;
+    }
+    None
+}
+
+/// Smaller than this, a picture is the sign of a page and not a cover.
+const SMALLEST_COVER: u32 = 100;
+
+fn is_square(picture: &[u8]) -> bool {
+    size_of(picture).is_some_and(|(width, height)| width >= SMALLEST_COVER && width.abs_diff(height) * 20 <= width)
+}
+
 /// What wakes the music's thread.
 pub enum Wake {
     Media(MediaNews),
@@ -420,12 +448,12 @@ impl Keeper {
         }
     }
 
-    /// Takes over what the player shows; `with_cover` reads its cover too.
-    fn show(&self, app: &AppHandle, media: &Media, player: Option<&Reading>, with_cover: bool) {
+    /// Takes over what the player shows; `with_cover` reads its cover too. Tells the player the shape of its cover.
+    fn show(&self, app: &AppHandle, media: &Media, mut player: Option<&mut Reading>, with_cover: bool) {
         let before = self.music();
         let last = self.kept.lock().unwrap().last.clone();
         // Set before the state is told, so that the web side asks for the right one.
-        let cover = match player {
+        let cover = match &player {
             Some(player) if with_cover => Some(media.cover(&player.id)),
             None if before.here => Some(last.as_ref().and_then(|_| fs::read(self.folder.join(COVER)).ok())),
             _ => None,
@@ -434,6 +462,10 @@ impl Keeper {
         if let Some(bytes) = cover {
             *self.cover.lock().unwrap() = bytes;
         }
+        if let Some(player) = &mut player {
+            player.square = self.cover.lock().unwrap().as_deref().is_some_and(is_square);
+        }
+        let player = player.as_deref();
         self.change(app, |music| {
             music.follow(player, &last, now());
             if let Some(name) = name {
@@ -477,10 +509,10 @@ pub fn follow(app: AppHandle, wakes: Receiver<Wake>) {
         if let Some(what) = news.take() {
             // A player between two songs has none for a moment.
             let players: Vec<Reading> = media.players().into_iter().filter(|player| !player.title.is_empty()).collect();
-            let chosen = chooser.choose(&players).cloned();
+            let mut chosen = chooser.choose(&players).cloned();
             let another = chosen.as_ref().map(|player| (&player.id, &player.title)) != shown.as_ref().map(|old| (&old.id, &old.title));
             trace::mark("music", format_args!("{what:?}"));
-            keeper.show(&app, &media, chosen.as_ref(), what == MediaNews::Song || another);
+            keeper.show(&app, &media, chosen.as_mut(), what == MediaNews::Song || another);
             let heard = chosen.as_ref().filter(|player| player.is_music());
             teller.hear(heard.map(|player| (player.title.clone(), player.artist.clone(), player.playing)), Instant::now());
             shown = chosen;
@@ -561,11 +593,29 @@ mod tests {
     }
 
     #[test]
+    fn the_size_of_a_picture() {
+        let png = |width: u32, height: u32| [&b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR"[..], &width.to_be_bytes(), &height.to_be_bytes()].concat();
+        assert_eq!(size_of(&png(544, 544)), Some((544, 544)));
+        assert!(is_square(&png(544, 544)) && is_square(&png(300, 298)));
+        assert!(!is_square(&png(1280, 720)) && !is_square(&png(32, 32)));
+        // A part to pass over, then the one with the height and the width.
+        let jpeg = b"\xff\xd8\xff\xe0\0\x04ab\xff\xc2\0\x0b\x08\x02\xd0\x05\0\x03";
+        assert_eq!(size_of(jpeg), Some((1280, 720)));
+        for end in 0..jpeg.len() - 1 {
+            assert_eq!(size_of(&jpeg[..end]), None, "cut short at {end}");
+        }
+        assert_eq!(size_of(b"RIFF    WEBP"), None);
+    }
+
+    #[test]
     fn a_video_in_a_browser_is_not_music() {
         assert!(player("Spotify.exe", true).is_music());
         let mut tab = player("MSEdge", true);
         assert!(!tab.is_music());
         tab.album = "Kötü İnsanları Tanıma Senesi".into();
+        assert!(tab.is_music());
+        // As on YouTube Music, which tells no album.
+        (tab.album, tab.square) = (String::new(), true);
         assert!(tab.is_music());
         tab.video = true;
         assert!(!tab.is_music());
@@ -681,7 +731,7 @@ mod tests {
         let mut media = Media::new(|_| {}).unwrap();
         for player in media.players() {
             let cover = media.cover(&player.id);
-            println!("{player:#?}\ncover: {:?} bytes", cover.as_ref().map(Vec::len));
+            println!("{player:#?}\ncover: {:?} bytes, {:?}", cover.as_ref().map(Vec::len), cover.as_deref().and_then(size_of));
             println!("volume: {:?}", win32::turn_volume(0, |sound| player.makes(sound)));
         }
     }

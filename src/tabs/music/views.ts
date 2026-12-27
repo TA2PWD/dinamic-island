@@ -5,10 +5,13 @@ import { positionAt, type Music } from "../../music/state.ts";
 export type View = "lyrics" | "queue" | "playlists";
 export const VIEWS: readonly View[] = ["lyrics", "queue", "playlists"];
 
+/** Whether it is shown as a video. One with lyrics is a song. */
+export const isVideo = ({ song, isMusic }: Music, hasLyrics: boolean) => song !== null && !isMusic && !hasLyrics;
+
 /** What can be opened over the song: a video has no lyrics, and only Spotify tells its queue. */
-export function viewsOf({ here, isMusic, spotify }: Music): readonly View[] {
-  if (!here || spotify) return VIEWS;
-  return isMusic ? ["lyrics", "playlists"] : ["playlists"];
+export function viewsOf(music: Music, hasLyrics: boolean): readonly View[] {
+  if (!music.here || music.spotify) return VIEWS;
+  return isVideo(music, hasLyrics) ? ["playlists"] : ["lyrics", "playlists"];
 }
 
 /** The view on show, or `null` for the song in large. What the user `chose` stays chosen while it cannot be shown. */

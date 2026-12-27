@@ -30,7 +30,7 @@ export interface Music {
   shuffle: boolean;
   repeat: Repeat;
   can: Record<"toggle" | "next" | "previous" | "seek" | "shuffle" | "repeat", boolean>;
-  /** Not a video. */
+  /** Not a video, as far as Windows can tell. A clip may have lyrics all the same. */
   isMusic: boolean;
   spotify: boolean;
   /** Names the cover; `null` without one. */

@@ -11,7 +11,7 @@ import { NowPlaying } from "./NowPlaying.tsx";
 import { PlayerBar } from "./PlayerBar.tsx";
 import { Linked, PlaylistsView, QueueView } from "./SpotifyViews.tsx";
 import { SAID } from "./controls.tsx";
-import { VIEWS, shownOf, viewsOf, type View } from "./views.ts";
+import { VIEWS, isVideo, shownOf, viewsOf, type View } from "./views.ts";
 
 type Screen = "player" | "settings" | "connect" | "choose";
 
@@ -53,8 +53,9 @@ function Player({ chosen, onChoose, onScreen }: PlayerProps) {
   useLanguage();
   const music = useMusic();
   const lyrics = useLyrics();
-  const offered = viewsOf(music);
-  const shown = shownOf(chosen, offered, useHasLyrics(lyrics.state));
+  const hasLyrics = useHasLyrics(lyrics.state);
+  const offered = viewsOf(music, hasLyrics);
+  const shown = shownOf(chosen, offered, hasLyrics);
   /** The view that was open last keeps its place while the song shows in large. */
   const [last, setLast] = useState<View>("lyrics");
   if (shown && shown !== last) setLast(shown);
@@ -80,7 +81,7 @@ function Player({ chosen, onChoose, onScreen }: PlayerProps) {
   return (
     <>
       {!shown && (
-        <NowPlaying note={note} {...buttons}>
+        <NowPlaying note={note} video={isVideo(music, hasLyrics)} {...buttons}>
           {settings}
         </NowPlaying>
       )}

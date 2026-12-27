@@ -13,13 +13,13 @@ function Elapsed() {
 }
 
 /** `Now Playing` in Figma: the song or the video alone, in large. `note`: a line under the artist. */
-export function NowPlaying({ note, children, ...views }: ViewsProps & { note: string | null; children: ReactNode }) {
+export function NowPlaying({ note, video, children, ...views }: ViewsProps & { note: string | null; video: boolean; children: ReactNode }) {
   useLanguage();
-  const { song, here, isMusic, spotify } = useMusic();
+  const { song, here, spotify } = useMusic();
   const whole = useGlide<HTMLDivElement>();
   const volume = useVolume(whole, here);
   return (
-    <div className="now" data-video={(song && !isMusic) || undefined} ref={whole}>
+    <div className="now" data-video={video || undefined} ref={whole}>
       <Cover />
       <div>
         <span className="words">

@@ -68,10 +68,20 @@ fn get_url(song: &Song) -> String {
     url
 }
 
-fn search_url(song: &Song) -> String {
+fn search_url(title: &str, artist: &str) -> String {
     // Only the first artist: the services write several in different ways.
-    let artist = song.artist.split([',', ';', '&']).next().unwrap_or_default().trim();
-    format!("https://lrclib.net/api/search?track_name={}&artist_name={}", web::escape(plain(&song.title)), web::escape(artist))
+    let artist = artist.split([',', ';', '&']).next().unwrap_or_default().trim();
+    // YouTube's own channel for the recordings of an artist.
+    let artist = artist.strip_suffix(" - Topic").unwrap_or(artist);
+    format!("https://lrclib.net/api/search?track_name={}&artist_name={}", web::escape(plain(title)), web::escape(artist))
+}
+
+/// What to search for: the title and the artist as they are told, then as they stand in a title like
+/// "Artist - Title", which clips and files without details have.
+fn searches(song: &Song) -> Vec<String> {
+    let told = (!song.artist.is_empty()).then(|| search_url(&song.title, &song.artist));
+    let written = [" - ", " – "].iter().find_map(|mark| song.title.split_once(mark)).map(|(artist, title)| search_url(title.trim(), artist));
+    told.into_iter().chain(written).collect()
 }
 
 /// The lines of one answer, if they have times.
@@ -101,7 +111,8 @@ static ASKING: Mutex<()> = Mutex::new(());
 /// The lines of the song, `None` when it has none with times. An error when the service gave no answer: then it
 /// is worth asking again, and nothing is kept.
 pub fn find(dir: &Path, song: &Song) -> Result<Option<Vec<Line>>, String> {
-    if song.title.is_empty() || song.artist.is_empty() {
+    let searches = searches(song);
+    if song.title.is_empty() || searches.is_empty() {
         return Ok(None);
     }
     let _alone = ASKING.lock().unwrap();
@@ -110,9 +121,11 @@ pub fn find(dir: &Path, song: &Song) -> Result<Option<Vec<Line>>, String> {
     if let Some(known) = read(&dir, &name) {
         return Ok(known);
     }
-    let mut lines = lines_of(&ask(&get_url(song))?);
-    if lines.is_none() {
-        lines = pick(&ask(&search_url(song))?, song.length);
+    let mut lines = if song.artist.is_empty() { None } else { lines_of(&ask(&get_url(song))?) };
+    for search in searches {
+        if lines.is_none() {
+            lines = pick(&ask(&search)?, song.length);
+        }
     }
     if let Err(error) = keep(&dir, &name, &lines) {
         eprintln!("the lyrics could not be written: {error}");
@@ -178,8 +191,20 @@ mod tests {
             get_url(&song()),
             "https://lrclib.net/api/get?track_name=Nefret%20%28feat.%20Ceza%29%20-%20Live&artist_name=Ezhel%2C%20Ceza&duration=207"
         );
-        assert_eq!(search_url(&song()), "https://lrclib.net/api/search?track_name=Nefret&artist_name=Ezhel");
+        assert_eq!(search_url("Nefret (feat. Ceza) - Live", "Ezhel, Ceza"), "https://lrclib.net/api/search?track_name=Nefret&artist_name=Ezhel");
         assert_eq!(plain("(Everything I Do) I Do It"), "(Everything I Do) I Do It");
+    }
+
+    #[test]
+    fn the_artist_may_stand_in_the_title() {
+        let named = |title: &str, artist: &str| searches(&Song { title: title.into(), artist: artist.into(), ..Song::default() });
+        let nefret = search_url("Nefret", "Ezhel");
+        assert_eq!(named("Nefret", "Ezhel"), [nefret.clone()]);
+        // A clip of a channel, and a file without details.
+        assert_eq!(named("Ezhel - Nefret (Official Video)", "Kanal"), [search_url("Ezhel", "Kanal"), nefret.clone()]);
+        assert_eq!(named("Ezhel – Nefret", ""), [nefret]);
+        assert_eq!(named("Nefret", "Ezhel - Topic"), [search_url("Nefret", "Ezhel")]);
+        assert!(named("Nefret", "").is_empty());
     }
 
     #[test]
@@ -215,6 +240,14 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("dinamic-island-lyrics-real-{}", std::process::id()));
         let known = |title: &str, artist: &str, length| Song { title: title.into(), artist: artist.into(), album: String::new(), length };
         assert!(find(&dir, &known("Bohemian Rhapsody", "Queen", 354_000)).unwrap().is_some_and(|lines| lines.len() > 20));
+        // As YouTube Music, a clip on YouTube and a file without details tell them.
+        for (title, artist) in [
+            ("Together Forever (2022 Remaster)", "Rick Astley"),
+            ("Rick Astley - Together Forever (Official Video) [4K Remaster]", "Kanal"),
+            ("Rick Astley - Together Forever", ""),
+        ] {
+            assert!(find(&dir, &known(title, artist, 203_341)).unwrap().is_some_and(|lines| lines.len() > 20), "{title}");
+        }
         assert_eq!(find(&dir, &known("Qwxz Plmk Vbnt", "Nobody Qwxz", 100_000)).unwrap(), None);
         fs::remove_dir_all(&dir).unwrap();
     }

@@ -279,7 +279,7 @@
     "noneChosenDetail": "Göstermek istediğin listeleri seç.",
     "choose": "Listeleri seç",
     "getLyrics": "Sözleri internetten getir",
-    "getLyricsDetail": "Şarkı adı, sanatçı, albüm ve süre LRCLIB'e gider",
+    "getLyricsDetail": "Sekme açıkken çalanın adı, sanatçısı, albümü ve süresi LRCLIB'e gider, videolar da",
     "glow": "Işıma",
     "glowDetail": "Arkadaki renk kapaktan alınır",
     "spotify": "Spotify",

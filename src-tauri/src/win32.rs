@@ -1631,6 +1631,8 @@ impl Heard {
                 shuffle: controls.IsShuffleEnabled()?,
                 repeat: controls.IsRepeatEnabled()?,
             },
+            // Known once the cover is read.
+            square: false,
         })
     }
 

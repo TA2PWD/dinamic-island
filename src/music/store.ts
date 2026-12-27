@@ -136,8 +136,8 @@ let lastLyrics: { key: string; lyrics: Lyrics } | null = null;
 
 /** The lyrics of the song on show, asked for only while this can be seen. */
 export function useLyrics(): Lyrics {
-  const { song, here, isMusic, choices } = useMusic();
-  const wanted = here && isMusic && song !== null && choices.lyrics;
+  const { song, here, choices } = useMusic();
+  const wanted = here && song !== null && choices.lyrics;
   const key = wanted ? JSON.stringify([song.title, song.artist, song.album, Math.round(song.length / 1000)]) : null;
   const [found, setFound] = useState(lastLyrics);
   useEffect(() => {

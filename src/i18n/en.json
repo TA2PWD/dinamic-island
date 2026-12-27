@@ -279,7 +279,7 @@
     "noneChosenDetail": "Choose the playlists you want to see.",
     "choose": "Choose playlists",
     "getLyrics": "Get lyrics from the internet",
-    "getLyricsDetail": "The title, artist, album and length go to LRCLIB",
+    "getLyricsDetail": "While the tab is open, the title, artist, album and length go to LRCLIB, of videos too",
     "glow": "Glow",
     "glowDetail": "The colour behind comes from the cover",
     "spotify": "Spotify",

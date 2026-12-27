@@ -572,3 +572,14 @@ Decisions taken before this file existed carry the date it was written, 2026-12-
   ruled out: either would open the user's whole account or browser. The price: a change of YouTube's page can break it, YouTube's
   terms do not provide for it, and the session is kept by WebView2 and not in Windows Credential Manager.
 - **See:** [music.md](../tabs/music.md#youtube-music)
+
+## 049: Lyrics are looked for whatever plays
+
+- **Date:** 2026-12-28
+- **Situation:** In a browser, only what has an album counted as music, and only music got lyrics. YouTube Music tells no album, so its songs had
+  neither lyrics nor a capsule ([issue #3](https://github.com/TA2PWD/dinamic-island/issues/3)).
+- **Decision:** Lyrics are looked for whatever plays, and what has some is shown as a song. Only the capsule and the trace still need music; in a
+  browser a square cover counts for that too, not only an album.
+- **Reason:** Whether there are lyrics is better asked than guessed. The user accepted the price: while the Music tab is open, the title, the
+  channel and the length of a video go to LRCLIB too. The switch in the settings says so and stops it.
+- **See:** [music.md](../tabs/music.md#the-lyrics)

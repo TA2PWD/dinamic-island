@@ -5,6 +5,8 @@ What was done, newest first. One heading per date, a short line for each thing d
 
 ## 2026-12-28
 
+- Lyrics for every player, not only for Spotify: YouTube Music in the browser, clips, and files without details
+  ([decision 049](decisions.md#049-lyrics-are-looked-for-whatever-plays), issue #3). Songs of YouTube Music in the browser make a capsule too.
 - YouTube Music planned with the user and drawn in Figma, joined with the screens of Spotify so that each is there once: the island plays it itself, in a hidden window that is open only
   while it is needed ([decision 048](decisions.md#048-the-island-plays-youtube-music-itself)). Tried outside the app first: the queue, the
   memory, and signing in with a real account. Nothing of it is in the code yet.

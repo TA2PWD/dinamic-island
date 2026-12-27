@@ -111,7 +111,7 @@ Everything is one click or the wheel.
 | Instrumental section | Three dots are a line of their own: small and dim while they wait, large and filling one by one while they play, then small above, like a sung line |
 | No lyrics found, or they are turned off | The song in large; if the lyrics were open, also why there are none |
 | The lyrics service did not answer | The same, saying so. They are asked for again when the tab is opened |
-| A video in a browser | The song in large, with a wide cover and the channel; no lyrics are looked for |
+| A video in a browser | The song in large, with a wide cover and the channel. When lyrics are found for it, such as for a clip, it is shown as a song |
 | The player does not allow an action | Its button is dimmed and stays in its place, such as shuffle in a browser |
 | Another player than Spotify is playing | The heart and the queue button are hidden |
 | Nothing playing | The last played song waits, marked "Last played": in large, or in the player bar under an open view. Its buttons are dimmed: its player is closed |
@@ -179,8 +179,10 @@ In Rust: [`music.rs`](../../src-tauri/src/music.rs) (the players), [`lyrics.rs`]
 
 - Windows tells of every change; nothing is polled.
 - With several players, the one that began to play last is shown. When it stops while another plays, that one is shown.
-- **Music or a video.** What a player marks as a video is one. A browser marks everything alike, so there it is music only
-  when it has an album, as on the web pages of music services. A video on YouTube has none.
+- **Music or a video.** What a player marks as a video is one. A browser marks everything alike, so there it is music
+  when it has an album or a square cover: a recording on YouTube Music has no album, but its cover came as 120×120, while clips, videos
+  and ads came as 150×84. This decides over the capsule, the trace and the wide cover, not over the lyrics. Measured in WebView2,
+  which is Edge's engine; Firefox was not.
 - A position told anew changes the counted one only when they differ by more than 0.7 s.
 - The position is counted on from the last one the player told, and drawn only while it can be seen.
 - The glow is made from the cover on the computer, once for each cover: a small blurred copy, drawn large. Without a
@@ -188,11 +190,13 @@ In Rust: [`music.rs`](../../src-tauri/src/music.rs) (the players), [`lyrics.rs`]
 
 ### The lyrics
 
+- They are looked for whatever plays, a video too.
 - LRCLIB needs no key. The title, artist, album and length are sent to it, one request at a time, without a name for the
   app.
 - Found lyrics are kept on disk, so a song is asked for once.
 - When the exact song is not found, LRCLIB is searched by the title without its additions and the first artist. A find
-  counts only if its length is within 3 s of the song's.
+  counts only if its length is within 3 s of the song's. A title like "Artist - Title", as clips and files without details have,
+  is then searched for as it is written.
 - "Not found" is asked again after a week. The 1000 newest files are kept.
 - They are looked for only while the tab can be seen.
 - Lyrics without times count as not found: following the song and jumping to a line need them.
@@ -240,7 +244,7 @@ The player costs about 450 MB while it is open and nothing while it is closed, s
 | The song is paused | Stays for 5 minutes, then closes. The trace of the paused song leaves the notch at the same time |
 | Play is pressed after that | Opens again, and goes on with the same song from the same second |
 | Music starts in another player, such as Spotify | Closes at once. A video in a browser does not close it |
-| Spotify plays, or YouTube Music is open in the browser | Never opens. A song in the browser has the controls, without the heart and the queue; its lyrics wait for [issue #3](https://github.com/TA2PWD/dinamic-island/issues/3) |
+| Spotify plays, or YouTube Music is open in the browser | Never opens. A song in the browser has the controls and the lyrics, without the heart and the queue |
 | The playlists are looked at | Stays closed: their names and pictures are kept on the disk |
 | The user signs in, or the kept playlists are read again | Opens for a short time |
 
@@ -327,7 +331,7 @@ Inside the tab, behind the settings button:
 
 | Setting | At first |
 |---|---|
-| Get lyrics from the internet; the row says what is sent to LRCLIB | On |
+| Get lyrics from the internet; the row says what is sent to LRCLIB, and that this holds for videos too | On |
 | Glow | On |
 | Spotify: the account, and Connect, Connect again or Disconnect | Not connected |
 | Playlists: opens the choice; only while connected | Liked Songs and the first five |
@@ -337,8 +341,8 @@ folder. The permission is in neither.
 
 ## Testing
 
-- `music.rs`: which player is shown, music or video, whose sound it is, what is told and when, the position, the last song.
-- `lyrics.rs`: reading the times, what is sent, the length, what is kept.
+- `music.rs`: which player is shown, music or video, the size of a cover, whose sound it is, what is told and when, the position, the last song.
+- `lyrics.rs`: reading the times, what is sent, the artist in a title, the length, what is kept.
 - `spotify.rs`: the sign-in address and its answer, reading Spotify's answers, the device, the chosen playlists, the secret.
 - `music.test.ts`: the position, the lines and silences, the trace, how much a cover is dimmed. `queue.test.ts`: the two events.
 - `views.test.ts`: which views are offered, when the song shows in large, the 10 s jump.
