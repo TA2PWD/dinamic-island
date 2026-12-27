@@ -113,6 +113,9 @@ The files have English names. The Figma names they come from:
 (`27:704`: `karışık`, `döngü`, `sözler`, `sıra`, `listeler`, `kalp`), `previous` and `next` from its `Player Controls`, `follow` from `müzik/eşitle`, `back-10` and `forward-10` from
 `müzik/10 sn geri` and `müzik/10 sn ileri`.
 
+`permission`, `session`, `tool`, `agent`, `history`, `editor` and `context` come from the Claude Code page (`82:1139`: `claude/onay`, `oturum`, `araç`, `ajan`, `geçmiş`,
+`editör`, `bağlam`), `terminal` from the SSH page, and `running` from the GitHub page (`60:792`: `github/sürüyor`).
+
 `computer`, `headphones` and `mouse` come from the Home page's Parts section (`23:703`).
 
 `location`, `star`, `wind` and `frost` come from the Weather page (`112:1498`: `konum`, `birincil`, `rüzgâr`, `don`), `drop`,

@@ -6,11 +6,17 @@
 
 mod batteries;
 mod calendar;
+mod claude;
+mod claude_history;
+mod claude_sessions;
+mod claude_setup;
+mod claude_start;
 mod clipboard;
 mod files;
 mod formats;
 mod geometry;
 mod google;
+mod hook;
 mod keyboard;
 mod lyrics;
 mod music;
@@ -198,6 +204,29 @@ fn act_on_calendar(action: calendar::Action, app: AppHandle) {
 #[tauri::command(async)]
 fn save_event(draft: calendar::Draft, app: AppHandle) -> bool {
     app.state::<calendar::Keeper>().save(&app, draft)
+}
+
+#[tauri::command]
+fn claude(keeper: State<claude::Keeper>) -> claude::Shown {
+    keeper.shown()
+}
+
+/// Off the main thread: it reads files.
+#[tauri::command(async)]
+fn claude_history(keeper: State<claude::Keeper>) -> claude_history::History {
+    keeper.read_history()
+}
+
+/// Off the main thread: it reads a file.
+#[tauri::command(async)]
+fn claude_output(item: String, keeper: State<claude::Keeper>) -> Option<String> {
+    keeper.read_output(&item)
+}
+
+/// Off the main thread: it reads and writes files, and may wait for a program.
+#[tauri::command(async)]
+fn act_on_claude(action: claude::Action, app: AppHandle) {
+    app.state::<claude::Keeper>().act(&app, action);
 }
 
 #[tauri::command]
@@ -593,12 +622,17 @@ fn follow_shortcuts(app: &AppHandle) {
 }
 
 pub fn run() {
+    // Before anything of the app: Claude Code waits for it.
+    if hook::run() {
+        return;
+    }
     trace::mark("start", "");
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _, _| ask_keyboard(app, Ask::Take)))
         .invoke_handler(tauri::generate_handler![
             act_on_batteries,
             act_on_calendar,
+            act_on_claude,
             act_on_clipboard,
             act_on_google,
             act_on_music,
@@ -611,6 +645,9 @@ pub fn run() {
             batteries,
             calendar,
             change_shortcut,
+            claude,
+            claude_history,
+            claude_output,
             clipboard,
             clipboard_picture,
             copy_pages,
@@ -676,6 +713,7 @@ pub fn run() {
             app.manage(music::Keeper::new(app.path().app_local_data_dir()?, music_wake));
             app.manage(spotify::Keeper::new(app.path().app_local_data_dir()?));
             app.manage(batteries::Keeper::new());
+            app.manage(claude::Keeper::new(app.path().app_local_data_dir()?));
             app.manage(clipboard::Keeper::new(&app.path().app_local_data_dir()?));
             app.manage(shelf::Keeper::new(&app.path().app_local_data_dir()?));
             let (calendar_wake, calendar_wakes) = mpsc::channel();
@@ -733,6 +771,10 @@ pub fn run() {
             });
             let pressing = app.clone();
             thread::spawn(move || follow_shortcuts(&pressing));
+            let asking = app.clone();
+            thread::spawn(move || claude::follow(&asking));
+            let watching = app.clone();
+            thread::spawn(move || claude::watch(&watching));
             let copying = app.clone();
             thread::spawn(move || clipboard::follow(&copying));
             let tidying = app.clone();

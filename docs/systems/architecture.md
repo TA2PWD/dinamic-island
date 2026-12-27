@@ -37,6 +37,12 @@ with CSS. Rust does not know the island's shapes; it only knows the boxes the we
 | [`src-tauri/src/calendar.rs`](../../src-tauri/src/calendar.rs) | The calendars, their events and the reminders | [calendar.md](../tabs/calendar.md) |
 | [`src-tauri/src/notes.rs`](../../src-tauri/src/notes.rs) | The notes, their files and the reminders | [notes.md](../tabs/notes.md) |
 | [`src-tauri/src/notes_sync.rs`](../../src-tauri/src/notes_sync.rs) | The notes in Google Calendar and Drive | [notes.md](../tabs/notes.md#in-google) |
+| [`src-tauri/src/claude.rs`](../../src-tauri/src/claude.rs) | What the sessions of Claude Code ask for, their limits, and what is told of them | [claude-code.md](../tabs/claude-code.md) |
+| [`src-tauri/src/claude_sessions.rs`](../../src-tauri/src/claude_sessions.rs) | The open sessions of Claude Code and what runs behind them | [claude-code.md](../tabs/claude-code.md#the-open-sessions) |
+| [`src-tauri/src/claude_history.rs`](../../src-tauri/src/claude_history.rs) | Its recent sessions, pinning and deleting them | [claude-code.md](../tabs/claude-code.md#sessions-and-history) |
+| [`src-tauri/src/claude_start.rs`](../../src-tauri/src/claude_start.rs) | Opening it in the terminal or in VS Code | [claude-code.md](../tabs/claude-code.md#starting-a-session) |
+| [`src-tauri/src/hook.rs`](../../src-tauri/src/hook.rs) | The app started by Claude Code as its hook and status line, and by itself to find a terminal's window | [claude-code.md](../tabs/claude-code.md#the-hooks) |
+| [`src-tauri/src/claude_setup.rs`](../../src-tauri/src/claude_setup.rs) | The island in the settings of Claude Code | [claude-code.md](../tabs/claude-code.md#setup-and-undo) |
 | [`src-tauri/src/clipboard.rs`](../../src-tauri/src/clipboard.rs) | The copies, what is kept of them and for how long | [clipboard.md](../tabs/clipboard.md) |
 | [`src-tauri/src/shelf.rs`](../../src-tauri/src/shelf.rs) | The shelf, its copies of files and the zip | [shelf.md](../tabs/shelf.md) |
 | [`src-tauri/src/formats.rs`](../../src-tauri/src/formats.rs) | The shapes of texts, files and pictures on the clipboard | [clipboard.md](../tabs/clipboard.md) |
@@ -62,6 +68,7 @@ with CSS. Rust does not know the island's shapes; it only knows the boxes the we
 | [`src/google/`](../../src/google/) | The Google accounts as the web side reads them | [calendar.md](../tabs/calendar.md) |
 | [`src/calendar/`](../../src/calendar/) | The calendar as the web side reads it, and reading a sentence | [calendar.md](../tabs/calendar.md) |
 | [`src/notes/`](../../src/notes/) | The notes as the web side reads them, and reading a sentence | [notes.md](../tabs/notes.md) |
+| [`src/claude/`](../../src/claude/) | Claude Code as the web side reads it | [claude-code.md](../tabs/claude-code.md) |
 | [`src/clipboard/`](../../src/clipboard/) | The copies as the web side reads them | [clipboard.md](../tabs/clipboard.md) |
 | [`src/paste.ts`](../../src/paste.ts) | Pasting, from the web side | [input.md](input.md#pasting) |
 | [`src/shortcuts/`](../../src/shortcuts/) | A tab's own shortcut, and the screen that changes one | [input.md](input.md#the-shortcuts) |
@@ -98,6 +105,8 @@ with CSS. Rust does not know the island's shapes; it only knows the boxes the we
    | Reminders | `calendar::remind` | Looks at the clock every 5 seconds |
    | Notes | `notes::remind` | Looks at the clock every second |
    | Notes in Google | `notes_sync::follow` | Syncs every 5 minutes, or when the user or a change wakes it |
+   | Claude Code | `claude::follow` | Waits for a hook to open the pipe; each hook gets a thread of its own until it has its answer |
+   | Claude Code's sessions | `claude::watch` | Reads the sessions' own files every 2 s, and every 10 s while none is open; every hour a thread of its own renews the copies of the pinned ones |
    | Clipboard | `win32::follow_clipboard` | Waits for Windows to tell of something new on the clipboard |
    | Lock keys | `signals::follow_keys` | Looks every `KEYS_EVERY` (100 ms) |
 
@@ -137,6 +146,10 @@ The web side calls Rust through commands; Rust tells the web side through events
 | Web → Rust | `save_note`, `save_tag` | A new or changed note or tag; gives its number, or `null` when it was not kept | The user saves one |
 | Web → Rust | `pick_files`, `take_dropped_files` | The files copied for a note, how many were refused, and a dropped text or link | Add file; something is let go over the island for a note |
 | Web → Rust | `note_picture` | The small picture of a file as bytes | An open note has a picture |
+| Web → Rust | `claude` | The sessions of Claude Code, what runs behind them, what they ask for, the usage and the setup | Before the first drawing, and again after listening to `island://claude` |
+| Web → Rust | `act_on_claude` | One `Action`, such as an answer or the setup | The user does something in the Claude Code tab or on its capsule |
+| Web → Rust | `claude_history` | The recent sessions that are not open, and whether one can be brought back | History or New session is shown |
+| Web → Rust | `claude_output` | The end of what a background command wrote, `null` without any | Its output is shown, and again while it runs |
 | Web → Rust | `clipboard` | The copies and the tab's choices | Before the first drawing, and again after listening to `island://clipboard` |
 | Web → Rust | `act_on_clipboard` | One `Action`, such as pin or delete | The user does something in the Clipboard tab |
 | Web → Rust | `clipboard_picture`, `missing_copies` | The small picture of a copy as bytes; the copies whose files are gone | A picture is drawn; the tab is shown or the copies change |
@@ -163,6 +176,8 @@ The web side calls Rust through commands; Rust tells the web side through events
 | Rust → Web | `island://notes` | The same as the command `notes` | Whenever it changes |
 | Rust → Web | `island://files` | `over`, `dropped` or `gone`, with the place in the window's pixels | A file, a picture, a link or a text is carried over the island |
 | Rust → Web | `island://shelf` | The same as the command `shelf` | Whenever it changes, and while a file is copied |
+| Rust → Web | `island://claude` | The same as the command `claude` | Whenever it changes; before the event that tells of it |
+| Rust → Web | `island://claude-history` | The same as the command `claude_history` | After a session was pinned, unpinned, deleted or brought back |
 | Rust → Web | `island://clipboard` | The same as the command `clipboard` | Whenever it changes |
 | Rust → Web | `island://shortcut` | The name of a tab | That tab's own shortcut is pressed |
 | Rust → Web | `island://batteries` | The batteries | Whenever they change |
@@ -237,13 +252,14 @@ These exist in both halves and must change together.
 | Presence | `Presence` in `visibility.rs` | `Presence` in `shape.ts` |
 | Parts and boxes | `Part`, `Region` in `geometry.rs` | `Part`, `Region` in `shape.ts` |
 | Settings and their defaults | `Settings` in `settings.rs` | `Settings`, `DEFAULTS` in `settings.ts` |
-| Event names | `Event` in `signals.rs`, `timers.rs`, `weather.rs` and `music.rs`, `Told` in `calendar.rs`, `notes.rs` and `shelf.rs` | `Incoming` in `catalogue.ts` |
+| Event names | `Event` in `signals.rs`, `timers.rs`, `weather.rs`, `music.rs` and `claude.rs`, `Told` in `calendar.rs`, `notes.rs` and `shelf.rs` | `Incoming` in `catalogue.ts` |
 | Timers and what can be done with them, and their limits | `Timers`, `Action` in `timers.rs` | `Timers`, `Action` in `src/timers/state.ts` |
 | Music and Spotify, what can be done with them, and how many playlists show | `Music`, `Spotify`, their `Action`s, `LIKED` and `SHOWN` in `music.rs` and `spotify.rs` | The same in `src/music/state.ts` and `src/music/spotify.ts` |
 | Weather, what can be done with it, and its limits | `Weather`, `Action`, `WET_CHANCE` and the wind limits in `weather.rs` | `Weather`, `Action` and the same limits in `src/weather/state.ts` |
 | Calendar, its events and what can be done with them | `Shown`, `Draft`, `Action`, `COMPUTER` in `calendar.rs` | `Calendars`, `Draft`, `Action`, `COMPUTER` in `src/calendar/state.ts` |
 | Notes and what can be done with them, and their limits | `Shown`, `Draft`, `TagDraft`, `Action`, `COLOURS`, `LONGEST_TITLE` in `notes.rs` | `Notes`, `NoteDraft`, `NotesAction`, `COLOURS`, `LONGEST_TITLE` in `src/notes/state.ts` |
 | What is carried over the island | `FilesOver` in `lib.rs` | `Told` in `src/dropped.ts` |
+| Claude Code: its sessions, what runs behind them, what they ask for, the usage and the setup | `Shown`, `Ask`, `Choices`, `Action` in `claude.rs`, `Session`, `Item` in `claude_sessions.rs`, `Past`, `History` in `claude_history.rs`, `Setup` in `claude_setup.rs` | `Claude`, `Request`, `Choices`, `Action`, `Session`, `Item`, `Past`, `History`, `Setup` in `src/claude/state.ts` |
 | The shelf and what can be done with it | `Shown`, `Choices`, `Action`, `Refused` in `shelf.rs` | `Shelf`, `Choices`, `Action`, `Refused` in `src/shelf/state.ts` |
 | Copies and what can be done with them | `Shown`, `Copy`, `Choices`, `Action` in `clipboard.rs` | `Clipboard`, `Copy`, `Choices`, `Action` in `src/clipboard/state.ts` |
 | Google accounts | `Google`, `Action`, `Page` in `google.rs` | `Google`, `GoogleAction` in `src/google/state.ts` |

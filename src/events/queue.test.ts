@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Note } from "../notes/state.ts";
 import type { Timer } from "../timers/state.ts";
-import type { Incoming, IslandEvent } from "./catalogue.ts";
+import { tabOf, type Incoming, type IslandEvent } from "./catalogue.ts";
 import { EMPTY, MAX_WAIT_MS, changeMode, clearMissed, receive, release, settle, tick, traceOf, type EventState } from "./queue.ts";
 
 const offline: IslandEvent = { kind: "offline" };
@@ -129,16 +129,16 @@ test("two timers that end together are told one after the other", () => {
   const [one, two] = [timer(1, { state: "over", at: 0 }), timer(2, { state: "over", at: 0 })];
   let state = get(get(EMPTY, upEvent(one), 0), upEvent(two), 10);
   assert.equal(state.waiting.length, 1);
-  state = settle(state, [two], [], 1_000);
+  state = settle(state, [two], [], [], 1_000);
   assert.deepEqual(state.current?.event, upEvent(two), "the first was answered");
-  assert.equal(shown(settle(state, [], [], 2_000)), null);
+  assert.equal(shown(settle(state, [], [], [], 2_000)), null);
 });
 
 test("a timer that was set is no news once it has stopped", () => {
   const set = timer(1, { state: "running", ends: 60_000 });
   const state = get({ ...EMPTY, mode: "open" }, { kind: "timer-set", id: 1, timer: set }, 0);
-  assert.equal(shown(changeMode(settle(state, [set], [], 5), "show", 10)), "timer-set");
-  assert.equal(shown(changeMode(settle(state, [timer(1, { state: "paused", left: 5 })], [], 5), "show", 10)), null);
+  assert.equal(shown(changeMode(settle(state, [set], [], [], 5), "show", 10)), "timer-set");
+  assert.equal(shown(changeMode(settle(state, [timer(1, { state: "paused", left: 5 })], [], [], 5), "show", 10)), null);
 });
 
 test("a timer that ends is told in quiet hours, and kept when the island is hidden", () => {
@@ -195,7 +195,7 @@ test("two events of the calendar both have their turn, in quiet hours too", () =
   assert.equal(shown(state), "event-soon");
   assert.equal(state.waiting.length, 1);
   // It is not an event of a timer: a change of those leaves it alone.
-  assert.equal(shown(settle(state, [], [], 0)), "event-soon");
+  assert.equal(shown(settle(state, [], [], [], 0)), "event-soon");
   assert.equal(shown(tick(tick(state, 5_000), 10_000)), null);
 });
 
@@ -217,9 +217,9 @@ test("two notes are reminded of one after the other, and an answered one goes", 
   const due = (id: number): IslandEvent => ({ kind: "note-due", note: id, title: `n${id}`, at: 0 });
   let state = get(get(changeMode(EMPTY, "quiet", 0), due(1), 0), due(2), 10);
   assert.equal(state.waiting.length, 1);
-  state = settle(state, [], [note(1, false), note(2, true)], 1_000);
+  state = settle(state, [], [note(1, false), note(2, true)], [], 1_000);
   assert.deepEqual(state.current?.event, due(2));
-  assert.equal(shown(settle(state, [], [], 2_000)), null);
+  assert.equal(shown(settle(state, [], [], [], 2_000)), null);
   assert.equal(get({ ...EMPTY, mode: "hidden" }, due(1), 0).missed.length, 1);
 });
 
@@ -229,4 +229,35 @@ test("the notch counts the notes that wait for an answer, before a timer", () =>
   assert.deepEqual(traceOf(EMPTY, [running], undefined, [], notes), { kind: "notes", count: 2 });
   assert.equal(traceOf(EMPTY, [running], undefined, ["note-due"], notes)?.kind, "timer");
   assert.equal(traceOf(get(EMPTY, offline, 0), [], undefined, [], notes)?.kind, "offline");
+});
+
+test("a request for a permission stays until it is answered, whatever happens to the island", () => {
+  const asks = (request: number): IslandEvent => ({ kind: "claude-permission", request, project: "p", tool: "Bash", file: null, text: "ls", whole: true });
+  const open = (id: number) => ({ id, project: "p", folder: "p", tool: "Bash", file: null, text: "ls", whole: true, at: 0, session: "a" });
+  const late = 10 * MAX_WAIT_MS;
+  let state = get(get(changeMode(EMPTY, "quiet", 0), asks(1), 0), asks(2), 0);
+  assert.equal(shown(tick(state, late)), "claude-permission");
+  for (const mode of ["open", "hidden"] as const) {
+    const back = changeMode(changeMode(state, mode, 1), "show", late);
+    assert.deepEqual(back.current?.event, asks(1));
+    assert.equal(back.missed.length, 0);
+  }
+  assert.deepEqual(changeMode(get(changeMode(EMPTY, "hidden", 0), asks(1), 0), "show", late).current?.event, asks(1));
+  state = settle(state, [], [], [open(2)], late);
+  assert.deepEqual(state.current?.event, asks(2));
+  assert.equal(shown(settle(state, [], [], [], late)), null);
+});
+
+test("what Claude Code does shows in the notch, after a timer and before what was missed", () => {
+  const missed = { ...EMPTY, missed: [{ id: 1, event: { kind: "claude-done", session: "a", project: "p", files: 0 } as const, at: 0 }] };
+  assert.deepEqual(traceOf(missed, [], null, [], [], 2), { kind: "claude", running: 2 });
+  assert.equal(traceOf(missed, [], null, ["claude-running"], [], 2)?.kind, "missed");
+  assert.equal(traceOf(missed, [], null, [], [], 0)?.kind, "missed");
+});
+
+test("two sessions that are done are told of one after the other, and one that is done again only once", () => {
+  const done = (session: string): IslandEvent => ({ kind: "claude-done", session, project: "p", files: 1 });
+  const state = get(get(get(EMPTY, done("a"), 0), done("b"), 1), done("b"), 2);
+  assert.deepEqual([state.current?.event, ...state.waiting.map(({ event }) => event)], [done("a"), done("b")]);
+  assert.equal(tabOf(done("a")), "claude-code");
 });

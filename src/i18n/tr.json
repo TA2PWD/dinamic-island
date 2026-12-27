@@ -11,6 +11,7 @@
     "notes": "Notlar",
     "clipboard": "Pano",
     "shelf": "Raf",
+    "claude": "Claude Code",
     "weather": "Hava durumu",
     "example": "Örnek",
     "failed": "Bu sekme açılamadı",
@@ -708,5 +709,171 @@
     },
     "unsent_one": "İnternet gelince {{count}} not eşitlenecek",
     "unsent_other": "İnternet gelince {{count}} not eşitlenecek"
+  },
+  "claude": {
+    "wants": {
+      "command": "Komut çalıştırmak istiyor",
+      "shell": "{{tool}} komutu çalıştırmak istiyor",
+      "file": "Dosya değiştirmek istiyor ({{tool}})",
+      "tool": "{{tool}} kullanmak istiyor"
+    },
+    "deny": "Reddet",
+    "allow": "İzin ver",
+    "tooLong": "Burada gösterilemeyecek kadar uzun. Terminalden izin ver.",
+    "empty": {
+      "title": "Açık oturum yok",
+      "detail": "Terminalde ya da VS Code'da claude açınca burada görünür.",
+      "background": "Arka planda bir şey yok",
+      "backgroundDetail": "Alt ajanlar ve arka plan komutları burada görünür.",
+      "history": "Geçmiş boş",
+      "historyDetail": "Kapanan oturumlar burada görünür."
+    },
+    "event": {
+      "wants": "{{project}} izin istiyor",
+      "long": "{{tool}}: buraya sığmıyor",
+      "show": "Göster",
+      "asks": "{{project}} cevap bekliyor",
+      "plan": "Planı hazır",
+      "question": "Bir sorusu var",
+      "permission": "İzin istiyor",
+      "done": "{{project}} bitti",
+      "answered": "Cevabı hazır",
+      "stopped": "{{name}} durdu",
+      "renewed": "Kullanım sınırı yenilendi",
+      "renewedDetail": "oturumlar devam edebilir"
+    },
+    "views": {
+      "sessions": "Oturumlar",
+      "background": "Arka plan",
+      "history": "Geçmiş",
+      "usage": "Kullanım"
+    },
+    "setup": {
+      "title": "Kurulum",
+      "add": "Ekle",
+      "renew": "Yenile",
+      "adds": "Ada şunları ~/.claude/settings.json dosyasına ekleyecek",
+      "old": "Ada taşınmış ya da güncellenmiş. Eklediği satırlar yenilenecek.",
+      "backup": "Önce dosyanın yedeği alınır. Kendi hook'ların ve durum satırın kalır. Ayarlardan geri alabilirsin.",
+      "status": "statusLine, kullanım sınırı için",
+      "unreadable": "~/.claude/settings.json okunamıyor",
+      "unreadableDetail": "Ada dosyaya dokunmuyor. İçinde eksik bir şey var mı, bak.",
+      "absent": "Claude Code bulunamadı",
+      "absentDetail": "Kurup bir kez açınca buradan bağlanabilirsin.",
+      "failed": "Dosya değiştirilemedi. Hiçbir şey eklenmedi.",
+      "off": "Claude Code'da bütün hook'lar kapalı. Adaya izin isteği ulaşmıyor."
+    },
+    "usage": {
+      "limit": "Kullanım sınırı",
+      "window": "5 saatlik pencere",
+      "resets": "{{time}} yenilenir",
+      "week": "Haftalık %{{percent}}",
+      "none": "Henüz bilinmiyor",
+      "noneDetail": "Claude Code bunu abonelere, oturumun ilk cevabından sonra bildirir.",
+      "contexts": "Context doluluğu",
+      "noContexts": "Bir oturum cevap verince görünür."
+    },
+    "settings": {
+      "title": "Ayarlar",
+      "permissions": "Onaylar adadan verilebilsin",
+      "done": "İş bitince haber ver",
+      "behind": "Yalnızca terminal arka plandayken haber ver",
+      "sound": "Sesli uyarı",
+      "undo": "Adayı Claude Code'dan çıkar",
+      "undoDetail": "Yalnızca adanın ekledikleri silinir"
+    },
+    "request": {
+      "place": "{{place}}, {{time}}",
+      "tool": "Araç",
+      "command": "Komut",
+      "file": "Dosya",
+      "input": "İstek",
+      "folder": "Klasör",
+      "always": "Her zaman izin ver yalnızca terminalde"
+    },
+    "place": {
+      "terminal": "Terminal",
+      "editor": "VS Code"
+    },
+    "state": {
+      "waiting": "Cevap bekliyor",
+      "running": "Çalışıyor",
+      "done": "Bitti",
+      "idle": "Boşta"
+    },
+    "files_one": "{{count}} dosya değişti",
+    "files_other": "{{count}} dosya değişti",
+    "done": "Bitti, {{files}}",
+    "justNow": "az önce",
+    "ago": "{{age}} önce",
+    "yesterday": "dün",
+    "go": "Git",
+    "goTo": {
+      "terminal": "Terminale git",
+      "editor": "VS Code'a git"
+    },
+    "trace": "Claude",
+    "back": "Geri",
+    "detail": {
+      "open": "Ayrıntı",
+      "state": "Durum",
+      "is": "{{state}}, {{since}}",
+      "model": "Model",
+      "folder": "Klasör",
+      "context": "Context",
+      "agents": "Alt ajan",
+      "running_one": "{{count}} çalışıyor",
+      "running_other": "{{count}} çalışıyor",
+      "none": "Yok",
+      "unknown": "Bilinmiyor",
+      "tools": "Son araçlar",
+      "noTools": "Bir araç kullanınca görünür.",
+      "message": "Son mesaj",
+      "files": "Değişen dosyalar"
+    },
+    "background": {
+      "agent": "Alt ajan",
+      "command": "Komut",
+      "name": "{{name}} ajanı",
+      "running": "çalışıyor",
+      "done": "bitti",
+      "failed": "hata verdi",
+      "stopped": "durduruldu",
+      "report": "rapor hazır",
+      "port": "port {{port}}",
+      "read_one": "{{count}} dosya okundu",
+      "read_other": "{{count}} dosya okundu",
+      "exit": "çıkış {{code}}",
+      "output": "Çıktı",
+      "noOutput": "Henüz bir şey yazmadı."
+    },
+    "history": {
+      "untitled": "Başlıksız",
+      "pin": "Sabitle",
+      "unpin": "Sabitlemeyi kaldır",
+      "copy": "Kopyala",
+      "delete": "Sil",
+      "resume": "Devam et",
+      "deleted": "Oturum silindi",
+      "undo": "Geri al"
+    },
+    "new": {
+      "title": "Yeni oturum",
+      "project": "Proje",
+      "noProjects": "Claude Code'u bir klasörde açınca burada görünür.",
+      "where": "Nerede",
+      "terminal": "Windows Terminal",
+      "editor": "VS Code",
+      "message": "İlk mesaj",
+      "placeholder": "İsteğe bağlı, boş bırakılırsa yalnızca claude açılır",
+      "start": "Başlat"
+    },
+    "limit": {
+      "title": "Kullanım sınırı doldu",
+      "detail": "{{resets}}. Yenilenince ada haber verir.",
+      "quiet": "{{resets}}.",
+      "unknown": "Ne zaman yenileneceği bilinmiyor",
+      "tell": "Yenilenince haber ver"
+    }
   }
 }

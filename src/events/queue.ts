@@ -7,7 +7,8 @@
  * - A trace is what stays in the notch once the capsule has gone.
  */
 
-import { CRITICAL_BATTERY, RULES, isImportant, rank, type Incoming, type IslandEvent, type Kind } from "./catalogue.ts";
+import { CRITICAL_BATTERY, RULES, isImportant, isLasting, rank, type Incoming, type IslandEvent, type Kind } from "./catalogue.ts";
+import type { Request } from "../claude/state.ts";
 import type { musicTrace } from "../music/state.ts";
 import type { Note } from "../notes/state.ts";
 import { asksForBreak, soonest, type Timer } from "../timers/state.ts";
@@ -32,6 +33,8 @@ export type Trace =
   /** The question after a focus round, still without an answer. */
   | { kind: "break-question"; timer: Timer }
   | { kind: "timer"; timer: Timer }
+  /** Sessions of Claude Code that work now. */
+  | { kind: "claude"; running: number }
   /** Reminders without an answer. */
   | { kind: "notes"; count: number }
   | { kind: "missed"; count: number }
@@ -77,8 +80,9 @@ function show(state: EventState, entry: Entry, now: number): EventState {
 /** Shows the next waiting event if nothing is on show. */
 function next(state: EventState, now: number): EventState {
   if (state.current || state.mode === "open" || state.mode === "hidden") return state;
-  const late = state.waiting.filter((e) => now - e.at > MAX_WAIT_MS);
-  const ready = state.waiting.filter((e) => now - e.at <= MAX_WAIT_MS).toSorted((a, b) => rank(a.event) - rank(b.event) || a.at - b.at);
+  const isLate = (e: Entry) => now - e.at > MAX_WAIT_MS && !isLasting(e.event);
+  const late = state.waiting.filter(isLate);
+  const ready = state.waiting.filter((e) => !isLate(e)).toSorted((a, b) => rank(a.event) - rank(b.event) || a.at - b.at);
   const [first, ...rest] = ready;
   const after = miss({ ...state, waiting: rest }, late);
   return first ? show(after, first, now) : after;
@@ -94,13 +98,14 @@ function without(state: EventState, gone: (event: IslandEvent) => boolean): Even
 
 const withoutKind = (state: EventState, kind: Kind) => without(state, (event) => event.kind === kind);
 
-const thingOf = (event: IslandEvent) => ("id" in event ? event.id : "key" in event ? event.key : "note" in event ? event.note : null);
+const thingOf = (event: IslandEvent) => ("id" in event ? event.id : "key" in event ? event.key : "note" in event ? event.note : "request" in event ? event.request : "session" in event ? event.session : "item" in event ? event.item : null);
 
 /** Two events tell of the same thing; two timers are two things, and so are two events of the calendar or two notes. */
 const same = (a: IslandEvent, b: IslandEvent) => a.kind === b.kind && thingOf(a) === thingOf(b);
 
-/** Whether an event of a timer or a note is still so: it runs on, or has not been answered. */
-function isStillSo(event: IslandEvent, timers: readonly Timer[], notes: readonly Note[]): boolean {
+/** Whether an event of a timer, a note or a request is still so: it runs on, or has not been answered. */
+function isStillSo(event: IslandEvent, timers: readonly Timer[], notes: readonly Note[], requests: readonly Request[]): boolean {
+  if (event.kind === "claude-permission") return requests.some(({ id }) => id === event.request);
   if (event.kind === "note-due") return notes.some(({ id, asks }) => asks && id === event.note);
   if (!("id" in event)) return true;
   const { run } = event.timer;
@@ -109,10 +114,10 @@ function isStillSo(event: IslandEvent, timers: readonly Timer[], notes: readonly
   return now?.state === "running";
 }
 
-/** The timers or the notes have changed: what is no longer so leaves the screen and the queue. */
-export function settle(state: EventState, timers: readonly Timer[], notes: readonly Note[], now: number): EventState {
+/** The timers, the notes or the requests have changed: what is no longer so leaves the screen and the queue. */
+export function settle(state: EventState, timers: readonly Timer[], notes: readonly Note[], requests: readonly Request[], now: number): EventState {
   return next(
-    without(state, (event) => !isStillSo(event, timers, notes)),
+    without(state, (event) => !isStillSo(event, timers, notes, requests)),
     now,
   );
 }
@@ -144,6 +149,8 @@ export function receive(before: EventState, event: Incoming, now: number, off: r
   const entry: Entry = { id: state.nextId, event, at: now };
   state = { ...state, nextId: state.nextId + 1 };
 
+  // Once the island is back, it is still to be answered.
+  if (state.mode === "hidden" && isLasting(event)) return { ...state, waiting: [...state.waiting, entry] };
   if (state.mode === "hidden" || (state.mode === "quiet" && !isImportant(event))) return next(miss(state, [entry]), now);
   if (state.mode === "open") return instant || passing ? state : { ...state, waiting: [...state.waiting, entry] };
 
@@ -169,18 +176,24 @@ export function release(state: EventState, now: number): EventState {
 
 export function changeMode(before: EventState, mode: Mode, now: number): EventState {
   if (before.mode === mode) return before;
+  const { current } = before;
+  // What waits for an answer goes on waiting.
+  const waiting = current && isLasting(current.event) ? [{ id: current.id, event: current.event, at: current.at }, ...before.waiting] : before.waiting;
   const state: EventState = { ...before, mode };
   switch (mode) {
     case "open":
       // Opening the island from a capsule means it was seen.
-      return { ...state, current: null, waiting: state.waiting.filter((e) => !RULES[e.event.kind].passing) };
+      return { ...state, current: null, waiting: waiting.filter((e) => !RULES[e.event.kind].passing) };
     case "hidden":
-      return miss({ ...state, current: null, waiting: [] }, state.waiting);
+      return miss(
+        { ...state, current: null, waiting: waiting.filter((e) => isLasting(e.event)) },
+        waiting.filter((e) => !isLasting(e.event)),
+      );
     case "quiet": {
       // What waited behind the open island follows the quiet hours too.
-      const waiting = state.waiting.filter((e) => isImportant(e.event));
+      const important = state.waiting.filter((e) => isImportant(e.event));
       const dropped = state.waiting.filter((e) => !isImportant(e.event));
-      return next(miss({ ...state, waiting }, dropped), now);
+      return next(miss({ ...state, waiting: important }, dropped), now);
     }
     case "show": {
       const back = before.mode === "hidden" || before.mode === "quiet";
@@ -201,6 +214,7 @@ export function traceOf(
   music: ReturnType<typeof musicTrace> = null,
   off: readonly string[] = [],
   notes: readonly Note[] = [],
+  claudes = 0,
 ): Trace | null {
   if (state.offline) return { kind: "offline" };
   if (state.battery !== null) return { kind: "battery", percent: state.battery };
@@ -210,6 +224,7 @@ export function traceOf(
   if (asking) return { kind: "notes", count: asking };
   const running = soonest(timers);
   if (running) return { kind: "timer", timer: running };
+  if (claudes && !off.includes("claude-running")) return { kind: "claude", running: claudes };
   if (state.missed.length) return { kind: "missed", count: state.missed.length };
   if (music && !off.includes(`music-${music === "playing" ? "started" : "paused"}`)) return { kind: "music", playing: music === "playing" };
   return null;

@@ -96,6 +96,12 @@
     color: var(--color-text-secondary);
   }
 
+  /* In place of the clock: so many are running. */
+  .count {
+    color: var(--color-text-primary);
+    font: var(--text-body-small-strong);
+  }
+
   /* With the trace of an event, or the temperature, in place of the date. */
   &:is([data-tone], [data-weather]) {
     gap: var(--size-notch-status-gap);

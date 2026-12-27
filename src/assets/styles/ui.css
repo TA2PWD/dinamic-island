@@ -228,6 +228,13 @@
     font: var(--text-label-medium);
   }
 
+  strong .icon {
+    width: var(--size-row-pin);
+    height: var(--size-row-pin);
+    flex: none;
+    color: var(--color-text-secondary);
+  }
+
   .tag {
     height: var(--size-tag-height);
     padding-inline: var(--size-space-sm);

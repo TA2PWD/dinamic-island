@@ -1,6 +1,7 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { useCallback, useEffect, useState } from "react";
 import { CLOSE_DELAY_MS } from "../assets/theme/island.ts";
+import { useClaude } from "../claude/store.ts";
 import type { EventState, Mode } from "../events/queue.ts";
 import { useEvents } from "../events/useEvents.ts";
 import { useNotes } from "../notes/store.ts";
@@ -50,10 +51,11 @@ export function useIsland(settings: Settings, start: Status, now: Date, widths: 
 
   const { timers } = useTimers();
   const { notes } = useNotes();
+  const { requests } = useClaude();
   let mode: Mode = isQuiet(settings.quiet, now, isFocusing(timers)) ? "quiet" : "show";
   if (open) mode = "open";
   if (presence === "hidden") mode = "hidden";
-  const [events, clearMissed] = useEvents(mode, onIsland, settings.eventsOff, timers, notes);
+  const [events, clearMissed] = useEvents(mode, onIsland, settings.eventsOff, timers, notes, requests);
 
   const shape = shapeFor(presence, open, events.current !== null);
   // Resting on a capsule holds it, so that its button can be pressed; only a press opens the island.

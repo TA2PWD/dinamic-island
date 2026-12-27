@@ -19,6 +19,17 @@ export type IslandEvent =
   | { kind: "note-due"; note: number; title: string; at: number }
   /** `bytes`: of the files among them; 0 with only texts and links. */
   | { kind: "shelved"; count: number; bytes: number }
+  /** A session of Claude Code waits for a permission. The rest is as in src/claude/state.ts. */
+  | { kind: "claude-permission"; request: number; project: string; tool: string; file: string | null; text: string; whole: boolean }
+  /** It asks something that is answered only there. */
+  | { kind: "claude-asks"; session: string; project: string; about: "question" | "plan" | "permission" }
+  /** `files`: so many were changed. */
+  | { kind: "claude-done"; session: string; project: string; files: number }
+  /** A command in the background broke. */
+  | { kind: "claude-stopped"; item: string; project: string; name: string; code: number | null }
+  /** `resets`: in seconds since the Unix epoch. */
+  | { kind: "claude-full"; resets: number | null }
+  | { kind: "claude-renewed" }
   | { kind: "music-started"; title: string; artist: string }
   | { kind: "music-paused"; title: string }
   /** Made by the queue: what came while the island could not show it. */
@@ -30,6 +41,7 @@ export type Incoming = IslandEvent | { kind: "battery-level"; percent: number };
 export type Kind = IslandEvent["kind"];
 
 interface Rule {
+  /** `Infinity`: until it is answered. It waits as long as it has to, and is never missed. */
   seconds: number;
   /** The answer to something the user just did: shown at once, never queued. */
   instant?: true;
@@ -57,6 +69,12 @@ export const RULES: Record<Kind, Rule> = {
   "event-soon": { seconds: 5, kept: true },
   "note-due": { seconds: 30, kept: true },
   shelved: { seconds: 3 },
+  "claude-permission": { seconds: Infinity },
+  "claude-asks": { seconds: 8, kept: true },
+  "claude-done": { seconds: 10, kept: true },
+  "claude-stopped": { seconds: 8, kept: true },
+  "claude-full": { seconds: 6, kept: true },
+  "claude-renewed": { seconds: 4, kept: true, ends: "claude-full" },
   "music-started": { seconds: 4, passing: true, ends: "music-paused" },
   "music-paused": { seconds: 2, passing: true, ends: "music-started" },
   missed: { seconds: 8 },
@@ -65,11 +83,13 @@ export const RULES: Record<Kind, Rule> = {
 /** The same as `CRITICAL_BATTERY` in src-tauri/src/signals.rs. */
 export const CRITICAL_BATTERY = 10;
 
+export const isLasting = (event: IslandEvent) => RULES[event.kind].seconds === Infinity;
+
 const isTimer = (event: IslandEvent) => event.kind === "timer-set" || event.kind === "time-up" || event.kind === "focus-over";
 
 /** Shown in quiet hours too. */
 export function isImportant(event: IslandEvent): boolean {
-  return isTimer(event) || event.kind === "note-due" || event.kind === "event-soon" || event.kind === "offline" || (event.kind === "battery-low" && event.percent <= CRITICAL_BATTERY);
+  return isLasting(event) || event.kind === "claude-asks" || isTimer(event) || event.kind === "note-due" || event.kind === "event-soon" || event.kind === "offline" || (event.kind === "battery-low" && event.percent <= CRITICAL_BATTERY);
 }
 
 /** Lower goes first. */
@@ -79,13 +99,22 @@ export function rank(event: IslandEvent): number {
       return 0;
     case "battery-low":
       return isImportant(event) ? 1 : 4;
+    case "claude-permission":
+      return 1.5;
     case "timer-set":
     case "time-up":
     case "focus-over":
     case "note-due":
       return 2;
     case "event-soon":
+    case "claude-asks":
       return 3;
+    case "claude-done":
+    case "claude-stopped":
+      return 3.4;
+    case "claude-full":
+    case "claude-renewed":
+      return 3.6;
     case "strong-wind":
     case "frost":
       return 5;
@@ -102,6 +131,7 @@ export function tabOf(event: IslandEvent): string | null {
   if (event.kind === "event-soon") return "calendar";
   if (event.kind === "note-due") return "notes";
   if (event.kind === "shelved") return "shelf";
+  if (event.kind.startsWith("claude-")) return "claude-code";
   if (event.kind === "music-started" || event.kind === "music-paused") return "music";
   return event.kind === "rain" || event.kind === "strong-wind" || event.kind === "frost" ? "weather" : null;
 }
