@@ -1,6 +1,7 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { useCallback, useEffect, useEffectEvent, useReducer } from "react";
+import type { Request } from "../claude/state.ts";
 import type { Note } from "../notes/state.ts";
 import type { Timer } from "../timers/state.ts";
 import type { Incoming } from "./catalogue.ts";
@@ -9,7 +10,7 @@ import { EMPTY, changeMode, clearMissed, receive, release, settle, tick, type Ev
 type Action =
   | { do: "receive"; event: Incoming; now: number; off: readonly string[] }
   | { do: "mode"; mode: Mode; now: number }
-  | { do: "timers"; timers: readonly Timer[]; notes: readonly Note[]; now: number }
+  | { do: "timers"; timers: readonly Timer[]; notes: readonly Note[]; requests: readonly Request[]; now: number }
   | { do: "tick" | "release"; now: number }
   | { do: "clear" };
 
@@ -20,7 +21,7 @@ function reduce(state: EventState, action: Action): EventState {
     case "mode":
       return changeMode(state, action.mode, action.now);
     case "timers":
-      return settle(state, action.timers, action.notes, action.now);
+      return settle(state, action.timers, action.notes, action.requests, action.now);
     case "tick":
       return tick(state, action.now);
     case "release":
@@ -37,12 +38,13 @@ export function useEvents(
   off: readonly string[],
   timers: readonly Timer[],
   notes: readonly Note[],
+  requests: readonly Request[],
 ): [EventState, () => void] {
   const [state, dispatch] = useReducer(reduce, EMPTY);
 
   useEffect(() => dispatch({ do: "mode", mode, now: Date.now() }), [mode]);
 
-  useEffect(() => dispatch({ do: "timers", timers, notes, now: Date.now() }), [timers, notes]);
+  useEffect(() => dispatch({ do: "timers", timers, notes, requests, now: Date.now() }), [timers, notes, requests]);
 
   const take = useEffectEvent((event: Incoming) => dispatch({ do: "receive", event, now: Date.now(), off }));
   useEffect(() => {
@@ -60,7 +62,7 @@ export function useEvents(
 
   const until = state.current?.until;
   useEffect(() => {
-    if (until === undefined || held) return;
+    if (until === undefined || until === Infinity || held) return;
     const timer = setTimeout(() => dispatch({ do: "tick", now: Date.now() }), Math.max(0, until - Date.now()));
     return () => clearTimeout(timer);
   }, [until, held]);

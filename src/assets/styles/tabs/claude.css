@@ -1,0 +1,544 @@
+/* What Claude Code asks for permission to do, how much of it is used, and how it is set up. */
+.claude-tab {
+  height: 100%;
+}
+
+.claude {
+  --size-icon-button-size: var(--size-button-height);
+
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+
+  gap: var(--size-space-sm);
+
+  ul {
+    display: grid;
+    min-height: 0;
+    align-content: start;
+    gap: var(--size-space-2xs);
+    padding: 0;
+    overflow-y: auto;
+    list-style: none;
+    scrollbar-width: none;
+  }
+
+  small {
+    color: var(--color-text-secondary);
+    font: var(--text-caption-medium);
+  }
+
+  strong {
+    font: var(--text-label-medium);
+  }
+
+  .settling {
+    display: flex;
+    min-height: 0;
+    flex: 1;
+    flex-direction: column;
+  }
+
+  .row {
+    border-radius: var(--size-radius-md);
+
+    /* Long names end before what stands at the right. */
+    .words {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .words > span {
+      overflow: hidden;
+      color: var(--color-text-secondary);
+      text-overflow: ellipsis;
+    }
+
+    .meta {
+      flex: none;
+      color: var(--color-text-secondary);
+      font: var(--text-caption-medium);
+    }
+
+    /* Over the time while the pointer or the focus is on the row. */
+    .actions {
+      z-index: 1;
+      display: none;
+      flex: none;
+      gap: var(--size-space-sm);
+      margin-inline-end: calc(-1 * var(--size-space-xs));
+
+      .icon-button {
+        background-color: var(--color-fill-selected);
+      }
+    }
+
+    &:has(.actions):is(:hover, :focus-within) {
+      background: var(--color-fill-hover);
+
+      .actions {
+        display: flex;
+      }
+
+      .meta {
+        display: none;
+      }
+    }
+
+    .press:hover {
+      background: none;
+    }
+  }
+
+  .request {
+    display: grid;
+    gap: var(--size-space-sm);
+    margin-bottom: var(--size-space-xs);
+    padding: var(--size-claude-inset) var(--size-claude-inset-side);
+    border: var(--size-claude-line) solid var(--tone-soft);
+    border-radius: var(--size-radius-lg);
+    background: var(--color-background-card);
+
+    > header {
+      position: relative;
+    }
+
+    /* The project and what it wants open the request in large. */
+    .press {
+      position: absolute;
+      inset: 0;
+      border: 0;
+      background: none;
+    }
+
+    .answers {
+      z-index: 1;
+    }
+  }
+
+  .answers {
+    display: flex;
+    flex: none;
+    gap: var(--size-space-sm);
+  }
+
+  .tag {
+    height: var(--size-tag-height);
+    margin-inline-start: var(--size-space-sm);
+    padding-inline: var(--size-space-sm);
+    border-radius: var(--size-radius-xs);
+    background: var(--color-fill-selected);
+    color: var(--color-text-secondary);
+    font: var(--text-caption-medium);
+  }
+
+  .row .tag {
+    margin-inline-start: 0;
+  }
+
+  header {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--size-space-sm);
+  }
+
+  h2 {
+    overflow: hidden;
+    padding-inline-start: var(--size-space-xs);
+    font: var(--text-heading-medium);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  h2:not(:has(+ small)) {
+    flex: 1;
+  }
+
+  h2 + small {
+    overflow: hidden;
+    min-width: 0;
+    flex: 1;
+    padding-inline-start: var(--size-space-xs);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  h3,
+  dt {
+    color: var(--color-text-secondary);
+    font: var(--text-label-medium);
+  }
+
+  dl,
+  dd,
+  p {
+    margin: 0;
+  }
+
+  /* Names on the left, and what they are beside them. */
+  .facts {
+    display: grid;
+    align-items: baseline;
+    gap: var(--size-claude-fact-gap) 0;
+    grid-template-columns: var(--size-claude-names) minmax(0, 1fr);
+
+    dd {
+      overflow: hidden;
+      font: var(--text-label-medium);
+      text-overflow: ellipsis;
+      white-space: nowrap;
+
+      &[data-tone] {
+        color: var(--tone);
+      }
+    }
+  }
+
+  .halves {
+    display: flex;
+    min-height: 0;
+    flex: 1;
+    gap: var(--size-claude-half-gap);
+
+    > .card {
+      padding: var(--size-space-lg);
+    }
+
+    > .card:first-child {
+      width: var(--size-claude-half);
+      flex: none;
+    }
+  }
+
+  .tools {
+    display: grid;
+    gap: var(--size-claude-fact-gap);
+    padding-top: var(--size-space-xs);
+
+    > div {
+      display: grid;
+      align-items: baseline;
+      column-gap: var(--size-space-sm);
+      grid-template-columns: minmax(var(--size-claude-tools), max-content) minmax(0, 1fr);
+    }
+
+    dt {
+      color: var(--tone);
+    }
+
+    dd {
+      overflow: hidden;
+      color: var(--color-text-secondary);
+      font: var(--text-code-medium);
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+
+  .card.said {
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: none;
+
+    p {
+      margin-bottom: var(--size-space-md);
+      font: var(--text-caption-medium);
+      overflow-wrap: anywhere;
+      white-space: pre-wrap;
+    }
+
+    code {
+      overflow-wrap: anywhere;
+    }
+  }
+
+  .card.output {
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr);
+
+    pre {
+      max-height: none;
+      user-select: text;
+    }
+  }
+
+  .card.request-detail {
+    padding: var(--size-space-sm) var(--size-space-lg);
+    min-height: 0;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+
+    > header > .icon {
+      color: var(--tone);
+    }
+
+    /* The text takes what the other rows leave, and scrolls in it: the buttons are always in view. */
+    .facts {
+      min-height: 0;
+      align-content: center;
+      row-gap: var(--size-space-sm);
+    }
+
+    dt:has(+ .asked) {
+      align-self: start;
+      padding-top: var(--size-space-xs);
+    }
+
+    /* Not the flex of the card: it would begin at its end. */
+    .asked {
+      display: block;
+      min-height: 0;
+      align-self: stretch;
+      overflow-y: auto;
+      scrollbar-width: thin;
+      white-space: normal;
+    }
+
+    pre {
+      max-height: none;
+      overflow: visible;
+    }
+
+    footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--size-space-sm);
+    }
+  }
+
+  .card.new-session {
+    align-items: center;
+    gap: var(--size-space-md) 0;
+    padding: var(--size-space-lg);
+    grid-template-columns: var(--size-claude-names) minmax(0, 1fr);
+
+    > span,
+    > label {
+      color: var(--color-text-secondary);
+      font: var(--text-label-medium);
+    }
+
+    > label {
+      align-self: start;
+    }
+
+    .chips {
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    textarea {
+      height: var(--size-claude-message);
+      padding: var(--size-space-sm) var(--size-claude-inset-side);
+      border: 0;
+      border-radius: var(--size-radius-md);
+      background: var(--color-background-surface);
+      color: var(--color-text-primary);
+      font: var(--text-caption-medium);
+      resize: none;
+      scrollbar-width: none;
+
+      &::placeholder {
+        color: var(--color-text-secondary);
+      }
+
+      &:focus-visible {
+        outline: var(--size-border-focus) solid var(--color-border-focus);
+      }
+    }
+  }
+
+  .settings {
+    display: grid;
+    gap: var(--size-claude-setting-gap);
+  }
+
+  .warning {
+    display: flex;
+    height: var(--size-row-height);
+    flex: none;
+    align-items: center;
+    gap: var(--size-claude-inset);
+    padding-inline: var(--size-claude-inset-side);
+    border: var(--size-claude-line) solid var(--tone-soft);
+    border-radius: var(--size-radius-lg);
+    background: var(--color-background-card);
+  }
+
+  /* In place of the chips, as in the Clipboard tab. */
+  .deleted {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: var(--size-clipboard-inset);
+    padding-inline-start: var(--size-clipboard-inset);
+
+    strong {
+      font: var(--text-body-medium-strong);
+    }
+  }
+
+  .chips {
+    display: flex;
+    flex: 1;
+    gap: var(--size-space-sm);
+
+    .button[aria-pressed="false"] {
+      background-color: var(--color-background-card);
+    }
+  }
+
+  .icon-button {
+    background-color: var(--color-background-card);
+  }
+
+  .card {
+    display: grid;
+    min-width: 0;
+    flex: 1;
+    align-content: start;
+    gap: var(--size-space-sm);
+    padding: var(--size-space-md) var(--size-space-lg);
+    border-radius: var(--size-radius-lg);
+    background: var(--color-background-card);
+
+    code {
+      color: var(--color-text-secondary);
+      font: var(--text-code-medium);
+    }
+  }
+
+  .usage {
+    display: flex;
+    min-height: 0;
+    flex: 1;
+    gap: var(--size-space-sm);
+  }
+
+  .amount {
+    display: flex;
+    align-items: baseline;
+    gap: var(--size-space-md);
+
+    > strong {
+      font-size: var(--size-claude-percent);
+      line-height: 1;
+    }
+  }
+
+  .context {
+    display: flex;
+    min-width: 0;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    row-gap: var(--size-space-xs);
+  }
+
+  .bar {
+    width: 100%;
+    height: var(--size-claude-bar);
+    overflow: hidden;
+    border-radius: var(--size-radius-full);
+    background: var(--color-fill-selected);
+
+    i {
+      display: block;
+      height: 100%;
+      border-radius: inherit;
+      background: var(--tone);
+    }
+  }
+
+  .notice {
+    color: var(--color-status-warning);
+  }
+
+  .empty {
+    display: grid;
+    flex: 1;
+    align-content: center;
+    justify-items: center;
+    gap: var(--size-space-xs);
+    border-radius: var(--size-radius-lg);
+    background: var(--color-background-card);
+    text-align: center;
+
+    > .tile {
+      width: var(--size-claude-tile);
+      height: var(--size-claude-tile);
+      margin-bottom: var(--size-claude-tile-gap);
+      border-radius: var(--size-radius-lg);
+
+      .icon {
+        width: var(--size-claude-tile-icon);
+        height: var(--size-claude-tile-icon);
+      }
+    }
+
+    > strong {
+      font: var(--text-body-medium-strong);
+    }
+
+    .switch-row {
+      width: auto;
+      margin-top: var(--size-space-sm);
+      background-color: transparent;
+    }
+  }
+
+  .tile {
+    display: grid;
+    width: var(--size-icon-tile-size);
+    height: var(--size-icon-tile-size);
+    flex: none;
+    place-items: center;
+    border-radius: var(--size-radius-sm);
+    background: var(--tone-soft);
+    color: var(--tone);
+  }
+
+  .words {
+    min-width: 0;
+    flex: 1;
+
+    > * {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    > span {
+      color: var(--tone);
+      font: var(--text-caption-medium);
+    }
+  }
+
+  /* The folder stands at the right of a short command, and above a long one. */
+  .asked {
+    display: flex;
+    flex-wrap: wrap-reverse;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--size-space-2xs) var(--size-space-lg);
+    padding: var(--size-space-xs) var(--size-claude-inset);
+    border-radius: var(--size-radius-sm);
+    background: var(--color-background-surface);
+
+    small {
+      font: var(--text-code-medium);
+      overflow-wrap: anywhere;
+    }
+  }
+
+  /* All of it can be read: long lines go on in the next one. */
+  pre {
+    max-height: var(--size-claude-asked);
+    margin: 0;
+    overflow-y: auto;
+    font: var(--text-code-medium);
+    overflow-wrap: anywhere;
+    scrollbar-width: thin;
+    white-space: pre-wrap;
+  }
+}

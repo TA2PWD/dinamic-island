@@ -1,10 +1,13 @@
 //! The few things the island asks Windows: where the pointer is, which windows
 //! someone can see, keeping the island above them, where typing goes, shortcuts, the
 //! computer's own signals and its language, where the computer is, the players of music and their volume,
-//! requests to the internet, secrets, the clipboard, and pictures.
+//! requests to the internet, secrets, the clipboard, pictures, and a pipe that its own hooks call.
 
 use std::ffi::{OsString, c_void};
+use std::fs::File;
+use std::io::{Read, Write};
 use std::os::windows::ffi::OsStringExt;
+use std::os::windows::io::{AsRawHandle, FromRawHandle};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, mpsc};
@@ -30,7 +33,7 @@ use windows::Win32::Devices::DeviceAndDriverInstallation::{
 };
 use windows::Win32::Devices::Properties::{DEVPKEY_Device_ContainerId, DEVPKEY_NAME, DEVPROPTYPE};
 use windows::Win32::Foundation::{
-    COLORREF, CloseHandle, DEVPROPKEY, DRAGDROP_S_CANCEL, DRAGDROP_S_DROP, DRAGDROP_S_USEDEFAULTCURSORS, E_FAIL, ERROR_NOT_FOUND, GlobalFree, HANDLE,
+    COLORREF, CloseHandle, DEVPROPKEY, DRAGDROP_S_CANCEL, DRAGDROP_S_DROP, DRAGDROP_S_USEDEFAULTCURSORS, E_ABORT, E_FAIL, ERROR_NOT_FOUND, ERROR_PIPE_CONNECTED, GlobalFree, HANDLE,
     HGLOBAL, HLOCAL, HWND, LPARAM, LRESULT, LocalFree, POINT, POINTL, RECT, S_OK, WAIT_OBJECT_0, WPARAM,
 };
 use windows::Win32::Globalization::{GetUserPreferredUILanguages, MUI_LANGUAGE_NAME};
@@ -63,7 +66,7 @@ use windows::Win32::Security::Cryptography::{
 };
 use windows::Win32::Security::{GetTokenInformation, TOKEN_ELEVATION, TOKEN_QUERY, TokenElevation};
 use windows::Win32::Storage::FileSystem::{
-    COPYFILE_FLAGS, COPYPROGRESSROUTINE_PROGRESS, CopyFileExW, FILE_NOTIFY_CHANGE_FILE_NAME, FILE_NOTIFY_CHANGE_LAST_WRITE,
+    COPYFILE_FLAGS, FILE_FLAG_FIRST_PIPE_INSTANCE, FILE_FLAGS_AND_ATTRIBUTES, PIPE_ACCESS_DUPLEX, COPYPROGRESSROUTINE_PROGRESS, CopyFileExW, FILE_NOTIFY_CHANGE_FILE_NAME, FILE_NOTIFY_CHANGE_LAST_WRITE,
     FindFirstChangeNotificationW, FindNextChangeNotification, LPPROGRESS_ROUTINE_CALLBACK_REASON, PROGRESS_CANCEL, PROGRESS_CONTINUE,
     GetFileVersionInfoSizeW, GetFileVersionInfoW, VerQueryValueW,
 };
@@ -82,6 +85,10 @@ use windows::Win32::System::Ole::{
     CF_DIB, CF_HDROP, CF_UNICODETEXT, DROPEFFECT, DROPEFFECT_COPY, DROPEFFECT_NONE, DoDragDrop, IDropSource, IDropSource_Impl, IDropTarget,
     IDropTarget_Impl, OleInitialize, RegisterDragDrop, ReleaseStgMedium,
 };
+use windows::Win32::System::Console::{AttachConsole, FreeConsole, GetConsoleWindow};
+use windows::Win32::System::Pipes::{
+    ConnectNamedPipe, CreateNamedPipeW, PIPE_REJECT_REMOTE_CLIENTS, PIPE_TYPE_BYTE, PIPE_UNLIMITED_INSTANCES, PIPE_WAIT, PeekNamedPipe,
+};
 use windows::Win32::System::Power::{
     DEVICE_NOTIFY_SUBSCRIBE_PARAMETERS, GetSystemPowerStatus, PowerRegisterSuspendResumeNotification, PowerSettingRegisterNotification,
     SYSTEM_POWER_STATUS,
@@ -89,24 +96,25 @@ use windows::Win32::System::Power::{
 use windows::Win32::System::SystemInformation::GetLocalTime;
 use windows::Win32::System::SystemServices::{GUID_ACDC_POWER_SOURCE, GUID_BATTERY_PERCENTAGE_REMAINING, MK_LBUTTON, MODIFIERKEYS_FLAGS};
 use windows::Win32::System::Threading::{
-    GetCurrentProcess, GetCurrentThreadId, INFINITE, OpenProcess, OpenProcessToken, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
+    GetCurrentProcess, GetCurrentThreadId, GetProcessTimes, INFINITE, OpenProcess, OpenProcessToken, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
     QueryFullProcessImageNameW, WaitForSingleObject,
 };
 use windows::Win32::UI::Accessibility::{HWINEVENTHOOK, SetWinEventHook};
 use windows::Win32::UI::HiDpi::{GetDpiForMonitor, MDT_EFFECTIVE_DPI};
 use windows::Win32::UI::Input::KeyboardAndMouse::{
-    GetAsyncKeyState, GetKeyState, HOT_KEY_MODIFIERS, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBD_EVENT_FLAGS, KEYBDINPUT, KEYEVENTF_KEYUP,
+    GetAsyncKeyState, GetKeyState, HOT_KEY_MODIFIERS, INPUT, INPUT_0, INPUT_KEYBOARD, INPUT_MOUSE, KEYBD_EVENT_FLAGS, KEYBDINPUT, KEYEVENTF_KEYUP,
     KEYEVENTF_UNICODE, MOD_ALT, MOD_CONTROL, MOD_NOREPEAT, MOD_SHIFT, MOD_WIN, RegisterHotKey, SendInput, UnregisterHotKey,
     VIRTUAL_KEY, VK_CAPITAL, VK_CONTROL, VK_LBUTTON, VK_LMENU, VK_LSHIFT, VK_LWIN, VK_NUMLOCK, VK_RBUTTON, VK_RMENU, VK_RSHIFT, VK_RWIN, VK_V,
 };
 use windows::Win32::UI::Shell::{
-    AssocIsDangerous, DragQueryFileW, HDROP, FOS_ALLOWMULTISELECT, FOS_FILEMUSTEXIST, FOS_FORCEFILESYSTEM, FOS_PICKFOLDERS, FILEOPENDIALOGOPTIONS, FileOpenDialog, IFileOpenDialog, IShellItem,
-    SHCreateItemFromParsingName, SHCreateDataObject,
+    ASSOCF_NONE, ASSOCSTR_EXECUTABLE, AssocIsDangerous, AssocQueryStringW, DragQueryFileW, HDROP, FOS_ALLOWMULTISELECT, FOS_FILEMUSTEXIST, FOS_FORCEFILESYSTEM, FOS_PICKFOLDERS, FILEOPENDIALOGOPTIONS, FileOpenDialog, IFileOpenDialog, IShellItem,
+    FOF_ALLOWUNDO, FOF_NO_UI, FOFX_EARLYFAILURE, FOFX_RECYCLEONDELETE, FileOperation, IFileOperation, IFileOperationProgressSink, IFileOperationProgressSink_Impl,
+    TSF_DELETE_RECYCLE_IF_POSSIBLE, SHCreateItemFromParsingName, SHCreateDataObject,
     SHCreateMemStream, SHOpenFolderAndSelectItems, SHParseDisplayName, SIGDN_FILESYSPATH, ShellExecuteW,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     CHILDID_SELF, DEVICE_NOTIFY_CALLBACK, DispatchMessageW, EVENT_OBJECT_CLOAKED, EVENT_OBJECT_HIDE, EVENT_OBJECT_SHOW,
-    EVENT_OBJECT_UNCLOAKED, EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_MINIMIZEEND, EVENT_SYSTEM_MINIMIZESTART, GA_ROOT, GetAncestor,
+    EVENT_OBJECT_UNCLOAKED, EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_MINIMIZEEND, EVENT_SYSTEM_MINIMIZESTART, GA_ROOT, GA_ROOTOWNER, GetAncestor,
     OBJID_WINDOW, PBT_APMRESUMEAUTOMATIC, SW_SHOWNORMAL, WINEVENT_OUTOFCONTEXT, WINEVENT_SKIPOWNPROCESS,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
@@ -117,7 +125,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DefWindowProcW, EnumWindows, GWL_EXSTYLE, GWL_STYLE, GetClassNameW, GetCursorPos, GetForegroundWindow, GetMessageW,
     GetShellWindow, GetWindowLongW, GetWindowRect, HWND_TOPMOST, IsIconic, IsWindowVisible, IsZoomed, MSG, RegisterClassW, SWP_NOACTIVATE,
     SWP_NOMOVE, SWP_NOSIZE, SetForegroundWindow, SetWindowPos, WM_DISPLAYCHANGE, WM_DPICHANGED, WM_HOTKEY, WNDCLASSW, WS_CAPTION,
-    LWA_ALPHA, SW_HIDE, SWP_ASYNCWINDOWPOS, SWP_SHOWWINDOW, SetLayeredWindowAttributes, ShowWindowAsync, WS_EX_LAYERED, WS_EX_NOACTIVATE,
+    LWA_ALPHA, SW_HIDE, SW_RESTORE, SWP_ASYNCWINDOWPOS, SWP_SHOWWINDOW, SetLayeredWindowAttributes, ShowWindowAsync, WS_EX_LAYERED, WS_EX_NOACTIVATE,
     WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP, WS_THICKFRAME,
 };
 use windows::core::{BOOL, GUID, HRESULT, HSTRING, Interface, PCWSTR, PWSTR, Ref, implement, w};
@@ -151,6 +159,49 @@ pub fn follow_folder(folder: &Path, changed: impl Fn()) {
         changed();
         if again.is_err() {
             return;
+        }
+    }
+}
+
+/// A program that has opened the pipe. It gets no more once this is dropped.
+pub struct Caller(File);
+
+impl Caller {
+    /// Whether nobody waits for the answer any more.
+    pub fn has_left(&self) -> bool {
+        unsafe { PeekNamedPipe(HANDLE(self.0.as_raw_handle()), None, 0, None, None, None) }.is_err()
+    }
+
+    pub fn answer(mut self, what: &[u8]) {
+        // Closed at once, what was not read yet would be lost. It fails only when the program has left.
+        let _ = self.0.write_all(what).and_then(|()| self.0.sync_all());
+    }
+}
+
+impl Read for Caller {
+    fn read(&mut self, into: &mut [u8]) -> std::io::Result<usize> {
+        self.0.read(into)
+    }
+}
+
+/// Gives `called` everyone who opens the pipe; it must not keep them. Programs of this user can, those of other users and computers
+/// cannot. Ends only when Windows refuses, such as when another program has the pipe already.
+pub fn serve_pipe(name: &str, called: impl Fn(Caller)) -> windows::core::Result<()> {
+    const ROOM: u32 = 64 * 1024;
+    let name = HSTRING::from(name);
+    let next = |first: FILE_FLAGS_AND_ATTRIBUTES| unsafe {
+        let how = PIPE_TYPE_BYTE | PIPE_WAIT | PIPE_REJECT_REMOTE_CLIENTS;
+        let pipe = CreateNamedPipeW(&name, PIPE_ACCESS_DUPLEX | first, how, PIPE_UNLIMITED_INSTANCES, ROOM, ROOM, 0, None);
+        if pipe.is_invalid() { Err(windows::core::Error::from_thread()) } else { Ok(File::from_raw_handle(pipe.0)) }
+    };
+    let mut pipe = next(FILE_FLAG_FIRST_PIPE_INSTANCE)?;
+    loop {
+        let came = unsafe { ConnectNamedPipe(HANDLE(pipe.as_raw_handle()), None) };
+        // Before this one is taken up, so that there is always one to open.
+        let caller = std::mem::replace(&mut pipe, next(FILE_FLAGS_AND_ATTRIBUTES(0))?);
+        // It may have come before it was waited for. One that has left again already is let go.
+        if came.is_ok() || came.is_err_and(|error| error.code() == ERROR_PIPE_CONNECTED.to_hresult()) {
+            called(Caller(caller));
         }
     }
 }
@@ -226,6 +277,67 @@ pub fn desktop() -> isize {
 /// Nothing happens if the window is gone by now.
 pub fn focus_window(hwnd: isize) {
     let _ = unsafe { SetForegroundWindow(HWND(hwnd as *mut c_void)) };
+}
+
+/// The same for one that may be minimised, after a press on the island while another app has the keyboard. Windows lets only the
+/// process with the last input do it, and the press went to the one of WebView2: a mouse input that does nothing makes it this one.
+pub fn bring_forward(hwnd: isize) {
+    let window = HWND(hwnd as *mut c_void);
+    let nothing = INPUT { r#type: INPUT_MOUSE, ..Default::default() };
+    unsafe { SendInput(&[nothing], std::mem::size_of::<INPUT>() as i32) };
+    if unsafe { IsIconic(window) }.as_bool() {
+        let _ = unsafe { ShowWindowAsync(window, SW_RESTORE) };
+    }
+    focus_window(hwnd);
+}
+
+/// The window that shows the console of a process, such as Windows Terminal. A process has one console at a time and gives up its own for
+/// this, so the app itself never calls it: `hook.rs` starts it once more only to ask.
+pub fn console_window(process: u32) -> Option<isize> {
+    unsafe {
+        let _ = FreeConsole();
+        AttachConsole(process).ok()?;
+        let shown = GetAncestor(GetConsoleWindow(), GA_ROOTOWNER);
+        let _ = FreeConsole();
+        (!shown.is_invalid() && IsWindowVisible(shown).as_bool()).then_some(shown.0 as isize)
+    }
+}
+
+/// When a process started, in Windows' own count; `None` when there is none.
+pub fn started(process: u32) -> Option<u64> {
+    unsafe {
+        let handle = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, process).ok()?;
+        let (mut start, mut end, mut kernel, mut user) = Default::default();
+        let read = GetProcessTimes(handle, &mut start, &mut end, &mut kernel, &mut user);
+        let _ = CloseHandle(handle);
+        read.ok()?;
+        // One that has ended can still be asked for while someone holds on to it.
+        (end.dwLowDateTime == 0 && end.dwHighDateTime == 0).then_some(u64::from(start.dwHighDateTime) << 32 | u64::from(start.dwLowDateTime))
+    }
+}
+
+/// The windows of these programs, the minimised ones too, with their titles; the one in front first.
+pub fn windows_of(programs: &[&str]) -> Vec<(isize, String)> {
+    unsafe extern "system" fn take(hwnd: HWND, all: LPARAM) -> BOOL {
+        // SAFETY: `windows_of` passes this pointer and outlives the enumeration.
+        let all = unsafe { &mut *(all.0 as *mut Vec<isize>) };
+        if unsafe { IsWindowVisible(hwnd) }.as_bool() {
+            all.push(hwnd.0 as isize);
+        }
+        BOOL(1)
+    }
+    let mut all: Vec<isize> = Vec::new();
+    let _ = unsafe { EnumWindows(Some(take), LPARAM(&mut all as *mut Vec<isize> as isize)) };
+    let named = all.into_iter().filter_map(|window| Some((window, title_of(window).filter(|title| !title.is_empty())?)));
+    named.filter(|(window, _)| program_of(*window).is_some_and(|program| programs.contains(&program.as_str()))).collect()
+}
+
+/// The program Windows opens addresses of this kind with, such as "vscode".
+pub fn program_for(scheme: &str) -> Option<PathBuf> {
+    let (mut path, mut length) = ([0u16; 1024], 1024);
+    let found = unsafe { AssocQueryStringW(ASSOCF_NONE, ASSOCSTR_EXECUTABLE, &HSTRING::from(scheme), w!("open"), Some(PWSTR(path.as_mut_ptr())), &mut length) };
+    found.ok().ok()?;
+    Some(PathBuf::from(String::from_utf16_lossy(&path[..(length as usize).saturating_sub(1)]))).filter(|path| path.is_file())
 }
 
 fn register(id: i32, shortcut: Shortcut) -> bool {
@@ -652,14 +764,23 @@ fn process_of(window: isize) -> Option<u32> {
     (process != 0).then_some(process)
 }
 
-/// The app a window belongs to.
-pub fn app_of(window: isize) -> Option<App> {
-    let path = unsafe {
+fn path_of_window(window: isize) -> Option<String> {
+    unsafe {
         let handle = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, process_of(window)?).ok()?;
         let path = path_of(handle);
         let _ = CloseHandle(handle);
-        path?
-    };
+        path
+    }
+}
+
+/// The file of the program a window belongs to, in small letters.
+fn program_of(window: isize) -> Option<String> {
+    Some(path_of_window(window)?.rsplit('\\').next()?.to_lowercase())
+}
+
+/// The app a window belongs to.
+pub fn app_of(window: isize) -> Option<App> {
+    let path = path_of_window(window)?;
     let file = path.rsplit('\\').next().unwrap_or_default();
     let stem = file.rsplit_once('.').map_or(file, |(stem, _)| stem);
     Some(App { exe: file.to_lowercase(), name: description(&path).unwrap_or_else(|| stem.into()) })
@@ -1325,6 +1446,52 @@ fn pick(options: FILEOPENDIALOGOPTIONS, start: Option<PathBuf>) -> Vec<PathBuf> 
     picking.join().ok().and_then(Result::ok).unwrap_or_default()
 }
 
+/// Stops Windows where it would delete for good, as it does with what is larger than the Recycle Bin.
+#[implement(IFileOperationProgressSink)]
+struct OnlyRecycle;
+
+#[rustfmt::skip]
+impl IFileOperationProgressSink_Impl for OnlyRecycle_Impl {
+    fn PreDeleteItem(&self, flags: u32, _: Ref<IShellItem>) -> windows::core::Result<()> {
+        if flags & TSF_DELETE_RECYCLE_IF_POSSIBLE.0 as u32 == 0 { Err(E_ABORT.into()) } else { Ok(()) }
+    }
+
+    fn StartOperations(&self) -> windows::core::Result<()> { Ok(()) }
+    fn FinishOperations(&self, _: HRESULT) -> windows::core::Result<()> { Ok(()) }
+    fn PreRenameItem(&self, _: u32, _: Ref<IShellItem>, _: &PCWSTR) -> windows::core::Result<()> { Ok(()) }
+    fn PostRenameItem(&self, _: u32, _: Ref<IShellItem>, _: &PCWSTR, _: HRESULT, _: Ref<IShellItem>) -> windows::core::Result<()> { Ok(()) }
+    fn PreMoveItem(&self, _: u32, _: Ref<IShellItem>, _: Ref<IShellItem>, _: &PCWSTR) -> windows::core::Result<()> { Ok(()) }
+    fn PostMoveItem(&self, _: u32, _: Ref<IShellItem>, _: Ref<IShellItem>, _: &PCWSTR, _: HRESULT, _: Ref<IShellItem>) -> windows::core::Result<()> { Ok(()) }
+    fn PreCopyItem(&self, _: u32, _: Ref<IShellItem>, _: Ref<IShellItem>, _: &PCWSTR) -> windows::core::Result<()> { Ok(()) }
+    fn PostCopyItem(&self, _: u32, _: Ref<IShellItem>, _: Ref<IShellItem>, _: &PCWSTR, _: HRESULT, _: Ref<IShellItem>) -> windows::core::Result<()> { Ok(()) }
+    fn PostDeleteItem(&self, _: u32, _: Ref<IShellItem>, _: HRESULT, _: Ref<IShellItem>) -> windows::core::Result<()> { Ok(()) }
+    fn PreNewItem(&self, _: u32, _: Ref<IShellItem>, _: &PCWSTR) -> windows::core::Result<()> { Ok(()) }
+    fn PostNewItem(&self, _: u32, _: Ref<IShellItem>, _: &PCWSTR, _: &PCWSTR, _: u32, _: HRESULT, _: Ref<IShellItem>) -> windows::core::Result<()> { Ok(()) }
+    fn UpdateProgress(&self, _: u32, _: u32) -> windows::core::Result<()> { Ok(()) }
+    fn ResetTimer(&self) -> windows::core::Result<()> { Ok(()) }
+    fn PauseTimer(&self) -> windows::core::Result<()> { Ok(()) }
+    fn ResumeTimer(&self) -> windows::core::Result<()> { Ok(()) }
+}
+
+/// Brings files and folders to the Recycle Bin, and never deletes one for good. Asks nothing.
+pub fn recycle(files: &[PathBuf]) -> windows::core::Result<()> {
+    let files = files.to_vec();
+    // It needs a thread of its own kind, as the dialogs do.
+    let moving = thread::spawn(move || unsafe {
+        CoInitializeEx(None, COINIT_APARTMENTTHREADED).ok()?;
+        let operation: IFileOperation = CoCreateInstance(&FileOperation, None, CLSCTX_ALL)?;
+        operation.SetOperationFlags(FOF_ALLOWUNDO | FOF_NO_UI | FOFX_RECYCLEONDELETE | FOFX_EARLYFAILURE)?;
+        let only: IFileOperationProgressSink = OnlyRecycle.into();
+        for file in &files {
+            let item: IShellItem = SHCreateItemFromParsingName(&HSTRING::from(&**file), None)?;
+            operation.DeleteItem(&item, &only)?;
+        }
+        operation.PerformOperations()?;
+        if operation.GetAnyOperationsAborted()?.as_bool() { Err(E_ABORT.into()) } else { Ok(()) }
+    });
+    moving.join().unwrap_or_else(|_| Err(E_ABORT.into()))
+}
+
 /// Bytes nobody can guess.
 pub fn random<const N: usize>() -> Option<[u8; N]> {
     let mut bytes = [0; N];
@@ -1802,4 +1969,22 @@ unsafe fn is_shell(hwnd: HWND) -> bool {
     let len = unsafe { GetClassNameW(hwnd, &mut buf) } as usize;
     let class = String::from_utf16_lossy(&buf[..len.min(buf.len())]);
     SHELL_CLASSES.contains(&class.as_str())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    #[ignore = "leaves two things in the real Recycle Bin"]
+    fn the_recycle_bin_takes_a_file_and_a_folder() {
+        let folder = std::env::temp_dir().join(format!("dinamic-island-{}-recycle", std::process::id()));
+        std::fs::create_dir_all(folder.join("island-test/inside")).unwrap();
+        std::fs::write(folder.join("island-test.jsonl"), "one").unwrap();
+        let files = [folder.join("island-test.jsonl"), folder.join("island-test")];
+        recycle(&files).unwrap();
+        assert!(files.iter().all(|file| !file.exists()));
+        assert!(recycle(&files).is_err());
+        std::fs::remove_dir(&folder).unwrap();
+    }
 }

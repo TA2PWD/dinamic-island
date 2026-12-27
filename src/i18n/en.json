@@ -11,6 +11,7 @@
     "notes": "Notes",
     "clipboard": "Clipboard",
     "shelf": "Shelf",
+    "claude": "Claude Code",
     "weather": "Weather",
     "example": "Example",
     "failed": "This tab could not be opened",
@@ -719,5 +720,171 @@
     },
     "unsent_one": "{{count}} note will sync when the internet is back",
     "unsent_other": "{{count}} notes will sync when the internet is back"
+  },
+  "claude": {
+    "wants": {
+      "command": "Wants to run a command",
+      "shell": "Wants to run a {{tool}} command",
+      "file": "Wants to change a file ({{tool}})",
+      "tool": "Wants to use {{tool}}"
+    },
+    "deny": "Deny",
+    "allow": "Allow",
+    "tooLong": "Too long to show here. Allow it in the terminal.",
+    "empty": {
+      "title": "No open session",
+      "detail": "Open claude in the terminal or in VS Code, and it shows here.",
+      "background": "Nothing in the background",
+      "backgroundDetail": "Subagents and background commands show here.",
+      "history": "No history yet",
+      "historyDetail": "Sessions that were closed show here."
+    },
+    "event": {
+      "wants": "{{project}} asks for permission",
+      "long": "{{tool}}: too long to show here",
+      "show": "Show",
+      "asks": "{{project}} waits for an answer",
+      "plan": "Its plan is ready",
+      "question": "It has a question",
+      "permission": "It wants a permission",
+      "done": "{{project}} is done",
+      "answered": "Its answer is ready",
+      "stopped": "{{name}} stopped",
+      "renewed": "Usage limit reset",
+      "renewedDetail": "sessions can go on"
+    },
+    "views": {
+      "sessions": "Sessions",
+      "background": "Background",
+      "history": "History",
+      "usage": "Usage"
+    },
+    "setup": {
+      "title": "Setup",
+      "add": "Add",
+      "renew": "Renew",
+      "adds": "The island will add these to ~/.claude/settings.json",
+      "old": "The island has moved or is newer. Its entries are renewed.",
+      "backup": "The file is backed up first. Your own hooks and status line stay. You can undo it in the settings.",
+      "status": "statusLine, for the usage limit",
+      "unreadable": "~/.claude/settings.json cannot be read",
+      "unreadableDetail": "The island does not touch it. Look whether something is missing in it.",
+      "absent": "Claude Code was not found",
+      "absentDetail": "Once it is installed and was opened, it can be set up here.",
+      "failed": "The file could not be changed. Nothing was added.",
+      "off": "All hooks are turned off in Claude Code. No permission request reaches the island."
+    },
+    "usage": {
+      "limit": "Usage limit",
+      "window": "5-hour window",
+      "resets": "Resets {{time}}",
+      "week": "Weekly {{percent}}%",
+      "none": "Not known yet",
+      "noneDetail": "Claude Code tells it to subscribers, after the first answer of a session.",
+      "contexts": "Context in use",
+      "noContexts": "Shows once a session has answered."
+    },
+    "settings": {
+      "title": "Settings",
+      "permissions": "Permissions can be given from the island",
+      "done": "Tell me when the work is done",
+      "behind": "Only tell me when the terminal is in the background",
+      "sound": "Sound alert",
+      "undo": "Take the island out of Claude Code",
+      "undoDetail": "Only the island's own entries go"
+    },
+    "request": {
+      "place": "{{place}}, {{time}}",
+      "tool": "Tool",
+      "command": "Command",
+      "file": "File",
+      "input": "Request",
+      "folder": "Folder",
+      "always": "Always allow is only in the terminal"
+    },
+    "place": {
+      "terminal": "Terminal",
+      "editor": "VS Code"
+    },
+    "state": {
+      "waiting": "Waits for an answer",
+      "running": "Running",
+      "done": "Done",
+      "idle": "Idle"
+    },
+    "files_one": "{{count}} file changed",
+    "files_other": "{{count}} files changed",
+    "done": "Done, {{files}}",
+    "justNow": "just now",
+    "ago": "{{age}} ago",
+    "yesterday": "yesterday",
+    "go": "Go",
+    "goTo": {
+      "terminal": "Go to terminal",
+      "editor": "Go to VS Code"
+    },
+    "trace": "Claude",
+    "back": "Back",
+    "detail": {
+      "open": "Details",
+      "state": "State",
+      "is": "{{state}}, {{since}}",
+      "model": "Model",
+      "folder": "Folder",
+      "context": "Context",
+      "agents": "Subagents",
+      "running_one": "{{count}} running",
+      "running_other": "{{count}} running",
+      "none": "None",
+      "unknown": "Not known",
+      "tools": "Last tools",
+      "noTools": "Shows once it uses a tool.",
+      "message": "Last message",
+      "files": "Changed files"
+    },
+    "background": {
+      "agent": "Subagent",
+      "command": "Command",
+      "name": "{{name}} agent",
+      "running": "running",
+      "done": "done",
+      "failed": "failed",
+      "stopped": "stopped",
+      "report": "report ready",
+      "port": "port {{port}}",
+      "read_one": "{{count}} file read",
+      "read_other": "{{count}} files read",
+      "exit": "exit {{code}}",
+      "output": "Output",
+      "noOutput": "Nothing written yet."
+    },
+    "history": {
+      "untitled": "Untitled",
+      "pin": "Pin",
+      "unpin": "Unpin",
+      "copy": "Copy",
+      "delete": "Delete",
+      "resume": "Resume",
+      "deleted": "Session deleted",
+      "undo": "Undo"
+    },
+    "new": {
+      "title": "New session",
+      "project": "Project",
+      "noProjects": "Open Claude Code in a folder, and it shows here.",
+      "where": "Where",
+      "terminal": "Windows Terminal",
+      "editor": "VS Code",
+      "message": "First message",
+      "placeholder": "Optional. If left empty, only claude opens",
+      "start": "Start"
+    },
+    "limit": {
+      "title": "Usage limit reached",
+      "detail": "{{resets}}. The island tells you when it does.",
+      "quiet": "{{resets}}.",
+      "unknown": "Not known when it resets",
+      "tell": "Tell me when it resets"
+    }
   }
 }

@@ -513,7 +513,39 @@ Decisions taken before this file existed carry the date it was written, 2026-12-
   large files. The day is for apps that read a dropped file only later. Windows has no simple call that makes a zip.
 - **See:** [shelf.md](../tabs/shelf.md#the-copies)
 
-## 044: A locked list is looked at when its tab opens
+## 044: The hooks of Claude Code call the app through a pipe
+
+- **Date:** 2026-12-24
+- **Situation:** Claude Code can tell the island what happens with an `http` hook or with a command. A permission has to wait for the island's
+  answer, and nothing may go wrong while the island is closed.
+- **Decision:** The hook is the island's own `.exe` with `--claude-hook`. It hands on what it was given through a named pipe of this user, waits, and
+  prints the answer. Without the island it prints nothing.
+- **Reason:** With `http` and the island closed, every tool call wrote two connection errors into the session's record, and any program or web page
+  could reach the port. The price is a process for every hook, about 65 ms in the debug build.
+- **See:** [claude-code.md](../tabs/claude-code.md#how-it-works)
+
+## 045: The sessions of Claude Code are read from three places
+
+- **Date:** 2026-12-27
+- **Situation:** The hooks tell what happens as it happens, but not of sessions opened before the island, nor of one whose terminal was closed, nor
+  how a background command ended.
+- **Decision:** The hooks lead. The sessions' own files in `~/.claude/sessions/` say which sessions are open, and the records say how a background
+  command ended. Both are read every 2 s, and only their new or small parts. Whatever is missing there leaves the rest working.
+- **Reason:** Neither place is documented, so nothing depends on them alone. Watching the folder instead would tell of every change of every
+  session, and a file could still be left behind by a process that was killed.
+- **See:** [claude-code.md](../tabs/claude-code.md#the-open-sessions)
+
+## 046: The island keeps a copy of pinned sessions
+
+- **Date:** 2026-12-28
+- **Situation:** The user wants to pin sessions in the history and to delete others. Claude Code deletes a record after 30 days, a pinned one too.
+- **Decision:** The island copies the record of a pinned session into its own folder and puts it back when it is missing. Deleting brings Claude Code's own
+  record to the Recycle Bin, after 5 seconds in which it can be undone, and never deletes for good.
+- **Reason:** A pin that is gone after a month is no pin. Hiding a session only from the island would leave it in `claude --resume`. The price is room on
+  the disk: a record can be over 100 MB. Raising `cleanupPeriodDays` would have kept every session, and changed the user's settings.
+- **See:** [claude-code.md](../tabs/claude-code.md#sessions-and-history)
+
+## 047: A locked list is looked at when its tab opens
 
 - **Date:** 2026-12-28
 - **Situation:** When another program has the list of the notes, the clipboard or the shelf open at the start, the tab starts without it.

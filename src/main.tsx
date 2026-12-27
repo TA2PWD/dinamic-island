@@ -5,6 +5,7 @@ import { islandVariables } from "./assets/theme/island.ts";
 import { startBatteries } from "./batteries/store.ts";
 import { turnOffBrowserDefaults } from "./browserDefaults.ts";
 import { startCalendar } from "./calendar/store.ts";
+import { startClaude } from "./claude/store.ts";
 import { startClipboard } from "./clipboard/store.ts";
 import { startGoogle } from "./google/store.ts";
 import { chooseLanguage, setLanguage } from "./i18n/index.ts";
@@ -41,6 +42,7 @@ const [settings, start, windowsLanguage] = await Promise.all([
   startSpotify(),
   startCalendar(),
   startGoogle(),
+  startClaude(),
   startClipboard(),
   startNotes(),
   startShelf(),

@@ -1,3 +1,5 @@
+import { lineOf, type Action as ClaudeAction } from "../claude/state.ts";
+import { filesText, resetsText } from "../claude/text.ts";
 import { sizeText } from "../clipboard/state.ts";
 import { currentLanguage, t } from "../i18n/index.ts";
 import { clockAt, clockUntil } from "../island/clock.ts";
@@ -22,6 +24,8 @@ export interface CapsuleButton {
   act?: Action;
   /** What it does to the notes. */
   onNotes?: NotesAction;
+  /** What it answers Claude Code. */
+  onClaude?: ClaudeAction;
   /** The event of the calendar whose meeting it opens. */
   join?: string;
 }
@@ -31,6 +35,8 @@ export interface Description {
   tone: Tone;
   title: string;
   detail: string;
+  /** The detail is shown to its end, however long it is. */
+  whole?: boolean;
   buttons?: CapsuleButton[];
 }
 
@@ -100,6 +106,56 @@ export function describe(event: IslandEvent, hour12 = false): Description {
           ? t("shelf.eventDetail", { count: event.count, size: sizeText(event.bytes, currentLanguage()) })
           : t("shelf.count", { count: event.count }),
       };
+    case "claude-permission": {
+      const line = lineOf(event);
+      return {
+        icon: "permission",
+        tone: "warning",
+        title: t("claude.event.wants", { project: event.project }),
+        detail: line ?? t("claude.event.long", { tool: event.tool }),
+        whole: line !== null,
+        // Nothing is allowed that is not in view.
+        buttons: line
+          ? [
+              { label: t("claude.deny"), tone: "neutral", onClaude: { do: "answer", id: event.request, allow: false } },
+              { label: t("claude.allow"), onClaude: { do: "answer", id: event.request, allow: true } },
+            ]
+          : [{ label: t("claude.event.show") }],
+      };
+    }
+    case "claude-asks":
+      return {
+        icon: "session",
+        tone: "warning",
+        title: t("claude.event.asks", { project: event.project }),
+        detail: t(`claude.event.${event.about}`),
+        buttons: [{ label: t("claude.go"), onClaude: { do: "go", session: event.session } }],
+      };
+    case "claude-done":
+      return {
+        icon: "session",
+        tone: "success",
+        title: t("claude.event.done", { project: event.project }),
+        detail: event.files ? filesText(event.files) : t("claude.event.answered"),
+        buttons: [{ label: t("claude.go"), onClaude: { do: "go", session: event.session } }],
+      };
+    case "claude-stopped":
+      return {
+        icon: "tool",
+        tone: "error",
+        title: t("claude.event.stopped", { name: event.name }),
+        detail: event.code === null ? event.project : `${event.project}, ${t("claude.background.exit", { code: event.code })}`,
+        buttons: [{ label: t("claude.background.output") }],
+      };
+    case "claude-full":
+      return {
+        icon: "context",
+        tone: "warning",
+        title: t("claude.limit.title"),
+        detail: event.resets === null ? t("claude.limit.unknown") : resetsText(event.resets, Date.now(), hour12),
+      };
+    case "claude-renewed":
+      return { icon: "context", tone: "success", title: t("claude.event.renewed"), detail: t("claude.event.renewedDetail") };
     case "music-started":
       return { icon: "play", tone: "music", title: event.title, detail: event.artist };
     case "music-paused":
@@ -178,8 +234,11 @@ export function describeMissed(event: IslandEvent, hour12 = false): Description 
   return event.kind === "battery-low" ? { ...seen, title: seen.detail, detail: seen.title } : seen;
 }
 
-/** `timer`: the notch draws a ring for it in place of the icon, and without a label the time it has left. */
-export function describeTrace(trace: Trace): { icon: IconName; tone: Tone; label?: string; timer?: Timer } {
+/**
+ * `timer`: the notch draws a ring for it in place of the icon, and without a label the time it has left.
+ * `count` stands in place of the clock.
+ */
+export function describeTrace(trace: Trace): { icon: IconName; tone: Tone; label?: string; timer?: Timer; count?: number } {
   switch (trace.kind) {
     case "offline":
       return { icon: "wifi-off", tone: "warning" };
@@ -189,6 +248,8 @@ export function describeTrace(trace: Trace): { icon: IconName; tone: Tone; label
       return { icon: "bell", tone: "progress", label: t("timer.trace"), timer: trace.timer };
     case "timer":
       return { icon: "bell", tone: isBreak(trace.timer) ? "success" : "progress", timer: trace.timer };
+    case "claude":
+      return { icon: "running", tone: "warning", label: t("claude.trace"), count: trace.running };
     case "notes":
       return { icon: "bell", tone: "note", label: t("notes.trace", { count: trace.count }) };
     case "missed":

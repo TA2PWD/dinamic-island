@@ -1,4 +1,7 @@
 import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useState, type CSSProperties } from "react";
+import { runningOf } from "../claude/state.ts";
+import { useClaude } from "../claude/store.ts";
+import { wantFor } from "../claude/wanted.ts";
 import { Capsule } from "../events/Capsule.tsx";
 import { tabOf } from "../events/catalogue.ts";
 import { describeTrace } from "../events/describe.ts";
@@ -44,6 +47,7 @@ export function Island({ settings, start }: { settings: Settings; start: Status 
   const [wanted, setWanted] = useState<Wanted | null>(null);
   const openCapsule = () => {
     const tab = last && tabOf(last.event);
+    if (last) wantFor(last.event);
     if (tab) setWanted({ tab });
     openNow();
   };
@@ -87,7 +91,7 @@ export function Island({ settings, start }: { settings: Settings; start: Status 
     if (isOpen && locked) actOnNotes({ do: "look" });
   }, [isOpen, locked]);
   const music = useMusic();
-  const trace = traceOf(events, timers, musicTrace(music, Date.now()), settings.eventsOff, notes);
+  const trace = traceOf(events, timers, musicTrace(music, Date.now()), settings.eventsOff, notes, runningOf(useClaude().sessions));
   const sound = trace?.kind === "music" ? trace : null;
   const mark = trace && describeTrace(trace);
   // Without a trace, the temperature can stand in the date's place.
@@ -113,7 +117,7 @@ export function Island({ settings, start }: { settings: Settings; start: Status 
           {sound && <Cover />}
           {mark && !sound && (mark.timer ? <Ring timer={mark.timer} /> : <Icon name={mark.icon} />)}
           {outside && <WeatherIcon name={iconOf(outside.code, outside.day)} />}
-          <time dateTime={now.toISOString()}>{clockTime(now, language, settings.hour12)}</time>
+          {mark?.count === undefined ? <time dateTime={now.toISOString()}>{clockTime(now, language, settings.hour12)}</time> : <span className="count">{mark.count}</span>}
           {mark?.timer && !mark.label && (
             <strong>
               <Left timer={mark.timer} />

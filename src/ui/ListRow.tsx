@@ -6,6 +6,8 @@ interface Props {
   icon: IconName;
   tone: Tone;
   title: string;
+  /** A pin beside the title. */
+  pinned?: boolean;
   /** A word beside the title. */
   tag?: string;
   detail: string;
@@ -16,7 +18,7 @@ interface Props {
 }
 
 /** One row of a list, 44 px high (`List Row` in Figma). */
-export function ListRow({ icon, tone, title, tag, detail, onClick, children }: Props) {
+export function ListRow({ icon, tone, title, pinned, tag, detail, onClick, children }: Props) {
   return (
     <li className="row">
       <span className="tile" data-tone={tone}>
@@ -25,6 +27,7 @@ export function ListRow({ icon, tone, title, tag, detail, onClick, children }: P
       <span className="words">
         <strong>
           {title}
+          {pinned && <Icon name="pin" />}
           {tag && <span className="tag">{tag}</span>}
         </strong>
         <span>{detail}</span>

@@ -54,6 +54,12 @@
     text-overflow: ellipsis;
   }
 
+  /* What is allowed with a button beside it is never cut off; src/claude/state.ts keeps it short. */
+  .words > [data-whole] {
+    max-width: none;
+    white-space: nowrap;
+  }
+
   .words > span {
     color: var(--color-text-secondary);
     font: var(--text-caption-small);

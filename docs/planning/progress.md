@@ -7,13 +7,25 @@ What was done, newest first. One heading per date, a short line for each thing d
 
 - Notes, Clipboard and Shelf: a list that another program has locked at the start no longer costs the tab its files. The tab says so with a
   Refresh button, looks again whenever it opens, and keeps what is added meanwhile on the disk until the two can be joined
-  ([decision 044](decisions.md#044-a-locked-list-is-looked-at-when-its-tab-opens)). The three share `List` in `files.rs` ([architecture.md](../systems/architecture.md#sealed-lists)).
+  ([decision 047](decisions.md#047-a-locked-list-is-looked-at-when-its-tab-opens)). The three share `List` in `files.rs` ([architecture.md](../systems/architecture.md#sealed-lists)).
 - The Notes tab: a full Drive is told as such, and no longer holds up the notes that need no room there ([notes.md](../tabs/notes.md#data)).
   What its account screen shows when Drive is full, the Drive API is off or the permission ended is in Figma now, and the code follows
   it: the button moved to the top right, because it stuck out of the card.
+- The history of the Claude Code tab: sessions are pinned, with a copy that outlives Claude Code's own cleaning, and deleted into the Recycle Bin with an undo
+  ([decision 046](decisions.md#046-the-island-keeps-a-copy-of-pinned-sessions)). Drawn first and approved; tried in the real app with a made-up session.
+
+## 2026-12-27
+
+- The rest of the Claude Code tab, drawn first and approved: the open sessions with their detail, the background, the history, a new session, the
+  reached limit, the last switches and the sound; capsules when the work is done, when a background command fails and for the limit, and a trace in the notch
+  ([decision 045](decisions.md#045-the-sessions-of-claude-code-are-read-from-three-places)). Tried with a real session: the list, two
+  background commands, the capsule of the one that failed, the history, and bringing the terminal forward.
 
 ## 2026-12-24
 
+- The Claude Code tab begun: its hooks reach the island through a pipe, and a permission is allowed or denied from the capsule or the tab, for one time; the user has tried both.
+  The tab adds the island to the settings of Claude Code and takes it out again, and shows the usage limit and the contexts
+  ([decision 044](decisions.md#044-the-hooks-of-claude-code-call-the-app-through-a-pipe)).
 - The Shelf tab: files, folders, pictures, links and texts dropped on the island, kept as copies and dragged out again, several at once,
   or as a zip ([decision 043](decisions.md#043-the-shelf-keeps-copies-of-its-own)). What is carried onto the island goes to the shelf or a new
   note. The user has tried it in the real app. The Notes tab got the motion it lacked: its folders, the change of view and what opens

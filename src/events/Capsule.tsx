@@ -1,5 +1,7 @@
-import { memo } from "react";
+import { memo, useState } from "react";
 import { act as actOnCalendar } from "../calendar/store.ts";
+import { TOO_SOON_MS } from "../claude/state.ts";
+import { act as actOnClaude } from "../claude/store.ts";
 import { useLanguage } from "../i18n/index.ts";
 import { CoverRing, Equaliser } from "../music/Live.tsx";
 import { act as actOnNotes } from "../notes/store.ts";
@@ -20,7 +22,9 @@ interface Props {
 
 export const Capsule = memo(function Capsule({ event, seen, onAnswer }: Props) {
   useLanguage();
-  const { icon, tone, title, detail, buttons } = describe(event, useSettings().hour12);
+  const { icon, tone, title, detail, whole, buttons } = describe(event, useSettings().hour12);
+  /** Each event has a capsule of its own, which may come under a pointer that was about to press another. */
+  const [came] = useState(() => performance.now());
   const timer = event.kind === "timer-set" ? event.timer : null;
   const music = event.kind === "music-started" || event.kind === "music-paused";
   return (
@@ -32,7 +36,7 @@ export const Capsule = memo(function Capsule({ event, seen, onAnswer }: Props) {
       </span>
       <span className="words">
         <strong>{timer ? <Left timer={timer} seconds /> : title}</strong>
-        <span>{detail}</span>
+        <span data-whole={whole || undefined}>{detail}</span>
       </span>
       {music && (
         <span className="sign" data-tone={tone}>
@@ -41,7 +45,7 @@ export const Capsule = memo(function Capsule({ event, seen, onAnswer }: Props) {
       )}
       {buttons && (
         <span className="buttons">
-          {buttons.map(({ label, icon, tone: own, act: action, onNotes, join }) => (
+          {buttons.map(({ label, icon, tone: own, act: action, onNotes, onClaude, join }) => (
             <button
               key={label}
               type="button"
@@ -49,10 +53,12 @@ export const Capsule = memo(function Capsule({ event, seen, onAnswer }: Props) {
               aria-label={icon && label}
               onClick={(press) => {
                 // A press anywhere else on the capsule opens the island, and so does a button that does nothing itself.
-                if (!action && !onNotes && !join) return;
+                if (!action && !onNotes && !onClaude && !join) return;
                 press.stopPropagation();
+                if (onClaude && performance.now() - came < TOO_SOON_MS) return;
                 if (action) act(action);
                 if (onNotes) actOnNotes(onNotes);
+                if (onClaude) actOnClaude(onClaude);
                 if (join) actOnCalendar({ do: "join", id: join });
                 onAnswer();
               }}

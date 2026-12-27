@@ -90,6 +90,17 @@ The shelf, `shelf.rs`; see [shelf.md](../tabs/shelf.md#events):
 |---|---|---|
 | `shelved` | `count`, `bytes` | Something was put on the shelf and is all there |
 
+Claude Code, `claude.rs`; see [claude-code.md](../tabs/claude-code.md#events):
+
+| Event | Payload | When |
+|---|---|---|
+| `claude-permission` | `request`, `project`, `folder`, `tool`, `file`, `text`, `whole` | A session waits for a permission |
+| `claude-asks` | `session`, `project`, `about` | A session waits for an answer that the island does not give: to a question, a plan, or a permission while the switch is off |
+| `claude-done` | `session`, `project`, `files` | A session has ended its turn, and no subagent of it still works. `files`: so many were changed |
+| `claude-stopped` | `item`, `project`, `name`, `code` | A background command failed |
+| `claude-full` | `resets` | A usage limit is reached |
+| `claude-renewed` | | That limit's time has come round |
+
 And the music, `music.rs`; see [music.md](../tabs/music.md#events):
 
 | Event | Payload | When |
@@ -135,8 +146,12 @@ Two readings are forgiving on purpose:
 | `battery-low` | | Yes | | 1 if critical, else 4 |
 | `timer-set` | | | | 2 |
 | `time-up`, `focus-over` | | Yes | | 2 |
+| `claude-permission` | | | | 1.5 |
 | `note-due` | | Yes | | 2 |
 | `event-soon` | | Yes | | 3 |
+| `claude-asks`, `claude-done`, `claude-stopped` | | Yes | | 3.4 |
+| `claude-full` | | Yes | | 3.6 |
+| `claude-renewed` | | Yes | `claude-full` | 3.6 |
 | `strong-wind`, `frost` | | Yes | | 5 |
 | `online` | | | `offline` | 6 |
 | `charging` | Yes | | `battery-low` | 7 |
@@ -151,10 +166,12 @@ Two readings are forgiving on purpose:
   and is never queued or covered itself. While the island is open it is dropped.
 - **Kept:** When it cannot be shown, it goes to the missed list. Others are simply dropped.
 - **Passing** (`music-started`, `music-paused`): Tells only of now, so while the island is open it is dropped instead of waiting.
+- **Lasting** (`claude-permission`, whose time is `Infinity`): Stays until it is answered. It waits as long as it has to, behind the open or the hidden
+  island too, and is never missed.
 - **Ends:** Arriving removes that kind from the screen and the queue: coming back online takes away a
   waiting `offline` capsule.
 - **Rank:** Lower goes first. Equal ranks go in order of arrival.
-- **Important** (`isImportant`): `offline`, the timers' events, `note-due`, `event-soon`, and `battery-low` at or below `CRITICAL_BATTERY`. Only these
+- **Important** (`isImportant`): `offline`, the timers' events, `note-due`, `event-soon`, `claude-permission`, `claude-asks`, and `battery-low` at or below `CRITICAL_BATTERY`. Only these
   show in quiet hours.
 
 ### 4. Which one shows
@@ -177,7 +194,7 @@ While the pointer rests on a capsule, its time stops. When the pointer leaves, i
 `AFTER_HOVER_MS` more (`release`). A press on the capsule opens the island; see [island.md](island.md).
 
 When the timers change (`settle`), a timer's event that is no longer so leaves the screen and the queue: its timer was
-answered in the tab, paused or stopped. So does a note's, once it is answered.
+answered in the tab, paused or stopped. So does a note's or a request's, once it is answered.
 
 When the mode changes (`changeMode`):
 
@@ -200,11 +217,12 @@ one trace (`traceOf`), in this order:
 4. The number of notes whose reminder has no answer.
 5. The running timer that ends first: a ring and the time left. It is drawn again only when its text changes, once a
    minute, and every second in the last minute.
-6. The number of missed events, until the list is cleared.
-7. The music (`musicTrace` in `src/music/state.ts`): a small cover, and moving bars while it plays or a pause icon for
+6. The number of sessions of Claude Code that run. It stands in place of the clock. `claude-running` in `eventsOff` turns it off.
+7. The number of missed events, until the list is cleared.
+8. The music (`musicTrace` in `src/music/state.ts`): a small cover, and moving bars while it plays or a pause icon for
    5 minutes after a pause.
 
-The timers' two, the notes' and the music's are read from those themselves, not from events, so they are right after a restart too.
+The timers' two, the notes', Claude Code's and the music's are read from those themselves, not from events, so they are right after a restart too.
 
 Without a trace, the temperature can stand in the same place, if the Weather tab's setting is on.
 
@@ -228,7 +246,7 @@ the offline trace.
 `describe` gives each event an icon, a tone, a title and a detail line in the chosen language; for `offline`, the
 title says there is no internet and the detail that the connection was lost. A `missed` capsule also has
 a Show button. A press anywhere on the capsule opens the island, at the tab the event is about (`tabOf`); the Show button
-only says so. A button with an action of its own (`act`, `onNotes` or `join` in `CapsuleButton`) does it and leaves the island closed. `describeTrace` and
+only says so. Claude Code's open what they are about inside the tab, too (`src/claude/wanted.ts`). A button with an action of its own (`act`, `onNotes` or `join` in `CapsuleButton`) does it and leaves the island closed. `describeTrace` and
 `describeMissed` do the same for the notch and the missed list.
 
 ## Adding an event
@@ -261,6 +279,7 @@ only says so. A button with an action of its own (`act`, `onNotes` or `join` in 
 | The calendar's event | `Told` in `calendar.rs` | `IslandEvent` in `catalogue.ts` |
 | The weather's events | `Event` in `weather.rs` | `IslandEvent` in `catalogue.ts` |
 | The music's events | `Event` in `music.rs` | `IslandEvent` in `catalogue.ts` |
+| Claude Code's events | `Event` in `claude.rs` | `IslandEvent` in `catalogue.ts` |
 | Turned-off events | `events_off` in `settings.rs` | `eventsOff` in `settings.ts` |
 
 The low limit (20 %) is in `Battery::alarm` in Rust, and in `src/batteries/state.ts` for the rings of the home page.
@@ -270,7 +289,7 @@ The low limit (20 %) is in `Battery::alarm` in Rust, and in `src/batteries/state
 - `signals.rs`: at the start only trouble is told; the battery is told at the low and critical limits
   only; plugging in and out; a computer without a battery; the connection and the lock keys; the JSON names.
 - `queue.test.ts`: duration, rank, covering, instant events, replacing, traces, `ends`, the hidden and
-  quiet modes, waiting while open and being missed, turned-off events, the pointer holding a capsule, and the timers' events and traces.
+  quiet modes, waiting while open and being missed, turned-off events, the pointer holding a capsule, the timers' events and traces, and Claude Code's requests and trace.
 - `weather.test.ts`: what the capsules of the weather say.
 - `timers.test.ts`: what the capsule of a timer says, and what its buttons do.
 
@@ -282,7 +301,7 @@ dispatchEvent(new CustomEvent("island", { detail: { kind: "offline" } }))
 
 ## Known gaps
 
-- Only the computer's, the timers', the calendar's, the notes', the weather's and the music's events exist. Others come with their tabs.
+- Only the computer's, the timers', the calendar's, the notes', the shelf's, the weather's, the music's and Claude Code's events exist. Others come with their tabs.
 - The missed list is lost when the app quits.
 - After a long wait behind the open island, a missed event gets no `missed` capsule when the island
   closes; it shows only in the notch's trace and the missed list.

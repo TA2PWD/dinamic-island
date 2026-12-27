@@ -27,6 +27,7 @@
   --size-icon-button-size: 37px;
   --size-button-icon: 14px;
   --size-tag-height: 16px;
+  --size-row-pin: 12px;
   --size-switch-row-height: 39px;
   --size-switch-width: 32px;
   --size-switch-height: 20px;
@@ -160,6 +161,25 @@
   --size-clipboard-setting-height: 41px;
   --size-clipboard-setting-gap: 6px;
   --size-clipboard-chip-gap: 5px;
+
+  /* The Claude Code tab: what is asked for permission, the usage, and its cards with names on the left. */
+  --size-claude-inset: 10px;
+  --size-claude-inset-side: 14px;
+  --size-claude-line: 1px;
+  --size-claude-bar: 5px;
+  --size-claude-percent: 24px;
+  /* Half a line too many: a longer text is seen to go on. */
+  --size-claude-asked: 99px;
+  --size-claude-tile: 51px;
+  --size-claude-tile-icon: 26px;
+  --size-claude-tile-gap: 9px;
+  --size-claude-names: 81px;
+  --size-claude-tools: 58px;
+  --size-claude-half: 288px;
+  --size-claude-half-gap: 9px;
+  --size-claude-fact-gap: 14px;
+  --size-claude-message: 51px;
+  --size-claude-setting-gap: 7px;
 
   /* The Shelf tab: its cards and the places to drop on. */
   --size-shelf-inset: 9px;
