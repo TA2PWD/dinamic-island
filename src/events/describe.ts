@@ -48,6 +48,9 @@ export interface Description {
   buttons?: CapsuleButton[];
 }
 
+/** Its capsule waits for a press; one without a button opens the island under a resting pointer. */
+export const hasButtons = (event: IslandEvent): boolean => Boolean(describe(event).buttons?.length);
+
 export function describe(event: IslandEvent, hour12 = false): Description {
   switch (event.kind) {
     case "offline":

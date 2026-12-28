@@ -3,7 +3,7 @@ import { runningOf } from "../claude/state.ts";
 import { useClaude } from "../claude/store.ts";
 import { wantFor } from "../claude/wanted.ts";
 import { Capsule } from "../events/Capsule.tsx";
-import { tabOf } from "../events/catalogue.ts";
+import { tabOf, type IslandEvent } from "../events/catalogue.ts";
 import { describeTrace } from "../events/describe.ts";
 import { traceOf } from "../events/queue.ts";
 import { Since } from "../github/Since.tsx";
@@ -42,19 +42,19 @@ export function Island({ settings, start }: { settings: Settings; start: Status 
   const [closed, idle] = useWidth<HTMLDivElement>(SIZES.idle.width);
   const [capsule, capsuleWidth] = useWidth<HTMLDivElement>(SIZES.capsule.width);
   const widths = { idle, capsule: capsuleWidth };
-  const { shape, events, clearMissed, openNow, stayClosed, onPointer, keyboard, takeKeyboard } = useIsland(settings, start, now, widths);
+  const [wanted, setWanted] = useState<Wanted | null>(null);
+  // Opened from a capsule, the island shows the tab the event came from.
+  const showTabOf = (event: IslandEvent) => {
+    const tab = tabOf(event);
+    wantFor(event);
+    wantOnGithub(event);
+    if (tab) setWanted({ tab });
+  };
+  const { shape, events, clearMissed, openNow, stayClosed, onPointer, keyboard, takeKeyboard } = useIsland(settings, start, now, widths, showTabOf);
   const { width, height, radius } = sizeOf(shape, widths);
   const giveKeyboardBack = useCallback(() => takeKeyboard(false), [takeKeyboard]);
-
-  // Opened from a capsule, the island shows the tab the event came from.
-  const [wanted, setWanted] = useState<Wanted | null>(null);
   const openCapsule = () => {
-    const tab = last && tabOf(last.event);
-    if (last) {
-      wantFor(last.event);
-      wantOnGithub(last.event);
-    }
-    if (tab) setWanted({ tab });
+    if (last) showTabOf(last.event);
     openNow();
   };
 

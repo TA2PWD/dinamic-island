@@ -53,14 +53,15 @@ sizes are in `shape.ts` and `regionsFor` already gives its box, but it is not dr
 `useIsland` decides. The island is open when it is not hidden and either:
 
 - **it has the keyboard:** the shortcut, or a press on a text field; see [input.md](input.md), or
-- **the pointer opened it:** the pointer rested on it, or pressed a capsule.
+- **the pointer opened it:** the pointer rested on it or on a capsule without buttons, or pressed a capsule.
 
 The pointer opens and closes it with a timer:
 
 1. While the pointer is on the island, after `openDelayMs` (a setting) the island opens.
 2. When the pointer leaves, after `CLOSE_DELAY_MS` it closes. Coming back before that keeps it open.
-3. Resting on a capsule does not open the island, so the capsule's own button can be pressed. A press on
-   the capsule opens it at once. A button that answers the event keeps it closed under the resting pointer
+3. A capsule without buttons opens the same way, at the tab its event is about (`tabOf`). Resting on one with
+   buttons (`hasButtons` in `describe.ts`) does not open the island, so that they can be pressed. A press on
+   any capsule opens it at once. A button that answers the event keeps it closed under the resting pointer
    (`stayClosed`).
 
 The keyboard overrides the pointer:
@@ -122,8 +123,8 @@ The animations are in `src/assets/styles/island.css`; their durations and curves
   `FRAME_CSS`. A test checks this.
 - **Esc always closes.** Giving the keyboard back closes the island even under a resting pointer;
   otherwise Esc would seem to do nothing.
-- **A capsule waits for a press.** Hovering a capsule holds it instead of opening the island, so that its
-  button can be used.
+- **A capsule with buttons waits for a press.** Hovering it holds it instead of opening the island, so that its
+  buttons can be used. One without buttons opens the island like the notch does.
 - **The open island stays mounted.** Closing does not remove the tabs, so half-written text survives.
   See [tab-framework.md](tab-framework.md).
 

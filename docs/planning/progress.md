@@ -5,6 +5,8 @@ What was done, newest first. One heading per date, a short line for each thing d
 
 ## 2026-12-28
 
+- Resting the pointer on a capsule without buttons opens the island, at the tab of its event (issue #6). One with buttons still waits for a press
+  ([island.md](../systems/island.md#opening-and-closing)).
 - The motion of the Music tab for YouTube Music, chosen by the user and shared with Spotify: the light while a playlist starts, the cover and the words
   giving way to the next, the services side by side, the screens, choosing playlists, the heart ([music.md](../tabs/music.md#motion)). Looked at frame by
   frame in a browser with made-up data; not in the app yet.

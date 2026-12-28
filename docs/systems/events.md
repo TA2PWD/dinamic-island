@@ -203,7 +203,8 @@ When a capsule's time is up (`tick`), the waiting event with the lowest rank sho
 has waited longer than `MAX_WAIT_MS` goes to the missed list instead.
 
 While the pointer rests on a capsule, its time stops. When the pointer leaves, it stays at least
-`AFTER_HOVER_MS` more (`release`). A press on the capsule opens the island; see [island.md](island.md).
+`AFTER_HOVER_MS` more (`release`). A press on the capsule opens the island, and so does resting on one without
+buttons; see [island.md](island.md#opening-and-closing).
 
 When the timers change (`settle`), a timer's event that is no longer so leaves the screen and the queue: its timer was
 answered in the tab, paused or stopped. So does a note's or a request's, once it is answered.
@@ -307,6 +308,7 @@ The low limit (20 %) is in `Battery::alarm` in Rust, and in `src/batteries/state
 - `src/github/state.test.ts`: GitHub's events, what their capsules open, and its trace.
 - `weather.test.ts`: what the capsules of the weather say.
 - `timers.test.ts`: what the capsule of a timer says, and what its buttons do.
+- `describe.test.ts`: which capsules have buttons and so wait for a press.
 
 In a plain browser (`npm run dev`), send an event from the console:
 
