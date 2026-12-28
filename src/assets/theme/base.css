@@ -203,6 +203,19 @@
   --size-github-repo: 36px;
   --size-github-tile: 51px;
   --size-github-tile-icon: 26px;
+  --size-github-line: 1px;
+  --size-github-card: 88px;
+  --size-github-small-icon: 14px;
+  --size-github-commands: 228px;
+  --size-github-command: 32px;
+  --size-github-file: 18px;
+  --size-github-file-count: 36px;
+  --size-github-place: 44px;
+  --size-github-message: 54px;
+  --size-github-note: 52px;
+  --size-github-stands-gap: 6px;
+  --size-github-ticked: 30px;
+  --size-github-branch: 39px;
 
   /* The Shelf tab: its cards and the places to drop on. */
   --size-shelf-inset: 9px;

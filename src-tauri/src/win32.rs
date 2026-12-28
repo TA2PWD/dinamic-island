@@ -81,6 +81,10 @@ use windows::Win32::System::DataExchange::{
     AddClipboardFormatListener, CloseClipboard, EmptyClipboard, GetClipboardData, GetClipboardOwner, IsClipboardFormatAvailable, OpenClipboard,
     RegisterClipboardFormatW, SetClipboardData,
 };
+use windows::Win32::System::JobObjects::{
+    AssignProcessToJobObject, CreateJobObjectW, JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE, JOBOBJECT_EXTENDED_LIMIT_INFORMATION,
+    JobObjectExtendedLimitInformation, SetInformationJobObject, TerminateJobObject,
+};
 use windows::Win32::System::Memory::{GMEM_MOVEABLE, GlobalAlloc, GlobalLock, GlobalSize, GlobalUnlock};
 use windows::Win32::System::Ole::{
     CF_DIB, CF_HDROP, CF_UNICODETEXT, DROPEFFECT, DROPEFFECT_COPY, DROPEFFECT_NONE, DoDragDrop, IDropSource, IDropSource_Impl, IDropTarget,
@@ -314,6 +318,42 @@ pub fn started(process: u32) -> Option<u64> {
         read.ok()?;
         // One that has ended can still be asked for while someone holds on to it.
         (end.dwLowDateTime == 0 && end.dwHighDateTime == 0).then_some(u64::from(start.dwHighDateTime) << 32 | u64::from(start.dwLowDateTime))
+    }
+}
+
+/// A program together with everything it starts, so that all of it can be ended.
+pub struct Job(HANDLE);
+
+// SAFETY: a handle of a job is not bound to a thread.
+unsafe impl Send for Job {}
+unsafe impl Sync for Job {}
+
+impl Job {
+    /// `with_us`: it ends when the island does, however that comes about.
+    pub fn new(with_us: bool) -> std::io::Result<Self> {
+        let job = Self(unsafe { CreateJobObjectW(None, None) }?);
+        if with_us {
+            let mut limits = JOBOBJECT_EXTENDED_LIMIT_INFORMATION::default();
+            limits.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+            let size = size_of_val(&limits) as u32;
+            unsafe { SetInformationJobObject(job.0, JobObjectExtendedLimitInformation, (&raw const limits).cast(), size) }?;
+        }
+        Ok(job)
+    }
+
+    /// What it has started before this is left out, so it is called right after the start.
+    pub fn take(&self, program: &std::process::Child) -> std::io::Result<()> {
+        Ok(unsafe { AssignProcessToJobObject(self.0, HANDLE(program.as_raw_handle())) }?)
+    }
+
+    pub fn end(&self) {
+        let _ = unsafe { TerminateJobObject(self.0, 1) };
+    }
+}
+
+impl Drop for Job {
+    fn drop(&mut self) {
+        let _ = unsafe { CloseHandle(self.0) };
     }
 }
 

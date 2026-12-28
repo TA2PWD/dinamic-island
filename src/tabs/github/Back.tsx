@@ -7,7 +7,7 @@ interface Props {
   /** Beside the title. An error is red. */
   note?: string;
   /** After the note, and never cut short. */
-  noteEnd?: string | null;
+  noteEnd?: ReactNode;
   isError?: boolean;
   onBack: () => void;
   children?: ReactNode;

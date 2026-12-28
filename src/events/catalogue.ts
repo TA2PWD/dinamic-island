@@ -37,6 +37,8 @@ export type IslandEvent =
   | { kind: "github-mention"; thing: string; repo: string; number: number; who: string }
   /** `mine`: assigned to the user, and not only new. */
   | { kind: "github-issue"; thing: string; repo: string; number: number; title: string; mine: boolean }
+  /** A command of a repo on the computer broke. `command`: what it is known by in src/repos/state.ts. */
+  | { kind: "github-command"; command: number; name: string; project: string; code: number | null }
   | { kind: "music-started"; title: string; artist: string }
   | { kind: "music-paused"; title: string }
   /** Made by the queue: what came while the island could not show it. */
@@ -88,6 +90,7 @@ export const RULES: Record<Kind, Rule> = {
   "github-mention": { seconds: 8, kept: true },
   "github-issue": { seconds: 6, kept: true },
   "github-merged": { seconds: 4, kept: true },
+  "github-command": { seconds: 8, kept: true },
   "music-started": { seconds: 4, passing: true, ends: "music-paused" },
   "music-paused": { seconds: 2, passing: true, ends: "music-started" },
   missed: { seconds: 8 },
@@ -124,6 +127,7 @@ export function rank(event: IslandEvent): number {
       return 3;
     case "claude-done":
     case "claude-stopped":
+    case "github-command":
       return 3.4;
     case "claude-full":
     case "claude-renewed":

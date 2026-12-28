@@ -21,9 +21,8 @@ It is built in two stages:
 
 1. **GitHub**, built on 2026-12-28: signing in, Assigned to me, Actions, Issues, PRs, Choosing repos, and the events. See
    [How it works](#how-it-works) and [To try](#to-try).
-2. **The computer**, not built: Repos and Repo detail, Repo folders, cloning, commits, branches and the commands.
-
-Until the second stage, the Repos chip is not there, and the repo button opens Choosing repos.
+2. **The computer**, written on 2026-12-28: Repos and Repo detail, Repo folders, cloning, commits, branches and the commands.
+   See [The computer](#the-computer).
 
 ## Figma
 
@@ -87,9 +86,12 @@ Issues assigned to the user and issues they opened. A choice in Account adds tho
 
 One card per chosen repo, with its owner.
 
-- For a repo on the computer, the card shows the branch and its state, such as "dev running" (green) or
-  "4 behind" (blue).
-- A repo not on the computer says "Not on the computer, clone".
+- For a repo on the computer, the card shows the branch and its state: "dev running" (green), "4 behind" (blue), "2 not pushed" or
+  "3 changes", the first of these that holds.
+- A repo not on the computer says "Not on the computer, clone". A click clones it. While it is being cloned the card shows how far it is
+  ("Cloning, 42%", orange), and hovering it shows a button that stops it. When it did not work, the reason stands in place of the owner, and
+  "Did not work, try again" (red) under it; a click tries again.
+- With the switch in Repo folders on, the repos on the computer that are not among the user's on GitHub come after the others.
 - Hovering a card shows quick buttons: open the code, open the folder, pull, and open on GitHub.
 - A click opens the repo's detail.
 - The last card is Choose repo, which opens [Choosing repos](#other-screens).
@@ -103,7 +105,11 @@ Opened by a click on a repo card. Everything here runs locally.
 - On the left, the changed files with the lines added and removed, or "new". Under them, the branch
   button and Commit.
 - On the right, the commands in the repo's `package.json`. A running command shows its port and how long
-  it has run (such as "1420, 6 min") and a stop button; the others show a run button.
+  it has run (such as "1420, 6 min") and a stop button; the others show a run button. The commands of a `package.json` in a folder of the
+  repo stand under those of its root, with the folder before them ("web: dev").
+- When GitHub has new commits and there is nothing to push, Pull stands in place of Push. Without changes, Commit is dimmed.
+- When a push or a pull did not work, a yellow row over the cards says why, until the next try. When both sides have commits of their own, it
+  offers the terminal, where they are joined.
 
 ### Other screens
 
@@ -122,12 +128,25 @@ Opened by a click on a repo card. Everything here runs locally.
 | Whole command | While the pointer is on a command in Repo detail, the card on the left shows it whole in place of the changed files |
 | Committing | Shows which files go in. A field for the message, the changed files each with a tick, and a switch to push after the commit (drawn on). Button: Commit |
 | Switching branch | Asks first when there are changes not committed. One row per branch; the current one says "you are here now", and hovering another shows Stash and switch. A yellow note says, for example, "3 changes not committed. They are stashed while switching, and come back when you return to main". Button: New branch |
+| New branch | Opened by the button on Switching branch. A field for the name; a yellow note says that the changes not committed come along to the new branch. What is wrong with the name is said here. "For now the branch is only on the computer. Push puts it on GitHub, too." Button: Create |
+| Where to clone | Only when there is more than one repo folder. One row per folder; hovering one shows Clone here. Button: Add folder |
 | Command running | Shows the last lines of the output, the repo and how long it has run. "It keeps running when the island closes. If it errors, you are told." Buttons: Open in browser and Stop |
+| Command broke | The same screen once a command has ended by an error: "exit 1" in red, the end of the output, how long it ran and when it stopped. Button: Run again. Opened by the capsule and by the command's row |
+| No repo folder | A card in place of the repos, and in Repo folders, while the list of folders is empty: "Add the folder your repos are in, and those on the computer show here." Button: Add folder |
+| No git | A card in place of the repos when `git` is not found. Button: Open the download page |
 | Repo folders | Repos on the computer are searched for here. One row per folder with the number of repos in it and a remove button. A switch: also show repos not on GitHub. "Removing a folder from the list does not delete it." Button: Add folder |
 
 ### The top buttons
 
 The repo button opens Repo folders, the account button opens Account, and the Choose repo card opens Choosing repos.
+
+### Motion
+
+- **The screens** slide: a deeper one comes from the right, going back from the left ([`Swap`](../systems/ui.md#components)).
+- **The buttons of a repo card** fade in and rise a little under the pointer, while the owner and the state fade out.
+- **The yellow note** over the repos and over Repo detail opens and pushes the cards down; when it goes, they come up again.
+- **A cloned repo** keeps the place of its card, and how it stands fades in where the progress was. The next time Repos opens, it stands among those on the
+  computer.
 
 ### Not in Figma
 
@@ -202,10 +221,16 @@ There are three ways. Each gives a token, and everything after that is the same.
 - Which issues and pull requests are listed changes neither Assigned to me nor the events.
 - Closing an issue does not ask: it is sent after 5 seconds, and Undo stops it before that. When the app quits within them, it is not closed.
 - A push goes with the sign-in `git` already has, not with the island's token. The island never forces a push.
+- Pushing a branch that is not on GitHub yet puts it there without asking (`git push -u`).
+- All changed files are ticked for a commit, new ones too.
+- A clone goes into the only repo folder. With more than one the island asks which; without any, a folder is added first. The list of folders is
+  empty at first.
+- A new branch takes the changes that are not committed along.
 - A pull is `git pull --ff-only`: it never makes a merge by itself.
 - Changes set aside while switching branch come back when the user returns to that branch from the island. If they do not fit any more, they
   stay in the stash and the island says so.
 - A `package.json` command runs at a press, without asking; its full text shows while the pointer is on its row.
+- `package.json` is looked for in the repo and two folders deep, not in `node_modules` nor in hidden folders.
 - The code opens in VS Code, the terminal in Windows Terminal and the folder in File Explorer.
 
 ## Events
@@ -220,6 +245,7 @@ Drawn on the Closed island page (`0:1`); how they are shown is in [events.md](..
 | Review request | `github-review` | Someone asks the user for a review | 8 s | If the user says Later, it stays in Assigned to me |
 | Mention | `github-mention` | Someone mentions the user | 8 s | Reply opens Writing a comment |
 | New issue | `github-issue` | An issue is assigned to the user | 6 s | All new issues can be turned on in Account |
+| Command broke | `github-command` | A `package.json` command the island runs ends by an error | 8 s | Output opens the end of its output. One that the user stops is not told |
 | PR merged | `github-merged` | The user's pull request is merged | 4 s | Not told when the user merged it from the island |
 
 - During quiet hours none of them shows; they go to the missed list.
@@ -232,6 +258,10 @@ Drawn on the Closed island page (`0:1`); how they are shown is in [events.md](..
 |---|---|
 | [`github_api.rs`](../../src-tauri/src/github_api.rs) | What is asked of GitHub and how its answers are read. Its tests need no network |
 | [`github.rs`](../../src-tauri/src/github.rs) | `All`: what is known, what waits, and what is told, without Windows or the network. `Keeper`: signing in, reading, sending |
+| [`repos.rs`](../../src-tauri/src/repos.rs) | The repos on the computer. `All`: what is known, without Windows. `Keeper`: looking, cloning, asking, running |
+| [`git.rs`](../../src-tauri/src/git.rs) | What is asked of `git`. Its tests make repos of their own and need no network |
+| [`scripts.rs`](../../src-tauri/src/scripts.rs) | The commands of a `package.json`, and running them |
+| [`src/repos/`](../../src/repos/) | The repos on the computer as the web side reads them, and their texts |
 | [`src/github/`](../../src/github/) | The state as the web side reads it, its texts, and what a capsule opens in the tab (`wanted.ts`) |
 | [`src/tabs/github/`](../../src/tabs/github/) | The screens, one file for each view; `GithubPanel.tsx` picks one |
 | [`github.css`](../../src/assets/styles/tabs/github.css) | Their styles |
@@ -243,6 +273,27 @@ Drawn on the Closed island page (`0:1`); how they are shown is in [events.md](..
   less than 7 days old.
 - **A merged pull request** stays in PRs for 14 days.
 - **The end of a log** is the last 60 lines up to the error of the step that broke. GitHub deletes logs after a time; then the screen says so.
+
+### The computer
+
+- **Kept on disk:** `repos.json` in the app's folder holds the repo folders and the switch in Repo folders. All else is read anew.
+- **Finding repos:** each folder is looked through three folders deep, without hidden folders and `node_modules`. A repo inside another is not looked for.
+- **Reading:** all repos when Repos is shown and every 30 s while it is; an open repo every 10 s; four at a time. Nothing is read while the island is closed. `git status`
+  of one repo took 93 ms.
+- **What belongs to GitHub** is told by the address of the repo's `origin`.
+- **One thing at a time** is done in a repo. After it, the repo is read again.
+- **Where both sides have commits**, the island asks GitHub for them once a push or a pull was refused, so that it can say how many there are.
+- **New commits on GitHub** are asked for (`git fetch`) while a repo is on the screen, in Repos or in its detail, at most every 5 minutes for each; so "4 behind" may be that old.
+  The user chose this on 2026-12-28 after it was measured: one that brings nothing new takes 0.8 s and 1.5 KB. It never opens a window to sign in, runs no hook, and is ended after 20 s. A repo whose own
+  settings name a program to reach the other side, such as `core.sshCommand`, is not asked; Pull still works there. What the user asks for meanwhile
+  waits for it.
+- **Stashes:** what is set aside while switching is a stash whose name says the island and the branch. Only such a one is brought back.
+- **The package manager** is the one `package.json` names or whose lock file is there: npm, pnpm, yarn or bun. It is started by its full path.
+- **A command** and all it starts are in one job of Windows, which ends them when it is stopped and when the island ends. Its last lines are kept; the port
+  comes from the first address of this computer it writes.
+- **Run again**, a command keeps its number, so a capsule or a row of the missed list still opens it.
+- **`git` gets no terminal**, so it asks nothing there. For a clone, a pull or a push the window of its own sign-in may open; without one it fails as
+  "GitHub did not allow it".
 
 ## Settings
 
@@ -271,6 +322,15 @@ The user tried device sign-in, a pasted token and disconnecting. The rest is tri
 - Merging a pull request of someone else. Reading them was tried.
 - The trace of a run in the notch with a run from GitHub; it was seen with sample data only.
 - No internet, waking from sleep, a repo that needs the approval of its organisation, and a computer without `gh`.
+
+The computer was tried on 2026-12-28 in a copy of the app with data of its own, with a repo and a second side made for it: committing some of the files, switching with changes set
+aside and back, a new branch and pushing it, a push and a pull refused because both sides had commits, cloning a public repo and one that is there already, a
+command with its port and output, one that broke, stopping, running again, and that a command ends with the island; new commits found without a press, and pulling them. Not tried yet:
+
+- Adding a folder by its window, the buttons that open the code, the folder, the terminal and the browser.
+- Pushing to GitHub itself, a clone of a private repo or a large one, and stopping a clone.
+- The capsule of a command that broke in the real app; it was seen with sample data only.
+- A computer without `git`.
 
 ## Open questions
 

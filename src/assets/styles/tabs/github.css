@@ -767,6 +767,587 @@
       }
     }
   }
+
+  /* Something to know before going on. */
+  .note {
+    display: flex;
+    min-height: var(--size-github-place);
+    flex: none;
+    align-items: center;
+    gap: var(--size-space-md);
+    padding: var(--size-space-xs) var(--size-space-lg);
+    border-radius: var(--size-radius-lg);
+    background: var(--tone-soft);
+    color: var(--tone);
+    font: var(--text-caption-medium);
+
+    > span {
+      min-width: 0;
+      flex: 1;
+      overflow-wrap: anywhere;
+    }
+
+    .button {
+      margin-inline-end: calc(-1 * var(--size-space-sm));
+    }
+
+    /* The only one on its screen, it has more room. */
+    :is(.branches, .line) + & {
+      min-height: var(--size-github-note);
+    }
+  }
+
+  .note-place {
+    display: grid;
+    flex: none;
+    grid-template-rows: 0fr;
+
+    /* Closed, it takes up no gap either. */
+    margin-block-end: calc(-1 * var(--size-space-sm));
+    opacity: 0;
+    transition: grid-template-rows var(--motion-note), margin var(--motion-note), opacity var(--motion-hover);
+
+    > div {
+      display: grid;
+      overflow: hidden;
+      min-height: 0;
+      align-items: end;
+    }
+
+    &[data-open] {
+      grid-template-rows: 1fr;
+      margin-block-end: 0;
+      opacity: 1;
+    }
+  }
+
+  /* The repos on the computer, as cards. */
+  .repos {
+    flex: 1;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-auto-rows: var(--size-github-card);
+    gap: var(--size-space-sm);
+  }
+
+  .repo {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    padding: var(--size-space-md) var(--size-space-lg);
+    border-radius: var(--size-radius-lg);
+    background: var(--color-background-card);
+
+    > strong,
+    > .owner,
+    .stands > span,
+    .absent > span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    > p {
+      display: flex;
+      align-items: center;
+      gap: var(--size-github-stands-gap);
+      margin-top: auto;
+      font: var(--text-caption-medium);
+      white-space: nowrap;
+
+      .icon {
+        width: var(--size-github-small-icon);
+        height: var(--size-github-small-icon);
+        flex: none;
+      }
+
+      small {
+        flex: none;
+      }
+    }
+
+    .absent {
+      color: var(--color-text-secondary);
+    }
+
+    &[data-tone] .absent {
+      color: var(--tone);
+    }
+
+    .press {
+      position: absolute;
+      inset: 0;
+      border: 0;
+      border-radius: var(--size-radius-lg);
+      background: none;
+
+      &:focus-visible {
+        outline: var(--size-border-focus) solid var(--color-border-focus);
+        outline-offset: calc(-1 * var(--size-border-focus));
+      }
+    }
+
+    .quick,
+    .quit {
+      position: absolute;
+      z-index: 1;
+      display: flex;
+      gap: var(--size-space-sm);
+      inset-block-end: var(--size-space-md);
+      opacity: 0;
+      transition: opacity var(--motion-hover), translate var(--motion-hover), visibility var(--motion-hover);
+      translate: 0 var(--size-space-xs);
+      visibility: hidden;
+
+      /* A press between the buttons is one on the card. */
+      pointer-events: none;
+
+      .icon-button {
+        pointer-events: auto;
+        background-color: var(--color-fill-selected);
+      }
+    }
+
+    .quick {
+      inset-inline-start: var(--size-space-lg);
+    }
+
+    .quit {
+      inset-inline-end: var(--size-space-md);
+    }
+
+    > .owner,
+    > p {
+      transition: opacity var(--motion-hover);
+    }
+
+    &:is(:hover, :focus-within) {
+      background: var(--color-fill-hover);
+
+      .quick,
+      .quit {
+        opacity: 1;
+        translate: none;
+        visibility: visible;
+      }
+
+      &:has(.quick) > :is(.owner, p) {
+        opacity: 0;
+      }
+    }
+
+    /* Just cloned: the card stays, and how the repo stands comes in place of how far it was. */
+    &[data-cloned] > :is(.owner, p) {
+      animation: repo-in var(--motion-tab-in);
+    }
+  }
+
+  .choose {
+    display: flex;
+    width: 100%;
+    height: 100%;
+    align-items: center;
+    justify-content: center;
+    gap: var(--size-space-sm);
+    border: var(--size-github-line) dashed var(--color-text-secondary);
+    border-radius: var(--size-radius-lg);
+    background: none;
+    color: var(--color-text-secondary);
+    font: var(--text-label-medium);
+
+    &:hover {
+      background: var(--color-fill-hover);
+      color: var(--color-text-primary);
+    }
+
+    &:focus-visible {
+      outline: var(--size-border-focus) solid var(--color-border-focus);
+      outline-offset: calc(-1 * var(--size-border-focus));
+    }
+  }
+
+  .local {
+    display: flex;
+    min-height: 0;
+    flex: 1;
+    gap: var(--size-space-sm);
+  }
+
+  .changes {
+    display: flex;
+    flex-direction: column;
+    gap: var(--size-space-sm);
+
+    > ul {
+      flex: 1;
+      gap: var(--size-space-sm);
+    }
+
+    li {
+      display: flex;
+      height: var(--size-github-file);
+      align-items: center;
+      gap: var(--size-space-sm);
+    }
+
+    code {
+      flex: none;
+      font: var(--text-code-medium);
+
+      &[data-tone] {
+        color: var(--tone);
+      }
+    }
+
+    /* The start of a long path is cut off, and not the name of the file. */
+    li > :first-child {
+      overflow: hidden;
+      min-width: 0;
+      flex: 1;
+      direction: rtl;
+      text-align: left;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .last {
+      min-width: var(--size-github-file-count);
+      text-align: end;
+
+      &:not([data-tone]) {
+        color: var(--color-text-secondary);
+      }
+    }
+
+    footer {
+      display: flex;
+      flex: none;
+      gap: var(--size-space-sm);
+
+      .button:first-child {
+        min-width: 0;
+        flex: 0 1 auto;
+      }
+    }
+
+    .cut {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+
+  .whole {
+    gap: var(--size-space-sm);
+    overflow-y: auto;
+    scrollbar-width: none;
+
+    code {
+      font: var(--text-code-medium);
+      overflow-wrap: anywhere;
+    }
+  }
+
+  .commands {
+    display: flex;
+    width: var(--size-github-commands);
+    flex: none;
+    flex-direction: column;
+    gap: var(--size-space-xs);
+    padding: var(--size-space-md) var(--size-space-sm);
+
+    > strong,
+    > small {
+      padding-inline: var(--size-space-sm);
+    }
+  }
+
+  .command {
+    position: relative;
+    display: flex;
+    height: var(--size-github-command);
+    align-items: center;
+    gap: var(--size-space-sm);
+    padding-inline: var(--size-space-sm);
+    border-radius: var(--size-radius-sm);
+
+    &:is(:hover, :focus-within) {
+      background: var(--color-fill-hover);
+    }
+
+    code {
+      overflow: hidden;
+      min-width: 0;
+      flex: 1;
+      font: var(--text-code-medium);
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    small {
+      flex: none;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .press {
+      position: absolute;
+      inset: 0;
+      border: 0;
+      border-radius: var(--size-radius-sm);
+      background: none;
+
+      &:focus-visible {
+        outline: var(--size-border-focus) solid var(--color-border-focus);
+        outline-offset: calc(-1 * var(--size-border-focus));
+      }
+    }
+
+    .icon-button {
+      --size-icon-button-size: var(--size-github-small-icon);
+
+      z-index: 1;
+      background-color: transparent;
+
+      /* Larger to press than it looks. */
+      &::before {
+        position: absolute;
+        width: var(--size-github-command);
+        height: var(--size-github-command);
+        content: "";
+      }
+
+      .icon {
+        width: var(--size-github-small-icon);
+        height: var(--size-github-small-icon);
+      }
+    }
+  }
+
+  .folders {
+    display: flex;
+    min-height: 0;
+    flex: 1;
+    flex-direction: column;
+    gap: var(--size-space-sm);
+
+    > small {
+      flex: none;
+      padding-inline: var(--size-space-lg);
+    }
+
+    > .switch-row {
+      padding-inline: var(--size-space-lg);
+    }
+  }
+
+  :is(.folders > ul, .places) {
+    gap: var(--size-space-sm);
+  }
+
+  .folder {
+    display: flex;
+    height: var(--size-github-place);
+    align-items: center;
+    gap: var(--size-space-md);
+    padding-inline: var(--size-space-lg) var(--size-space-sm);
+    border-radius: var(--size-radius-md);
+    background: var(--color-background-card);
+
+    > .icon {
+      flex: none;
+      color: var(--color-text-secondary);
+    }
+
+    code {
+      overflow: hidden;
+      min-width: 0;
+      flex: 1;
+      font: var(--text-code-medium);
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    small {
+      flex: none;
+    }
+
+    .icon-button {
+      background-color: transparent;
+      color: var(--color-text-secondary);
+    }
+  }
+
+  .places .folder {
+    small {
+      padding-inline-end: var(--size-space-sm);
+    }
+
+    .button {
+      display: none;
+    }
+
+    &:is(:hover, :focus-within) {
+      background: var(--color-fill-hover);
+
+      .button {
+        display: flex;
+      }
+
+      small {
+        display: none;
+      }
+    }
+  }
+
+  .line {
+    height: var(--size-github-message);
+    flex: none;
+    padding-inline: var(--size-space-lg);
+    background: var(--color-fill-selected);
+  }
+
+  .ticked {
+    display: flex;
+    gap: var(--size-space-lg);
+
+    > ul {
+      flex: 1;
+      gap: 0;
+    }
+
+    li button {
+      display: flex;
+      width: 100%;
+      height: var(--size-github-ticked);
+      align-items: center;
+      gap: var(--size-space-sm);
+      padding: 0;
+      border: 0;
+      border-radius: var(--size-radius-xs);
+      background: none;
+      color: var(--color-text-secondary);
+
+      .icon {
+        width: var(--size-github-file);
+        height: var(--size-github-file);
+        flex: none;
+      }
+
+      &[aria-checked="true"] {
+        color: var(--color-text-primary);
+
+        .icon {
+          color: var(--color-status-success);
+        }
+      }
+
+      &:focus-visible {
+        outline: var(--size-border-focus) solid var(--color-border-focus);
+        outline-offset: calc(-1 * var(--size-border-focus));
+      }
+    }
+
+    code {
+      overflow: hidden;
+      min-width: 0;
+      direction: rtl;
+      font: var(--text-code-medium);
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .switch-row {
+      width: auto;
+      height: var(--size-switch-height);
+      align-self: center;
+      padding: 0;
+      border-radius: var(--size-radius-xs);
+      background: none;
+    }
+  }
+
+  .branches {
+    flex: 1;
+
+    li {
+      display: flex;
+      height: var(--size-github-branch);
+      align-items: center;
+      gap: var(--size-space-md);
+      padding-inline: var(--size-space-md) var(--size-space-xs);
+      border-radius: var(--size-radius-md);
+
+      > .icon {
+        flex: none;
+        color: var(--color-text-secondary);
+      }
+
+      &[data-tone] > .icon {
+        color: var(--tone);
+      }
+
+      strong {
+        overflow: hidden;
+        min-width: 0;
+        flex: 1;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      small {
+        flex: none;
+        padding-inline-end: var(--size-space-sm);
+      }
+
+      .button {
+        display: none;
+      }
+
+      &:is(:hover, :focus-within) {
+        background: var(--color-fill-hover);
+
+        .button {
+          display: flex;
+        }
+
+        small:has(+ .button) {
+          display: none;
+        }
+      }
+    }
+  }
+
+  .under {
+    padding-inline: var(--size-space-lg);
+  }
+
+  .output {
+    display: flex;
+    flex-direction: column;
+    gap: var(--size-space-sm);
+
+    pre {
+      min-height: 0;
+      flex: 1;
+      overflow: auto;
+      font: var(--text-code-medium);
+      overflow-wrap: anywhere;
+      scrollbar-width: none;
+      user-select: text;
+      white-space: pre-wrap;
+    }
+
+    span[data-tone] {
+      color: var(--tone);
+    }
+
+    span[data-aside] {
+      color: var(--color-text-secondary);
+    }
+
+    small {
+      flex: none;
+    }
+  }
 }
 
 @property --github-above {
@@ -779,6 +1360,13 @@
   inherits: false;
   initial-value: 0px;
   syntax: "<length>";
+}
+
+@keyframes repo-in {
+  from {
+    opacity: 0;
+    translate: 0 var(--size-space-xs);
+  }
 }
 
 @keyframes github-more {

@@ -101,7 +101,7 @@ function without(state: EventState, gone: (event: IslandEvent) => boolean): Even
 
 const withoutKind = (state: EventState, kind: Kind) => without(state, (event) => event.kind === kind);
 
-const thingOf = (event: IslandEvent) => ("thing" in event ? event.thing : "id" in event ? event.id : "key" in event ? event.key : "note" in event ? event.note : "request" in event ? event.request : "session" in event ? event.session : "item" in event ? event.item : null);
+const thingOf = (event: IslandEvent) => ("thing" in event ? event.thing : "id" in event ? event.id : "key" in event ? event.key : "note" in event ? event.note : "request" in event ? event.request : "session" in event ? event.session : "item" in event ? event.item : "command" in event ? event.command : null);
 
 /** Two events tell of the same thing; two timers are two things, and so are two events of the calendar or two notes. */
 const same = (a: IslandEvent, b: IslandEvent) => a.kind === b.kind && thingOf(a) === thingOf(b);

@@ -614,3 +614,14 @@ Decisions taken before this file existed carry the date it was written, 2026-12-
 - **Reason:** The user wants the volume they see in the player. Falling back to the mixer would turn a second volume without saying so. The price:
   Spotify needs a connected account with Premium.
 - **See:** [music.md](../tabs/music.md#the-volume)
+
+## 053: The repos on the computer are worked on with `git` itself
+
+- **Date:** 2026-12-28
+- **Situation:** The island shows the repos on the computer and commits, pushes, pulls and switches branches in them. It could do so with a library, or
+  with the `git` that is installed.
+- **Decision:** It runs `git`. Commands of a `package.json` run through the package manager of the repo, tied to the island by a job of Windows, so that
+  they end with it. The island never forces a push, never merges by itself, and touches only repos it found in the folders the user added.
+- **Reason:** `git` brings the sign-in, the hooks and the settings the user already has, and who has repos has `git`. A commit from the island is then the same as one
+  from the terminal. Where both sides have commits of their own, only the user can say how they are joined, so the island offers the terminal.
+- **See:** [github.md](../tabs/github.md#the-computer)

@@ -39,6 +39,9 @@
   /* The light that runs along the progress bar until the song begins. */
   --motion-wait: 1.4s ease-in-out infinite;
 
+  /* A note that pushes what is under it down. */
+  --motion-note: 280ms cubic-bezier(0.2, 0, 0, 1);
+
   /* The dot of a locked list lights up once, when its row has come. */
   --motion-shine: 700ms ease-out 220ms;
 

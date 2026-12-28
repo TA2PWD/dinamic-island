@@ -102,13 +102,28 @@ pub fn editor_with(project: &str) -> Option<isize> {
     window_for(&win32::windows_of(&EDITORS), project)
 }
 
-/// By their full path: a program of the same name in the folder is not started.
+/// A terminal in the folder, with nothing running in it.
+pub fn open_terminal(folder: &Path) -> io::Result<()> {
+    terminal_with(folder, &["-NoExit"])
+}
+
+/// The folder in VS Code.
+pub fn open_code(folder: &Path) -> io::Result<()> {
+    let code = win32::program_for("vscode").ok_or(io::ErrorKind::NotFound)?;
+    Command::new(code).arg(folder).current_dir(folder).env_remove("CLAUDECODE").spawn().map(drop)
+}
+
 fn terminal(folder: &Path, with: &With) -> io::Result<()> {
+    terminal_with(folder, &["-NoExit", "-EncodedCommand", &encoded(&command(with))])
+}
+
+/// By their full path: a program of the same name in the folder is not started.
+fn terminal_with(folder: &Path, args: &[&str]) -> io::Result<()> {
     let place = |name: &str, rest: &str| std::env::var_os(name).map(|place| PathBuf::from(place).join(rest));
     let shell = place("SystemRoot", r"System32\WindowsPowerShell\v1.0\powershell.exe").ok_or(io::ErrorKind::NotFound)?;
     let run = |start: &mut Command| {
         // A session that is started out of another one, as when the island itself was, refuses to run.
-        start.args(["-NoExit", "-EncodedCommand", &encoded(&command(with))]).current_dir(folder).env_remove("CLAUDECODE").spawn().map(drop)
+        start.args(args).current_dir(folder).env_remove("CLAUDECODE").spawn().map(drop)
     };
     let tab = place("LOCALAPPDATA", r"Microsoft\WindowsApps\wt.exe").map(|wt| run(Command::new(wt).args(["-d", "."]).arg(&shell)));
     match tab {
@@ -119,8 +134,7 @@ fn terminal(folder: &Path, with: &With) -> io::Result<()> {
 }
 
 fn editor(folder: &Path, with: &With) -> io::Result<()> {
-    let code = win32::program_for("vscode").ok_or(io::ErrorKind::NotFound)?;
-    Command::new(code).arg(folder).current_dir(folder).env_remove("CLAUDECODE").spawn()?;
+    open_code(folder)?;
     // The address goes to the window that was used last, so the folder has to be there first.
     let project = folder.file_name().unwrap_or(folder.as_os_str()).to_string_lossy();
     for _ in 0..EDITOR_LOOKS {

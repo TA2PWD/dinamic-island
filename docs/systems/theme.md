@@ -116,7 +116,7 @@ The files have English names. The Figma names they come from:
 `permission`, `session`, `tool`, `agent`, `history`, `editor` and `context` come from the Claude Code page (`82:1139`: `claude/onay`, `oturum`, `araç`, `ajan`, `geçmiş`,
 `editör`, `bağlam`), `terminal` from the SSH page.
 
-`pull-request`, `issue`, `mention`, `passed`, `broken`, `running`, `merged`, `comment`, `repo`, `lock` and `window` come from the GitHub page (`60:757`), most of
+`pull-request`, `issue`, `mention`, `passed`, `broken`, `running`, `merged`, `comment`, `repo`, `lock`, `window`, `branch`, `code`, `pull`, `push`, `run` and `end` come from the GitHub page (`60:757`), most of
 them from its Parts section.
 
 `computer`, `headphones` and `mouse` come from the Home page's Parts section (`23:703`).

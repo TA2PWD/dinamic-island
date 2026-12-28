@@ -14,6 +14,7 @@ import { loadStatus } from "./island/useStatus.ts";
 import { startMusic, startSpotify, startYouTube } from "./music/store.ts";
 import { loadSettings, loadWindowsLanguage } from "./settings.ts";
 import { startNotes } from "./notes/store.ts";
+import { startRepos } from "./repos/store.ts";
 import { startShelf } from "./shelf/store.ts";
 import { startTimers } from "./timers/store.ts";
 import { mark, markFrames, startTrace } from "./trace.ts";
@@ -44,6 +45,7 @@ const [settings, start, windowsLanguage] = await Promise.all([
   startYouTube(),
   startCalendar(),
   startGithub(),
+  startRepos(),
   startGoogle(),
   startClaude(),
   startClipboard(),

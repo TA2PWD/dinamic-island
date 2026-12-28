@@ -12,6 +12,10 @@ What was done, newest first. One heading per date, a short line for each thing d
   not the one in Windows ([decision 052](decisions.md#052-the-volume-is-the-one-inside-the-player)). Looked at in a browser with made-up data; not in the app yet.
 - A song of YouTube Music goes on again after its player closed: Play stayed dimmed, because Windows listed the closed player a moment longer.
 - The example tab was removed (issue #5). How a tab is made is in [tab-framework.md](../systems/tab-framework.md#adding-a-tab).
+- The GitHub tab, its second stage: the repos on the computer with how they stand, cloning, commits, branches, pulling and
+  pushing, the commands of `package.json` with their output, and the event of one that breaks
+  ([decision 053](decisions.md#053-the-repos-on-the-computer-are-worked-on-with-git-itself)). The screens that were missing were drawn first and approved; its motion and how often GitHub is
+  asked for new commits were chosen by the user.
 - The GitHub tab, its first stage: three ways of signing in, what waits for the user, Actions with the log of a broken run, issues, pull requests with
   merging, choosing repos, six events and the trace of a run ([decision 050](decisions.md#050-github-is-read-with-a-token-from-one-of-three-places)).
   Tried in the real app, signing in in all three ways by the user; [what is left to try](../tabs/github.md#to-try).

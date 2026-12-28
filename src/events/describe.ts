@@ -211,6 +211,14 @@ export function describe(event: IslandEvent, hour12 = false): Description {
       };
     case "github-merged":
       return { icon: "merged", tone: "notification", title: t("github.event.merged"), detail: t("github.event.numbered", event) };
+    case "github-command":
+      return {
+        icon: "tool",
+        tone: "error",
+        title: t("github.local.stoppedEvent", { name: event.name }),
+        detail: event.code === null ? event.project : `${event.project}, ${t("github.local.exit", { code: event.code })}`,
+        buttons: [{ label: t("github.local.output") }],
+      };
     case "music-started":
       return { icon: "play", tone: "music", title: event.title, detail: event.artist };
     case "music-paused":

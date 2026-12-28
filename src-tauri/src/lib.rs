@@ -15,6 +15,7 @@ mod clipboard;
 mod files;
 mod formats;
 mod geometry;
+mod git;
 mod github;
 mod github_api;
 mod google;
@@ -27,6 +28,8 @@ mod notes_sync;
 mod on_top;
 mod paste;
 mod playlists;
+mod repos;
+mod scripts;
 mod settings;
 mod shelf;
 mod shortcuts;
@@ -43,7 +46,7 @@ mod win32;
 mod window;
 mod youtube;
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, AtomicIsize, AtomicU32, Ordering};
 use std::sync::mpsc::{self, Sender};
@@ -404,6 +407,35 @@ fn github_labels(repo: String, app: AppHandle) -> Vec<String> {
 }
 
 #[tauri::command]
+fn repos(keeper: State<repos::Keeper>) -> repos::Shown {
+    keeper.shown()
+}
+
+/// Off the main thread: it asks every repo on the computer.
+#[tauri::command(async)]
+fn act_on_repos(action: repos::Action, app: AppHandle) {
+    app.state::<repos::Keeper>().act(&app, action);
+}
+
+/// Does something in a repo on the computer, and tells why it was not done. Off the main thread: `git` may wait for the internet.
+#[tauri::command(async)]
+fn ask_repo(path: PathBuf, ask: repos::Ask, app: AppHandle) -> git::Got<()> {
+    app.state::<repos::Keeper>().ask(&app, &path, ask)
+}
+
+/// The changed files, the branches and the commands of a repo.
+#[tauri::command(async)]
+fn repo_detail(path: PathBuf, app: AppHandle) -> git::Got<repos::Detail> {
+    app.state::<repos::Keeper>().detail(&app, &path)
+}
+
+/// The last lines a command has written.
+#[tauri::command]
+fn command_output(id: u32, keeper: State<repos::Keeper>) -> Option<Vec<String>> {
+    keeper.output(id)
+}
+
+#[tauri::command]
 fn google(keeper: State<google::Keeper>) -> google::Google {
     keeper.google()
 }
@@ -688,6 +720,9 @@ pub fn run() {
             act_on_claude,
             act_on_clipboard,
             act_on_github,
+            act_on_repos,
+            ask_repo,
+            command_output,
             act_on_google,
             act_on_music,
             act_on_notes,
@@ -731,6 +766,8 @@ pub fn run() {
             save_note,
             save_tag,
             search_places,
+            repo_detail,
+            repos,
             send_to_github,
             service_picture,
             set_regions,
@@ -775,6 +812,7 @@ pub fn run() {
             let (music_wake, music_wakes) = mpsc::channel();
             let (github_wake, github_wakes) = mpsc::channel();
             app.manage(github::Keeper::new(app.path().app_local_data_dir()?, github_wake));
+            app.manage(repos::Keeper::new(app.path().app_local_data_dir()?));
             app.manage(music::Keeper::new(app.path().app_local_data_dir()?, music_wake));
             app.manage(spotify::Keeper::new(app.path().app_local_data_dir()?));
             let (youtube_wake, youtube_wakes) = mpsc::channel();

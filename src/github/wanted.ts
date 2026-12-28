@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react";
 import type { IslandEvent } from "../events/catalogue.ts";
 
 /** What the tab shows when it is opened from a capsule or the missed list; each new object asks once. */
-export type Wanted = { show: "todo" | "actions" | "issues" | "pulls" } | { show: "run"; repo: string; run: number } | { show: "comment"; mention: string };
+export type Wanted = { show: "todo" | "actions" | "issues" | "pulls" } | { show: "run"; repo: string; run: number } | { show: "comment"; mention: string } | { show: "command"; id: number };
 
 let wanted: Wanted | null = null;
 const listeners = new Set<() => void>();
@@ -21,6 +21,8 @@ export function wantedOf(event: IslandEvent): Wanted | null {
       return { show: "issues" };
     case "github-merged":
       return { show: "pulls" };
+    case "github-command":
+      return { show: "command", id: event.command };
     default:
       return null;
   }

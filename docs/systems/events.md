@@ -110,6 +110,7 @@ GitHub, `github.rs`; see [github.md](../tabs/github.md#events). `thing` tells tw
 | `github-review`, `github-merged` | `thing`, `repo`, `number`, `title` | A review is asked of the user; the user's pull request was merged |
 | `github-mention` | `thing`, `repo`, `number`, `who` | Someone mentions the user |
 | `github-issue` | `thing`, `repo`, `number`, `title`, `mine` | An issue is assigned to the user (`mine`), or is new while all are told |
+| `github-command` | `command`, `name`, `project`, `code` | A command of a repo on the computer ended by an error, `repos.rs`. `code` is `null` when it gave none |
 
 And the music, `music.rs`; see [music.md](../tabs/music.md#events):
 
@@ -159,7 +160,7 @@ Two readings are forgiving on purpose:
 | `claude-permission` | | | | 1.5 |
 | `note-due` | | Yes | | 2 |
 | `event-soon` | | Yes | | 3 |
-| `claude-asks`, `claude-done`, `claude-stopped` | | Yes | | 3.4 |
+| `claude-asks`, `claude-done`, `claude-stopped`, `github-command` | | Yes | | 3.4 |
 | `claude-full` | | Yes | | 3.6 |
 | `claude-renewed` | | Yes | `claude-full` | 3.6 |
 | `strong-wind`, `frost` | | Yes | | 5 |
@@ -190,7 +191,7 @@ Two readings are forgiving on purpose:
 When an event arrives (`receive`):
 
 1. The kind it ends, and any older event of the same thing, are removed: one of its own kind and, for a timer, a note or
-   something on GitHub, of the same one.
+   something on GitHub or a command, of the same one.
 2. If the island is hidden, or it is quiet hours and the event is not important, the event goes to the
    missed list if it is kept.
 3. If the island is open, the event waits; an instant or a passing one is dropped.
