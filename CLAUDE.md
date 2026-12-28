@@ -30,6 +30,8 @@ written yet, so read the code and ask the user.
 
 ## General rules
 
+- **Pull first.** Before starting any work, run `git fetch`; if `origin/main` has new commits, pull them (`git pull --rebase`) before
+  reading or changing code. If uncommitted changes or a conflict stand in the way, ask the user; never discard them.
 - **Design first.** Look at the Figma design of a screen before coding it. If the code contradicts the
   design, match the design or ask the user.
 - **Motion last.** Once the code of a screen matches its design, talk its motion over with the user, with choices to pick from, and only
