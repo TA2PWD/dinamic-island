@@ -1,7 +1,7 @@
 # System
 
-System shows the computer's load, the apps running, the disk and the network. Its data is read from
-Windows. It also closes an app that hangs and frees up disk space, each after showing what will happen.
+System shows the computer's load, the apps running and the disk. Its data is read from Windows. It also
+closes an app that hangs and frees up disk space, each after showing what will happen.
 
 This document records what the design has decided so far. Everything else is decided when the tab is
 built, and is listed under [Open questions](#open-questions).
@@ -11,7 +11,6 @@ built, and is listed under [Open questions](#open-questions).
 - See the processor, memory, graphics card and disk load at a glance, with the last minute as a line.
 - See which apps use the most memory, and close one; force close it only if it does not close normally.
 - See how full the disk is and what can be deleted safely, and free up space.
-- See the network speed, the connection, and which programs listen on which ports.
 - Be told when memory or the disk runs out, or when an app stops responding.
 
 ## Status
@@ -23,13 +22,14 @@ Designed in Figma, not built. There is no folder for it in `src/tabs/` yet.
 - **Page:** System, `102:7240`.
 - **Tab icon:** a pulse line inside a circle; it fills when selected. See the Tab icons page (`135:1670`),
   number 16.
-- **Lead text:** the computer's load, running apps, disk and network. Data is read from Windows.
+- **Lead text:** the computer's load, running apps and disk. Data is read from Windows.
 - **Colours:** the lines and bars are blue. An app that is not responding is red: its icon, its bar and
   the "not responding" note.
 
 ## Screens
 
-The top row has four chips: General, Apps, Disk and Network.
+The top row has three chips: General, Apps and Disk. The network and the open ports are in the
+[Network tab](network.md).
 
 ### General
 
@@ -64,15 +64,6 @@ Two cards side by side.
   Bin. The Free up space button opens the Free up space screen; it shows what will be deleted and asks
   for approval.
 
-### Network
-
-Two cards side by side. Clicking open ports shows which program listens on each.
-
-- **Speed card:** the download speed in large type ("24.6 Mb/s"), the upload speed beside it ("upload
-  3.1 Mb/s") and a line for the last minute.
-- **Connection card:** the network and its band ("home-wifi, 5 GHz"), the local address, the latency
-  ("14 ms"), today's traffic ("8.4 GB down, 1.1 GB up") and the number of open ports.
-
 ### Other screens
 
 | Screen | What shows |
@@ -80,7 +71,6 @@ Two cards side by side. Clicking open ports shows which program listens on each.
 | App detail | Opened by clicking a row. The title shows the app, its memory and processor use ("Chrome, 3.8 GB, processor 9%"), with Close. Below: its processes ("42 processes, the largest 640 MB"), how long it has been open ("6 h 20 min") and its location (`C:\Program Files\Google\Chrome`) |
 | Free up space | Says what will happen before deleting. Chips choose what to delete (node_modules, temporary files) and which projects (not opened for 3 months, or all). A Result line says what follows: "Deleted permanently. Opening the project again needs npm install." The button names the amount ("Delete 18 GB") |
 | Force close | When an app does not close normally. The title shows the app and how long it has not responded ("Figma, not responding, 40 s"), with Force close. Caution: "Unsaved changes are lost." If you wait: "The island tells you if the app recovers. If it does not, it asks again after a minute." |
-| Open ports | Opened from Network. "4 ports listening", one line per port with its program and project (such as "8081 node, eas-app" and "5432 postgres"). "Click to open in the browser. To free a port, close its program from Apps." Button: Refresh |
 | Disk scanning | At the first open, while the deletable files are looked for. A disk icon, "Disk scanning" and "This can take a few minutes. You can close the island meanwhile." |
 | Settings | When to notify. See [Settings](#settings) |
 
@@ -101,11 +91,9 @@ All of it is read from Windows.
 | Graphics card load and memory used and total, for the last minute | |
 | Disk activity and speed, for the last minute | |
 | Running apps: name, icon, memory, processor use, process count, largest process, time open, location, whether it responds | Sorted by memory, or by the load whose card was clicked |
-| The project and port behind a program, such as a node process | For the detail line, the tag and Open ports |
+| The project and port behind a program, such as a node process | For the detail line and the tag |
 | Disk: free, used and total space, and how much it grew this month | Needs the size kept over time |
 | Deletable files: node_modules of old projects, temporary files, the Recycle Bin, with sizes | Found by scanning the disk at the first open |
-| Network: download and upload speed for the last minute, the network name and band, local address, latency, today's traffic | |
-| Open ports: port, program, project | |
 
 ## Actions
 
@@ -113,8 +101,6 @@ All of it is read from Windows.
 - Close an app normally; force close it after the Force close screen.
 - Show an app's location.
 - Free up space: choose what to delete and which projects, then delete.
-- Open a listening port in the browser.
-- Refresh the open ports.
 
 ## Events
 
@@ -156,9 +142,6 @@ Inside the tab, the Settings screen has four switches.
   this is shared with the [EAS tab](eas.md) and the [Devices tab](devices.md).
 - Whether Apps lists only apps with windows, or every process (the node row is a process).
 - What Location opens: the folder in File Explorer, or the App detail screen.
-- What clicking a port opens for a program that is not a web server, such as postgres.
-- What the latency is measured to, and whether today's traffic counts from midnight or from when the
-  island started.
 - How the processor and memory look in the notch; it is not drawn on this page. See
   [island.md](../systems/island.md).
 - How the 90% and 20 GB thresholds relate to the switches: fixed, or changed in the switch text.

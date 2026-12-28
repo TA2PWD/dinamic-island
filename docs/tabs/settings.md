@@ -26,7 +26,7 @@ Designed in Figma, not built. There is no folder for it in `src/tabs/` yet. Toda
 
 - **Page:** Settings, `146:1589`, in the Island group.
 - **Tab icon:** sliders; their circles fill when selected. See the Tab icons page (`135:1670`), number
-  25. It always sits at the right end of the tab bar.
+  26. It always sits at the right end of the tab bar.
 - **Lead text:** tabs, events, shortcuts, accounts and the island's behaviour. Each tab's own settings
   stay inside that tab.
 - **Colours:** a connected account and a found tool are green. An expired session and a taken shortcut

@@ -153,7 +153,7 @@ them from its Parts section.
 | `ssh` | `ssh` | `tools` | `araçlar` |
 | `tailscale` | `tailscale` | `shelf` | `raf` |
 | `drive` | `drive` | `docker` | `docker` |
-| `settings` | `ayarlar` | | |
+| `network` | `ağ` | `settings` | `ayarlar` |
 
 ## Adding to it
 

@@ -56,6 +56,7 @@ Pages are in this order, grouped under divider pages. The ids open a page direct
 | Communication and files | Google Drive | `132:11594` | Tab |
 | Communication and files | Downloads | `115:8733` | Tab |
 | Computer | System | `102:7240` | Tab |
+| Computer | Network | `479:37200` | Tab |
 | Computer | Sound | `118:1552` | Tab |
 | Computer | Capture | `105:7908` | Tab |
 | Computer | Screen time | `100:6834` | Tab |

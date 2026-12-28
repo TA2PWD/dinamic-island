@@ -135,6 +135,7 @@ export const TAB_ICON_NAMES = [
   "shelf",
   "drive",
   "docker",
+  "network",
   "settings",
 ] as const;
 

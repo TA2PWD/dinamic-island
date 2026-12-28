@@ -66,7 +66,8 @@ Inside `docs/`:
 | [`tabs/slack.md`](tabs/slack.md) | The Slack tab: unread messages, mentions, channels, replies and status |
 | [`tabs/google-drive.md`](tabs/google-drive.md) | The Google Drive tab: recent, shared and folders, uploads, sharing and access requests |
 | [`tabs/downloads.md`](tabs/downloads.md) | The Downloads tab: running and finished downloads, moving, deleting, dragging out |
-| [`tabs/system.md`](tabs/system.md) | The System tab: load, running apps, disk space, network and open ports |
+| [`tabs/system.md`](tabs/system.md) | The System tab: load, running apps and disk space |
+| [`tabs/network.md`](tabs/network.md) | The Network tab: connection, DNS, DPI, open ports and the devices on the network |
 | [`tabs/sound.md`](tabs/sound.md) | The Sound tab: output device, microphone, per-app volume, meetings |
 | [`tabs/capture.md`](tabs/capture.md) | The Capture tab: screenshots, screen recording, text and colour from the screen |
 | [`tabs/screen-time.md`](tabs/screen-time.md) | The Screen time tab: time per app, site and project, the week, daily limits |
