@@ -243,6 +243,12 @@ impl All {
         self.repos.iter().any(|repo| repo.path == path)
     }
 
+    fn going_on(&self) -> (Vec<String>, Vec<String>) {
+        let commands = self.commands.iter().map(|command| &command.shown).filter(|shown| shown.ended.is_none());
+        let clones = self.clones.iter().filter(|(clone, _)| clone.failed.is_none());
+        (commands.map(|shown| format!("{} run {}", shown.with, shown.name)).collect(), clones.map(|(clone, _)| clone.repo.clone()).collect())
+    }
+
     fn cloning(&mut self, repo: &str) -> Option<&mut Cloning> {
         self.clones.iter_mut().map(|(clone, _)| clone).find(|clone| clone.repo == repo)
     }
@@ -345,6 +351,11 @@ impl Keeper {
 
     pub fn shown(&self) -> Shown {
         self.all.lock().unwrap().shown()
+    }
+
+    /// What ends with the app: the commands that run, as they are typed, and the repos being cloned.
+    pub fn going_on(&self) -> (Vec<String>, Vec<String>) {
+        self.all.lock().unwrap().going_on()
     }
 
     /// Changes what is known, keeps it in the file and tells the web side.

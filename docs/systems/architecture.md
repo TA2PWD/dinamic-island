@@ -23,6 +23,7 @@ with CSS. Rust does not know the island's shapes; it only knows the boxes the we
 | [`src-tauri/src/lib.rs`](../../src-tauri/src/lib.rs) | Start-up, shared state, the commands the web side calls | This one |
 | [`src-tauri/src/tray.rs`](../../src-tauri/src/tray.rs) | The icon beside the clock, what its menu does, and whether the island's page still answers | [tray.md](tray.md) |
 | [`src-tauri/src/menu.rs`](../../src-tauri/src/menu.rs) | The window of the tray's menu | [tray.md](tray.md#the-menus-window) |
+| [`src-tauri/src/losses.rs`](../../src-tauri/src/losses.rs) | What stops when the app closes | [tray.md](tray.md#before-the-app-closes) |
 | [`src-tauri/src/window.rs`](../../src-tauri/src/window.rs) | The main loop: position, visibility, pointer, focus | [window.md](window.md), [input.md](input.md) |
 | [`src-tauri/src/geometry.rs`](../../src-tauri/src/geometry.rs) | Window size and position, which drawn part is under the pointer | [window.md](window.md) |
 | [`src-tauri/src/visibility.rs`](../../src-tauri/src/visibility.rs) | When the island hides or becomes a thin line | [window.md](window.md) |
@@ -284,7 +285,7 @@ events set `pointer`, and `Ctrl+Alt+Space` toggles `keyboard`. The settings are 
 - **Rust knows boxes, not shapes.** The web side reports what it draws with `set_regions`; Rust tests the
   pointer against those boxes and nothing else. Outside the window, nothing counts as hit.
 - **Windows API calls only in `win32.rs`.** Rules live in Rust files without Windows calls, so they can
-  be tested: `geometry.rs`, `visibility.rs`, `on_top.rs`, `keyboard.rs`, `shortcuts.rs`, `settings.rs`, `batteries.rs`, `timers.rs`, `weather.rs`, `music.rs`, `lyrics.rs`, `playlists.rs`, `spotify.rs`, `youtube.rs`, `sign_in.rs`, `google.rs`, `calendar.rs`, `notes.rs`, `notes_sync.rs`, `clipboard.rs`, `shelf.rs`, `formats.rs`, `web.rs`, `tray.rs`, `menu.rs`,
+  be tested: `geometry.rs`, `visibility.rs`, `on_top.rs`, `keyboard.rs`, `shortcuts.rs`, `settings.rs`, `batteries.rs`, `timers.rs`, `weather.rs`, `music.rs`, `lyrics.rs`, `playlists.rs`, `spotify.rs`, `youtube.rs`, `sign_in.rs`, `google.rs`, `calendar.rs`, `notes.rs`, `notes_sync.rs`, `clipboard.rs`, `shelf.rs`, `formats.rs`, `web.rs`, `tray.rs`, `menu.rs`, `losses.rs`,
   and `events` in `signals.rs`. `window.rs` ties them to Windows.
 - **The island never takes the keyboard by itself.** See [input.md](input.md).
 - **Fixed dev port.** Vite serves on port 1430, which `devUrl` in `tauri.conf.json` points to.

@@ -71,7 +71,7 @@ tone means a line in `Tone` and a rule in `ui.css`.
 
 | Component | Figma | What it is | Used in |
 |---|---|---|---|
-| `Button` | `Button` | A pill with a light fill, or white with `primary`; with an icon if given one. Takes every `<button>` prop | Missed list, `TabBoundary`, Calendar, Notes, Clipboard, Shelf, Timer, Weather, Music, Claude Code, GitHub |
+| `Button` | `Button` | A pill with a light fill, white with `primary`, or red with `danger`; with an icon if given one. Takes every `<button>` prop | Missed list, `TabBoundary`, Calendar, Notes, Clipboard, Shelf, Timer, Weather, Music, Claude Code, GitHub |
 | `IconButton` | `Timer Icon Button` | A round button with only an icon; its `label` shows under the pointer | Notes, Clipboard, Shelf, Timer, Weather, Music, Claude Code, GitHub |
 | `SwitchRow` | `Switch` in a row | A setting that is on or off, with an optional icon and remark; the whole row turns it | Notes, Clipboard, Shelf, Weather, Music, Claude Code, GitHub |
 | `ListRow` | `List Row` | A 44 px row: an icon on a soft tile, a title with an optional pin and tag, and a detail line, and an optional element at the right end, such as a time. With `onClick` the whole row can be pressed | Missed list, Weather, Claude Code, GitHub |

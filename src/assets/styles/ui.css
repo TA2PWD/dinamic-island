@@ -175,6 +175,10 @@
       background-image: linear-gradient(var(--color-state-pressed-inverse), var(--color-state-pressed-inverse));
     }
   }
+
+  &[data-danger] {
+    background-color: var(--color-status-error-soft);
+  }
 }
 
 .icon-button.icon-button {

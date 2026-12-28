@@ -243,6 +243,11 @@ fn tidy(name: Option<String>) -> Option<String> {
 }
 
 impl Timers {
+    /// Those that tell when their time is up, if the app is there.
+    pub fn running(self) -> Vec<Timer> {
+        self.timers.into_iter().filter(|timer| matches!(timer.run, Run::Running { .. })).collect()
+    }
+
     /// The first start: the saved durations of the design, named in the user's language.
     fn first(tea: String, pasta: String) -> Self {
         let mut timers = Self::default();
@@ -505,6 +510,14 @@ pub fn follow(app: AppHandle, wakes: Receiver<Wake>) {
     }
 }
 
+/// For the tests of what counts them.
+#[cfg(test)]
+pub fn one_running() -> Vec<Timer> {
+    let mut timers = Timers::default();
+    timers.act(Action::Start { name: None, length: 60_000 }, now());
+    timers.running()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -694,6 +707,15 @@ mod tests {
         assert_eq!(load(&dir, first), first());
         assert_eq!(fs::read_to_string(dir.join(BROKEN)).unwrap(), "{ oops");
         fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn only_one_that_runs_will_tell() {
+        let mut timers = Timers::default();
+        timers.act(Action::Start { name: None, length: 60_000 }, NOW);
+        timers.act(Action::Start { name: None, length: 60_000 }, NOW);
+        timers.act(Action::Pause { id: timers.timers[0].id }, NOW);
+        assert_eq!(timers.clone().running(), [timers.timers[1].clone()]);
     }
 
     #[test]

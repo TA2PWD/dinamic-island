@@ -12,7 +12,8 @@ longer answers. This document covers the menu, the states of the icon, and what 
 ## Status
 
 Drawn in Figma and approved by the user on 2026-12-28. The menu, the icon and the motion are built, and the user has tried them in
-the installed app. The question before quitting is left.
+the installed app. The question before quitting is built too, with the motion
+the user chose.
 
 | Part | State |
 |---|---|
@@ -21,7 +22,7 @@ the installed app. The question before quitting is left.
 | The menu in its own window, and the plain one for when it cannot be drawn | Built, and tried by the user |
 | The icon in its states, the tooltip, the left click | Built; see [To try by hand](#to-try-by-hand) |
 | The motion | Built as the user chose it; see [Motion](#motion). Seen and approved by the user in the installed app |
-| Asking before quitting | Not built: Quit closes at once |
+| Asking before quitting | Built, with its motion; not seen by the user yet. See [Before the app closes](#before-the-app-closes) |
 | The row Settings | Waits for the Settings tab, which does not exist yet |
 | The row, the notice and the blue dot of an update | Wait for releases (issue #9) |
 
@@ -31,10 +32,11 @@ the installed app. The question before quitting is left.
 |---|---|
 | [`src-tauri/src/tray.rs`](../../src-tauri/src/tray.rs) | The icon, what the rows do, `Watch`, the rules for a page that is stuck, and the plain menu |
 | [`src-tauri/src/menu.rs`](../../src-tauri/src/menu.rs) | The window of the menu: making, opening and closing it |
+| [`src-tauri/src/losses.rs`](../../src-tauri/src/losses.rs) | What stops when the app closes, and so whether the menu asks |
 | [`src-tauri/src/geometry.rs`](../../src-tauri/src/geometry.rs) | `menu_at`: where the menu stands; `behind_menu`: what is behind it |
 | [`src-tauri/src/win32.rs`](../../src-tauri/src/win32.rs) | `end_page`; `monitor_at` and `picture_of_screen`; `starts_with_windows`, `start_with_windows` and `allow_start` |
 | [`src-tauri/src/visibility.rs`](../../src-tauri/src/visibility.rs) | `as_wanted`: an island hidden from the tray |
-| [`menu.html`](../../menu.html), [`src/menu/`](../../src/menu/) | The page of the menu: `Menu.tsx`, its `Notch.tsx`, `move.ts` for the keys, and `store.ts` for what Rust tells |
+| [`menu.html`](../../menu.html), [`src/menu/`](../../src/menu/) | The page of the menu: `Menu.tsx`, its `Notch.tsx`, `move.ts` for the keys, `losses.ts` for the lines of the question, and `store.ts` for what Rust tells |
 | [`src/assets/styles/menu.css`](../../src/assets/styles/menu.css) | How it looks |
 | [`src-tauri/icons/tray/`](../../src-tauri/icons/tray/) | The icon in its states, as SVG and in every size; drawn by [`scripts/draw-tray-icons.mjs`](../../scripts/draw-tray-icons.mjs) |
 | [`src/i18n/`](../../src/i18n/) | The texts, under `tray` |
@@ -57,8 +59,8 @@ chooses, Esc closes. At its top hangs the notch of the island in small, which sh
 | Settings | Opens the island on the Settings tab | Off | |
 | Check for updates | An update brings the notice with Update; without one, the row says that the app is up to date | Works | About |
 | Refresh the island | Draws only the island's screen anew. Timers and settings are not touched; unfinished text is lost | Comes forward | No |
-| Restart | Closes the app and opens it again, when refreshing is not enough | Works | No |
-| Quit | Closes the app. Asks first when something would stop | Works | About |
+| Restart | Closes the app and opens it again, when refreshing is not enough. Asks first when a command or a clone would stop | Works | No |
+| Quit | Closes the app. Asks first when something would stop, or no longer ring | Works | About |
 
 Settings that are changed rarely are not here but in the [Settings tab](../tabs/settings.md).
 
@@ -74,7 +76,7 @@ The rows never change places. What is needed appears above them, as a notice wit
 | Muting | Pressing Mute opens the three lengths under it, and the menu grows upwards. Choosing one closes the menu |
 | Muted | A moon and the time it ends in the notch. The row becomes Unmute, with the time it ends. Pressing it ends it at once |
 | Hidden | The switch is on, only a dashed outline of the notch is left, and the menu is glass: what is behind it shows through, blurred |
-| Quitting | Only when something would stop: a timer, a recording, an upload, or a permission Claude Code waits for. It says what, such as "12:40 left on the timer. It does not ring while the app is closed", with Cancel and Quit |
+| Asking | The menu becomes the question: the notch asks "Quit?" or "Restart?", what is lost stands in place of the rows, and under it are Cancel and Quit or Restart. Only when something is lost; see [Before the app closes](#before-the-app-closes) |
 | Fallback | If the menu itself cannot be drawn, the plain menu of Windows opens, with Refresh, Restart and Quit |
 
 ## The icon
@@ -94,8 +96,8 @@ the one of the app cannot be read at that size.
 
 | Component | States | Notes |
 |---|---|---|
-| `Tray Menu` | Normal, Muted, Hidden, Stuck, Update | The whole menu: a grey area with the notch and the rows. The lengths of Mute are a hidden layer |
-| `Tray Notch` | Normal, Muted, Hidden, Stuck | The notch at its top |
+| `Tray Menu` | Normal, Muted, Hidden, Stuck, Update, Question | The whole menu: a grey area with the notch and the rows. The lengths of Mute are a hidden layer |
+| `Tray Notch` | Normal, Muted, Hidden, Stuck, Question | The notch at its top |
 | `Tray Menu Row` | Default, Hover, Focus, Disabled | On the right a value, a switch or an arrow |
 | `Tray Icon` | Normal, Muted, Hidden, Update, Stuck | |
 | `Taskbar` | | A drawing of the taskbar for the page only, never for the app |
@@ -111,6 +113,7 @@ Chosen by the user on 2026-12-28, each from a few options. The timings are `--mo
 | Opening | The menu grows out of the icon from 92 % with a slight spring, in 250 ms, and fades in over the first 120 ms |
 | Closing | It shrinks back towards the icon and fades, in 150 ms. What was chosen is done at once and does not wait for it |
 | The lengths of Mute | The menu grows softly by them, in 220 ms, while the arrow of the row turns down. The three buttons come from left to right, 40 ms apart. Closing, they fade within 80 ms |
+| Asking before it closes the app | The rows fade within 90 ms while the menu shrinks softly to the height of the question, in 250 ms; its end at the icon stays where it is. In the notch the time gives way to the question. The lines come from top to bottom and then the answers, 40 ms apart, from 80 ms on |
 | Hiding the island | The solid notch and the dark ground fade where they are, and the dashes and the glass appear, in 250 ms. The notch grows as wide as what it says; the old text is gone before the new one comes. Turned off, the same backwards |
 | Rows and buttons | Hover and press as on the island |
 
@@ -120,7 +123,7 @@ With the reduced motion of Windows, nothing moves.
 
 - **The menu must work without the island's page.** It is there for the moment that page is stuck, so nothing in it may
   wait for the page. That is also why there is a fallback.
-- **Quit asks only when something is lost.** Otherwise it closes at once.
+- **Quit and Restart ask only when something is lost.** Otherwise they close at once. The plain menu of Windows cannot ask: it is there for when things have gone wrong already.
 - **Hiding never outlives the app.** Someone who forgot about it gets the island back by starting it again.
 - **Update never starts by itself from here.** The user presses the button.
 
@@ -170,6 +173,26 @@ Both are kept in `tray::Keeper`, in memory only. The window loop asks for them a
 web side in `Status`, where it makes the events `quiet` ([events.md](events.md)). Hiding is one more reason for the presence `Hidden`
 ([window.md](window.md)). The end of muting is a time of the clock on the wall, so that it ends at the very minute the menu tells.
 
+### Before the app closes
+
+Rust decides whether to ask, so it works while the island's page hangs. When Quit or Restart is pressed, `losses::of` looks at what is going on; with nothing
+lost the app closes at once. Otherwise the menu's state gets `asking`, and the page draws the question. Its answer has a name of its own (`quitAnyway`,
+`restartAnyway`), so that a second press of Quit can never count as a yes.
+
+| What goes on | Quit | Restart | What its line says |
+|---|---|---|---|
+| A timer or a round of focus that runs, not one that is paused | Asks | Does not ask: the app is back at once, and the timer with it | "will not ring", and the time left |
+| A command started in the GitHub tab | Asks | Asks | "stops" |
+| A repo being cloned | Asks | Asks | "cloning stops" |
+| A permission Claude Code waits for | Asks | Does not ask | "goes to the terminal", where Claude Code asks it instead |
+
+- Each kind is one line: by its name when there is one, by how many there are otherwise. So the question is never taller than the menu.
+- It tells how things were when the row was pressed, and does not change under the pointer. Only the time left goes on.
+- Cancel has the keyboard first. Cancel, Esc and a press beside it close the menu. The arrows and Tab go between the two answers.
+- A yes within the first 0.4 s is not taken: the answers stand where the second press of a double click on Quit falls.
+- Not asked about: reminders and events of the calendar, as there nearly always are some; music, which is heard to stop. Recording and
+  uploading join the list with their tabs.
+
 ### A stuck page
 
 Every 5 s the page is asked whether `.island` is drawn. `Watch` decides what the silence means:
@@ -217,6 +240,8 @@ With the user, on 2026-12-28:
 | The notice when it is stuck | Its button starts the app again: refreshing was tried already and did not help |
 | The version | Not in the menu while there is no update row |
 | The header | No name and no logo. The user drew the notch in the grey area that holds the rows, and wanted the faded colour of the hidden state kept |
+| Asking before quitting | The menu becomes the question, instead of opening it under the row as the lengths of Mute do: alone it is read at once |
+| Restart | Asks only about commands and clones. A timer is back with the app |
 | The lengths of Mute | Open under the row, as drawn. The menu grows upwards by them |
 | The muted icon | As drawn: grey, without the dot |
 | The hidden icon | Told only in [usage.md](../user/usage.md), when that document is written |
@@ -234,5 +259,6 @@ What follows from these, or was chosen while planning:
 
 The user tried the menu in the installed app on 2026-12-28, its motion and starting with the computer included. Left:
 
+- The question before quitting and restarting.
 - The menu from the icon among the hidden ones, and with the taskbar at another scale than 100 %.
 - The icon beside the clock in each state, at another scale than 100 %.

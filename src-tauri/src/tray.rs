@@ -155,6 +155,9 @@ pub enum Action {
     Refresh,
     Restart,
     Quit,
+    /// Once the user was asked about what is lost (`losses.rs`).
+    RestartAnyway,
+    QuitAnyway,
 }
 
 impl Action {
@@ -168,7 +171,7 @@ impl Action {
 }
 
 /// Their names in the menu, and the keys of their texts under "tray".
-const ACTIONS: [(&str, Action); 10] = [
+const ACTIONS: [(&str, Action); 12] = [
     ("open", Action::Open),
     ("halfHour", Action::Mute(Length::HalfHour)),
     ("hour", Action::Mute(Length::Hour)),
@@ -179,6 +182,8 @@ const ACTIONS: [(&str, Action); 10] = [
     ("refresh", Action::Refresh),
     ("restart", Action::Restart),
     ("quit", Action::Quit),
+    ("restartAnyway", Action::RestartAnyway),
+    ("quitAnyway", Action::QuitAnyway),
 ];
 
 /// What the icon and the menu show.
@@ -240,7 +245,7 @@ pub struct Told {
     starts_with_windows: Option<bool>,
 }
 
-/// For when the menu of the design cannot be drawn: only what may help then.
+/// For when the menu of the design cannot be drawn: only what may help then. It cannot ask, so it does what it says at once.
 pub fn open_plain_menu(app: &AppHandle, icon: &TrayIcon) -> tauri::Result<()> {
     let language = language(&app.state::<Island>().settings.lock().unwrap());
     let menu = Menu::new(app)?;
@@ -382,8 +387,8 @@ pub fn act(app: &AppHandle, action: Action) {
             keeper.wake(Wake::Look);
         }
         Action::Refresh => keeper.wake(Wake::Refresh),
-        Action::Restart => app.restart(),
-        Action::Quit => app.exit(0),
+        Action::Restart | Action::RestartAnyway => app.restart(),
+        Action::Quit | Action::QuitAnyway => app.exit(0),
     }
 }
 

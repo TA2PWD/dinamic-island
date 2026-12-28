@@ -124,7 +124,7 @@
 
     > div {
       display: flex;
-      overflow: hidden;
+      overflow: clip;
       min-height: 0;
       gap: var(--size-menu-lengths-gap);
       padding-inline-start: var(--size-space-md);
@@ -146,6 +146,77 @@
         transition: opacity var(--motion-menu-length-out);
         translate: 0 var(--size-menu-length-step);
       }
+    }
+  }
+
+  /*
+   * The rows and what the menu asks in their place: one closes while the other opens, so that the menu goes from one height to
+   * the other. The question stands at the menu's fixed end, and stays where it is meanwhile.
+   */
+  .rows {
+    display: flex;
+    flex-direction: column;
+
+    [data-below] & {
+      flex-direction: column-reverse;
+    }
+  }
+
+  .fold {
+    display: grid;
+    grid-template-rows: 1fr;
+    transition:
+      grid-template-rows var(--motion-menu-ask),
+      opacity var(--motion-menu-part-out);
+
+    > div {
+      /* Not hidden: that would scroll to the button that gets the keyboard. */
+      overflow: clip;
+      min-height: 0;
+    }
+
+    &[inert] {
+      grid-template-rows: 0fr;
+      opacity: 0;
+    }
+  }
+
+  .question {
+    @starting-style {
+      grid-template-rows: 0fr;
+    }
+
+    > div {
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+
+      [data-below] & {
+        justify-content: flex-start;
+      }
+
+      > * {
+        flex-shrink: 0;
+        transition:
+          opacity var(--motion-menu-length-in),
+          translate var(--motion-menu-length-in);
+        transition-delay: calc(var(--motion-menu-ask-wait) + var(--at) * var(--motion-menu-length-next));
+
+        @starting-style {
+          opacity: 0;
+          translate: 0 var(--size-menu-length-step);
+        }
+      }
+    }
+  }
+
+  .answers {
+    display: flex;
+    gap: var(--size-menu-lengths-gap);
+    padding: var(--size-space-sm) var(--size-space-md);
+
+    .button {
+      flex: 1 1 0;
     }
   }
 
@@ -182,11 +253,12 @@
   text-align: start;
   white-space: nowrap;
 
-  &:is(:hover, [aria-expanded="true"]):not(:disabled) {
+  /* One that only tells is no button. */
+  &:is(button):is(:hover, [aria-expanded="true"]):not(:disabled) {
     background: var(--color-fill-selected);
   }
 
-  &:active:not(:disabled) {
+  &:is(button):active:not(:disabled) {
     background-image: linear-gradient(var(--color-state-pressed), var(--color-state-pressed));
   }
 
@@ -200,7 +272,16 @@
   }
 
   span {
+    overflow: hidden;
     margin-inline-end: auto;
+    text-overflow: ellipsis;
+  }
+
+  /* That of a tab is drawn larger. */
+  > svg {
+    width: var(--size-menu-icon);
+    height: var(--size-menu-icon);
+    flex: none;
   }
 
   small {
@@ -249,10 +330,9 @@
   }
 
   /* The dot of an island that does not answer. */
-  > i {
+  i {
     width: var(--size-menu-dot);
     height: var(--size-menu-dot);
-    margin-inline-end: var(--size-space-sm);
     border-radius: var(--size-radius-full);
     background: var(--color-status-error);
   }

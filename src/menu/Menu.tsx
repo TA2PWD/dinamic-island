@@ -1,8 +1,10 @@
 import { type CSSProperties, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { chooseLanguage, setLanguage, t, useLanguage } from "../i18n/index.ts";
 import { SettingsContext, useLiveSettings, useSettings, type Settings } from "../settings.ts";
+import { useSecond } from "../tabs/timer/useSecond.ts";
 import { Button } from "../ui/Button.tsx";
-import { Icon, type IconName } from "../ui/Icon.tsx";
+import { Icon, TabIcon, type IconName } from "../ui/Icon.tsx";
+import { endOf, lineOf, type Loss } from "./losses.ts";
 import { move } from "./move.ts";
 import { Notch } from "./Notch.tsx";
 import { act, closeMenu, loadBehind, tellDrawn, useOpening, useTray, type Action, type Opening } from "./store.ts";
@@ -53,7 +55,53 @@ function Glass({ picture }: { picture: ImageData }) {
   return <canvas ref={canvas} width={picture.width} height={picture.height} aria-hidden />;
 }
 
-function Opened({ opening, phase, below, from, behind }: Opening & { opening: number }) {
+/** How long the question is there before it can be answered with yes: it comes to where the second press of a double click falls. */
+const SETTLE = 400;
+
+/** The menu once it asks (`Durum=Soru` in Figma): what is lost, and the two answers. */
+function Question({ restart, losses }: { restart: boolean; losses: Loss[] }) {
+  const no = useRef<HTMLButtonElement>(null);
+  const since = useRef(0);
+  const ends = endOf(losses);
+  const now = useSecond(ends !== null, ends ?? 0);
+  useLayoutEffect(() => {
+    no.current!.focus();
+    since.current = performance.now();
+  }, []);
+  return (
+    <div className="fold question">
+      <div>
+        {losses.map((loss, at) => {
+          const { icon, label, value } = lineOf(loss, now);
+          return (
+            <div className="tray-row" key={loss.kind} style={{ "--at": at } as CSSProperties}>
+              <TabIcon name={icon} selected={false} />
+              <span title={label}>{label}</span>
+              <small>{value}</small>
+            </div>
+          );
+        })}
+        <div className="answers" style={{ "--at": losses.length } as CSSProperties}>
+          <Button role="menuitem" tabIndex={-1} ref={no} onClick={closeMenu}>
+            {t("tray.cancel")}
+          </Button>
+          <Button
+            danger
+            role="menuitem"
+            tabIndex={-1}
+            onClick={() => {
+              if (performance.now() - since.current >= SETTLE) act(restart ? "restartAnyway" : "quitAnyway");
+            }}
+          >
+            {t(restart ? "tray.restartAnyway" : "tray.quitAnyway")}
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Opened({ opening, phase, below, from, behind, asking }: Opening & { opening: number }) {
   useLanguage();
   // What was chosen no longer changes a menu that is going away.
   const now = useTray();
@@ -99,7 +147,9 @@ function Opened({ opening, phase, below, from, behind }: Opening & { opening: nu
   function onKeyDown(event: KeyboardEvent) {
     const at = document.activeElement as HTMLElement;
     const inLengths = lengths.current?.contains(at) ?? false;
-    const key = event.key === "Tab" ? (event.shiftKey ? "ArrowUp" : "ArrowDown") : event.key;
+    let key = event.key === "Tab" ? (event.shiftKey ? "ArrowUp" : "ArrowDown") : event.key;
+    // The two answers stand side by side, and every arrow goes to the other.
+    if (asking) key = { ArrowRight: "ArrowDown", ArrowLeft: "ArrowUp" }[key] ?? key;
     if (key === "Escape") {
       if (inLengths) closeLengths();
       else closeMenu();
@@ -120,6 +170,48 @@ function Opened({ opening, phase, below, from, behind }: Opening & { opening: nu
     <Row icon={icon} label={t(`tray.${action}`)} onClick={() => act(action)} {...more} />
   );
   const { stuck, hidden, mutedUntil, startsWithWindows } = tray;
+  const rows = (
+    <>
+      {stuck && (
+        <div className="notice">
+          <span>{t("tray.refreshFailed")}</span>
+          <Button primary role="menuitem" tabIndex={-1} onClick={() => act("restart")}>
+            {t("tray.restart")}
+          </Button>
+        </div>
+      )}
+      {row("open", "island", { value: shortcuts.open.replaceAll("+", " "), disabled: stuck })}
+      {mutedUntil !== null ? (
+        row("unmute", "moon", { value: t("tray.until", { time: mutedUntil }), disabled: stuck })
+      ) : (
+        <Row
+          icon="moon"
+          label={t("tray.mute")}
+          expanded={showsLengths && !stuck}
+          disabled={stuck}
+          onClick={(byKeys) => (showsLengths ? closeLengths() : openLengths(byKeys))}
+        />
+      )}
+      {mutedUntil === null && !stuck && (
+        <div className="lengths" ref={lengths} inert={!showsLengths}>
+          <div>
+            {LENGTHS.map((length, at) => (
+              <Button key={length} role="menuitem" tabIndex={-1} style={{ "--at": at } as CSSProperties} onClick={() => act(length)}>
+                {t(`tray.${length}`)}
+              </Button>
+            ))}
+          </div>
+        </div>
+      )}
+      {row("hide", "hide", { on: hidden })}
+      <hr />
+      {startsWithWindows !== null && row("startWithWindows", "monitor", { on: startsWithWindows })}
+      {startsWithWindows !== null && <hr />}
+      {row("refresh", "refresh")}
+      {row("restart", "restart-app")}
+      {row("quit", "power")}
+    </>
+  );
 
   return (
     // A press on the shadow is a press beside the menu.
@@ -144,46 +236,12 @@ function Opened({ opening, phase, below, from, behind }: Opening & { opening: nu
         {picture && <Glass picture={picture} />}
         <div className="face">
           <div className="screen">
-            <Notch tray={tray} />
+            <Notch tray={tray} asks={asking ? t(asking.restart ? "tray.asksRestart" : "tray.asksQuit") : undefined} />
             <div className="rows">
-              {stuck && (
-                <div className="notice">
-                  <span>{t("tray.refreshFailed")}</span>
-                  <Button primary role="menuitem" tabIndex={-1} onClick={() => act("restart")}>
-                    {t("tray.restart")}
-                  </Button>
-                </div>
-              )}
-              {row("open", "island", { value: shortcuts.open.replaceAll("+", " "), disabled: stuck })}
-              {mutedUntil !== null ? (
-                row("unmute", "moon", { value: t("tray.until", { time: mutedUntil }), disabled: stuck })
-              ) : (
-                <Row
-                  icon="moon"
-                  label={t("tray.mute")}
-                  expanded={showsLengths && !stuck}
-                  disabled={stuck}
-                  onClick={(byKeys) => (showsLengths ? closeLengths() : openLengths(byKeys))}
-                />
-              )}
-              {mutedUntil === null && !stuck && (
-                <div className="lengths" ref={lengths} inert={!showsLengths}>
-                  <div>
-                    {LENGTHS.map((length, at) => (
-                      <Button key={length} role="menuitem" tabIndex={-1} style={{ "--at": at } as CSSProperties} onClick={() => act(length)}>
-                        {t(`tray.${length}`)}
-                      </Button>
-                    ))}
-                  </div>
-                </div>
-              )}
-              {row("hide", "hide", { on: hidden })}
-              <hr />
-              {startsWithWindows !== null && row("startWithWindows", "monitor", { on: startsWithWindows })}
-              {startsWithWindows !== null && <hr />}
-              {row("refresh", "refresh")}
-              {row("restart", "restart-app")}
-              {row("quit", "power")}
+              <div className="fold" inert={asking !== null}>
+                <div>{rows}</div>
+              </div>
+              {asking && <Question {...asking} />}
             </div>
           </div>
         </div>

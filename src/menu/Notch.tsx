@@ -42,32 +42,32 @@ const Part = ({ on, children }: { on: boolean; children: ReactNode }) => (
   </div>
 );
 
-/** The notch at the top of the menu (`Tray Notch` in Figma): how the island is now. */
-export function Notch({ tray: { stuck, hidden, mutedUntil } }: { tray: Tray }) {
+/** The notch at the top of the menu (`Tray Notch` in Figma): how the island is now, or what the menu asks. */
+export function Notch({ tray: { stuck, hidden, mutedUntil }, asks }: { tray: Tray; asks?: string }) {
   const language = useLanguage();
   const now = useNow();
   const { hour12, showDate } = useSettings();
-  if (stuck)
-    return (
-      <div className="tray-notch">
-        <div className="solid" />
-        <i aria-hidden />
-        <strong>{t("tray.stuck")}</strong>
-      </div>
-    );
-  const muted = mutedUntil !== null && !hidden;
+  // The first of these that is true.
+  const says = asks ? "question" : stuck ? "stuck" : hidden ? "hidden" : mutedUntil !== null ? "muted" : "time";
   return (
-    <div className="tray-notch" data-hidden={hidden || undefined}>
+    <div className="tray-notch" data-hidden={(hidden && !stuck) || undefined}>
       <div className="solid" />
       <Outline />
-      <Part on={muted}>
+      <Part on={says === "question"}>
+        <strong>{asks}</strong>
+      </Part>
+      <Part on={says === "stuck"}>
+        <i aria-hidden />
+        <strong>{stuck && t("tray.stuck")}</strong>
+      </Part>
+      <Part on={says === "muted"}>
         <Icon name="moon" />
         <span>{mutedUntil !== null && t("tray.until", { time: mutedUntil })}</span>
       </Part>
-      <Part on={hidden}>
+      <Part on={says === "hidden"}>
         <Icon name="hide" />
       </Part>
-      <Part on={!muted}>
+      <Part on={says === "time" || says === "hidden"}>
         <strong>{clockTime(now, language, hour12)}</strong>
         {showDate && <span>{clockDay(now, language)}</span>}
       </Part>

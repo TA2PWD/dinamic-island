@@ -5,6 +5,8 @@ What was done, newest first. One heading per date, a short line for each thing d
 
 ## 2026-12-28
 
+- The tray's menu asks before it closes the app, when a timer would not ring, a command or a clone would stop, or Claude Code waits for a permission. It was drawn anew
+  first, and the user picked one of two options ([tray.md](../systems/tray.md#before-the-app-closes)). Its motion was chosen by the user as well. Tried in a copy of the app.
 - The motion of the tray's menu, chosen by the user: it grows out of the icon and shrinks back into it, the lengths of Mute come one after the other, and the notch
   turns into its outline while the menu turns to glass ([tray.md](../systems/tray.md#motion)). Its timings are in Figma too. Approved by the user in the installed app.
 - The menu of the tray icon (issue #10) as the user redrew it, in a window of its own that opens even while the island's page hangs, and the icon in its states

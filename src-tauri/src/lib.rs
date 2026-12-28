@@ -21,6 +21,7 @@ mod github_api;
 mod google;
 mod hook;
 mod keyboard;
+mod losses;
 mod lyrics;
 mod menu;
 mod music;

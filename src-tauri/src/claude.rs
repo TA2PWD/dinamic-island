@@ -520,6 +520,11 @@ impl Keeper {
         self.all().shown()
     }
 
+    /// How many permissions wait for the user.
+    pub fn waiting(&self) -> usize {
+        self.all().requests.len()
+    }
+
     /// Tells the web side when `change` says that something is different.
     fn change(&self, app: &AppHandle, change: impl FnOnce(&mut All) -> bool) {
         let mut all = self.all();

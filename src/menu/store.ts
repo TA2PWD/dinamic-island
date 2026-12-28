@@ -1,5 +1,6 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { rustState } from "../rustState.ts";
+import type { Loss } from "./losses.ts";
 
 /** The same as `Told` in src-tauri/src/tray.rs. */
 export interface Tray {
@@ -13,7 +14,7 @@ export interface Tray {
 }
 
 /** The names of `ACTIONS` in src-tauri/src/tray.rs. */
-export type Action = "open" | "halfHour" | "hour" | "tomorrow" | "unmute" | "hide" | "startWithWindows" | "refresh" | "restart" | "quit";
+export type Action = "open" | "halfHour" | "hour" | "tomorrow" | "unmute" | "hide" | "startWithWindows" | "refresh" | "restart" | "quit" | "restartAnyway" | "quitAnyway";
 
 export const {
   use: useTray,
@@ -33,6 +34,8 @@ export interface Opening {
   from: number;
   /** The width and height of the picture of what is behind it. */
   behind: [width: number, height: number];
+  /** A row that closes the app was pressed, and this is lost by it: the menu asks first. */
+  asking: { restart: boolean; losses: Loss[] } | null;
 }
 
 export const { use: useOpening, start: startOpening } = rustState<Opening, never>("menu", {
@@ -41,6 +44,7 @@ export const { use: useOpening, start: startOpening } = rustState<Opening, never
   below: false,
   from: 0,
   behind: [0, 0],
+  asking: null,
 });
 
 export function closeMenu() {

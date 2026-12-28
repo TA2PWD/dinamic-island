@@ -12,6 +12,7 @@ use tauri::tray::TrayIcon;
 use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 
 use crate::geometry::{MENU_WINDOW_CSS, Rect, behind_menu, menu_at};
+use crate::losses::{self, Loss};
 use crate::tray::{self, Action};
 use crate::{trace, win32};
 
@@ -45,8 +46,17 @@ enum Phase {
     Closing,
 }
 
+/// What the menu has become: a question before the app closes.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+struct Asking {
+    /// The app opens again at once.
+    restart: bool,
+    /// As things were when the row was pressed: the question does not change under the pointer.
+    losses: Vec<Loss>,
+}
+
 /// Sent to the menu's page as `island://menu`; the same as in src/menu/store.ts.
-#[derive(Clone, Copy, Debug, Default, Serialize)]
+#[derive(Clone, Debug, Default, Serialize)]
 pub struct Shown {
     /// Counts the times it opened; none while it is closed.
     opening: Option<u32>,
@@ -57,6 +67,7 @@ pub struct Shown {
     from: f64,
     /// The size of the picture of what is behind it.
     behind: (i32, i32),
+    asking: Option<Asking>,
 }
 
 pub struct Keeper {
@@ -77,7 +88,7 @@ impl Keeper {
     }
 
     pub fn shown(&self) -> Shown {
-        *self.shown.lock().unwrap()
+        self.shown.lock().unwrap().clone()
     }
 
     pub fn behind(&self) -> Vec<u8> {
@@ -155,7 +166,7 @@ impl Menu<'_> {
         self.count += 1;
         self.open = Some(Open { number: self.count, since: Instant::now(), patience, area: at, on_screen: false, had_focus: false, former });
         *self.app.state::<Keeper>().behind.lock().unwrap() = picture;
-        self.tell(|shown| *shown = Shown { opening: Some(self.count), phase: Phase::Drawing, below: place.below, from: place.from, behind: size });
+        self.tell(|shown| *shown = Shown { opening: Some(self.count), phase: Phase::Drawing, below: place.below, from: place.from, behind: size, asking: None });
         Ok(())
     }
 
@@ -164,7 +175,7 @@ impl Menu<'_> {
             let keeper = self.app.state::<Keeper>();
             let mut shown = keeper.shown.lock().unwrap();
             change(&mut shown);
-            *shown
+            shown.clone()
         };
         let _ = self.app.emit("island://menu", shown);
     }
@@ -179,6 +190,14 @@ impl Menu<'_> {
         // Only now does it grow: before, nobody would see it.
         self.tell(|shown| shown.phase = Phase::Open);
         trace::mark("menu", "shown");
+    }
+
+    /// One that closed meanwhile does not come back to ask, and nothing is lost unasked.
+    fn ask(&self, action: Action, losses: Vec<Loss>) {
+        if self.open.is_some() {
+            self.tell(|shown| shown.asking = Some(Asking { restart: action == Action::Restart, losses }));
+            trace::mark("menu", "asks");
+        }
     }
 
     /// Typing goes back to where it was at once, unless the user has turned to something else already. The window hides later.
@@ -251,11 +270,16 @@ pub fn follow(app: &AppHandle, icon: &TrayIcon, wakes: &Receiver<Wake>) {
             }
             Ok(Wake::Drawn(number)) => menu.drawn(number),
             Ok(Wake::Act(action)) => {
-                // A switch stays in sight, to show what it became.
-                if !action.is_switch() {
-                    menu.close();
+                let losses = losses::of(app, action);
+                if !losses.is_empty() {
+                    menu.ask(action, losses);
+                } else {
+                    // A switch stays in sight, to show what it became.
+                    if !action.is_switch() {
+                        menu.close();
+                    }
+                    tray::act(app, action);
                 }
-                tray::act(app, action);
             }
             Ok(Wake::Close) => menu.close(),
             Err(RecvTimeoutError::Timeout) => {}
