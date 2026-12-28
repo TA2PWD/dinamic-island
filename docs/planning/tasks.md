@@ -24,8 +24,7 @@ are done; see [performance.md](performance.md) and [language.md](../systems/lang
   See [music.md](../tabs/music.md#the-volume).
 - [ ] Timer: draw in Figma what was added while writing it (the chips under the mode picker, the break-finished capsule),
   and add its sizes as variables.
-- [ ] Network (issue #1): drawn in Figma. Go over the screens with the user, draw its events, and add it to the Settings and Prototype pages; then take the
-  decisions about the code. See [network.md](../tabs/network.md#open-questions).
+- [ ] Network (issue #1): drawn in Figma. Go over the screens with the user, then take the decisions about the code. See [network.md](../tabs/network.md#open-questions).
 - [ ] Shelf: its sizes as variables in Figma.
 - [ ] Weather: its sizes as variables in Figma.
 

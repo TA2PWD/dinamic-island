@@ -11,6 +11,7 @@ put off, together with the user, until the tab is built; they are listed under
 ## Purpose
 
 - See the speed, the network, the addresses and the latency at a glance.
+- Test how fast the connection can be, and compare it with the last tests.
 - Change the DNS server, with encryption, without opening the Windows settings.
 - Turn a DPI tool that is on the computer on and off, and see whether blocked addresses open.
 - See which program listens on which port, and open it in the browser.
@@ -44,7 +45,8 @@ Devices, because the [Devices tab](devices.md) is.
 Two cards side by side. On the right of the top row is Settings.
 
 - **Speed card:** the download speed in large type, the upload speed beside it, and a line for the last
-  minute.
+  minute. This is what is used now, not what the connection can do; for that it has the Speed test button,
+  which starts a test at once.
 - **Connection card:** the network and its band, the local IP, the public IP, the DNS server and whether
   it is encrypted, the latency, and today's traffic. Clicking the card opens Network details.
 - The public IP says Show until it is clicked: only then is it asked for on the internet.
@@ -92,10 +94,15 @@ The devices on the same network, one row each.
 | Screen | What shows |
 |---|---|
 | Network details | Opened by clicking the Connection card. Local IP, IPv6, gateway, DNS and MAC on the left; signal, band and channel, speed, security and type on the right, and the My home network switch. Clicking a value copies it. Button: Clear the DNS cache |
+| Speed test running | The direction being measured, its speed now and its line; beside it the steps: latency, download, upload and latency under load. Button: Stop, back to Status |
+| Speed test result | Download, upload, latency and latency under load; beside them the last tests with their download and upload. Button: Test again |
+| Speed test not done | When the test server does not answer, with the likely reason. Buttons: Cancel and Try again |
 | Changing DNS | The server now and after, the commands that will run, and "Windows asks for administrator permission. The old setting is kept and can be brought back." Button: Change |
+| After DNS changed | The DNS view. The server used before has the tag "Previous", and hovering it shows Go back, which opens Changing DNS |
 | DNS not changed | When permission is not given or the setting does not hold: the reason, and the server still in use. Buttons: Cancel and Try again |
 | Custom DNS | Fields for a name, two addresses (the second optional) and the encrypted DNS address. Button: Add |
 | DPI off | In place of the DPI view: what being off means, and that Windows asks for permission. Button: Turn on |
+| DPI tool stopped | The DPI view when the tool closed by itself: the card is red, and the access check shows what does not open. Button: Restart |
 | No DPI tool | In place of the DPI view. The island installs no tool; it turns on and off the one that is there. Some antivirus programs and games do not allow these tools. Button: Look again |
 | No internet | In place of the Status view. Wi-Fi, modem and internet in three rows, to show where the fault is, and one sentence about it. Button: Try again |
 | Settings | See [Settings](#settings) |
@@ -110,7 +117,9 @@ The tab's own components, in the Parts section on the right of its page. The scr
 
 | Component | States | Notes |
 |---|---|---|
-| `Speed Card` | One | Download and upload speed with the line of the last minute |
+| `Speed Card` | One | Download and upload speed with the line of the last minute, and the Speed test button |
+| `Speed Test Card` | One | While a test runs. The same card serves download and upload |
+| `Speed Stat` | One | One number of a test's result |
 | `Connection Row` | Normal, link, good, bad | A row inside a card, value on the right. Also used by the access check |
 | `Info Row` | Normal, hover, good, switch | A row of the detail screens. Hovering shows the copy icon |
 | `DPI Card` | On, turning on, stopped | When DPI is off or no tool is found, `Empty State` takes its place |
@@ -121,7 +130,21 @@ The tab's own components, in the Parts section on the right of its page. The scr
 | `Command Box` | One | The whole command, never shortened |
 
 The lists of DNS, Ports and On the network use the shared `List Row`. With the components are the tab's
-icons: shield, TV, unknown and pencil. The others come from the shared icons and other tabs.
+icons: shield, TV, unknown, pencil and gauge. The others come from the shared icons and other tabs.
+
+## Events
+
+Three events, drawn on the Closed island page (`0:1`). None is in the event catalogue yet; see
+[events.md](../systems/events.md).
+
+| Event | When | Time on screen | Notes |
+|---|---|---|---|
+| DPI tool stopped | The tool closes and the user did not turn it off | 10 s | Restart asks for the Windows permission |
+| DNS changed | The DNS server changes from outside the island | 10 s | Keep leaves it. Undo opens Changing DNS, which shows the command first |
+| New device on the network | A device not seen before joins the home network, if its setting is on | 8 s | Show opens On the network |
+
+The download speed can stand in the notch in place of the date, if its setting is on. A trace goes before
+it, and so does the temperature of the [Weather tab](weather.md).
 
 ## Settings
 
@@ -144,11 +167,22 @@ Looked into on 2026-12-28.
 |---|---|---|
 | Addresses, gateway, DNS, network name, speed | Yes | Not needed |
 | Band, channel and signal of the Wi-Fi | Yes. Since Windows 11 24H2 only with [location permission](https://learn.microsoft.com/en-us/windows/win32/nativewifi/wi-fi-access-location-changes) | Not needed |
+| Speed test | Yes, with Cloudflare's test. 100 KB from its server was tried, not a whole test | Not needed |
 | Public IP | Only by asking a service on the internet | Not needed |
 | Changing DNS, also encrypted | Yes | Expected to be needed; not tried yet |
 | Devices on the network: IP and MAC | Yes, by asking every address with ARP. Only on the same subnet | Not needed; tried with the modem, not with a whole network |
 | Names of the devices | Partly: from what they announce (mDNS, UPnP) and the maker in the MAC | Not needed |
 | Getting past DPI | Only with a separate tool | Depends on the tool |
+
+Speed test:
+
+- [`@cloudflare/speedtest`](https://github.com/cloudflare/speedtest) measures download, upload, latency and
+  latency under load, and needs no account in its simple use. Cloudflare collects the results.
+- [M-Lab](https://www.measurementlab.net/privacy/) was left out: it publishes the IP address and the time
+  of every test.
+- A test starts only when the user presses the button, and with no warning before it; the user decided so.
+  It uses a lot of data: ten seconds of download at 100 Mb/s are about 125 MB.
+- Wi-Fi, a VPN and running downloads lower the result.
 
 DPI tools:
 
@@ -176,8 +210,10 @@ Devices on the network:
 - Which DPI tool is supported. Figma draws zapret as a sample, and draws the island as installing none.
 - How a change gets administrator permission: asked by Windows each time, as drawn, or once for a
   background service.
-- Where the old DNS setting is kept, and where the user brings it back; the button for it is not drawn.
+- Where the old DNS setting is kept, and for how long it can be brought back. The design does not show an
+  old setting that is not in the list.
 - Which service the public IP is asked of.
+- How many speed tests are kept and where, and whether the test runs in the web side or in Rust.
 - Which addresses the access check tries, and where the user changes them.
 - What the latency is measured to, and from when today's traffic counts.
 - How a port is matched to its project, and where tags such as "Vite" come from.
@@ -185,7 +221,5 @@ Devices on the network:
 - How often the home network is scanned for a new device, only while that setting is on, and how a home
   network is recognised again.
 - Where the names and the first and last times seen are kept, and where the list of makers comes from.
-- The events of the three "Tell me" settings, and the speed in the notch, are not drawn on the Closed island
-  page (`0:1`).
+- How the island tells a DPI tool that stopped by itself from one that the user closed elsewhere.
 - The tab's place in the bar: it is drawn at the end, after Docker.
-- The tab is not yet in the tab list of the Settings page (`146:1589`), nor on Prototype (`198:29338`).

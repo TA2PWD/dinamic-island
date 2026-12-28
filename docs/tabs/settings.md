@@ -43,7 +43,7 @@ button on the right.
 Clicking a tile turns its tab on or off. The order here is the order in the tab bar, and dragging
 changes it. Home and Settings always stay.
 
-- The top row says how many tabs are on ("14 / 23 on").
+- The top row says how many tabs are on ("14 / 24 on").
 - One tile per tab, with its icon and name. A tab that is off is dim. Hovering an on tile shows a ×.
 
 **While sorting:** the place where the tile will land stays empty, and the tab bar above changes at the
@@ -195,7 +195,7 @@ This tab is where the island's settings are changed. It has no separate Settings
 - How the tab writes `settings.json`. A change to the file already takes effect at once, except for the shortcut;
   see [settings.md](../systems/settings.md#while-the-app-runs).
 - The opening delay is drawn as None, but the default in `settings.rs` is 200 ms. Which is the default.
-- What "14 / 23 on" counts: there are 21 tiles, and Home and Settings are always on.
+- What "14 / 24 on" counts: there are 24 tiles, and Home and Settings, which are always on, have none.
 - What the × on a hovered tile does: turn the tab off, like clicking it.
 - How folders show in the tab bar, and how they relate to the [Home tab](home.md).
 - Where the Events list takes its groups from, and how a tab adds its events to it; see
