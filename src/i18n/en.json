@@ -1,6 +1,23 @@
 {
   "tray": {
-    "quit": "Quit"
+    "open": "Open the island",
+    "mute": "Mute",
+    "halfHour": "30 min",
+    "hour": "1 hour",
+    "tomorrow": "Until tomorrow",
+    "unmute": "Unmute",
+    "until": "until {{time}}",
+    "hide": "Hide the island",
+    "startWithWindows": "Start when the computer starts",
+    "refresh": "Refresh the island",
+    "restart": "Restart",
+    "quit": "Quit",
+    "stuck": "Not responding",
+    "refreshFailed": "Refreshing did not help",
+    "mutedTip": "Muted until {{time}}",
+    "hiddenTip": "Hidden",
+    "hiddenOpensTip": "Hidden, {{shortcut}} opens it",
+    "stuckTip": "The island is not responding"
   },
   "tabs": {
     "label": "Tabs",

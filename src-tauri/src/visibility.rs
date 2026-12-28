@@ -66,9 +66,10 @@ pub fn presence_on(monitor: Rect, windows: &[Seen], focused: isize) -> Presence 
 }
 
 /// What the user makes of it. An island called with the shortcut shows even over a
-/// full screen.
-pub fn as_wanted(presence: Presence, over_maximised: OverMaximised, called: bool) -> Presence {
+/// full screen, and while it is `hidden` from the tray.
+pub fn as_wanted(presence: Presence, over_maximised: OverMaximised, hidden: bool, called: bool) -> Presence {
     let presence = match (presence, over_maximised) {
+        _ if hidden => Presence::Hidden,
         (Presence::Slim, OverMaximised::Notch) => Presence::Normal,
         (Presence::Slim, OverMaximised::Hidden) => Presence::Hidden,
         (presence, _) => presence,
@@ -169,16 +170,24 @@ mod tests {
 
     #[test]
     fn the_settings_choose_what_shows_over_a_maximised_window() {
-        assert_eq!(as_wanted(Presence::Slim, OverMaximised::Line, false), Presence::Slim);
-        assert_eq!(as_wanted(Presence::Slim, OverMaximised::Notch, false), Presence::Normal);
-        assert_eq!(as_wanted(Presence::Slim, OverMaximised::Hidden, false), Presence::Hidden);
-        assert_eq!(as_wanted(Presence::Hidden, OverMaximised::Notch, false), Presence::Hidden);
+        assert_eq!(as_wanted(Presence::Slim, OverMaximised::Line, false, false), Presence::Slim);
+        assert_eq!(as_wanted(Presence::Slim, OverMaximised::Notch, false, false), Presence::Normal);
+        assert_eq!(as_wanted(Presence::Slim, OverMaximised::Hidden, false, false), Presence::Hidden);
+        assert_eq!(as_wanted(Presence::Hidden, OverMaximised::Notch, false, false), Presence::Hidden);
     }
 
     #[test]
     fn the_shortcut_brings_it_over_anything() {
-        assert_eq!(as_wanted(Presence::Hidden, OverMaximised::Line, true), Presence::Normal);
-        assert_eq!(as_wanted(Presence::Slim, OverMaximised::Hidden, true), Presence::Normal);
-        assert_eq!(as_wanted(Presence::Slim, OverMaximised::Line, true), Presence::Slim);
+        assert_eq!(as_wanted(Presence::Hidden, OverMaximised::Line, false, true), Presence::Normal);
+        assert_eq!(as_wanted(Presence::Slim, OverMaximised::Hidden, false, true), Presence::Normal);
+        assert_eq!(as_wanted(Presence::Slim, OverMaximised::Line, false, true), Presence::Slim);
+    }
+
+    #[test]
+    fn hidden_from_the_tray_it_shows_only_when_called() {
+        for presence in [Presence::Normal, Presence::Slim, Presence::Hidden] {
+            assert_eq!(as_wanted(presence, OverMaximised::Notch, true, false), Presence::Hidden);
+            assert_eq!(as_wanted(presence, OverMaximised::Line, true, true), Presence::Normal);
+        }
     }
 }

@@ -107,7 +107,10 @@ a header row (`size/row/header-height`) with a `Button`, then `List Row` instanc
 ### System tray
 
 Laid out like a tab's page. The menu stands above a drawn taskbar, and a table under it says what each row does and whether it
-works while the island is stuck. Its Parts section has the menu, its row, the states of the icon and the `tepsi/` icons.
+works while the island is stuck. Its Parts section has the menu and the notch at its top in their states, the menu's row, the states of the icon and the
+`tepsi/` icons.
+
+The timings of the menu's motion are in the section `Hareketler` (`458:3096`), under `Parçalar`.
 
 ### Setup and Removal
 
@@ -166,7 +169,7 @@ variables. The `Docs/` and `Illustration/` styles are for the Figma pages only, 
 | The `sekme/`, `sekme-dolu/` and `ikon/` icons | SVG files in [`src/assets/icons/`](../../src/assets/icons/) |
 | `Button`, `List Row`, `Icon` | [`src/ui/`](../../src/ui/) |
 | The "when an event arrives" rules on Closed island | [`queue.ts`](../../src/events/queue.ts), [`catalogue.ts`](../../src/events/catalogue.ts) |
-| The timings on Closed island and Open island | [`motion.css`](../../src/assets/theme/motion.css) |
+| The timings on Closed island, Open island and System tray | [`motion.css`](../../src/assets/theme/motion.css) |
 
 ## Changing the file
 

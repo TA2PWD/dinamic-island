@@ -222,28 +222,29 @@
     color: var(--color-text-secondary);
     font: var(--text-caption-medium);
   }
+}
 
-  i {
-    width: var(--size-switch-width);
-    height: var(--size-switch-height);
-    flex: none;
-    padding: var(--size-switch-inset);
+/* `Switch` in Figma: in a row of its own, and in the menu of the tray icon. */
+:is(.switch-row, .tray-row) i {
+  width: var(--size-switch-width);
+  height: var(--size-switch-height);
+  flex: none;
+  padding: var(--size-switch-inset);
+  border-radius: var(--size-radius-full);
+  background: var(--color-fill-selected);
+  transition: background var(--motion-hover);
+
+  &::before {
+    display: block;
+    width: var(--size-switch-knob);
+    height: var(--size-switch-knob);
     border-radius: var(--size-radius-full);
-    background: var(--color-fill-selected);
-    transition: background var(--motion-hover);
-
-    &::before {
-      display: block;
-      width: var(--size-switch-knob);
-      height: var(--size-switch-knob);
-      border-radius: var(--size-radius-full);
-      background: var(--color-text-secondary);
-      content: "";
-      transition: translate var(--motion-hover);
-    }
+    background: var(--color-text-secondary);
+    content: "";
+    transition: translate var(--motion-hover);
   }
 
-  &[aria-checked="true"] i {
+  [aria-checked="true"] > & {
     background: var(--color-text-primary);
 
     &::before {

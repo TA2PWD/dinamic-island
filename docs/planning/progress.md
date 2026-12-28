@@ -5,6 +5,12 @@ What was done, newest first. One heading per date, a short line for each thing d
 
 ## 2026-12-28
 
+- The motion of the tray's menu, chosen by the user: it grows out of the icon and shrinks back into it, the lengths of Mute come one after the other, and the notch
+  turns into its outline while the menu turns to glass ([tray.md](../systems/tray.md#motion)). Its timings are in Figma too. Approved by the user in the installed app.
+- The menu of the tray icon (issue #10) as the user redrew it, in a window of its own that opens even while the island's page hangs, and the icon in its states
+  ([tray.md](../systems/tray.md#the-menus-window)). Tried in a copy of the app, then by the user in the installed one.
+- The Rust side of that menu: muting, hiding, starting with the computer, refreshing and restarting. A page of the island that hangs is noticed and drawn anew by itself ([tray.md](../systems/tray.md#a-stuck-page)). Tried in a copy of the app whose page was
+  hung on purpose.
 - The media panel of Windows calls the island's own YouTube Music "Dinamic Island" instead of "Unknown app" (issue #8). The island knows its player by
   that identity now, no longer by its title alone ([music.md](../tabs/music.md#how-it-works)). Seen in the panel by the user.
 - Resting the pointer on a capsule without buttons opens the island, at the tab of its event (issue #6). One with buttons still waits for a press

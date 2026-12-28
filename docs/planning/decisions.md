@@ -625,3 +625,23 @@ Decisions taken before this file existed carry the date it was written, 2026-12-
 - **Reason:** `git` brings the sign-in, the hooks and the settings the user already has, and who has repos has `git`. A commit from the island is then the same as one
   from the terminal. Where both sides have commits of their own, only the user can say how they are joined, so the island offers the terminal.
 - **See:** [github.md](../tabs/github.md#the-computer)
+
+## 054: A stuck page is brought back by ending its process
+
+- **Date:** 2026-12-28
+- **Situation:** The island's page can hang or crash. Loading it again did not bring back one that hangs: the new page waited for the same process.
+- **Decision:** The app asks the page every 5 s whether it is there. After 10 s of silence it ends the page's own process and loads it again, once. Only if
+  that does not help is the user told.
+- **Reason:** It is the only way that worked for both, in about 0.7 s, and it leaves the player of YouTube Music alone, which restarting the app would not. Trying it
+  only once keeps the app from doing it for ever when something else is wrong.
+- **See:** [tray.md](../systems/tray.md#a-stuck-page)
+
+## 055: The glass of the tray's menu is a small picture of the screen
+
+- **Date:** 2026-12-28
+- **Situation:** While the island is hidden, the menu lets what is behind it show through, blurred. A page can blur only what is in itself, and Windows only what is
+  behind a whole window, with corners of its own.
+- **Decision:** As the menu opens, the app takes a picture of that part of the screen at an eighth of its size, and the page blurs it. It is kept in memory while
+  the menu is open and never written anywhere.
+- **Reason:** It looks as drawn, with its round corners and its shadow. The price: a video behind the menu stands still in the glass.
+- **See:** [tray.md](../systems/tray.md#the-menus-window)

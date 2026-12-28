@@ -55,7 +55,7 @@ export function useIsland(settings: Settings, start: Status, now: Date, widths: 
   const { timers } = useTimers();
   const { notes } = useNotes();
   const { requests } = useClaude();
-  let mode: Mode = isQuiet(settings.quiet, now, isFocusing(timers)) ? "quiet" : "show";
+  let mode: Mode = status.muted || isQuiet(settings.quiet, now, isFocusing(timers)) ? "quiet" : "show";
   if (open) mode = "open";
   if (presence === "hidden") mode = "hidden";
   const [events, clearMissed] = useEvents(mode, onIsland, settings.eventsOff, timers, notes, requests);

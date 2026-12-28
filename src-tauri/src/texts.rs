@@ -27,7 +27,7 @@ fn find(language: &str, key: &str) -> Option<String> {
     texts.pointer(&format!("/{}", key.replace('.', "/")))?.as_str().map(Into::into)
 }
 
-/// The text named like "tray.quit". The file is read at each call: only a few texts are asked for, at the start.
+/// The text named like "tray.quit". The file is read at each call: only a few texts are asked for, and seldom.
 pub fn text(language: &str, key: &str) -> String {
     find(language, key).or_else(|| find(FALLBACK, key)).unwrap_or_else(|| key.into())
 }

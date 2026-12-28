@@ -84,6 +84,8 @@ pub struct Settings {
     pub quiet: Quiet,
     pub events_off: Vec<String>,
     pub shortcuts: Shortcuts,
+    /// Windows starts the app when the user signs in; only an installed copy.
+    pub start_with_windows: bool,
 }
 
 impl Default for Settings {
@@ -97,6 +99,7 @@ impl Default for Settings {
             quiet: Quiet::default(),
             events_off: Vec::new(),
             shortcuts: Shortcuts::default(),
+            start_with_windows: true,
         }
     }
 }
@@ -197,6 +200,7 @@ mod tests {
         assert_eq!(settings.language, "system");
         assert!(!settings.hour12);
         assert_eq!(settings.shortcuts, Shortcuts::default());
+        assert!(settings.start_with_windows);
     }
 
     #[test]

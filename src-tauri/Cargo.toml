@@ -20,6 +20,8 @@ serde_json = { version = "1", features = ["preserve_order"] }
 zip = { version = "9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 # The code that `windows::core::implement` writes names this crate.
 windows-core = "0.62"
+# What tauri itself uses; for the process that draws a page.
+webview2-com = "0.39"
 # Its `IAsyncOperation` is not in `windows` itself.
 windows-future = "0.3"
 
@@ -61,6 +63,7 @@ features = [
   "Win32_System_Ole",
   "Win32_System_Pipes",
   "Win32_System_Power",
+  "Win32_System_Registry",
   "Win32_System_SystemInformation",
   "Win32_System_SystemServices",
   "Win32_System_Threading",

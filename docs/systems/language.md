@@ -57,8 +57,8 @@ checked by the types.
 
 ### The Rust side
 
-The tray's menu is drawn by Rust. `texts.rs` builds the same JSON files into the app, so its texts stand beside the
-web side's, under `tray`. It has no plurals and no values. The tray's tooltip is the app's name and is not translated.
+The tray's tooltip and the plain menu of Windows are written by Rust, the menu itself by its own page. `texts.rs` builds the same JSON files into the app, so
+its texts stand beside the web side's, under `tray`. It has no plurals; `tray.rs` puts the values in by itself, and gives a time its Turkish ending by the same rule as `clockUntil`.
 
 ### Dates and times
 
@@ -89,7 +89,7 @@ components, such as `describe`, only call `t`; the component that calls them cal
 
 `Island` keeps the page's `lang` attribute the same as the language. `main.tsx` sets
 it before the first drawing, and `App` whenever the settings change; see
-[settings.md](settings.md#while-the-app-runs). The tray's text is changed by `settings_changed` in `lib.rs`.
+[settings.md](settings.md#while-the-app-runs). The tray's texts are changed by `tray::follow`.
 
 ## Adding a text
 

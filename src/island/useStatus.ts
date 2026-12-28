@@ -10,9 +10,11 @@ export interface Status {
   pointer: Part | null;
   /** Typing goes to the island. */
   keyboard: boolean;
+  /** Muted from the tray: only important events show. */
+  muted: boolean;
 }
 
-const AT_REST: Status = { presence: "normal", pointer: null, keyboard: false };
+const AT_REST: Status = { presence: "normal", pointer: null, keyboard: false, muted: false };
 
 /** How the island shows at the start, so that its first drawing already has the right shape. */
 export async function loadStatus(): Promise<Status> {

@@ -40,6 +40,7 @@ Every colour is a `color/` variable. Use the variable, never a raw value.
 |---|---|
 | `color/background/surface` | The island itself |
 | `color/background/card` | A card inside the island |
+| `color/background/glass` | The tray's menu while the island is hidden: what is behind it shows through, blurred |
 | `color/text/primary` | Main text |
 | `color/text/secondary` | Secondary text, idle state |
 | `color/border/divider` | Thin dividers |
@@ -155,8 +156,8 @@ In it, a header row is 32 high and a list row 44.
 - **A folder** expands to the right after the pointer rests on it, pushing the tabs on its right along.
 - **Reduced motion.** With the system's reduced-motion setting, nothing animates.
 
-Every transition's timings and curves are in the Timings section of the Closed island (`0:1`) and Open
-island (`17:703`) pages.
+Every transition's timings and curves are in the Timings section of the Closed island (`0:1`), Open
+island (`17:703`) and System tray (`391:338`) pages.
 
 ## Writing
 

@@ -1,6 +1,23 @@
 {
   "tray": {
-    "quit": "Çıkış"
+    "open": "Adayı aç",
+    "mute": "Sessize al",
+    "halfHour": "30 dk",
+    "hour": "1 saat",
+    "tomorrow": "Yarına kadar",
+    "unmute": "Sessizi kaldır",
+    "until": "{{time}} kadar",
+    "hide": "Adayı gizle",
+    "startWithWindows": "Bilgisayar açılınca başlat",
+    "refresh": "Adayı yenile",
+    "restart": "Yeniden başlat",
+    "quit": "Çıkış",
+    "stuck": "Yanıt vermiyor",
+    "refreshFailed": "Yenileme yetmedi",
+    "mutedTip": "Sessiz, {{time}} kadar",
+    "hiddenTip": "Gizli",
+    "hiddenOpensTip": "Gizli, {{shortcut}} açar",
+    "stuckTip": "Ada yanıt vermiyor"
   },
   "tabs": {
     "label": "Sekmeler",

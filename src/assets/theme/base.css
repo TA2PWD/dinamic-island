@@ -34,6 +34,22 @@
   --size-switch-knob: 14px;
   --size-switch-inset: 3px;
 
+  /* The menu of the tray icon. The width, the height, the gap, the shadow and the room for the blur are also in src-tauri/src/geometry.rs. */
+  --size-menu-width: 288px;
+  --size-menu-height: 440px;
+  --size-menu-gap: 12px;
+  --size-menu-shadow: 32px;
+  --size-menu-blur-room: 32px;
+  --size-menu-blur: 20px;
+  --size-menu-row: 36px;
+  --size-menu-notice: 48px;
+  --size-menu-divider: 13px;
+  --size-menu-lengths-gap: 6px;
+  --size-menu-length-step: 6px;
+  --size-menu-dash: 3px;
+  --size-menu-dot: 6px;
+  --size-menu-line: 1px;
+
   /* `Locked`: a tab's list that could not be read. */
   --size-locked-dot: 9px;
   --size-locked-inset: 9px;

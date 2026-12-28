@@ -143,7 +143,7 @@ Two readings are forgiving on purpose:
 | Mode | When | Capsules |
 |---|---|---|
 | `show` | Usually | Appear |
-| `quiet` | In quiet hours and during a focus round (the `quiet` setting) | Only important events appear |
+| `quiet` | In quiet hours and during a focus round (the `quiet` setting), and while muted from the [tray](tray.md) | Only important events appear |
 | `open` | The island is open | Wait until it closes |
 | `hidden` | The island is hidden (full screen) | Go to the missed list |
 

@@ -84,7 +84,8 @@ python scripts/measure_windows.py before=OLD.exe after=NEW.exe   # how builds fo
 
 | Place | Role |
 |---|---|
-| `src-tauri/src/lib.rs` | Start-up, the commands the web side calls, the tray icon |
+| `src-tauri/src/lib.rs` | Start-up, the commands the web side calls |
+| `src-tauri/src/tray.rs`, `src-tauri/src/menu.rs` | The icon beside the clock, and the window of its menu |
 | `src-tauri/src/window.rs` | The window's position, visibility, and where clicks and the keyboard go |
 | `src-tauri/src/on_top.rs` | When the island goes back above another always-on-top window |
 | `src-tauri/src/visibility.rs` | Hiding rules: hidden when the front window is full screen, a thin line over a maximised window |
@@ -95,6 +96,7 @@ python scripts/measure_windows.py before=OLD.exe after=NEW.exe   # how builds fo
 | `src-tauri/src/settings.rs` | Reads, writes and backs up the settings file |
 | `src-tauri/src/texts.rs` | The tray's text in the chosen language |
 | `src/island/` | The island's sizes, opening and closing, drawing |
+| `src/menu/` | The page of the tray icon's menu |
 | `src/events/` | Events: their rules, order, the capsule, the trace in the notch, missed events |
 | `src/tabs/` | Tabs, each in its own folder |
 | `src/i18n/` | The interface texts, one file per language |

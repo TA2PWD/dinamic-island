@@ -10,5 +10,10 @@ export default defineConfig({
   server: { port: 1430, strictPort: true, watch: { ignored: ["**/src-tauri/**"] } },
   // The only browser is WebView2, which keeps itself up to date.
   // Nothing is inlined: the content security policy allows fonts only as files.
-  build: { target: "chrome120", assetsInlineLimit: 0 },
+  build: {
+    target: "chrome120",
+    assetsInlineLimit: 0,
+    // The island, and the menu of the tray icon in its own window.
+    rolldownOptions: { input: ["index.html", "menu.html"] },
+  },
 });

@@ -33,8 +33,8 @@ are done; see [performance.md](performance.md) and [language.md](../systems/lang
 
 ## System tray
 
-- [ ] The icon's menu: drawn in Figma. Decide what draws it and the other open questions, then write it. See
-  [tray.md](../systems/tray.md#open-questions).
+- [ ] The icon's menu (issue #10): the menu, the icon and the motion are written. Left: [what is still to try by hand](../systems/tray.md#to-try-by-hand), and asking before
+  quitting, whose panel in Figma still has the look of the first menu. See [tray.md](../systems/tray.md#status). Its update row waits for releases (issue #9), its row Settings for the Settings tab.
 
 ## Installer
 

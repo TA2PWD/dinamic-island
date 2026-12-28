@@ -14,6 +14,10 @@ use std::sync::{Arc, mpsc};
 use std::thread;
 use std::time::Duration;
 
+use webview2_com::GetProcessExtendedInfosCompletedHandler;
+use webview2_com::Microsoft::Web::WebView2::Win32::{
+    COREWEBVIEW2_PROCESS_KIND, COREWEBVIEW2_PROCESS_KIND_RENDERER, ICoreWebView2Environment13, ICoreWebView2ProcessExtendedInfoCollection,
+};
 use windows::Data::Pdf::PdfDocument;
 use windows::Devices::Geolocation::{GeolocationAccessStatus, Geolocator};
 use windows::Foundation::{TimeSpan, TypedEventHandler};
@@ -33,12 +37,15 @@ use windows::Win32::Devices::DeviceAndDriverInstallation::{
 };
 use windows::Win32::Devices::Properties::{DEVPKEY_Device_ContainerId, DEVPKEY_NAME, DEVPROPTYPE};
 use windows::Win32::Foundation::{
-    COLORREF, CloseHandle, DEVPROPKEY, DRAGDROP_S_CANCEL, DRAGDROP_S_DROP, DRAGDROP_S_USEDEFAULTCURSORS, E_ABORT, E_FAIL, ERROR_NOT_FOUND, ERROR_PIPE_CONNECTED, GlobalFree, HANDLE,
+    COLORREF, CloseHandle, DEVPROPKEY, DRAGDROP_S_CANCEL, DRAGDROP_S_DROP, DRAGDROP_S_USEDEFAULTCURSORS, E_ABORT, E_FAIL, ERROR_FILE_NOT_FOUND, ERROR_NOT_FOUND, ERROR_PIPE_CONNECTED, GlobalFree, HANDLE,
     HGLOBAL, HLOCAL, HWND, LPARAM, LRESULT, LocalFree, POINT, POINTL, RECT, S_OK, WAIT_OBJECT_0, WPARAM,
 };
 use windows::Win32::Globalization::{GetUserPreferredUILanguages, MUI_LANGUAGE_NAME};
 use windows::Win32::Graphics::Dwm::{DWMWA_CLOAKED, DwmGetWindowAttribute};
-use windows::Win32::Graphics::Gdi::{GetMonitorInfoW, MONITOR_DEFAULTTOPRIMARY, MONITORINFO, MonitorFromPoint};
+use windows::Win32::Graphics::Gdi::{
+    BITMAPINFO, BITMAPINFOHEADER, CreateCompatibleDC, CreateDIBSection, DIB_RGB_COLORS, DeleteDC, DeleteObject, GdiFlush, GetDC, GetMonitorInfoW, HALFTONE,
+    MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromPoint, ReleaseDC, SRCCOPY, SelectObject, SetStretchBltMode, StretchBlt,
+};
 use windows::Win32::Graphics::Imaging::{
     CLSID_WICImagingFactory, GUID_ContainerFormatBmp, GUID_ContainerFormatPng, GUID_WICPixelFormat24bppBGR, GUID_WICPixelFormat32bppBGRA,
     IWICBitmapSource, IWICImagingFactory, WICBitmapCacheOnLoad, WICBitmapEncoderNoCache, WICBitmapInterpolationModeFant,
@@ -99,11 +106,14 @@ use windows::Win32::System::Power::{
     DEVICE_NOTIFY_SUBSCRIBE_PARAMETERS, GetSystemPowerStatus, PowerRegisterSuspendResumeNotification, PowerSettingRegisterNotification,
     SYSTEM_POWER_STATUS,
 };
+use windows::Win32::System::Registry::{
+    HKEY_CURRENT_USER, REG_SZ, RRF_RT_REG_BINARY, RRF_RT_REG_SZ, RegDeleteKeyValueW, RegGetValueW, RegSetKeyValueW,
+};
 use windows::Win32::System::SystemInformation::GetLocalTime;
 use windows::Win32::System::SystemServices::{GUID_ACDC_POWER_SOURCE, GUID_BATTERY_PERCENTAGE_REMAINING, MK_LBUTTON, MODIFIERKEYS_FLAGS};
 use windows::Win32::System::Threading::{
     GetCurrentProcess, GetCurrentThreadId, GetProcessTimes, INFINITE, OpenProcess, OpenProcessToken, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
-    QueryFullProcessImageNameW, WaitForSingleObject,
+    PROCESS_TERMINATE, QueryFullProcessImageNameW, TerminateProcess, WaitForSingleObject,
 };
 use windows::Win32::UI::Accessibility::{HWINEVENTHOOK, SetWinEventHook};
 use windows::Win32::UI::HiDpi::{GetDpiForMonitor, MDT_EFFECTIVE_DPI};
@@ -235,15 +245,60 @@ pub fn display_language() -> Option<String> {
 /// The main monitor in physical pixels, and its scale. Asked of Windows directly: through Tauri the
 /// question went to the main thread and back, about 0.1 ms each time.
 pub fn primary_monitor() -> Option<(Rect, f64)> {
+    // The main monitor is the one whose top left corner is at 0, 0.
+    monitor_at(0, 0).map(|(all, _, scale)| (all, scale))
+}
+
+/// The monitor at this point or nearest to it: all of it, what the taskbar leaves of it, and its scale.
+pub fn monitor_at(x: i32, y: i32) -> Option<(Rect, Rect, f64)> {
     unsafe {
-        // The main monitor is the one whose top left corner is at 0, 0.
-        let monitor = MonitorFromPoint(POINT { x: 0, y: 0 }, MONITOR_DEFAULTTOPRIMARY);
+        let monitor = MonitorFromPoint(POINT { x, y }, MONITOR_DEFAULTTONEAREST);
         let mut info = MONITORINFO { cbSize: std::mem::size_of::<MONITORINFO>() as u32, ..Default::default() };
         GetMonitorInfoW(monitor, &mut info).ok().ok()?;
         let (mut dpi, mut unused) = (0, 0);
         GetDpiForMonitor(monitor, MDT_EFFECTIVE_DPI, &mut dpi, &mut unused).ok()?;
-        let r = info.rcMonitor;
-        Some((Rect { left: r.left, top: r.top, right: r.right, bottom: r.bottom }, f64::from(dpi) / 96.0))
+        let rect = |r: RECT| Rect { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
+        Some((rect(info.rcMonitor), rect(info.rcWork), f64::from(dpi) / 96.0))
+    }
+}
+
+/// What a part of the screen shows now, made this small: four bytes for each pixel (red, green, blue, 255), row by row from the top.
+pub fn picture_of_screen(area: Rect, (width, height): (i32, i32)) -> Option<Vec<u8>> {
+    let header = BITMAPINFOHEADER {
+        biSize: std::mem::size_of::<BITMAPINFOHEADER>() as u32,
+        biWidth: width,
+        // Below zero: the first row is the top one.
+        biHeight: -height,
+        biPlanes: 1,
+        biBitCount: 32,
+        ..Default::default()
+    };
+    let info = BITMAPINFO { bmiHeader: header, ..Default::default() };
+    unsafe {
+        let screen = GetDC(None);
+        let drawing = CreateCompatibleDC(Some(screen));
+        let mut pixels = std::ptr::null_mut();
+        let picture = CreateDIBSection(Some(drawing), &info, DIB_RGB_COLORS, &mut pixels, None, 0).ok().filter(|_| !pixels.is_null());
+        let taken = picture.and_then(|picture| {
+            let before = SelectObject(drawing, picture.into());
+            // Each small pixel is the mean of what it stands for.
+            SetStretchBltMode(drawing, HALFTONE);
+            let done = StretchBlt(drawing, 0, 0, width, height, Some(screen), area.left, area.top, area.width(), area.height(), SRCCOPY);
+            let _ = GdiFlush();
+            let bytes = done.as_bool().then(|| std::slice::from_raw_parts(pixels.cast::<u8>(), (width * height * 4) as usize).to_vec());
+            SelectObject(drawing, before);
+            let _ = DeleteObject(picture.into());
+            bytes
+        });
+        let _ = DeleteDC(drawing);
+        ReleaseDC(None, screen);
+        let mut taken = taken?;
+        // Windows gives blue first, and nothing for how solid a pixel is.
+        for pixel in taken.as_chunks_mut::<4>().0 {
+            pixel.swap(0, 2);
+            pixel[3] = 255;
+        }
+        Some(taken)
     }
 }
 
@@ -832,6 +887,102 @@ pub fn name_player(page: &tauri::webview::PlatformWebview, id: &str) -> Result<(
         }
     }
     Ok(())
+}
+
+/// Ends the process that draws a page, and calls `done` when it is ended or was not there. Other pages of WebView2 have
+/// processes of their own, so that music goes on. On the thread of its window.
+pub fn end_page(page: &tauri::webview::PlatformWebview, done: impl FnOnce() + 'static) -> Result<(), String> {
+    let text = |error: windows::core::Error| error.to_string();
+    unsafe {
+        let view = page.controller().CoreWebView2().map_err(text)?;
+        let own = told(|address| view.Source(address)).map_err(text)?;
+        let all: ICoreWebView2Environment13 = page.environment().cast().map_err(text)?;
+        let mut done = Some(done);
+        let found = GetProcessExtendedInfosCompletedHandler::create(Box::new(move |_, all| {
+            let ended = all.map_or(Ok(()), |all| end_drawing(&all, &own));
+            if let Some(done) = done.take() {
+                done();
+            }
+            ended
+        }));
+        all.GetProcessExtendedInfos(&found).map_err(text)
+    }
+}
+
+/// A text that WebView2 hands over; it is freed here.
+fn told(ask: impl FnOnce(*mut PWSTR) -> windows::core::Result<()>) -> windows::core::Result<String> {
+    let mut text = PWSTR::null();
+    ask(&mut text)?;
+    Ok(webview2_com::take_pwstr(text))
+}
+
+/// Ends the processes that draw the page at `address`.
+unsafe fn end_drawing(all: &ICoreWebView2ProcessExtendedInfoCollection, address: &str) -> windows::core::Result<()> {
+    unsafe {
+        let mut count = 0;
+        all.Count(&mut count)?;
+        for at in 0..count {
+            let one = all.GetValueAtIndex(at)?;
+            let process = one.ProcessInfo()?;
+            let (mut kind, mut id) = (COREWEBVIEW2_PROCESS_KIND::default(), 0);
+            process.Kind(&mut kind)?;
+            process.ProcessId(&mut id)?;
+            if kind != COREWEBVIEW2_PROCESS_KIND_RENDERER {
+                continue;
+            }
+            let frames = one.AssociatedFrameInfos()?.GetIterator()?;
+            let mut more = BOOL(0);
+            frames.HasCurrent(&mut more)?;
+            while more.as_bool() {
+                let frame = frames.GetCurrent()?;
+                if told(|source| frame.Source(source))? == address {
+                    let process = OpenProcess(PROCESS_TERMINATE, false, id as u32)?;
+                    let ended = TerminateProcess(process, 1);
+                    let _ = CloseHandle(process);
+                    ended?;
+                    break;
+                }
+                frames.MoveNext(&mut more)?;
+            }
+        }
+        Ok(())
+    }
+}
+
+/// Where Windows keeps what it starts when the user signs in, and what the user turned off there.
+const STARTS: PCWSTR = w!(r"Software\Microsoft\Windows\CurrentVersion\Run");
+const APPROVED: PCWSTR = w!(r"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run");
+
+/// Whether Windows starts what is kept under `name` when the user signs in.
+pub fn starts_with_windows(name: &str) -> bool {
+    let name = HSTRING::from(name);
+    let there = unsafe { RegGetValueW(HKEY_CURRENT_USER, STARTS, &name, RRF_RT_REG_SZ, None, None, None) }.is_ok();
+    // The first byte is even while it is allowed; without a value it is, too.
+    let mut approved = [0u8; 12];
+    let mut size = approved.len() as u32;
+    let into = Some(approved.as_mut_ptr() as *mut c_void);
+    let read = unsafe { RegGetValueW(HKEY_CURRENT_USER, APPROVED, &name, RRF_RT_REG_BINARY, None, into, Some(&mut size)) };
+    there && (read.is_err() || approved[0].is_multiple_of(2))
+}
+
+/// Has Windows run `command` when the user signs in, or nothing. It does not undo what the user turned off in Windows.
+pub fn start_with_windows(name: &str, command: Option<&str>) -> Result<(), String> {
+    let name = HSTRING::from(name);
+    let done = match command {
+        Some(command) => {
+            let text: Vec<u16> = command.encode_utf16().chain([0]).collect();
+            let bytes = size_of_val(text.as_slice()) as u32;
+            unsafe { RegSetKeyValueW(HKEY_CURRENT_USER, STARTS, &name, REG_SZ.0, Some(text.as_ptr() as *const c_void), bytes) }
+        }
+        None => unsafe { RegDeleteKeyValueW(HKEY_CURRENT_USER, STARTS, &name) },
+    };
+    if done == ERROR_FILE_NOT_FOUND { Ok(()) } else { done.ok().map_err(|error| error.to_string()) }
+}
+
+/// Undoes what the user turned off in Windows.
+pub fn allow_start(name: &str) -> Result<(), String> {
+    let done = unsafe { RegDeleteKeyValueW(HKEY_CURRENT_USER, APPROVED, &HSTRING::from(name)) };
+    if done == ERROR_FILE_NOT_FOUND { Ok(()) } else { done.ok().map_err(|error| error.to_string()) }
 }
 
 fn path_of_window(window: isize) -> Option<String> {

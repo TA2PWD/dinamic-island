@@ -14,7 +14,7 @@ use crate::geometry::{FRAME_CSS, Part, Rect, part_at, top_centre};
 use crate::keyboard::{Ask, Keyboard, heir};
 use crate::on_top::{Climb, covered};
 use crate::visibility::{Presence, as_wanted, presence_on};
-use crate::{Island, trace, win32};
+use crate::{Island, trace, tray, win32};
 
 const POINTER_EVERY: Duration = Duration::from_millis(40);
 /// While the pointer moves near the island, so that it is seen sooner as it comes onto it.
@@ -90,6 +90,7 @@ fn wait(wakes: &Receiver<Wake>) -> Option<Ask> {
 /// An ask for the keyboard wakes it at once instead of waiting for the next pointer check.
 pub fn follow(app: AppHandle, window: WebviewWindow, hwnd: isize, wakes: Receiver<Wake>) {
     let island = app.state::<Island>();
+    let tray = app.state::<tray::Keeper>();
     let ticks = island.wake.clone();
     let near = Arc::new(AtomicBool::new(false));
     thread::spawn({
@@ -155,7 +156,9 @@ pub fn follow(app: AppHandle, window: WebviewWindow, hwnd: isize, wakes: Receive
         // At every turn: the shortcut brings the island over a full screen at once, without looking at
         // the windows again first, and giving the keyboard back hides it again at once.
         let over_maximised = island.settings.lock().unwrap().over_maximised;
-        now.presence = as_wanted(by_windows, over_maximised, now.keyboard);
+        let (muted, hidden) = tray.muted_and_hidden();
+        now.muted = muted;
+        now.presence = as_wanted(by_windows, over_maximised, hidden, now.keyboard);
         let show = drawn && placed.is_some() && now.presence != Presence::Hidden;
         if show != shown {
             // Always through Tauri: it keeps its own record of whether the window

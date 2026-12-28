@@ -28,6 +28,7 @@ and Figma exports, which the app does not use.
 | [`styles/index.css`](../../src/assets/styles/index.css) | Every style sheet, in order. `main.tsx` imports it after the theme |
 | [`styles/base.css`](../../src/assets/styles/base.css) | The page: transparent, no margins, no selection, reduced motion |
 | [`styles/island.css`](../../src/assets/styles/island.css) | The island, its shoulders, the closed and open island, the tab bar |
+| [`styles/menu.css`](../../src/assets/styles/menu.css) | The menu of the tray icon, only in its own page: `src/menu/main.tsx` imports it with `base.css` and `ui.css` |
 | [`styles/events.css`](../../src/assets/styles/events.css) | The capsule and the missed list |
 | [`styles/ui.css`](../../src/assets/styles/ui.css) | The tones and the shared components |
 | [`styles/tabs/`](../../src/assets/styles/tabs/) | One file per tab, `<id>.css` |
@@ -49,10 +50,10 @@ Every value is a CSS variable named after its Figma variable or style: `color/st
 | Variables | From | In |
 |---|---|---|
 | `--color-*`, `--elevation-*` | The Figma "Color" collection and the elevation styles | The theme file |
-| `--size-radius-*`, `--size-space-*`, `--size-border-*`, `--size-button-*`, `--size-row-*`, `--size-icon-tile-*`, `--size-icon-button-*`, `--size-switch-*`, `--size-tag-*`, `--size-timer-*`, `--size-weather-*`, `--size-music-*`, `--size-home-*`, `--size-calendar-*`, `--size-equaliser-*` | The Figma "Size" collection | `base.css` |
+| `--size-radius-*`, `--size-space-*`, `--size-border-*`, `--size-button-*`, `--size-row-*`, `--size-icon-tile-*`, `--size-icon-button-*`, `--size-switch-*`, `--size-tag-*`, `--size-timer-*`, `--size-weather-*`, `--size-music-*`, `--size-home-*`, `--size-calendar-*`, `--size-equaliser-*`, `--size-menu-*` | The Figma "Size" collection | `base.css` |
 | `--size-notch-*`, `--size-capsule-*`, `--size-line-*`, `--size-side-*`, `--size-panel-*`, `--size-tab-*`, `--size-tip-*`, `--size-shoulder` | The Figma "Size" collection | `island.ts` |
 | `--font-*`, `--text-*` | The Figma text styles | `base.css` |
-| `--motion-*` | The Timings sections of the Closed island and Open island pages | `motion.css` |
+| `--motion-*` | The Timings sections of the Closed island, Open island and System tray pages | `motion.css` |
 
 A `--motion-*` value goes after a property in `transition`, or after a name in `animation`:
 `transition: opacity var(--motion-clock-in)`.
@@ -118,6 +119,9 @@ The files have English names. The Figma names they come from:
 
 `pull-request`, `issue`, `mention`, `passed`, `broken`, `running`, `merged`, `comment`, `repo`, `lock`, `window`, `branch`, `code`, `pull`, `push`, `run` and `end` come from the GitHub page (`60:757`), most of
 them from its Parts section.
+
+`island`, `moon`, `hide`, `monitor`, `restart-app`, `power` and `forward` come from the System tray page (`391:338`: `tepsi/aç`, `sessiz`, `gizle`, `başlangıç`,
+`yeniden başlat`, `çıkış`, `ileri`), `refresh` from the Tools page (`araç/yenile`).
 
 `computer`, `headphones` and `mouse` come from the Home page's Parts section (`23:703`).
 

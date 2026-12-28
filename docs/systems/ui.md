@@ -17,7 +17,7 @@ few shared components tabs build with. What the colours mean and how things shou
 | [`src/assets/styles/`](../../src/assets/styles/) | Every style sheet; see [theme.md](theme.md) |
 | [`src/main.tsx`](../../src/main.tsx) | Loads the theme and the style sheets |
 | [`src/ui/Button.tsx`](../../src/ui/Button.tsx) | `Button` |
-| [`src/ui/Switch.tsx`](../../src/ui/Switch.tsx) | `SwitchRow` |
+| [`src/ui/Switch.tsx`](../../src/ui/Switch.tsx) | `SwitchRow`. The rows of the tray's menu have the same switch |
 | [`src/ui/ListRow.tsx`](../../src/ui/ListRow.tsx) | `ListRow` |
 | [`src/ui/Locked.tsx`](../../src/ui/Locked.tsx) | `Locked` |
 | [`src/ui/Swap.tsx`](../../src/ui/Swap.tsx) | `Swap` |

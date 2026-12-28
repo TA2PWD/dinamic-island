@@ -20,7 +20,9 @@ with CSS. Rust does not know the island's shapes; it only knows the boxes the we
 
 | Place | Role | Document |
 |---|---|---|
-| [`src-tauri/src/lib.rs`](../../src-tauri/src/lib.rs) | Start-up, shared state, the commands the web side calls, the tray icon | This one |
+| [`src-tauri/src/lib.rs`](../../src-tauri/src/lib.rs) | Start-up, shared state, the commands the web side calls | This one |
+| [`src-tauri/src/tray.rs`](../../src-tauri/src/tray.rs) | The icon beside the clock, what its menu does, and whether the island's page still answers | [tray.md](tray.md) |
+| [`src-tauri/src/menu.rs`](../../src-tauri/src/menu.rs) | The window of the tray's menu | [tray.md](tray.md#the-menus-window) |
 | [`src-tauri/src/window.rs`](../../src-tauri/src/window.rs) | The main loop: position, visibility, pointer, focus | [window.md](window.md), [input.md](input.md) |
 | [`src-tauri/src/geometry.rs`](../../src-tauri/src/geometry.rs) | Window size and position, which drawn part is under the pointer | [window.md](window.md) |
 | [`src-tauri/src/visibility.rs`](../../src-tauri/src/visibility.rs) | When the island hides or becomes a thin line | [window.md](window.md) |
@@ -63,6 +65,7 @@ with CSS. Rust does not know the island's shapes; it only knows the boxes the we
 | [`src-tauri/src/win32.rs`](../../src-tauri/src/win32.rs) | Every Windows API call | The document of the part that uses it |
 | [`src-tauri/src/trace.rs`](../../src-tauri/src/trace.rs) | Timing marks, written only when `ISLAND_TRACE` names a file | This one |
 | [`src/main.tsx`](../../src/main.tsx) | Loads the settings and draws the app | This one |
+| [`src/menu/`](../../src/menu/) | The page of the tray's menu, in a window of its own | [tray.md](tray.md) |
 | [`src/App.tsx`](../../src/App.tsx) | Gives the island the settings and the language as they are now | [settings.md](settings.md) |
 | [`src/island/`](../../src/island/) | Shapes and sizes, opening and closing, the closed and open island | [island.md](island.md) |
 | [`src/events/`](../../src/events/) | Which event shows, the capsule, the notch trace, missed events | [events.md](events.md) |
@@ -95,8 +98,7 @@ with CSS. Rust does not know the island's shapes; it only knows the boxes the we
 
 ### Start-up
 
-1. `run()` in `lib.rs` loads `settings.json`, keeps the shared state (`Island`) and adds the tray icon,
-   whose only item is Quit.
+1. `run()` in `lib.rs` loads `settings.json`, keeps the shared state (`Island`) and adds the tray icon.
 2. It starts these threads, each running until the app ends; the window thread starts one more that only
    keeps its pace, and the signals thread one for the lock keys:
 
@@ -106,6 +108,8 @@ with CSS. Rust does not know the island's shapes; it only knows the boxes the we
    | Window events | `win32::follow_windows` | Waits for Windows to tell of a change to another app's window or to the display |
    | Shortcut | `win32::follow_shortcuts` | Waits for Windows to report a shortcut, or for the settings to change them |
    | Settings | `win32::follow_folder` | Waits for Windows to tell of a change in the settings' folder |
+   | Tray | `tray::follow` | Asks the island's page every 5 s whether it is there; wakes when the menu is used or the settings change |
+   | Tray menu | `menu::follow` | Rests until a right click on the icon; while the menu is open it looks every 40 ms whether the user has turned to something else |
    | Signals | `signals::follow` | Waits for `News`: Windows tells of the battery and the connection, on threads of its own |
    | Timers | `timers::follow` | Waits for the first `announce`; then until a timer changes, looking at the clock at least every second while one runs |
    | Music | `music::follow` | Rests until Windows tells of a player, or the user asks for something |
@@ -188,7 +192,7 @@ The web side calls Rust through commands; Rust tells the web side through events
 | Web → Rust | `take_keyboard` | Take or give back the keyboard | A text field is pressed, or Esc |
 | Web → Rust | `trace_on` | Whether timing marks are wanted | Once, at start-up |
 | Web → Rust | `trace` | One timing mark, with the time it was made | At each mark, only while tracing is on |
-| Rust → Web | `island://status` | `Status`: presence, the part under the pointer, whether the island has the keyboard | Whenever it changes |
+| Rust → Web | `island://status` | `Status`: presence, the part under the pointer, whether the island has the keyboard, whether it is muted | Whenever it changes |
 | Rust → Web | `island://settings` | The settings | When `settings.json` has changed; see [settings.md](settings.md#while-the-app-runs) |
 | Rust → Web | `island://timers` | The timers | Whenever they change; before the event that tells of it |
 | Rust → Web | `island://weather` | The places and their forecasts | Whenever they change; before the event that tells of it |
@@ -215,7 +219,7 @@ trouble that already exists, such as being offline.
 | Question | Decided by |
 |---|---|
 | Where the window sits, and whether it shows | Rust |
-| Whether the island is normal, a thin line, or hidden | Rust, with the `overMaximised` setting |
+| Whether the island is normal, a thin line, or hidden | Rust, with the `overMaximised` setting and the menu of the tray |
 | Whether the pointer is on the island | Rust, against the boxes the web side reported |
 | Whether clicks reach the island or the app below | Rust |
 | Whether the island opens or closes | Web |
@@ -280,7 +284,7 @@ events set `pointer`, and `Ctrl+Alt+Space` toggles `keyboard`. The settings are 
 - **Rust knows boxes, not shapes.** The web side reports what it draws with `set_regions`; Rust tests the
   pointer against those boxes and nothing else. Outside the window, nothing counts as hit.
 - **Windows API calls only in `win32.rs`.** Rules live in Rust files without Windows calls, so they can
-  be tested: `geometry.rs`, `visibility.rs`, `on_top.rs`, `keyboard.rs`, `shortcuts.rs`, `settings.rs`, `batteries.rs`, `timers.rs`, `weather.rs`, `music.rs`, `lyrics.rs`, `playlists.rs`, `spotify.rs`, `youtube.rs`, `sign_in.rs`, `google.rs`, `calendar.rs`, `notes.rs`, `notes_sync.rs`, `clipboard.rs`, `shelf.rs`, `formats.rs`, `web.rs`,
+  be tested: `geometry.rs`, `visibility.rs`, `on_top.rs`, `keyboard.rs`, `shortcuts.rs`, `settings.rs`, `batteries.rs`, `timers.rs`, `weather.rs`, `music.rs`, `lyrics.rs`, `playlists.rs`, `spotify.rs`, `youtube.rs`, `sign_in.rs`, `google.rs`, `calendar.rs`, `notes.rs`, `notes_sync.rs`, `clipboard.rs`, `shelf.rs`, `formats.rs`, `web.rs`, `tray.rs`, `menu.rs`,
   and `events` in `signals.rs`. `window.rs` ties them to Windows.
 - **The island never takes the keyboard by itself.** See [input.md](input.md).
 - **Fixed dev port.** Vite serves on port 1430, which `devUrl` in `tauri.conf.json` points to.

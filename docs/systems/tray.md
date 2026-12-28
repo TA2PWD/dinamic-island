@@ -11,18 +11,42 @@ longer answers. This document covers the menu, the states of the icon, and what 
 
 ## Status
 
-Drawn in Figma and approved by the user on 2026-12-28, the rows included. Not built. Today the icon has the menu of Windows with one item, Quit, made in `run()` in
-[`lib.rs`](../../src-tauri/src/lib.rs); its text comes from [`texts.rs`](../../src-tauri/src/texts.rs). Everything below
-describes the design; what is not decided is under [Open questions](#open-questions).
+Drawn in Figma and approved by the user on 2026-12-28. The menu, the icon and the motion are built, and the user has tried them in
+the installed app. The question before quitting is left.
+
+| Part | State |
+|---|---|
+| Muting, hiding, starting with the computer, refreshing, restarting | Built; see [How it works](#how-it-works) |
+| Noticing that the island is stuck | Built |
+| The menu in its own window, and the plain one for when it cannot be drawn | Built, and tried by the user |
+| The icon in its states, the tooltip, the left click | Built; see [To try by hand](#to-try-by-hand) |
+| The motion | Built as the user chose it; see [Motion](#motion). Seen and approved by the user in the installed app |
+| Asking before quitting | Not built: Quit closes at once |
+| The row Settings | Waits for the Settings tab, which does not exist yet |
+| The row, the notice and the blue dot of an update | Wait for releases (issue #9) |
+
+## Files
+
+| File | Role |
+|---|---|
+| [`src-tauri/src/tray.rs`](../../src-tauri/src/tray.rs) | The icon, what the rows do, `Watch`, the rules for a page that is stuck, and the plain menu |
+| [`src-tauri/src/menu.rs`](../../src-tauri/src/menu.rs) | The window of the menu: making, opening and closing it |
+| [`src-tauri/src/geometry.rs`](../../src-tauri/src/geometry.rs) | `menu_at`: where the menu stands; `behind_menu`: what is behind it |
+| [`src-tauri/src/win32.rs`](../../src-tauri/src/win32.rs) | `end_page`; `monitor_at` and `picture_of_screen`; `starts_with_windows`, `start_with_windows` and `allow_start` |
+| [`src-tauri/src/visibility.rs`](../../src-tauri/src/visibility.rs) | `as_wanted`: an island hidden from the tray |
+| [`menu.html`](../../menu.html), [`src/menu/`](../../src/menu/) | The page of the menu: `Menu.tsx`, its `Notch.tsx`, `move.ts` for the keys, and `store.ts` for what Rust tells |
+| [`src/assets/styles/menu.css`](../../src/assets/styles/menu.css) | How it looks |
+| [`src-tauri/icons/tray/`](../../src-tauri/icons/tray/) | The icon in its states, as SVG and in every size; drawn by [`scripts/draw-tray-icons.mjs`](../../scripts/draw-tray-icons.mjs) |
+| [`src/i18n/`](../../src/i18n/) | The texts, under `tray` |
 
 ## Figma
 
-The System tray page, `391:338`, in the Island group.
+The System tray page, `391:338`, in the Island group. The timings of its motion are in the section `Hareketler`, `458:3096`.
 
 ## The menu
 
 A right click opens the menu above the icon, a left click opens the island. The arrow keys move in the menu, Enter
-chooses, Esc closes. At the top are the app's name, its state and its version. The rows are in three groups:
+chooses, Esc closes. At its top hangs the notch of the island in small, which shows how the island is now. The rows are in three groups:
 
 | Row | What it does | While the island is stuck | Also in Settings |
 |---|---|---|---|
@@ -44,11 +68,12 @@ The rows never change places. What is needed appears above them, as a notice wit
 
 | State | What changes |
 |---|---|
-| Stuck: the island's screen has not answered for 10 s | "Not responding" in the header, a notice with Refresh, and the rows that need the island are off |
+| Normal | The time and the date in the notch, as in the closed island |
+| Stuck: the island's screen does not answer, and refreshing it by itself did not help | A red dot and "Not responding" in the notch, a notice with Restart, and the rows that need the island are off |
 | Update ready | A notice with the new version and Update |
-| Muting | Pressing Mute opens the three lengths under it. Choosing one closes the menu |
-| Muted | The header says so. The row becomes Unmute, with the time it ends. Pressing it ends it at once |
-| Hidden | The switch is on, and the header says so |
+| Muting | Pressing Mute opens the three lengths under it, and the menu grows upwards. Choosing one closes the menu |
+| Muted | A moon and the time it ends in the notch. The row becomes Unmute, with the time it ends. Pressing it ends it at once |
+| Hidden | The switch is on, only a dashed outline of the notch is left, and the menu is glass: what is behind it shows through, blurred |
 | Quitting | Only when something would stop: a timer, a recording, an upload, or a permission Claude Code waits for. It says what, such as "12:40 left on the timer. It does not ring while the app is closed", with Cancel and Quit |
 | Fallback | If the menu itself cannot be drawn, the plain menu of Windows opens, with Refresh, Restart and Quit |
 
@@ -69,12 +94,27 @@ the one of the app cannot be read at that size.
 
 | Component | States | Notes |
 |---|---|---|
-| `Tray Menu` | | The whole menu. Its notice and the lengths of Mute are hidden layers |
+| `Tray Menu` | Normal, Muted, Hidden, Stuck, Update | The whole menu: a grey area with the notch and the rows. The lengths of Mute are a hidden layer |
+| `Tray Notch` | Normal, Muted, Hidden, Stuck | The notch at its top |
 | `Tray Menu Row` | Default, Hover, Focus, Disabled | On the right a value, a switch or an arrow |
 | `Tray Icon` | Normal, Muted, Hidden, Update, Stuck | |
 | `Taskbar` | | A drawing of the taskbar for the page only, never for the app |
 
 With them are the menu's icons, named `tepsi/`. The icon of Refresh is from the Tools page.
+
+## Motion
+
+Chosen by the user on 2026-12-28, each from a few options. The timings are `--motion-menu-*` in [`motion.css`](../../src/assets/theme/motion.css).
+
+| When | What moves |
+|---|---|
+| Opening | The menu grows out of the icon from 92 % with a slight spring, in 250 ms, and fades in over the first 120 ms |
+| Closing | It shrinks back towards the icon and fades, in 150 ms. What was chosen is done at once and does not wait for it |
+| The lengths of Mute | The menu grows softly by them, in 220 ms, while the arrow of the row turns down. The three buttons come from left to right, 40 ms apart. Closing, they fade within 80 ms |
+| Hiding the island | The solid notch and the dark ground fade where they are, and the dashes and the glass appear, in 250 ms. The notch grows as wide as what it says; the old text is gone before the new one comes. Turned off, the same backwards |
+| Rows and buttons | Hover and press as on the island |
+
+With the reduced motion of Windows, nothing moves.
 
 ## Rules
 
@@ -84,21 +124,115 @@ With them are the menu's icons, named `tepsi/`. The icon of Refresh is from the 
 - **Hiding never outlives the app.** Someone who forgot about it gets the island back by starting it again.
 - **Update never starts by itself from here.** The user presses the button.
 
-## Open questions
+## How it works
 
-- **What draws the menu.** The menu of Windows cannot look like this. A second small window with its own page can, but it
-  costs memory while it waits, or a moment when it opens. If the whole app is stuck, not only the page, neither menu opens.
-- **How a stuck page is noticed.** Rust could ask the page now and then and wait for the answer. Whether 10 s is right,
-  also after the computer has slept; see the empty island of 2026-12-24 in [tasks.md](../planning/tasks.md#foundation).
-- **Refreshing by itself.** Whether the app refreshes a stuck page without being asked, and only shows the notice if that
-  does not help.
-- **When "until tomorrow" ends.** At a fixed hour, or at the end of the quiet hours.
-- **Whether muting outlives a restart,** and how it meets a running focus round, which is quiet too; see
-  [events.md](events.md#2-receiving-web).
-- **What the shortcut does while the island is hidden:** opens it once and hides it again, or ends the hiding.
-- **How the app is started with the computer.** The same switch is in the setup; see [installer.md](installer.md#screens).
-- **Updates.** Where they come from is open in [settings.md](../tabs/settings.md#open-questions). Until then the row and
-  the notice cannot work.
-- **The hidden icon.** Windows 11 puts a new icon behind the arrow beside the clock, and the user has to drag it out.
-  Whether the app tells them so.
-- **Reporting a problem.** Whether the menu also gets a row that opens the issues on GitHub.
+Two threads: `tray::follow` keeps the icon, the tooltip and what the menu shows as things are, and watches the island's page. It wakes when something
+changed, and every 5 s. `menu::follow` opens and closes the menu, so that a page being refreshed does not hold it up.
+
+### The menu's window
+
+| Step | What happens |
+|---|---|
+| Right click | The place is worked out by `menu_at`: 12 px above the icon and above the taskbar, 12 px from the sides of the screen, or under the icon when there is no room above |
+| | A small picture of that part of the screen is taken, for the glass |
+| The first time | The window is made. It is the size of the tallest menu with its shadow, transparent, and never changes size; the menu grows inside it |
+| `island://menu` | Tells the page the number of this opening. The page draws the menu and answers with `menu_drawn` |
+| Then | The window shows and takes the keyboard, and only now is the page told the phase `open`, at which the menu grows. Until then nothing is seen, so nothing flickers |
+| No answer | After 0.7 s, or 5 s the first time, the window is thrown away and the plain menu of Windows opens. The next right click makes a new one |
+| Closing | At Esc, a press beside it, a row, or when typing goes elsewhere. Typing goes back at once to the window that had it. The page is told the phase `closing` and lets the menu shrink; the window hides after 200 ms (`LEAVING`), once nothing is drawn any more: a window shows its last picture for a moment when it opens again. A right click meanwhile opens it anew without that wait |
+
+The phases are `drawing`, `open` and `closing` (`Shown` in `menu.rs`). With them goes `from`, how far from the menu's left side the icon is: the point it grows out of.
+A menu that is closing no longer changes what it says.
+
+A switch does not close the menu, so that what it became is seen. A row reaches Rust by its name (`act_on_tray`), the names being those of `ACTIONS`.
+
+**The glass.** Windows cannot blur what is behind a rounded part of a window, only behind all of it. So the app looks at the screen itself as the menu
+opens: at an eighth of its size, too coarse to read anything in. The page blurs it further, and draws it under the dark ground from the start, so that hiding
+only has to let the ground fade. It is only in memory, and only while the menu is open.
+
+**Measured on 2026-12-28**, in a debug build at 100 %:
+
+| | |
+|---|---|
+| The first right click until the menu shows | 154 to 208 ms |
+| Every one after it | 12 to 22 ms, also while the island's page hangs. With the motion mostly 15 to 60 ms, once 107 ms |
+| The frames while it opens and closes | One every 6 ms on a screen of 165 Hz, none longer than 8 ms |
+| Memory of the window while it waits | About 50 MB, from the first right click on; nothing before it |
+
+### The icon's pictures
+
+Windows shows the icon at 16 px times the scale of the screen, and blurs one of another size. So each state is drawn in six sizes, for 100 to 300 %. After a
+change in Figma, export the state as SVG into `src-tauri/icons/tray/` and run the script.
+
+### Muting and hiding
+
+Both are kept in `tray::Keeper`, in memory only. The window loop asks for them at every turn, so muting ends on time by itself. `muted` goes to the
+web side in `Status`, where it makes the events `quiet` ([events.md](events.md)). Hiding is one more reason for the presence `Hidden`
+([window.md](window.md)). The end of muting is a time of the clock on the wall, so that it ends at the very minute the menu tells.
+
+### A stuck page
+
+Every 5 s the page is asked whether `.island` is drawn. `Watch` decides what the silence means:
+
+| What happens | Verdict |
+|---|---|
+| No answer for 10 s, or for 30 s at the start of the app | The page is refreshed |
+| No answer for another 10 s | Stuck: the tooltip says so, and the rows that need the island are off |
+| It answers again | No longer stuck |
+| It answered for a minute after a refresh | The next silence is met with a refresh again |
+| More than 12 s between two looks | The computer slept: the count begins anew |
+
+**Refreshing ends the page's own process first.** Measured on 2026-12-28: a page that hangs in an endless loop does not come back when it is only
+loaded again, not within 12 s, because the new page waits for the same process. With its process ended it was back in about 0.7 s, three times out of three, and
+so was one that had crashed. `win32::end_page` finds the process by the address of the page: the hidden player of YouTube Music has a process of its own
+and plays on.
+
+In a development build the page is not watched, as it is often away.
+
+**What it does not notice:** a page that answers but whose drawing is lost, as perhaps on 2026-12-24 (see
+[tasks.md](../planning/tasks.md#foundation)). Refresh the island helps there.
+
+### Starting with the computer
+
+The setting `startWithWindows` ([settings.md](settings.md)) is on by default. `keep_start` brings Windows in line with it, at the start of the app and
+when the setting changes: a value named like the app under `Software\Microsoft\Windows\CurrentVersion\Run` of the user. The installer of Tauri
+removes that value with the app. Only an installed copy does this, one with `uninstall.exe` beside it.
+
+Windows has a switch of its own, in its settings and in the Task Manager. Turned off there, it stays off, and the menu shows it as off. Only pressing the row
+turns it on again.
+
+## Decided
+
+With the user, on 2026-12-28:
+
+| Question | Decision |
+|---|---|
+| What draws the menu | A second small window with its own page. It is made at the first right click and then waits hidden, so that who never opens the menu pays nothing. If it cannot be made or does not answer, the plain menu of Windows opens |
+| A stuck page | The app refreshes it once by itself. Only if that does not help do the red dot and the notice show |
+| When "until tomorrow" ends | At the end of the quiet hours (`quiet.to`), whether or not they are on; by default 08:00 |
+| Muting and a restart | Muting ends when the app closes. It is not kept on the disk |
+| The shortcut while the island is hidden | Opens the island once; closed, it is hidden again. Only the menu or a restart ends the hiding |
+| Start when the computer starts | On by default, already before the new setup exists |
+| Updates | The row, the notice and the blue dot are left out until there are releases (issue #9) |
+| The notice when it is stuck | Its button starts the app again: refreshing was tried already and did not help |
+| The version | Not in the menu while there is no update row |
+| The header | No name and no logo. The user drew the notch in the grey area that holds the rows, and wanted the faded colour of the hidden state kept |
+| The lengths of Mute | Open under the row, as drawn. The menu grows upwards by them |
+| The muted icon | As drawn: grey, without the dot |
+| The hidden icon | Told only in [usage.md](../user/usage.md), when that document is written |
+
+What follows from these, or was chosen while planning:
+
+- **Starting with the computer** is a setting, on by default. Who turns it off, here or in Windows, is never overruled. A development build does not
+  touch it.
+- **The 10 s** count only while the computer is awake, and begin anew when it wakes.
+- **Muting beside the quiet hours and a focus round:** it is quiet while any of them lasts.
+- **"Until tomorrow"** is never shorter than the hour above it: chosen just before the quiet hours end, it lasts until the next day's.
+- **Reporting a problem** gets no row: it is not in the approved design.
+
+## To try by hand
+
+The user tried the menu in the installed app on 2026-12-28, its motion and starting with the computer included. Left:
+
+- The menu from the icon among the hidden ones, and with the taskbar at another scale than 100 %.
+- The icon beside the clock in each state, at another scale than 100 %.

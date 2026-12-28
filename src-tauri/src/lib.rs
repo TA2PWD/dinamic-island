@@ -22,6 +22,7 @@ mod google;
 mod hook;
 mod keyboard;
 mod lyrics;
+mod menu;
 mod music;
 mod notes;
 mod notes_sync;
@@ -39,6 +40,7 @@ mod spotify;
 mod texts;
 mod timers;
 mod trace;
+mod tray;
 mod visibility;
 mod weather;
 mod web;
@@ -54,9 +56,7 @@ use std::thread;
 
 use serde::Serialize;
 use tauri::ipc::Response;
-use tauri::menu::{Menu, MenuItem};
-use tauri::tray::TrayIconBuilder;
-use tauri::{AppHandle, Emitter, Manager, State, WindowEvent, Wry};
+use tauri::{AppHandle, Emitter, Manager, State, WindowEvent};
 
 use batteries::Batteries;
 use geometry::{Part, Region};
@@ -82,6 +82,8 @@ struct Status {
     pointer: Option<Part>,
     /// Typing goes to the island.
     keyboard: bool,
+    /// Muted from the tray: only important events show.
+    muted: bool,
 }
 
 struct Island {
@@ -583,6 +585,42 @@ fn act_on_timers(action: Action, app: AppHandle) {
 }
 
 #[tauri::command]
+fn tray(keeper: State<tray::Keeper>, island: State<Island>) -> tray::Told {
+    let settings = island.settings.lock().unwrap();
+    keeper.told(&settings, language(&settings))
+}
+
+/// A row of the tray's menu was pressed.
+#[tauri::command]
+fn act_on_tray(action: String, menu: State<menu::Keeper>) {
+    if let Some(action) = tray::Action::named(&action) {
+        menu.wake(menu::Wake::Act(action));
+    }
+}
+
+#[tauri::command]
+fn menu(keeper: State<menu::Keeper>) -> menu::Shown {
+    keeper.shown()
+}
+
+/// What the screen showed behind the menu as it opened.
+#[tauri::command]
+fn menu_behind(keeper: State<menu::Keeper>) -> Response {
+    Response::new(keeper.behind())
+}
+
+/// The page has drawn the menu: its window can show.
+#[tauri::command]
+fn menu_drawn(opening: u32, keeper: State<menu::Keeper>) {
+    keeper.wake(menu::Wake::Drawn(opening));
+}
+
+#[tauri::command]
+fn close_menu(keeper: State<menu::Keeper>) {
+    keeper.wake(menu::Wake::Close);
+}
+
+#[tauri::command]
 fn weather(keeper: State<weather::Keeper>) -> Weather {
     keeper.weather()
 }
@@ -670,7 +708,7 @@ fn language(settings: &Settings) -> &'static str {
 }
 
 /// Something changed in the settings' folder. The window loop reads the settings at every turn by itself.
-fn settings_changed(app: &AppHandle, folder: &Path, quit: &MenuItem<Wry>) {
+fn settings_changed(app: &AppHandle, folder: &Path) {
     let Some(new) = settings::reload(folder) else { return };
     let island = app.state::<Island>();
     let old = std::mem::replace(&mut *island.settings.lock().unwrap(), new.clone());
@@ -680,7 +718,10 @@ fn settings_changed(app: &AppHandle, folder: &Path, quit: &MenuItem<Wry>) {
     if old.shortcuts != new.shortcuts {
         win32::shortcuts_changed(island.shortcuts.load(Ordering::Relaxed));
     }
-    let _ = quit.set_text(texts::text(language(&new), "tray.quit"));
+    if old.start_with_windows != new.start_with_windows {
+        tray::keep_start(app);
+    }
+    app.state::<tray::Keeper>().wake(tray::Wake::Look);
     let _ = app.emit("island://settings", new);
 }
 
@@ -729,6 +770,7 @@ pub fn run() {
             act_on_shelf,
             act_on_spotify,
             act_on_timers,
+            act_on_tray,
             act_on_weather,
             act_on_youtube,
             announce,
@@ -740,6 +782,7 @@ pub fn run() {
             claude_output,
             clipboard,
             clipboard_picture,
+            close_menu,
             copy_pages,
             copy_text,
             drag_copy,
@@ -750,6 +793,9 @@ pub fn run() {
             github_log,
             google,
             lyrics,
+            menu,
+            menu_behind,
+            menu_drawn,
             missing_copies,
             missing_shelved,
             music,
@@ -781,6 +827,7 @@ pub fn run() {
             timers,
             trace,
             trace_on,
+            tray,
             turn_volume,
             use_github_token,
             weather,
@@ -790,11 +837,17 @@ pub fn run() {
         ])
         .on_window_event(|window, event| {
             // Alt+F4 while typing in the island closes only the island. The window for signing in to YouTube Music does close.
-            if let WindowEvent::CloseRequested { api, .. } = event
-                && window.label() == "island"
-            {
-                api.prevent_close();
-                ask_keyboard(window.app_handle(), Ask::Release);
+            let WindowEvent::CloseRequested { api, .. } = event else { return };
+            match window.label() {
+                "island" => {
+                    api.prevent_close();
+                    ask_keyboard(window.app_handle(), Ask::Release);
+                }
+                menu::LABEL => {
+                    api.prevent_close();
+                    window.state::<menu::Keeper>().wake(menu::Wake::Close);
+                }
+                _ => {}
             }
         })
         .setup(|app| {
@@ -833,7 +886,7 @@ pub fn run() {
             app.manage(Island {
                 regions: Mutex::new(Vec::new()),
                 drawn: AtomicBool::new(false),
-                status: Mutex::new(Status { presence: Presence::Normal, pointer: None, keyboard: false }),
+                status: Mutex::new(Status { presence: Presence::Normal, pointer: None, keyboard: false, muted: false }),
                 settings: Mutex::new(settings),
                 wake,
                 news: news.clone(),
@@ -847,23 +900,24 @@ pub fn run() {
                 catcher: AtomicIsize::new(0),
             });
 
-            let quit = MenuItem::with_id(app, "quit", texts::text(first_language, "tray.quit"), true, None::<&str>)?;
-            let mut tray =
-                TrayIconBuilder::new().tooltip("Dinamic Island").menu(&Menu::with_items(app, &[&quit])?).on_menu_event(|app, event| {
-                    if event.id() == "quit" {
-                        app.exit(0);
-                    }
-                });
-            if let Some(icon) = app.default_window_icon() {
-                tray = tray.icon(icon.clone());
-            }
-            tray.build(app)?;
+            let (tray_wake, tray_wakes) = mpsc::channel();
+            app.manage(tray::Keeper::new(tray_wake));
+            let (menu_wake, menu_wakes) = mpsc::channel();
+            app.manage(menu::Keeper::new(menu_wake));
+            let icon = tray::show(app.handle())?;
             let changes = app.handle().clone();
-            thread::spawn(move || win32::follow_folder(&folder, || settings_changed(&changes, &folder, &quit)));
+            thread::spawn(move || win32::follow_folder(&folder, || settings_changed(&changes, &folder)));
 
             let window = app.get_webview_window("island").ok_or("the island window is missing from tauri.conf.json")?;
             let hwnd = window.hwnd()?.0 as isize;
             let app = app.handle().clone();
+            let (tending, page, menu_icon) = (app.clone(), window.clone(), icon.clone());
+            thread::spawn(move || {
+                tray::keep_start(&tending);
+                tray::follow(&tending, &icon, &page, &tray_wakes);
+            });
+            let (opening, icon) = (app.clone(), menu_icon);
+            thread::spawn(move || menu::follow(&opening, &icon, &menu_wakes));
             let watched = app.clone();
             thread::spawn(move || window::follow(watched, window, hwnd, wakes));
             let catching = app.clone();

@@ -1,0 +1,356 @@
+/*
+ * The menu of the tray icon, in a window of its own: the notch at its top, its rows and the notice.
+ * Colours, sizes and type come from the theme in ../theme/.
+ */
+
+#root {
+  height: 100%;
+}
+
+/* The whole window, with the room for the shadow. The menu stands at the icon's end and grows away from it. */
+.tray-window {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding-block: var(--size-menu-shadow) var(--size-menu-gap);
+
+  &[data-below] {
+    justify-content: flex-start;
+    padding-block: var(--size-menu-gap) var(--size-menu-shadow);
+  }
+
+  &[data-phase="closing"] {
+    pointer-events: none;
+  }
+}
+
+.tray-menu {
+  position: relative;
+  overflow: hidden;
+  width: var(--size-menu-width);
+  flex: none;
+  border-radius: var(--size-radius-lg);
+  outline: 0;
+  filter: var(--elevation-panel);
+  transform-origin: var(--from) 100%;
+
+  [data-below] & {
+    transform-origin: var(--from) 0;
+  }
+
+  [data-phase="open"] & {
+    transition:
+      scale var(--motion-menu-in),
+      opacity var(--motion-menu-fade-in);
+  }
+
+  [data-phase="closing"] & {
+    transition:
+      scale var(--motion-menu-out),
+      opacity var(--motion-menu-fade-out);
+  }
+
+  :not([data-phase="open"]) > & {
+    opacity: 0;
+    scale: var(--motion-menu-small);
+  }
+
+  /* What is behind the menu, larger than it by the room for the blur. It stays where it is when the menu grows. */
+  canvas {
+    position: absolute;
+    bottom: calc(-1 * var(--size-menu-blur-room));
+    left: calc(-1 * var(--size-menu-blur-room));
+    width: calc(var(--size-menu-width) + 2 * var(--size-menu-blur-room));
+    height: calc(var(--size-menu-height) + 2 * var(--size-menu-blur-room));
+    filter: blur(var(--size-menu-blur));
+
+    [data-below] & {
+      top: calc(-1 * var(--size-menu-blur-room));
+      bottom: auto;
+    }
+  }
+
+  .face {
+    position: relative;
+    padding: var(--size-space-sm);
+    border: var(--size-menu-line) solid var(--color-border-divider);
+    border-radius: inherit;
+    background: var(--color-background-surface);
+    transition: background var(--motion-menu-glass);
+  }
+
+  .screen {
+    overflow: hidden;
+    border-radius: var(--size-radius-md);
+    background: var(--color-background-card);
+  }
+
+  .rows {
+    margin-top: var(--size-space-lg);
+    padding: var(--size-space-xs);
+  }
+
+  hr {
+    height: var(--size-menu-line);
+    margin: calc((var(--size-menu-divider) - var(--size-menu-line)) / 2) var(--size-space-md);
+    border: 0;
+    background: var(--color-border-divider);
+  }
+
+  .notice {
+    display: flex;
+    height: var(--size-menu-notice);
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: var(--size-space-xs);
+    padding: var(--size-space-sm) var(--size-space-sm) var(--size-space-sm) var(--size-space-md);
+    border-radius: var(--size-radius-md);
+    background: var(--color-background-card);
+    font: var(--text-label-medium);
+    white-space: nowrap;
+
+    .button {
+      padding-inline: var(--size-space-md);
+    }
+  }
+
+  /* Closed, it has no height. The menu stands on its lower side, so it grows upwards. */
+  .lengths {
+    display: grid;
+    grid-template-rows: 1fr;
+    transition: grid-template-rows var(--motion-menu-lengths);
+
+    > div {
+      display: flex;
+      overflow: hidden;
+      min-height: 0;
+      gap: var(--size-menu-lengths-gap);
+      padding-inline-start: var(--size-space-md);
+    }
+
+    .button {
+      margin-block: var(--size-space-xs) var(--size-space-sm);
+      transition:
+        opacity var(--motion-menu-length-in),
+        translate var(--motion-menu-length-in);
+      transition-delay: calc(var(--motion-menu-length-wait) + var(--at) * var(--motion-menu-length-next));
+    }
+
+    &[inert] {
+      grid-template-rows: 0fr;
+
+      .button {
+        opacity: 0;
+        transition: opacity var(--motion-menu-length-out);
+        translate: 0 var(--size-menu-length-step);
+      }
+    }
+  }
+
+  small,
+  .tray-notch span {
+    transition: color var(--motion-menu-glass);
+  }
+
+  /* An island that is hidden: glass, with the texts at its ends as light as the others. */
+  &[data-hidden] {
+    .face {
+      background: var(--color-background-glass);
+    }
+
+    small,
+    .tray-notch span {
+      color: var(--color-text-primary);
+    }
+  }
+}
+
+.tray-row {
+  display: flex;
+  width: 100%;
+  height: var(--size-menu-row);
+  align-items: center;
+  gap: var(--size-space-sm);
+  padding-inline: var(--size-space-md);
+  border: 0;
+  border-radius: var(--size-radius-md);
+  background: none;
+  color: var(--color-text-primary);
+  font: var(--text-label-medium);
+  text-align: start;
+  white-space: nowrap;
+
+  &:is(:hover, [aria-expanded="true"]):not(:disabled) {
+    background: var(--color-fill-selected);
+  }
+
+  &:active:not(:disabled) {
+    background-image: linear-gradient(var(--color-state-pressed), var(--color-state-pressed));
+  }
+
+  &:focus-visible {
+    outline: var(--size-border-focus) solid var(--color-border-focus);
+    outline-offset: calc(-1 * var(--size-border-focus));
+  }
+
+  &:disabled {
+    opacity: 0.4;
+  }
+
+  span {
+    margin-inline-end: auto;
+  }
+
+  small {
+    color: var(--color-text-secondary);
+    font: var(--text-caption-medium);
+  }
+
+  /* The arrow of one that opens points at what it opened. */
+  &[aria-expanded] .icon:last-child {
+    transition: rotate var(--motion-menu-lengths);
+  }
+
+  &[aria-expanded="true"] .icon:last-child {
+    rotate: 90deg;
+  }
+}
+
+/*
+ * The island in small, hanging from the top of the grey area as the real one does from the screen. Its parts reach a line
+ * past that edge and over each other: where they only met, a thin light line showed at 150 %.
+ */
+.tray-notch {
+  --over: var(--size-menu-line);
+  position: relative;
+  display: flex;
+  width: max-content;
+  height: calc(var(--size-notch-height) + var(--over));
+  align-items: center;
+  margin: calc(-1 * var(--over)) auto 0;
+  padding: var(--over) var(--size-notch-padding) 0;
+  font: var(--text-body-small);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+
+  > :not(.solid, .outline) {
+    position: relative;
+  }
+
+  strong {
+    font: var(--text-body-small-strong);
+    font-variant-numeric: tabular-nums;
+  }
+
+  span {
+    color: var(--color-text-secondary);
+  }
+
+  /* The dot of an island that does not answer. */
+  > i {
+    width: var(--size-menu-dot);
+    height: var(--size-menu-dot);
+    margin-inline-end: var(--size-space-sm);
+    border-radius: var(--size-radius-full);
+    background: var(--color-status-error);
+  }
+
+  /* As wide as what is in it, or nothing. One that goes is gone before another comes: two halves of a text are never seen together. */
+  .part {
+    display: grid;
+    grid-template-columns: 0fr;
+    opacity: 0;
+    transition:
+      grid-template-columns var(--motion-menu-glass),
+      opacity var(--motion-menu-part-out);
+
+    &[data-on] {
+      grid-template-columns: 1fr;
+      opacity: 1;
+      transition:
+        grid-template-columns var(--motion-menu-glass),
+        opacity var(--motion-menu-part-in);
+    }
+
+    > div {
+      display: flex;
+      overflow: hidden;
+      min-width: 0;
+      align-items: center;
+      gap: var(--size-space-sm);
+    }
+
+    /* The gap before the time comes and goes with the crossed eye. */
+    &:nth-last-child(2) .icon {
+      margin-inline-end: var(--size-space-sm);
+    }
+  }
+
+  .solid,
+  .outline {
+    position: absolute;
+    inset: 0;
+    transition: opacity var(--motion-menu-glass);
+  }
+
+  .solid {
+    border-radius: 0 0 var(--size-notch-radius) var(--size-notch-radius);
+    background: var(--color-background-surface);
+    filter: var(--elevation-island-edge);
+
+    /* Its shoulders, as in island.css. */
+    &::before,
+    &::after {
+      position: absolute;
+      top: 0;
+      width: calc(var(--size-shoulder) + var(--over));
+      height: calc(var(--size-shoulder) + var(--over));
+      content: "";
+    }
+
+    &::before {
+      right: calc(100% - var(--over));
+      background: radial-gradient(circle at 0 100%, transparent calc(var(--size-shoulder) - 0.5px), var(--color-background-surface) var(--size-shoulder));
+    }
+
+    &::after {
+      left: calc(100% - var(--over));
+      background: radial-gradient(circle at 100% 100%, transparent calc(var(--size-shoulder) - 0.5px), var(--color-background-surface) var(--size-shoulder));
+    }
+  }
+
+  .outline {
+    top: var(--over);
+    display: flex;
+    margin-inline: calc(-1 * var(--size-shoulder));
+    opacity: 0;
+
+    svg {
+      flex: none;
+      fill: none;
+      stroke: var(--color-text-secondary);
+      stroke-dasharray: var(--size-menu-dash);
+    }
+
+    svg:nth-child(2) {
+      width: 0;
+      flex: 1;
+    }
+
+    svg:last-child {
+      scale: -1 1;
+    }
+  }
+
+  &[data-hidden] {
+    .solid {
+      opacity: 0;
+    }
+
+    .outline {
+      opacity: 1;
+    }
+  }
+}

@@ -55,7 +55,7 @@ is used.
 ### While the app runs
 
 Windows tells when something in the folder changes. `settings_changed` then reads the file again with `reload`,
-and if the settings are different, it keeps them, changes the tray's text and sends them to the web side as
+and if the settings are different, it keeps them, wakes the tray and sends them to the web side as
 `island://settings`. `App` hands them to the island and the tabs. Every setting takes effect at once, the
 shortcuts included.
 
@@ -72,7 +72,8 @@ writing it. Only the next start sets a broken file aside.
 
 The last two are `replace` in [`files.rs`](../../src-tauri/src/files.rs), which the files of the timers, the weather, the music, Spotify, YouTube Music, Google and the calendar use too.
 
-Today `save` runs only when the file does not exist yet. Nothing else writes the settings.
+`save` runs when the file does not exist yet, when a shortcut is changed in the island (`change_shortcut`), and when starting with the computer is turned on or off
+in the menu of the [tray](tray.md). `settings_changed` then takes the change up like one made by hand.
 
 ### The settings
 
@@ -89,6 +90,7 @@ in `settings.rs` and `DEFAULTS` in `settings.ts`.
 | `quiet` | `{ on, from, to, whileFocusing }` | Web, `isQuiet` | Quiet hours, as `"22:00"`; only important events show; see [events.md](events.md). `whileFocusing` makes a running focus round quiet too, even with `on` off |
 | `eventsOff` | List of event kinds | Web, the event queue | Events turned off; see [events.md](events.md) |
 | `shortcuts` | `{ open, clipboard }` | Rust, the shortcut thread | The shortcuts that open the island and its Clipboard tab, as `"Ctrl+Alt+Space"`; empty for none; see [input.md](input.md) |
+| `startWithWindows` | `true` or `false` | Rust, `tray::keep_start` | Windows starts the app when the user signs in; only an installed copy. See [tray.md](tray.md#starting-with-the-computer) |
 
 Quiet hours start at `from` and end just before `to`. When `from` is later than `to`, they run past
 midnight: `22:00` to `08:00` is the night.

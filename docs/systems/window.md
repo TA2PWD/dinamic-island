@@ -91,6 +91,7 @@ presence the windows gave:
   See [settings.md](settings.md).
 - While the island has the keyboard (opened with the shortcut), `Hidden` becomes `Normal`, so the
   shortcut works over a full-screen app too.
+- Hidden from the menu of the [tray](tray.md), it is `Hidden` whatever the windows are, and the shortcut still shows it.
 
 The window shows when it is placed, the web side has drawn once and the presence is not `Hidden`. The first
 `set_regions` tells that the island is drawn (`Island.drawn`) and wakes the loop; an ask for the keyboard
