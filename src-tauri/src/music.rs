@@ -72,24 +72,31 @@ pub struct Reading {
     pub ad: bool,
 }
 
-/// The app Windows names for whatever plays in WebView2, where the island's own player is.
+/// The app Windows names for whatever plays in WebView2, unless its window was given a name.
 const WEBVIEW: &str = "msedgewebview2.exe";
 
-/// Marks the island's own player among the others, and adds what its page tells. Another program may use WebView2 too, so
-/// it is known by its title, and between two songs by `known`, its id until now. It is left out until its page has told
-/// whether a song or an advertisement plays.
-fn mark_own(players: &mut Vec<Reading>, own: Option<&Own>, known: &mut Option<String>) {
+/// The app Windows names for the island's own player: `id`, the island's, given by `win32::name_player`. If that did not
+/// work, it is among those of WebView2.
+fn name_of_own<'a>(players: &[Reading], id: &'a str) -> &'a str {
+    if players.iter().any(|player| player.app == id) { id } else { WEBVIEW }
+}
+
+/// Marks the island's own player among the others, and adds what its page tells. Without its name, another program may use
+/// WebView2 too, so it is known by its title, and between two songs by `known`, its id until now. It is left out until its
+/// page has told whether a song or an advertisement plays.
+fn mark_own(players: &mut Vec<Reading>, id: &str, own: Option<&Own>, known: &mut Option<String>) {
     let Some(own) = own else {
         // Windows tells of it for a moment after its window has closed. Taken for a player of someone else, its song would
         // lose its service, and could not go on.
         let there = players.len();
-        players.retain(|player| known.as_ref() != Some(&player.id));
+        players.retain(|player| player.app != id && known.as_ref() != Some(&player.id));
         if players.len() == there {
             *known = None;
         }
         return;
     };
-    let ours = |player: &Reading| player.app.eq_ignore_ascii_case(WEBVIEW);
+    let name = name_of_own(players, id);
+    let ours = |player: &Reading| player.app.eq_ignore_ascii_case(name);
     if !own.known {
         players.retain(|player| !ours(player));
         return;
@@ -597,6 +604,7 @@ pub fn follow(app: AppHandle, wakes: Receiver<Wake>) {
         }
     };
     let youtube = app.state::<youtube::Keeper>();
+    let id = app.config().identifier.clone();
     let (mut chooser, mut teller) = (Chooser::default(), Teller::default());
     let mut shown: Option<Reading> = None;
     let (mut own, mut other): (Option<String>, Option<String>) = (None, None);
@@ -607,15 +615,16 @@ pub fn follow(app: AppHandle, wakes: Receiver<Wake>) {
             // A player between two songs has none for a moment.
             let mut players: Vec<Reading> = media.players().into_iter().filter(|player| !player.title.is_empty()).collect();
             // A song and an advertisement look alike to Windows, and the page tells which one a new title is.
+            let name = name_of_own(&players, &id);
             let is_new = |told: String| {
-                let mut titles = players.iter().filter(|player| player.app.eq_ignore_ascii_case(WEBVIEW)).map(|player| &player.title).peekable();
+                let mut titles = players.iter().filter(|player| player.app.eq_ignore_ascii_case(name)).map(|player| &player.title).peekable();
                 titles.peek().is_some() && titles.all(|title| *title != told)
             };
             if youtube.own().and_then(|own| own.told).is_some_and(is_new) {
                 youtube.look_now();
             }
             let page = youtube.own();
-            mark_own(&mut players, page.as_ref(), &mut own);
+            mark_own(&mut players, &id, page.as_ref(), &mut own);
             // Windows forgets the island's own player for a second between two songs. It is still there.
             let bridged = page.is_some_and(|page| page.known) && !players.iter().any(|player| player.own);
             let bridged = shown.as_ref().filter(|player| bridged && player.own).cloned();
@@ -688,6 +697,8 @@ mod tests {
     use super::*;
 
     const NOW: u64 = 1_800_000_000_000;
+
+    const ID: &str = "com.dinamicisland.desktop";
 
     fn player(id: &str, playing: bool) -> Reading {
         Reading {
@@ -837,21 +848,38 @@ mod tests {
         let all = || vec![player("Spotify.exe", false), Reading { title: "Bir video".into(), ..player("MSEdgeWebView2.exe", true) }, Reading { id: "ours".into(), title: "Sürahi".into(), ..player(WEBVIEW, true) }];
         let own = |players: &[Reading]| players.iter().position(|player| player.own);
         let (mut players, mut known) = (all(), None);
-        mark_own(&mut players, None, &mut known);
+        mark_own(&mut players, ID, None, &mut known);
         assert_eq!(own(&players), None);
         // Its page is still loading.
-        mark_own(&mut players, Some(&Own::default()), &mut known);
+        mark_own(&mut players, ID, Some(&Own::default()), &mut known);
         assert_eq!(players.len(), 1);
         let mut players = all();
         let told = Own { known: true, told: Some("Sürahi".into()), repeat: Repeat::All, ..Own::default() };
-        mark_own(&mut players, Some(&told), &mut known);
+        mark_own(&mut players, ID, Some(&told), &mut known);
         assert_eq!((own(&players), known.as_deref()), (Some(2), Some("ours")));
         assert_eq!((players[2].service(), players[2].repeat, players[2].is_music()), (Some(Service::Youtube), Repeat::All, true));
         // The next song plays, and the page has not told of it yet.
         let mut players = all();
         players[2].title = "Nefret".into();
-        mark_own(&mut players, Some(&told), &mut known);
+        mark_own(&mut players, ID, Some(&told), &mut known);
         assert_eq!(own(&players), Some(2));
+    }
+
+    #[test]
+    fn the_name_of_the_island_tells_its_own_player() {
+        // Another program plays a song of the same title in WebView2.
+        let all = || vec![Reading { title: "Sürahi".into(), ..player(WEBVIEW, true) }, Reading { title: "Sürahi".into(), ..player(ID, true) }];
+        let told = Own { known: true, told: Some("Sürahi".into()), ..Own::default() };
+        let mut players = all();
+        mark_own(&mut players, ID, Some(&told), &mut None);
+        assert_eq!(players.iter().map(|player| player.own).collect::<Vec<_>>(), [false, true]);
+        assert!(players[1].is_music());
+        // While its page loads, and after its window has closed, only the island's own is left out.
+        for own in [Some(&Own::default()), None] {
+            let mut players = all();
+            mark_own(&mut players, ID, own, &mut None);
+            assert_eq!(players.iter().map(|player| player.app.as_str()).collect::<Vec<_>>(), [WEBVIEW]);
+        }
     }
 
     #[test]
@@ -859,17 +887,17 @@ mod tests {
         let told = Own { known: true, told: Some("Sürahi".into()), ..Own::default() };
         let ours = || Reading { id: "ours".into(), ..player(WEBVIEW, true) };
         let (mut players, mut known, mut music) = (vec![ours()], None, Music::default());
-        mark_own(&mut players, Some(&told), &mut known);
+        mark_own(&mut players, ID, Some(&told), &mut known);
         music.follow(players.first(), &None, NOW);
         // Its window has closed, and Windows still tells of it, beside one of another program.
         let mut players = vec![ours(), Reading { id: "other".into(), ..player(WEBVIEW, false) }];
-        mark_own(&mut players, None, &mut known);
+        mark_own(&mut players, ID, None, &mut known);
         assert_eq!(players.iter().map(|player| player.id.as_str()).collect::<Vec<_>>(), ["other"]);
         let last = music.song.clone();
         music.follow(None, &last, NOW + 1_000);
         assert_eq!((music.here, music.service), (false, Some(Service::Youtube)));
         // Once it is gone, its name is free for another.
-        mark_own(&mut Vec::new(), None, &mut known);
+        mark_own(&mut Vec::new(), ID, None, &mut known);
         assert_eq!(known, None);
     }
 
@@ -884,7 +912,7 @@ mod tests {
         let can = Can { toggle: true, next: true, seek: true, ..Can::default() };
         let mut players = vec![Reading { can, title: "Bir reklam".into(), ..player(WEBVIEW, true) }];
         let own = Own { known: true, told: Some("Bir reklam".into()), ad: Some(("Sürahi".into(), "Sagopa Kajmer".into())), ..Own::default() };
-        mark_own(&mut players, Some(&own), &mut None);
+        mark_own(&mut players, ID, Some(&own), &mut None);
         assert!(!players[0].is_music());
         assert_eq!(players[0].can, Can { toggle: true, ..Can::default() });
         let mut music = Music::default();

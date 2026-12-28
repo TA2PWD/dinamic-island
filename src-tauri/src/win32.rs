@@ -72,6 +72,7 @@ use windows::Win32::Storage::FileSystem::{
     GetFileVersionInfoSizeW, GetFileVersionInfoW, VerQueryValueW,
 };
 use windows::Win32::Storage::Packaging::Appx::GetApplicationUserModelId;
+use windows::Win32::Storage::EnhancedStorage::PKEY_AppUserModel_ID;
 use windows::Win32::System::Com::StructuredStorage::PROPVARIANT;
 use windows::Win32::System::Com::{
     CLSCTX_ALL, COINIT_APARTMENTTHREADED, COINIT_MULTITHREADED, CoCreateInstance, CoInitializeEx, CoTaskMemFree, DVASPECT_CONTENT, FORMATETC, IConnectionPoint,
@@ -111,6 +112,7 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{
     KEYEVENTF_UNICODE, MOD_ALT, MOD_CONTROL, MOD_NOREPEAT, MOD_SHIFT, MOD_WIN, RegisterHotKey, SendInput, UnregisterHotKey,
     VIRTUAL_KEY, VK_CAPITAL, VK_CONTROL, VK_LBUTTON, VK_LMENU, VK_LSHIFT, VK_LWIN, VK_NUMLOCK, VK_RBUTTON, VK_RMENU, VK_RSHIFT, VK_RWIN, VK_V,
 };
+use windows::Win32::UI::Shell::PropertiesSystem::{IPropertyStore, SHGetPropertyStoreForWindow};
 use windows::Win32::UI::Shell::{
     ASSOCF_NONE, ASSOCSTR_EXECUTABLE, AssocIsDangerous, AssocQueryStringW, DragQueryFileW, HDROP, FOS_ALLOWMULTISELECT, FOS_FILEMUSTEXIST, FOS_FORCEFILESYSTEM, FOS_PICKFOLDERS, FILEOPENDIALOGOPTIONS, FileOpenDialog, IFileOpenDialog, IShellItem,
     FOF_ALLOWUNDO, FOF_NO_UI, FOFX_EARLYFAILURE, FOFX_RECYCLEONDELETE, FileOperation, IFileOperation, IFileOperationProgressSink, IFileOperationProgressSink_Impl,
@@ -803,6 +805,33 @@ fn process_of(window: isize) -> Option<u32> {
     let mut process = 0;
     unsafe { GetWindowThreadProcessId(HWND(window as *mut c_void), Some(&mut process)) };
     (process != 0).then_some(process)
+}
+
+/// Gives the windows of a WebView2's own program the identity of the app, `id`. What plays there is then told to Windows as
+/// the app's, whose name comes from its shortcut in the Start menu; by itself WebView2 is an "Unknown app". Only what begins
+/// to play afterwards has it, so this comes right after the page is opened, on the thread of its window.
+pub fn name_player(page: &tauri::webview::PlatformWebview, id: &str) -> Result<(), String> {
+    unsafe extern "system" fn take(hwnd: HWND, all: LPARAM) -> BOOL {
+        // SAFETY: `name_player` passes this pointer and outlives the enumeration.
+        unsafe { &mut *(all.0 as *mut Vec<isize>) }.push(hwnd.0 as isize);
+        BOOL(1)
+    }
+    let text = |error: windows::core::Error| error.to_string();
+    let mut program = 0;
+    unsafe { page.controller().CoreWebView2().and_then(|view| view.BrowserProcessId(&mut program)) }.map_err(text)?;
+    let mut all: Vec<isize> = Vec::new();
+    unsafe { EnumWindows(Some(take), LPARAM(&mut all as *mut Vec<isize> as isize)) }.map_err(text)?;
+    all.retain(|window| process_of(*window) == Some(program));
+    if all.is_empty() {
+        return Err("WebView2 has no window".into());
+    }
+    for window in all {
+        unsafe {
+            let store: IPropertyStore = SHGetPropertyStoreForWindow(HWND(window as *mut c_void)).map_err(text)?;
+            store.SetValue(&PKEY_AppUserModel_ID, &PROPVARIANT::from(id)).and_then(|()| store.Commit()).map_err(text)?;
+        }
+    }
+    Ok(())
 }
 
 fn path_of_window(window: isize) -> Option<String> {

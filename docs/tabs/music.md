@@ -329,8 +329,14 @@ The player costs about 450 MB while it is open and nothing while it is closed, s
 - **`youtube.js`** is the only thing that runs in the page. It reads the queue, the heart, repeat and shuffle, and whether an
   advertisement plays, from the page's own fields, and presses the page's own buttons. What is missing is told as null, and the
   tab hides it.
-- **The song, its cover and the controls** come from Windows, as with every other player. Windows calls it
-  `msedgewebview2.exe`, which other apps may be too, so it is known by the title the page gave Windows.
+- **The song, its cover and the controls** come from Windows, as with every other player.
+- **Its name in Windows.** WebView2 tells Windows of its music as `msedgewebview2.exe`, which has no name: the media panel said "Unknown app".
+  So as soon as the window opens, `win32::name_player` gives the windows of WebView2's own program the app's identity, the `identifier` in
+  `tauri.conf.json`. The panel then shows the name and the icon of the shortcut with that identity in the Start menu, which the setup makes; without
+  it, it still says "Unknown app". An identity given to the island's own program, a flag of the browser, or one given once the music
+  plays changes nothing (measured on 2026-12-28).
+- **Knowing it among other players:** by that identity. If it could not be given, by the title the page gave Windows, since other apps
+  may be `msedgewebview2.exe` too.
 - **A song or an advertisement** look alike to Windows. So the player is not shown until its page has told, and with each new
   title the page is asked before anything is shown.
 - **Between two songs** Windows forgets the player for a second. The song before stays meanwhile.

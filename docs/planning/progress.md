@@ -5,6 +5,8 @@ What was done, newest first. One heading per date, a short line for each thing d
 
 ## 2026-12-28
 
+- The media panel of Windows calls the island's own YouTube Music "Dinamic Island" instead of "Unknown app" (issue #8). The island knows its player by
+  that identity now, no longer by its title alone ([music.md](../tabs/music.md#how-it-works)). Seen in the panel by the user.
 - Resting the pointer on a capsule without buttons opens the island, at the tab of its event (issue #6). One with buttons still waits for a press
   ([island.md](../systems/island.md#opening-and-closing)).
 - The motion of the Music tab for YouTube Music, chosen by the user and shared with Spotify: the light while a playlist starts, the cover and the words

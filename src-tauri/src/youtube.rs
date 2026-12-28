@@ -19,7 +19,7 @@ use tauri::{AppHandle, Emitter, Manager, Url, WebviewUrl, WebviewWindow, Webview
 
 use crate::music::{self, Repeat, Volume};
 use crate::playlists::{LIKED, NEXT, Playlist, Track, choose, is_picture};
-use crate::{files, trace};
+use crate::{files, trace, win32};
 
 const SCRIPT: &str = include_str!("youtube.js");
 const HOME: &str = "https://music.youtube.com/";
@@ -569,7 +569,18 @@ impl Keeper {
         });
         trace::mark("youtube", format_args!("open {:?}", life.goal));
         match built {
-            Ok(window) => Some(Open { window, life, last: None }),
+            Ok(window) => {
+                let id = app.config().identifier.clone();
+                let named = window.with_webview(move |page| {
+                    if let Err(error) = win32::name_player(&page, &id) {
+                        eprintln!("Windows does not call the player by the island's name: {error}");
+                    }
+                });
+                if let Err(error) = named {
+                    eprintln!("the page of YouTube Music could not be named: {error}");
+                }
+                Some(Open { window, life, last: None })
+            }
             Err(error) => {
                 eprintln!("the window of YouTube Music could not open: {error}");
                 None
