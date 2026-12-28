@@ -5,13 +5,13 @@ import type { Request } from "../claude/state.ts";
 import type { Note } from "../notes/state.ts";
 import type { Timer } from "../timers/state.ts";
 import type { Incoming } from "./catalogue.ts";
-import { EMPTY, changeMode, clearMissed, receive, release, settle, tick, type EventState, type Mode } from "./queue.ts";
+import { EMPTY, answer, changeMode, clearMissed, receive, release, settle, tick, type EventState, type Mode } from "./queue.ts";
 
 type Action =
   | { do: "receive"; event: Incoming; now: number; off: readonly string[] }
   | { do: "mode"; mode: Mode; now: number }
   | { do: "timers"; timers: readonly Timer[]; notes: readonly Note[]; requests: readonly Request[]; now: number }
-  | { do: "tick" | "release"; now: number }
+  | { do: "tick" | "release" | "answer"; now: number }
   | { do: "clear" };
 
 function reduce(state: EventState, action: Action): EventState {
@@ -24,6 +24,8 @@ function reduce(state: EventState, action: Action): EventState {
       return settle(state, action.timers, action.notes, action.requests, action.now);
     case "tick":
       return tick(state, action.now);
+    case "answer":
+      return answer(state, action.now);
     case "release":
       return release(state, action.now);
     case "clear":
@@ -39,7 +41,7 @@ export function useEvents(
   timers: readonly Timer[],
   notes: readonly Note[],
   requests: readonly Request[],
-): [EventState, () => void] {
+): [state: EventState, clearMissed: () => void, answered: () => void] {
   const [state, dispatch] = useReducer(reduce, EMPTY);
 
   useEffect(() => dispatch({ do: "mode", mode, now: Date.now() }), [mode]);
@@ -71,5 +73,5 @@ export function useEvents(
     if (held) return () => dispatch({ do: "release", now: Date.now() });
   }, [held]);
 
-  return [state, useCallback(() => dispatch({ do: "clear" }), [])];
+  return [state, useCallback(() => dispatch({ do: "clear" }), []), useCallback(() => dispatch({ do: "answer", now: Date.now() }), [])];
 }

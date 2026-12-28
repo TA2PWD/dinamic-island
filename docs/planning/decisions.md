@@ -645,3 +645,13 @@ Decisions taken before this file existed carry the date it was written, 2026-12-
   the menu is open and never written anywhere.
 - **Reason:** It looks as drawn, with its round corners and its shadow. The price: a video behind the menu stands still in the glass.
 - **See:** [tray.md](../systems/tray.md#the-menus-window)
+
+## 056: The System tab deletes only what is not missed
+
+- **Date:** 2026-12-28
+- **Situation:** Free up space deletes for good, without the Recycle Bin, because what lies there still takes its room.
+- **Decision:** It deletes three things only: `node_modules` with a `package.json` beside it, in the repo folders the user added in the GitHub tab, and files in the user's
+  temporary folder that are older than a day, and what is in the Recycle Bin. It deletes only what the last scan found and the button counted.
+- **Reason:** `npm install` brings the first back, and programs do not count on the second, and the third was thrown away by the user already. Searching the whole disk would find the packages of installed
+  programs too, which nothing brings back. The user chose the repo folders, deleting for good, and the Recycle Bin as a choice that is off at first.
+- **See:** [system.md](../tabs/system.md#what-can-be-deleted)

@@ -53,5 +53,8 @@ export function rustState<State extends object, Action>(name: string, empty: Sta
   /** The Rust side does it, and tells how the state is then. */
   const act = (action: Action) => void ask(action);
 
-  return { use: (): State => useSyncExternalStore(subscribe, () => state), start, act, ask };
+  /** Only a part of it, a number, a text or an object it keeps: what draws it is not drawn again for the rest. */
+  const usePart = <Part>(part: (state: State) => Part): Part => useSyncExternalStore(subscribe, () => part(state));
+
+  return { use: (): State => useSyncExternalStore(subscribe, () => state), usePart, start, act, ask };
 }

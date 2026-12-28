@@ -3,7 +3,7 @@ import { test } from "node:test";
 import type { Note } from "../notes/state.ts";
 import type { Timer } from "../timers/state.ts";
 import { tabOf, type Incoming, type IslandEvent } from "./catalogue.ts";
-import { EMPTY, MAX_WAIT_MS, changeMode, clearMissed, receive, release, settle, tick, traceOf, type EventState } from "./queue.ts";
+import { EMPTY, MAX_WAIT_MS, answer, changeMode, clearMissed, receive, release, settle, tick, traceOf, type EventState } from "./queue.ts";
 
 const offline: IslandEvent = { kind: "offline" };
 const online: IslandEvent = { kind: "online" };
@@ -260,4 +260,16 @@ test("two sessions that are done are told of one after the other, and one that i
   const state = get(get(get(EMPTY, done("a"), 0), done("b"), 1), done("b"), 2);
   assert.deepEqual([state.current?.event, ...state.waiting.map(({ event }) => event)], [done("a"), done("b")]);
   assert.equal(tabOf(done("a")), "claude-code");
+});
+
+test("an answered capsule leaves, and the next one comes", () => {
+  const full: IslandEvent = { kind: "memory-full", percent: 92, most: null, bytes: 0 };
+  const hung: IslandEvent = { kind: "app-hung", app: "a", name: "A", seconds: 30 };
+  const state = get(get(EMPTY, hung, 0), full, 100);
+  assert.equal(shown(state), "app-hung");
+  assert.equal(shown(answer(state, 200)), "memory-full");
+  assert.deepEqual(answer(answer(state, 200), 300).missed, []);
+  // The timer itself says when it has been answered.
+  const over = get(EMPTY, upEvent(timer(1, { state: "over", at: 0 })), 0);
+  assert.equal(answer(over, 100), over);
 });

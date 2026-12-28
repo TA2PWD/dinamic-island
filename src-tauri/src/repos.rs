@@ -353,6 +353,11 @@ impl Keeper {
         self.all.lock().unwrap().shown()
     }
 
+    /// The folders the user keeps repos in.
+    pub fn folders(&self) -> Vec<PathBuf> {
+        self.all.lock().unwrap().kept.folders.clone()
+    }
+
     /// What ends with the app: the commands that run, as they are typed, and the repos being cloned.
     pub fn going_on(&self) -> (Vec<String>, Vec<String>) {
         self.all.lock().unwrap().going_on()

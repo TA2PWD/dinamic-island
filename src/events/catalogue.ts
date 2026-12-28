@@ -39,6 +39,14 @@ export type IslandEvent =
   | { kind: "github-issue"; thing: string; repo: string; number: number; title: string; mine: boolean }
   /** A command of a repo on the computer broke. `command`: what it is known by in src/repos/state.ts. */
   | { kind: "github-command"; command: number; name: string; project: string; code: number | null }
+  /** `most`: the app that uses the most, with its bytes. */
+  | { kind: "memory-full"; percent: number; most: string | null; bytes: number }
+  /** `freeable`: so much could be deleted. */
+  | { kind: "disk-full"; drive: string; free: number; freeable: number }
+  /** `app`: what it is known by in src/system/state.ts. */
+  | { kind: "app-hung"; app: string; name: string; seconds: number }
+  /** One the user waited for answers again. */
+  | { kind: "app-back"; app: string; name: string }
   | { kind: "music-started"; title: string; artist: string }
   | { kind: "music-paused"; title: string }
   /** Made by the queue: what came while the island could not show it. */
@@ -91,6 +99,10 @@ export const RULES: Record<Kind, Rule> = {
   "github-issue": { seconds: 6, kept: true },
   "github-merged": { seconds: 4, kept: true },
   "github-command": { seconds: 8, kept: true },
+  "memory-full": { seconds: 8 },
+  "disk-full": { seconds: 8, kept: true },
+  "app-hung": { seconds: 8 },
+  "app-back": { seconds: 4, ends: "app-hung" },
   "music-started": { seconds: 4, passing: true, ends: "music-paused" },
   "music-paused": { seconds: 2, passing: true, ends: "music-started" },
   missed: { seconds: 8 },
@@ -132,6 +144,13 @@ export function rank(event: IslandEvent): number {
     case "claude-full":
     case "claude-renewed":
       return 3.6;
+    case "disk-full":
+      return 3.8;
+    case "app-hung":
+    case "app-back":
+      return 4.8;
+    case "memory-full":
+      return 4.9;
     case "strong-wind":
     case "frost":
       return 5;
@@ -157,6 +176,7 @@ export function tabOf(event: IslandEvent): string | null {
   if (event.kind === "shelved") return "shelf";
   if (event.kind.startsWith("claude-")) return "claude-code";
   if (event.kind.startsWith("github-")) return "github";
+  if (event.kind === "memory-full" || event.kind === "disk-full" || event.kind === "app-hung" || event.kind === "app-back") return "system";
   if (event.kind === "music-started" || event.kind === "music-paused") return "music";
   return event.kind === "rain" || event.kind === "strong-wind" || event.kind === "frost" ? "weather" : null;
 }

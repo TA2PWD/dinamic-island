@@ -1,0 +1,513 @@
+/* The computer's load, its apps and its disk, and the screens that lie over them. */
+.system-tab {
+  height: 100%;
+}
+
+.system {
+  --size-icon-button-size: var(--size-button-height);
+
+  display: flex;
+  height: 100%;
+  min-height: 0;
+  flex-direction: column;
+  gap: var(--size-space-sm);
+
+  /* A copy on its way out has come already. */
+  &[inert] * {
+    animation: none !important;
+  }
+
+  ul,
+  dl,
+  dd,
+  p {
+    margin: 0;
+    padding: 0;
+  }
+
+  small {
+    color: var(--color-text-secondary);
+    font: var(--text-caption-medium);
+
+    &[data-tone] {
+      color: var(--tone);
+    }
+  }
+
+  h3,
+  dt {
+    color: var(--color-text-secondary);
+    font: var(--text-label-medium);
+  }
+
+  header {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--size-space-sm);
+  }
+
+  h2 {
+    overflow: hidden;
+    flex: none;
+    max-width: 50%;
+    font: var(--text-heading-medium);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+
+    + small {
+      overflow: hidden;
+      min-width: 0;
+      flex: 1;
+      margin-inline-start: var(--size-space-xs);
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+
+  .chips {
+    display: flex;
+    min-width: 0;
+    flex: 1;
+    gap: var(--size-space-sm);
+  }
+
+  .button[aria-pressed="false"],
+  .icon-button {
+    background-color: var(--color-background-card);
+  }
+
+  .card {
+    min-width: 0;
+    min-height: 0;
+    border: 0;
+    border-radius: var(--size-radius-lg);
+    background-color: var(--color-background-card);
+    color: var(--color-text-primary);
+    text-align: start;
+  }
+
+  .nothing {
+    display: grid;
+    flex: 1;
+    place-items: center;
+    color: var(--color-text-secondary);
+    font: var(--text-caption-medium);
+  }
+
+  /* So much of the whole. */
+  .bar {
+    display: block;
+    overflow: hidden;
+    border-radius: var(--size-radius-full);
+    background: var(--color-fill-hover);
+
+    i {
+      display: block;
+      height: 100%;
+      border-radius: inherit;
+      background: var(--tone);
+      transition: width var(--motion-system-bar);
+    }
+  }
+
+  .loads {
+    display: grid;
+    min-height: 0;
+    flex: 1;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--size-system-load-gap);
+  }
+
+  .load {
+    display: flex;
+    flex-direction: column;
+    align-items: start;
+    padding: var(--size-system-load-top) var(--size-space-lg) var(--size-system-load-bottom);
+    font-variant-numeric: tabular-nums;
+
+    &:hover:enabled {
+      background-image: linear-gradient(var(--color-state-hover), var(--color-state-hover));
+    }
+
+    &:focus-visible {
+      outline: var(--size-border-focus) solid var(--color-border-focus);
+      outline-offset: calc(-1 * var(--size-border-focus));
+    }
+
+    strong {
+      height: var(--size-system-load-value);
+      margin-top: var(--size-space-sm);
+      font: var(--text-heading-large);
+    }
+
+    small {
+      margin-top: var(--size-space-xs);
+    }
+
+    .line {
+      overflow: visible;
+      margin-top: auto;
+      fill: none;
+      stroke: var(--color-status-info);
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      stroke-width: var(--size-system-line);
+
+      .base {
+        stroke: var(--color-fill-selected);
+        stroke-width: var(--size-system-base);
+      }
+
+      circle {
+        fill: var(--color-status-info);
+        stroke: none;
+      }
+    }
+  }
+
+  /* The rows, and over them those on their way out. */
+  .list {
+    position: relative;
+    display: flex;
+    min-height: 0;
+    flex: 1;
+    flex-direction: column;
+  }
+
+  .apps {
+    display: grid;
+    min-height: 0;
+    flex: 1;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: var(--size-space-2xs);
+    overflow-y: auto;
+    list-style: none;
+    scrollbar-width: none;
+
+    .row {
+      border-radius: var(--size-radius-md);
+      content-visibility: auto;
+      contain-intrinsic-height: var(--size-row-height);
+    }
+
+    .words {
+      min-width: 0;
+      flex: 1;
+
+      > * {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+    }
+
+    strong {
+      display: block;
+    }
+
+    .tag {
+      display: inline-block;
+      margin-inline-start: var(--size-space-sm);
+    }
+
+    .bar {
+      width: var(--size-system-app-bar);
+      height: var(--size-system-app-bar-height);
+      flex: none;
+    }
+
+    .meta {
+      min-width: var(--size-system-app-meta);
+      flex: none;
+      color: var(--color-text-secondary);
+      font: var(--text-caption-medium);
+      font-variant-numeric: tabular-nums;
+      text-align: end;
+    }
+
+    /* In place of the bar while the pointer or the focus is on the row. */
+    .actions {
+      z-index: 1;
+      display: none;
+      flex: none;
+      gap: var(--size-space-sm);
+      margin-inline-end: calc(-1 * var(--size-space-xs));
+    }
+
+    /* In place of the line under the name; it lies where that one does. */
+    .whole {
+      position: absolute;
+      inset-inline-start: calc(var(--size-space-sm) + var(--size-icon-tile-size) + var(--size-space-md));
+      bottom: var(--size-system-app-whole);
+      display: none;
+      white-space: nowrap;
+    }
+
+    .row:is(:hover, :focus-within) {
+      background: var(--color-fill-hover);
+
+      .actions {
+        display: flex;
+      }
+
+      .bar,
+      .meta {
+        display: none;
+      }
+
+      /* How long it has hung is worth more than what it takes. */
+      &:not(:has([data-tone="error"])) {
+        .words > span {
+          visibility: hidden;
+        }
+
+        .whole {
+          display: block;
+        }
+      }
+    }
+
+    .press:hover {
+      background: none;
+    }
+
+    &.gone {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+
+      .row {
+        width: 100%;
+      }
+    }
+  }
+
+  .facts {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    padding: var(--size-system-load-top) var(--size-space-lg);
+
+    dd {
+      margin-top: var(--size-space-xs);
+      font: var(--text-caption-medium);
+
+      + dt {
+        margin-top: var(--size-system-fact-gap);
+      }
+    }
+
+    &[data-wide] dd {
+      margin-top: var(--size-system-fact-wide);
+
+      + dt {
+        margin-top: var(--size-space-xl);
+      }
+    }
+
+    .path {
+      overflow: hidden;
+      font: var(--text-code-medium);
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+
+  .halves {
+    display: grid;
+    min-height: 0;
+    flex: 1;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--size-system-half-gap);
+
+    &[data-came] {
+      animation: system-come var(--motion-system-come) backwards;
+
+      .bar i {
+        animation: system-fill var(--motion-system-fill) backwards;
+      }
+    }
+
+    .card {
+      display: flex;
+      flex-direction: column;
+      align-items: start;
+      padding: var(--size-system-load-top) var(--size-space-lg) var(--size-space-lg);
+    }
+
+    h3 {
+      display: flex;
+      width: 100%;
+      justify-content: space-between;
+
+      strong {
+        color: var(--color-text-primary);
+        font: inherit;
+      }
+    }
+
+    .free {
+      display: flex;
+      align-items: center;
+      gap: var(--size-space-md);
+      margin-top: var(--size-space-sm);
+
+      strong {
+        font: var(--text-heading-large);
+      }
+    }
+
+    .bar {
+      width: 100%;
+      height: var(--size-system-disk-bar);
+      flex: none;
+      margin-block: var(--size-system-disk-bar-top) var(--size-system-disk-bar-bottom);
+    }
+
+    .grown {
+      margin-top: var(--size-space-lg);
+      font: var(--text-caption-medium);
+    }
+
+    .button {
+      align-self: end;
+      margin-top: auto;
+    }
+  }
+
+  .kinds {
+    display: grid;
+    width: 100%;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--size-system-kind-gap) var(--size-space-md);
+    margin-top: var(--size-system-kinds-top);
+    font: var(--text-caption-medium);
+
+    dt {
+      overflow: hidden;
+      font: inherit;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    dd {
+      font-variant-numeric: tabular-nums;
+      text-align: end;
+    }
+
+    dt button {
+      padding: 0;
+      border: 0;
+      background: none;
+      color: inherit;
+      font: inherit;
+
+      &:is(:hover, :focus-visible) {
+        color: var(--color-text-primary);
+        text-decoration: underline;
+      }
+    }
+  }
+
+  .choices {
+    display: grid;
+    flex: 1;
+    align-content: start;
+    align-items: center;
+    grid-template-columns: var(--size-system-choice-label) minmax(0, 1fr);
+    row-gap: var(--size-system-choice-gap);
+    padding: var(--size-space-lg);
+
+    dd {
+      display: flex;
+      gap: var(--size-space-sm);
+    }
+
+    .result {
+      display: block;
+      padding: var(--size-system-result-inset);
+      border-radius: var(--size-radius-md);
+      margin-top: var(--size-space-xs);
+      background: var(--color-background-surface);
+      color: var(--color-text-secondary);
+      font: var(--text-caption-medium);
+
+      [data-news] {
+        display: block;
+        animation: system-come var(--motion-system-come) backwards;
+      }
+    }
+  }
+
+  .counted {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .scanning {
+    display: grid;
+    flex: 1;
+    align-content: center;
+    justify-items: center;
+    gap: var(--size-space-xs);
+    text-align: center;
+
+    .tile {
+      position: relative;
+      display: grid;
+      overflow: hidden;
+      width: var(--size-system-tile);
+      height: var(--size-system-tile);
+      place-items: center;
+      margin-bottom: var(--size-space-sm);
+      border-radius: var(--size-radius-lg);
+      background: var(--color-fill-hover);
+
+      .icon {
+        width: var(--size-system-tile-icon);
+        height: var(--size-system-tile-icon);
+      }
+
+      /* A light goes over it for as long as it takes. */
+      &::after {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(105deg, transparent 20%, var(--color-fill-selected) 50%, transparent 80%);
+        content: "";
+        translate: -100%;
+        animation: system-scan var(--motion-system-scan);
+      }
+    }
+
+    strong {
+      font: var(--text-body-medium-strong);
+    }
+  }
+
+  .settings {
+    display: grid;
+    gap: var(--size-system-setting-gap);
+  }
+}
+
+@keyframes system-scan {
+  85%,
+  100% {
+    translate: 100%;
+  }
+}
+
+@keyframes system-come {
+  from {
+    opacity: 0;
+    translate: 0 var(--size-space-sm);
+  }
+}
+
+@keyframes system-fill {
+  from {
+    width: 0;
+  }
+}

@@ -19,8 +19,8 @@ interface IslandState {
   clearMissed: () => void;
   /** Opens the island at once, from a press on a capsule. */
   openNow: () => void;
-  /** Something on the capsule was answered: the island does not open under the pointer still resting there. */
-  stayClosed: () => void;
+  /** Something on the capsule was answered: it leaves, and the island does not open under the pointer still resting there. */
+  onAnswer: () => void;
   onPointer: (part: Part | null) => void;
   keyboard: boolean;
   /** For text fields; giving it back closes the island. Always the same function. */
@@ -58,7 +58,7 @@ export function useIsland(settings: Settings, start: Status, now: Date, widths: 
   let mode: Mode = status.muted || isQuiet(settings.quiet, now, isFocusing(timers)) ? "quiet" : "show";
   if (open) mode = "open";
   if (presence === "hidden") mode = "hidden";
-  const [events, clearMissed] = useEvents(mode, onIsland, settings.eventsOff, timers, notes, requests);
+  const [events, clearMissed, answered] = useEvents(mode, onIsland, settings.eventsOff, timers, notes, requests);
 
   const shape = shapeFor(presence, open, events.current !== null);
   const told = shape === "capsule" ? events.current?.event : undefined;
@@ -99,7 +99,10 @@ export function useIsland(settings: Settings, start: Status, now: Date, widths: 
     events,
     clearMissed,
     openNow: () => setByPointer(true),
-    stayClosed: useCallback(() => setDismissed(true), []),
+    onAnswer: useCallback(() => {
+      setDismissed(true);
+      answered();
+    }, [answered]),
     onPointer: (part) => setStatus({ pointer: part }),
     keyboard,
     takeKeyboard,

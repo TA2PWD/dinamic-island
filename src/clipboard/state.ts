@@ -106,8 +106,8 @@ export function codesOf([r, g, b]: readonly [number, number, number]) {
   };
 }
 
-/** "4,2 MB". */
-export function sizeText(bytes: number, language: string): string {
+/** "4,2 MB". `below`: smaller numbers than this have a digit after the comma. */
+export function sizeText(bytes: number, language: string, below = 10): string {
   const units = ["B", "KB", "MB", "GB", "TB"];
   let at = 0;
   let size = bytes;
@@ -115,7 +115,7 @@ export function sizeText(bytes: number, language: string): string {
     size /= 1024;
     at++;
   }
-  return `${new Intl.NumberFormat(language, { maximumFractionDigits: size < 10 && at > 0 ? 1 : 0 }).format(size)} ${units[at]}`;
+  return `${new Intl.NumberFormat(language, { maximumFractionDigits: size < below && at > 0 ? 1 : 0 }).format(size)} ${units[at]}`;
 }
 
 /** The two folders a file is in: "Belgeler › Raporlar". */

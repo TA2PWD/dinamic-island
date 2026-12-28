@@ -4,6 +4,7 @@
 //! reach it or the app below. The web side (`src/`) draws the island, decides
 //! when it opens, and reports the areas it takes with `set_regions`.
 
+mod apps;
 mod batteries;
 mod calendar;
 mod claude;
@@ -37,7 +38,9 @@ mod shelf;
 mod shortcuts;
 mod sign_in;
 mod signals;
+mod space;
 mod spotify;
+mod system;
 mod texts;
 mod timers;
 mod trace;
@@ -180,10 +183,12 @@ fn announce(
     calendar: State<calendar::Keeper>,
     notes: State<notes::Keeper>,
     github: State<github::Keeper>,
+    system: State<system::Keeper>,
 ) {
     calendar.announce();
     github.wake(github::Wake::Announce);
     notes.announce();
+    system.wake(system::Wake::Announce);
     keeper.wake(timers::Wake::Announce);
     weather.wake(weather::Wake::Announce);
     // Fails only once the signals thread has ended, and then there is nothing to tell.
@@ -407,6 +412,17 @@ fn github_log(repo: String, run: u64, app: AppHandle) -> Result<github_api::Brok
 #[tauri::command(async)]
 fn github_labels(repo: String, app: AppHandle) -> Vec<String> {
     app.state::<github::Keeper>().labels(&repo)
+}
+
+#[tauri::command]
+fn system(keeper: State<system::Keeper>) -> system::Shown {
+    keeper.shown()
+}
+
+/// Off the main thread: it waits for the thread that reads the computer.
+#[tauri::command(async)]
+fn act_on_system(action: system::Action, app: AppHandle) {
+    app.state::<system::Keeper>().act(&app, action);
 }
 
 #[tauri::command]
@@ -770,6 +786,7 @@ pub fn run() {
             act_on_notes,
             act_on_shelf,
             act_on_spotify,
+            act_on_system,
             act_on_timers,
             act_on_tray,
             act_on_weather,
@@ -823,6 +840,7 @@ pub fn run() {
             shelve_dropped,
             spotify,
             status,
+            system,
             take_dropped_files,
             take_keyboard,
             timers,
@@ -867,6 +885,8 @@ pub fn run() {
             let (github_wake, github_wakes) = mpsc::channel();
             app.manage(github::Keeper::new(app.path().app_local_data_dir()?, github_wake));
             app.manage(repos::Keeper::new(app.path().app_local_data_dir()?));
+            let (system_wake, system_wakes) = mpsc::channel();
+            app.manage(system::Keeper::new(app.path().app_local_data_dir()?, system_wake));
             app.manage(music::Keeper::new(app.path().app_local_data_dir()?, music_wake));
             app.manage(spotify::Keeper::new(app.path().app_local_data_dir()?));
             let (youtube_wake, youtube_wakes) = mpsc::channel();
@@ -967,6 +987,8 @@ pub fn run() {
             });
             let asking_github = app.clone();
             thread::spawn(move || github::follow(&asking_github, &github_wakes));
+            let measuring = app.clone();
+            thread::spawn(move || system::follow(&measuring, &system_wakes));
             let playing = app.clone();
             thread::spawn(move || music::follow(playing, music_wakes));
             let singing = app.clone();

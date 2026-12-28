@@ -6,12 +6,13 @@ are done; see [performance.md](performance.md) and [language.md](../systems/lang
 
 ## Tabs
 
-- [ ] The other tabs, one by one; Home, Music, Calendar, Timer, Notes, Clipboard, Shelf, Weather, Claude Code and GitHub are done. For each: everything open is discussed with the user, its document in
+- [ ] The other tabs, one by one; Home, Music, Calendar, Timer, Notes, Clipboard, Shelf, Weather, System, Claude Code and GitHub are done. For each: everything open is discussed with the user, its document in
   [`docs/tabs/`](../tabs/) is updated, then it is written.
 - [ ] Claude Code: use what is not tried yet in the real app (the capsule when the work is done, Start, Resume, Copy, VS Code). Draw in Figma: the
   question's capsule, the output of a command, Details on a session's row. See [claude-code.md](../tabs/claude-code.md#to-try).
 - [ ] GitHub: use what is not tried yet with a real account and with the repos on the computer ([list](../tabs/github.md#to-try)). Its sizes as variables in Figma, and the screens that are
   [not drawn](../tabs/github.md#not-in-figma).
+- [ ] System: use what is not tried yet ([list](../tabs/system.md#to-try)), and draw what is [not in Figma](../tabs/system.md#not-in-figma).
 - [ ] Home: its sizes as variables in Figma.
 - [ ] Calendar: decide on
   public pages, so that the Google project can be published and the permission does not end every seven days. Draw the steps to a Google project in Figma,

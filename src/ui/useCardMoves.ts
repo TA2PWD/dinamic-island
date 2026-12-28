@@ -22,9 +22,9 @@ function seenAt({ left, top, moving }: Place): [number, number] {
  * Moves the cards of a grid whenever it changes: those that stay glide to their new places, one that is gone shrinks away
  * and a new one grows in. `cards` is the grid that scrolls, each card with a `data-key`; `gone` lies over it and holds
  * those on their way out. Another `list`, such as another filter, starts from the top. With `oneByOne` the new ones come one
- * after the other, also when there was none before; see `useCameBack`.
+ * after the other, also when there was none before; see `useCameBack`. `small`: "1" for rows, which only fade.
  */
-export function useCardMoves<Cards extends HTMLElement, Gone extends HTMLElement>(list: string, oneByOne = false) {
+export function useCardMoves<Cards extends HTMLElement, Gone extends HTMLElement>(list: string, oneByOne = false, small: string = CARDS.small) {
   const cards = useRef<Cards>(null);
   const gone = useRef<Gone>(null);
   const places = useRef(new Map<string, Place>());
@@ -51,7 +51,7 @@ export function useCardMoves<Cards extends HTMLElement, Gone extends HTMLElement
       const copy = place.card.cloneNode(true) as HTMLElement;
       Object.assign(copy.style, { position: "absolute", left: `${left}px`, top: `${top}px` });
       gone.current.append(copy);
-      const leaving = copy.animate({ opacity: [1, 0], scale: ["1", CARDS.small] }, { duration: CARDS.outMs, easing: "ease-out", fill: "forwards" });
+      const leaving = copy.animate({ opacity: [1, 0], scale: ["1", small] }, { duration: CARDS.outMs, easing: "ease-out", fill: "forwards" });
       leaving.onfinish = leaving.oncancel = () => copy.remove();
     }
     const easing = curve("--motion-spring");
@@ -62,7 +62,7 @@ export function useCardMoves<Cards extends HTMLElement, Gone extends HTMLElement
       if (!old) {
         if (!canBeSeen(top, card)) continue;
         const delay = oneByOne ? come++ * CARDS.nextMs : 0;
-        card.animate({ opacity: [0, 1], scale: [CARDS.small, "1"] }, { duration: CARDS.ms, easing, delay, fill: "backwards" });
+        card.animate({ opacity: [0, 1], scale: [small, "1"] }, { duration: CARDS.ms, easing, delay, fill: "backwards" });
         continue;
       }
       if (old.left === left && old.top === top) {

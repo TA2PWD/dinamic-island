@@ -3,6 +3,8 @@ import { Icon, type IconName } from "./Icon.tsx";
 import type { Tone } from "./tone.ts";
 
 interface Props {
+  /** What `useCardMoves` knows the row by. */
+  id?: string;
   icon: IconName;
   tone: Tone;
   title: string;
@@ -18,9 +20,9 @@ interface Props {
 }
 
 /** One row of a list, 44 px high (`List Row` in Figma). */
-export function ListRow({ icon, tone, title, pinned, tag, detail, onClick, children }: Props) {
+export function ListRow({ id, icon, tone, title, pinned, tag, detail, onClick, children }: Props) {
   return (
-    <li className="row">
+    <li className="row" data-key={id}>
       <span className="tile" data-tone={tone}>
         <Icon name={icon} />
       </span>

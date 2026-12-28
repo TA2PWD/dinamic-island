@@ -5,6 +5,10 @@ What was done, newest first. One heading per date, a short line for each thing d
 
 ## 2026-12-28
 
+- The System tab (issue #13) without the network, which becomes a tab of its own: the load, the apps with closing and force closing, the disk with freeing up space, four events,
+  and the processor and memory in the notch ([system.md](../tabs/system.md)). The list of every process and the Recycle Bin in Free up space were drawn first; its motion was
+  chosen by the user. Tried in a copy of the app.
+- A button that answers a capsule puts it away at once. Later on a capsule of GitHub left it there until its time was up ([events.md](../systems/events.md)).
 - The tray's menu asks before it closes the app, when a timer would not ring, a command or a clone would stop, or Claude Code waits for a permission. It was drawn anew
   first, and the user picked one of two options ([tray.md](../systems/tray.md#before-the-app-closes)). Its motion was chosen by the user as well. Tried in a copy of the app.
 - The motion of the tray's menu, chosen by the user: it grows out of the icon and shrinks back into it, the lengths of Mute come one after the other, and the notch

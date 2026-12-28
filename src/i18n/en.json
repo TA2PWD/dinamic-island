@@ -51,6 +51,7 @@
     "shelf": "Shelf",
     "claude": "Claude Code",
     "github": "GitHub",
+    "system": "System",
     "weather": "Weather",
     "failed": "This tab could not be opened",
     "retry": "Try again"
@@ -1268,6 +1269,127 @@
       "ran": "Ran for {{took}}, stopped at {{time}}.",
       "stoppedEvent": "{{name}} stopped",
       "output": "Output"
+    }
+  },
+  "system": {
+    "percent": "{{percent}}%",
+    "perSecond": "{{size}}/s",
+    "ghz": "{{speed}} GHz",
+    "of": "{{used}} / {{total}} GB",
+    "none": "None",
+    "back": "Back",
+    "all": "All",
+    "views": {
+      "general": "General",
+      "apps": "Apps",
+      "disk": "Disk"
+    },
+    "loads": {
+      "processor": "Processor",
+      "memory": "Memory",
+      "graphics": "Graphics card",
+      "disk": "Disk"
+    },
+    "apps": {
+      "use_one": "Processor {{percent}}, {{count}} process",
+      "use_other": "Processor {{percent}}, {{count}} processes",
+      "whole_one": "{{size}}, processor {{percent}}, {{count}} process",
+      "whole_other": "{{size}}, processor {{percent}}, {{count}} processes",
+      "brief": "{{size}}, processor {{percent}}",
+      "port": "port {{port}}",
+      "projectPort": "{{project}}, port {{port}}",
+      "frozen": "Not responding",
+      "seconds_one": "for {{count}} second",
+      "seconds_other": "for {{count}} seconds",
+      "minutes_one": "for {{count}} minute",
+      "minutes_other": "for {{count}} minutes",
+      "own": "Windows",
+      "locate": "Location",
+      "close": "Close",
+      "closing": "Closing",
+      "reading": "Reading the apps",
+      "none": "No apps are open"
+    },
+    "app": {
+      "processes": "Processes",
+      "count_one": "{{count}} process, {{size}}",
+      "count_other": "{{count}} processes, the largest {{size}}",
+      "open": "Open for",
+      "place": "Location",
+      "unknown": "Unknown"
+    },
+    "force": {
+      "end": "Force close",
+      "frozen": "not responding, {{time}}",
+      "stayed": "did not close",
+      "unseen": "has no window",
+      "caution": "Caution",
+      "lost": "Unsaved changes are lost.",
+      "wait": "If you wait",
+      "waitFrozen": "The island tells you if the app recovers. If it does not, it asks again after a minute.",
+      "waitStayed": "The app may be asking something before it closes. Look at its window."
+    },
+    "disk": {
+      "title": "{{drive}} drive",
+      "free": "free",
+      "used": "{{used}} used, {{total}} in all",
+      "month": {
+        "more": "Grew {{size}} this month",
+        "less": "Shrank {{size}} this month",
+        "same": "Hardly changed this month"
+      },
+      "since": {
+        "more": "Grew {{size}} since {{date}}",
+        "less": "Shrank {{size}} since {{date}}",
+        "same": "Hardly changed since {{date}}"
+      },
+      "freeable": "Can be deleted",
+      "modules_one": "node_modules, {{count}} old project",
+      "modules_other": "node_modules, {{count}} old projects",
+      "temp": "Temporary files",
+      "bin": "Recycle Bin",
+      "scanning": "Scanning the disk",
+      "scanningDetail": "This can take a few minutes. You can close the island meanwhile."
+    },
+    "free": {
+      "title": "Free up space",
+      "delete": "Delete {{size}}",
+      "nothing": "Delete",
+      "deleting": "Deleting",
+      "what": "Delete",
+      "modules": "node_modules",
+      "projects": "Projects",
+      "old": "Not opened for 3 months",
+      "all": "All",
+      "result": "Result",
+      "install": "Deleted permanently. Opening the project again needs npm install.",
+      "gone": "Deleted permanently. Files in use stay.",
+      "binGone": "What is in the bin is deleted permanently and cannot be brought back.",
+      "unchosen": "Nothing is chosen.",
+      "noProjects": "node_modules is looked for only in the repo folders of the GitHub tab. None was found there.",
+      "freed": "{{size}} freed.",
+      "left": "{{size}} freed. {{left}} could not be deleted; it may be in use."
+    },
+    "settings": {
+      "title": "Settings",
+      "memory": "Tell me when memory passes 90%",
+      "disk": "Tell me when the disk falls below 20 GB",
+      "hung": "Tell me when an app stops responding",
+      "inNotch": "Show processor and memory in the notch"
+    },
+    "event": {
+      "memory": "Memory {{percent}} full",
+      "memoryDetail": "Apps may slow down",
+      "most": "Most of it {{name}}, {{size}}",
+      "later": "Later",
+      "show": "Show",
+      "disk": "{{size}} left on the {{drive}} drive",
+      "diskDetail": "The disk is almost full",
+      "freeable": "{{size}} can be freed",
+      "hung": "{{name}} is not responding",
+      "wait": "Wait",
+      "back": "{{name}} recovered",
+      "backDetail": "It responds again"
     }
   }
 }

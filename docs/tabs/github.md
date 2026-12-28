@@ -134,7 +134,7 @@ Opened by a click on a repo card. Everything here runs locally.
 | Command broke | The same screen once a command has ended by an error: "exit 1" in red, the end of the output, how long it ran and when it stopped. Button: Run again. Opened by the capsule and by the command's row |
 | No repo folder | A card in place of the repos, and in Repo folders, while the list of folders is empty: "Add the folder your repos are in, and those on the computer show here." Button: Add folder |
 | No git | A card in place of the repos when `git` is not found. Button: Open the download page |
-| Repo folders | Repos on the computer are searched for here. One row per folder with the number of repos in it and a remove button. A switch: also show repos not on GitHub. "Removing a folder from the list does not delete it." Button: Add folder |
+| Repo folders | Repos on the computer are searched for here. One row per folder with the number of repos in it and a remove button. A switch: also show repos not on GitHub. "Removing a folder from the list does not delete it." Button: Add folder. The [System tab](system.md#what-can-be-deleted) looks for old `node_modules` in the same folders |
 
 ### The top buttons
 

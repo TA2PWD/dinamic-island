@@ -81,8 +81,11 @@ export const GLIDE_MS = 450;
 /** One thing giving way to another in its place, such as a day of the calendar to the next (`Swap`). `step`: how far they slide, in pixels. */
 export const SWAP = { ms: 220, outMs: 140, step: 16 } as const;
 
-/** The cards of a grid taking new places (`useCardMoves`); one comes from this size and leaves to it. `step`: for one whose height is not known. `nextMs`: how long after the one before it, when they come one by one. */
+/** The cards of a grid, or the rows of a list, taking new places (`useCardMoves`); one comes from this size and leaves to it. `step`: for one whose height is not known. `nextMs`: how long after the one before it, when they come one by one. */
 export const CARDS = { ms: 380, outMs: 140, small: "0.9", step: 88, nextMs: 45 } as const;
+
+/** A number running to another (`Countdown`). */
+export const COUNTDOWN = { ms: 900 } as const;
 
 /** A list that is locked (`Locked`): the turn of the Refresh icon, the row shaken when it still is, in pixels, and how long its cards may still come one by one. */
 export const LOCKED = { turnMs: 600, shakeMs: 320, shake: [0, -4, 4, -3, 2, 0], backMs: 1000 } as const;

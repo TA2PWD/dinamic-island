@@ -7,6 +7,7 @@ import { useLanguage } from "../i18n/index.ts";
 import { CoverRing, Equaliser } from "../music/Live.tsx";
 import { act as actOnNotes } from "../notes/store.ts";
 import { useSettings } from "../settings.ts";
+import { act as actOnSystem } from "../system/store.ts";
 import { Left, Ring } from "../timers/Live.tsx";
 import { act } from "../timers/store.ts";
 import { Icon } from "../ui/Icon.tsx";
@@ -46,7 +47,7 @@ export const Capsule = memo(function Capsule({ event, seen, onAnswer }: Props) {
       )}
       {buttons && (
         <span className="buttons">
-          {buttons.map(({ label, icon, tone: own, act: action, onNotes, onClaude, onGithub, toGithub, later, join }) => (
+          {buttons.map(({ label, icon, tone: own, act: action, onNotes, onClaude, onGithub, toGithub, onSystem, later, join }) => (
             <button
               key={label}
               type="button"
@@ -54,7 +55,7 @@ export const Capsule = memo(function Capsule({ event, seen, onAnswer }: Props) {
               aria-label={icon && label}
               onClick={(press) => {
                 // A press anywhere else on the capsule opens the island, and so does a button that does nothing itself.
-                if (!action && !onNotes && !onClaude && !onGithub && !toGithub && !later && !join) return;
+                if (!action && !onNotes && !onClaude && !onGithub && !toGithub && !onSystem && !later && !join) return;
                 press.stopPropagation();
                 if (onClaude && performance.now() - came < TOO_SOON_MS) return;
                 if (action) act(action);
@@ -62,6 +63,7 @@ export const Capsule = memo(function Capsule({ event, seen, onAnswer }: Props) {
                 if (onClaude) actOnClaude(onClaude);
                 if (onGithub) actOnGithub(onGithub);
                 if (toGithub) void send(toGithub);
+                if (onSystem) actOnSystem(onSystem);
                 if (join) actOnCalendar({ do: "join", id: join });
                 onAnswer();
               }}

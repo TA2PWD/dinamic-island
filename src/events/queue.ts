@@ -101,10 +101,13 @@ function without(state: EventState, gone: (event: IslandEvent) => boolean): Even
 
 const withoutKind = (state: EventState, kind: Kind) => without(state, (event) => event.kind === kind);
 
-const thingOf = (event: IslandEvent) => ("thing" in event ? event.thing : "id" in event ? event.id : "key" in event ? event.key : "note" in event ? event.note : "request" in event ? event.request : "session" in event ? event.session : "item" in event ? event.item : "command" in event ? event.command : null);
+const thingOf = (event: IslandEvent) => ("thing" in event ? event.thing : "id" in event ? event.id : "key" in event ? event.key : "note" in event ? event.note : "request" in event ? event.request : "session" in event ? event.session : "item" in event ? event.item : "command" in event ? event.command : "app" in event ? event.app : null);
 
 /** Two events tell of the same thing; two timers are two things, and so are two events of the calendar or two notes. */
 const same = (a: IslandEvent, b: IslandEvent) => a.kind === b.kind && thingOf(a) === thingOf(b);
+
+/** It leaves by itself once what it tells of has changed; see `isStillSo`. */
+const isFollowed = (event: IslandEvent) => event.kind === "claude-permission" || event.kind === "note-due" || "id" in event;
 
 /** Whether an event of a timer, a note or a request is still so: it runs on, or has not been answered. */
 function isStillSo(event: IslandEvent, timers: readonly Timer[], notes: readonly Note[], requests: readonly Request[]): boolean {
@@ -168,6 +171,12 @@ export function receive(before: EventState, event: Incoming, now: number, off: r
 /** The time of the capsule on show may be up. */
 export function tick(state: EventState, now: number): EventState {
   if (state.current && state.current.until > now) return state;
+  return next({ ...state, current: null }, now);
+}
+
+/** A button of the capsule was pressed: it has said what it had to. */
+export function answer(state: EventState, now: number): EventState {
+  if (!state.current || isFollowed(state.current.event)) return state;
   return next({ ...state, current: null }, now);
 }
 

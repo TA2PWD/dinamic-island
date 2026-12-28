@@ -51,6 +51,7 @@
     "shelf": "Raf",
     "claude": "Claude Code",
     "github": "GitHub",
+    "system": "Sistem",
     "weather": "Hava durumu",
     "failed": "Bu sekme açılamadı",
     "retry": "Yeniden dene"
@@ -1268,6 +1269,127 @@
       "ran": "{{took}} çalıştı, {{time}} durdu.",
       "stoppedEvent": "{{name}} durdu",
       "output": "Çıktı"
+    }
+  },
+  "system": {
+    "percent": "%{{percent}}",
+    "perSecond": "{{size}}/sn",
+    "ghz": "{{speed}} GHz",
+    "of": "{{used}} / {{total}} GB",
+    "none": "Yok",
+    "back": "Geri",
+    "all": "Tümü",
+    "views": {
+      "general": "Genel",
+      "apps": "Uygulamalar",
+      "disk": "Disk"
+    },
+    "loads": {
+      "processor": "İşlemci",
+      "memory": "Bellek",
+      "graphics": "Ekran kartı",
+      "disk": "Disk"
+    },
+    "apps": {
+      "use_one": "İşlemci {{percent}}, {{count}} süreç",
+      "use_other": "İşlemci {{percent}}, {{count}} süreç",
+      "whole_one": "{{size}}, işlemci {{percent}}, {{count}} süreç",
+      "whole_other": "{{size}}, işlemci {{percent}}, {{count}} süreç",
+      "brief": "{{size}}, işlemci {{percent}}",
+      "port": "port {{port}}",
+      "projectPort": "{{project}}, port {{port}}",
+      "frozen": "Yanıt vermiyor",
+      "seconds_one": "{{count}} saniyedir",
+      "seconds_other": "{{count}} saniyedir",
+      "minutes_one": "{{count}} dakikadır",
+      "minutes_other": "{{count}} dakikadır",
+      "own": "Windows",
+      "locate": "Konumu",
+      "close": "Kapat",
+      "closing": "Kapanıyor",
+      "reading": "Uygulamalar okunuyor",
+      "none": "Açık uygulama yok"
+    },
+    "app": {
+      "processes": "Süreçler",
+      "count_one": "{{count}} süreç, {{size}}",
+      "count_other": "{{count}} süreç, en büyüğü {{size}}",
+      "open": "Açık olduğu süre",
+      "place": "Konum",
+      "unknown": "Bilinmiyor"
+    },
+    "force": {
+      "end": "Zorla kapat",
+      "frozen": "yanıt vermiyor, {{time}}",
+      "stayed": "kapanmadı",
+      "unseen": "penceresi yok",
+      "caution": "Dikkat",
+      "lost": "Kaydedilmemiş değişiklikler kaybolur.",
+      "wait": "Beklersen",
+      "waitFrozen": "Uygulama düzelirse ada haber verir. Düzelmezse bir dakika sonra yeniden sorar.",
+      "waitStayed": "Uygulama kapanmadan önce bir şey soruyor olabilir. Penceresine bak."
+    },
+    "disk": {
+      "title": "{{drive}} diski",
+      "free": "boş",
+      "used": "{{used}} dolu, toplam {{total}}",
+      "month": {
+        "more": "Bu ay {{size}} arttı",
+        "less": "Bu ay {{size}} azaldı",
+        "same": "Bu ay neredeyse değişmedi"
+      },
+      "since": {
+        "more": "{{date}} gününden beri {{size}} arttı",
+        "less": "{{date}} gününden beri {{size}} azaldı",
+        "same": "{{date}} gününden beri neredeyse değişmedi"
+      },
+      "freeable": "Silinebilir",
+      "modules_one": "node_modules, {{count}} eski proje",
+      "modules_other": "node_modules, {{count}} eski proje",
+      "temp": "Geçici dosyalar",
+      "bin": "Geri dönüşüm kutusu",
+      "scanning": "Disk taranıyor",
+      "scanningDetail": "Birkaç dakika sürebilir. Bu sırada adayı kapatabilirsin."
+    },
+    "free": {
+      "title": "Yer aç",
+      "delete": "{{size}} sil",
+      "nothing": "Sil",
+      "deleting": "Siliniyor",
+      "what": "Silinecek",
+      "modules": "node_modules",
+      "projects": "Projeler",
+      "old": "3 aydır açılmayanlar",
+      "all": "Hepsi",
+      "result": "Sonuç",
+      "install": "Kalıcı silinir. Projeyi yeniden açınca npm install gerekir.",
+      "gone": "Kalıcı silinir. Kullanımda olan dosyalar kalır.",
+      "binGone": "Kutudakiler kalıcı silinir, geri getirilemez.",
+      "unchosen": "Silinecek bir şey seçilmedi.",
+      "noProjects": "node_modules yalnızca GitHub sekmesindeki repo klasörlerinde aranır. Orada bulunamadı.",
+      "freed": "{{size}} yer açıldı.",
+      "left": "{{size}} yer açıldı. {{left}} silinemedi, kullanımda olabilir."
+    },
+    "settings": {
+      "title": "Ayarlar",
+      "memory": "Bellek %90’ı geçince haber ver",
+      "disk": "Disk 20 GB’ın altına inince haber ver",
+      "hung": "Uygulama yanıt vermeyince haber ver",
+      "inNotch": "Çentikte işlemci ve belleği göster"
+    },
+    "event": {
+      "memory": "Bellek {{percent}} dolu",
+      "memoryDetail": "Uygulamalar yavaşlayabilir",
+      "most": "En çok {{name}}, {{size}}",
+      "later": "Sonra",
+      "show": "Göster",
+      "disk": "{{drive}} diskinde {{size}} kaldı",
+      "diskDetail": "Disk dolmak üzere",
+      "freeable": "{{size}} açılabilir",
+      "hung": "{{name}} yanıt vermiyor",
+      "wait": "Bekle",
+      "back": "{{name}} düzeldi",
+      "backDetail": "Yeniden yanıt veriyor"
     }
   }
 }

@@ -45,6 +45,12 @@
   /* The dot of a locked list lights up once, when its row has come. */
   --motion-shine: 700ms ease-out 220ms;
 
+  /* The System tab: the bars taking a new length, the light over the disk while it is scanned, and what comes of it. */
+  --motion-system-bar: 600ms cubic-bezier(0.2, 0, 0, 1);
+  --motion-system-scan: 3s ease-in-out infinite;
+  --motion-system-come: 260ms ease-out;
+  --motion-system-fill: 900ms cubic-bezier(0.2, 0, 0, 1) 120ms;
+
   /* The menu of the tray icon grows out of the icon and shrinks back into it, from and to this size. LEAVING in src-tauri/src/menu.rs waits for the way out. */
   --motion-menu-small: 0.92;
   --motion-menu-in: 250ms var(--motion-spring);

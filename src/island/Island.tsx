@@ -16,6 +16,9 @@ import { useMusic } from "../music/store.ts";
 import { act as actOnNotes, useNotes } from "../notes/store.ts";
 import type { Settings } from "../settings.ts";
 import { followShortcuts, type ByShortcut } from "../shortcuts/store.ts";
+import { usePartOfSystem } from "../system/store.ts";
+import { percent } from "../system/text.ts";
+import { wantFor as wantOnSystem } from "../system/wanted.ts";
 import { Left, Ring } from "../timers/Live.tsx";
 import { useTimers } from "../timers/store.ts";
 import { mark as traceMark, markFrame, markFrames } from "../trace.ts";
@@ -48,9 +51,10 @@ export function Island({ settings, start }: { settings: Settings; start: Status 
     const tab = tabOf(event);
     wantFor(event);
     wantOnGithub(event);
+    wantOnSystem(event);
     if (tab) setWanted({ tab });
   };
-  const { shape, events, clearMissed, openNow, stayClosed, onPointer, keyboard, takeKeyboard } = useIsland(settings, start, now, widths, showTabOf);
+  const { shape, events, clearMissed, openNow, onAnswer, onPointer, keyboard, takeKeyboard } = useIsland(settings, start, now, widths, showTabOf);
   const { width, height, radius } = sizeOf(shape, widths);
   const giveKeyboardBack = useCallback(() => takeKeyboard(false), [takeKeyboard]);
   const openCapsule = () => {
@@ -100,9 +104,14 @@ export function Island({ settings, start }: { settings: Settings; start: Status 
   const trace = traceOf(events, timers, musicTrace(music, Date.now()), settings.eventsOff, notes, runningOf(useClaude().sessions), useGithub().runs);
   const sound = trace?.kind === "music" ? trace : null;
   const mark = trace && describeTrace(trace);
-  // Without a trace, the temperature can stand in the date's place.
+  // Without a trace, the processor and the memory can stand in the date's place, or else the temperature.
+  const load = usePartOfSystem(({ choices, points }) => {
+    const point = choices.inNotch && points.at(-1);
+    return point ? `${percent(point.processor)} ${percent(point.memory)}` : null;
+  });
+  const busy = mark ? null : load;
   const { places, choices } = useWeather();
-  const outside = (!mark && choices.inNotch && places[0]?.forecast?.now) || null;
+  const outside = (!mark && !busy && choices.inNotch && places[0]?.forecast?.now) || null;
 
   return (
     <main
@@ -119,9 +128,10 @@ export function Island({ settings, start }: { settings: Settings; start: Status 
       }}
     >
       <div className="body">
-        <div className="closed" ref={closed} data-tone={mark?.tone} data-weather={outside ? "" : undefined} aria-hidden={shape !== "idle"}>
+        <div className="closed" ref={closed} data-tone={mark?.tone} data-weather={outside ? "" : undefined} data-load={busy ? "" : undefined} aria-hidden={shape !== "idle"}>
           {sound && <Cover />}
           {mark && !sound && (mark.timer ? <Ring timer={mark.timer} /> : <Icon name={mark.icon} />)}
+          {busy && <Icon name="pulse" />}
           {outside && <WeatherIcon name={iconOf(outside.code, outside.day)} />}
           {mark?.count === undefined && mark?.since === undefined && <time dateTime={now.toISOString()}>{clockTime(now, language, settings.hour12)}</time>}
           {mark?.count !== undefined && <span className="count">{mark.count}</span>}
@@ -137,11 +147,12 @@ export function Island({ settings, start }: { settings: Settings; start: Status 
           )}
           {mark?.label && <strong>{mark.label}</strong>}
           {sound && <Sound playing={sound.playing} seen={shape === "idle"} />}
+          {busy && <span>{busy}</span>}
           {outside && <span>{degrees(outside.temperature, choices.fahrenheit)}</span>}
-          {!mark && !outside && settings.showDate && <span>{clockDay(now, language)}</span>}
+          {!mark && !busy && !outside && settings.showDate && <span>{clockDay(now, language)}</span>}
         </div>
         <div className="capsule" ref={capsule} role="status" onClick={openCapsule}>
-          {last && <Capsule key={last.id} event={last.event} seen={shape === "capsule"} onAnswer={stayClosed} />}
+          {last && <Capsule key={last.id} event={last.event} seen={shape === "capsule"} onAnswer={onAnswer} />}
         </div>
         <OpenIsland
           open={isOpen}

@@ -6,6 +6,8 @@ import { brokeText, tookText } from "../github/text.ts";
 import { currentLanguage, t } from "../i18n/index.ts";
 import { clockAt, clockUntil } from "../island/clock.ts";
 import { isBreak, isLastRound, type Action, type Timer } from "../timers/state.ts";
+import type { Action as SystemAction } from "../system/state.ts";
+import { frozenText, percent as percentText, room } from "../system/text.ts";
 import { digits, nameOf, span } from "../timers/text.ts";
 import { wallOf, type NotesAction } from "../notes/state.ts";
 import { whenText } from "../notes/text.ts";
@@ -32,6 +34,8 @@ export interface CapsuleButton {
   onGithub?: GithubAction;
   /** What it sends to GitHub. */
   toGithub?: Ask;
+  /** What it does to an app. */
+  onSystem?: SystemAction;
   /** It only puts the capsule away. */
   later?: true;
   /** The event of the calendar whose meeting it opens. */
@@ -222,6 +226,33 @@ export function describe(event: IslandEvent, hour12 = false): Description {
         detail: event.code === null ? event.project : `${event.project}, ${t("github.local.exit", { code: event.code })}`,
         buttons: [{ label: t("github.local.output") }],
       };
+    case "memory-full":
+      return {
+        icon: "pulse",
+        tone: "warning",
+        title: t("system.event.memory", { percent: percentText(event.percent) }),
+        detail: event.most === null ? t("system.event.memoryDetail") : t("system.event.most", { name: event.most, size: sizeText(event.bytes, currentLanguage()) }),
+        buttons: [{ label: t("system.event.later"), tone: "neutral", later: true }, { label: t("system.event.show") }],
+      };
+    case "disk-full":
+      return {
+        icon: "pulse",
+        tone: "warning",
+        title: t("system.event.disk", { drive: event.drive, size: room(event.free) }),
+        detail: event.freeable ? t("system.event.freeable", { size: room(event.freeable) }) : t("system.event.diskDetail"),
+        buttons: [{ label: t("system.free.title") }],
+      };
+    case "app-hung":
+      return {
+        icon: "broken",
+        tone: "error",
+        title: t("system.event.hung", { name: event.name }),
+        detail: frozenText(event.seconds * 1000),
+        // Nothing is lost by a press on a capsule: the button opens the screen that says what is.
+        buttons: [{ label: t("system.event.wait"), tone: "neutral", onSystem: { do: "wait", app: event.app } }, { label: t("system.force.end") }],
+      };
+    case "app-back":
+      return { icon: "passed", tone: "success", title: t("system.event.back", { name: event.name }), detail: t("system.event.backDetail") };
     case "music-started":
       return { icon: "play", tone: "music", title: event.title, detail: event.artist };
     case "music-paused":

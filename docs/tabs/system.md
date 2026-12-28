@@ -1,10 +1,9 @@
 # System
 
-System shows the computer's load, the apps running and the disk. Its data is read from Windows. It also
-closes an app that hangs and frees up disk space, each after showing what will happen.
+System shows the computer's load, the apps running and the disk. Its data is read from Windows. It also closes an app, ends
+one that hangs, and frees up disk space, each after showing what will happen.
 
-This document records what the design has decided so far. Everything else is decided when the tab is
-built, and is listed under [Open questions](#open-questions).
+This document is the plan of the tab, agreed with the user, and how it is built.
 
 ## Purpose
 
@@ -13,9 +12,21 @@ built, and is listed under [Open questions](#open-questions).
 - See how full the disk is and what can be deleted safely, and free up space.
 - Be told when memory or the disk runs out, or when an app stops responding.
 
+The network and the open ports are in the [Network tab](network.md).
+
 ## Status
 
-Designed in Figma, not built. There is no folder for it in `src/tabs/` yet.
+Built, with its motion, and tried in a copy of the app ([what was tried](#tried)). The parts:
+
+| File | Role |
+|---|---|
+| [`src-tauri/src/system.rs`](../../src-tauri/src/system.rs) | Reads the load, keeps the choices and the disk's growth, carries out what the user asks for, and tells of the events. The rules are plain functions with tests |
+| [`src-tauri/src/apps.rs`](../../src-tauri/src/apps.rs) | Puts processes together into apps |
+| [`src-tauri/src/space.rs`](../../src-tauri/src/space.rs) | Finds and deletes `node_modules` and old temporary files |
+| [`src-tauri/src/win32.rs`](../../src-tauri/src/win32.rs) | `Counters`, `memory`, `cards`, `processes`, `app_windows`, `close_window`, `end_process`, `listeners`, `room_on`, `bin_size`, `empty_bin` |
+| [`src/system/`](../../src/system/) | The system on the web side, outside the tab because the notch and the capsules show it too: `state.ts` the types and rules, `text.ts` the words, `store.ts` `useSystem` and `act`, `wanted.ts` what a capsule opens |
+| [`src/tabs/system/`](../../src/tabs/system/) | The tab: `SystemPanel` picks the screen; `General`, `Apps`, `AppDetail`, `ForceClose`, `DiskView`, `FreeUp` and `SystemSettings` are the screens |
+| [`styles/tabs/system.css`](../../src/assets/styles/tabs/system.css), [`theme/load.ts`](../../src/assets/theme/load.ts) | The tab's styles, and the size of the lines |
 
 ## Figma
 
@@ -26,10 +37,20 @@ Designed in Figma, not built. There is no folder for it in `src/tabs/` yet.
 - **Colours:** the lines and bars are blue. An app that is not responding is red: its icon, its bar and
   the "not responding" note.
 
+### Not in Figma
+
+These were added while the tab was written, and are still to be drawn:
+
+- the settings button at the right end of the top row,
+- the processor and memory in the notch,
+- the capsule "Figma recovered",
+- the results in Free up space while and after it deletes,
+- the All button in the prototype's copy of Apps (`198:38451`), and the scene with every process there,
+- the tab's sizes as variables.
+
 ## Screens
 
-The top row has three chips: General, Apps and Disk. The network and the open ports are in the
-[Network tab](network.md).
+The top row has three chips, General, Apps and Disk, and the settings button. On Apps, All stands before it.
 
 ### General
 
@@ -39,110 +60,171 @@ Four cards: Processor, Memory, Graphics card and Disk. Clicking a card opens App
   a dot for now.
 - The detail lines: the processor speed ("3.8 GHz"), memory used of the total ("11.4 / 16 GB"), graphics
   memory used of the total ("1.2 / 8 GB") and the disk speed ("18 MB/s").
+- With more than one graphics card, the busiest is shown. Another one takes its place only when it is busier by 10 %, so that
+  two that rest do not take turns. A computer without one shows "None".
 
 ### Apps
 
 The app using the most memory comes first. Close asks the app to close normally; if it does not, force
 closing is asked for separately, on the Force close screen.
 
-- A row shows the app's icon, its name, a detail line, a bar and its memory (such as "2.1 GB").
-- The detail line gives the processor use and the number of processes ("Processor 6%, 18 processes").
-  For a program behind a project, it names the project and port instead ("eas-app, port 8081").
-- A row can carry a tag: "Metro" on a node row, "Not responding" on a frozen app with "for 40 seconds"
-  as its detail line.
+- The list has the apps with a window and the servers that listen on a port. **All** shows every process.
+- A row shows an icon for its kind (browser, code editor, other), its name, a detail line, a bar and its memory ("2.1 GB"). After a
+  press on a card of General, the bar and the number show that load; the Apps chip goes back to memory.
+- The detail line gives the processor use and the number of processes ("Processor 6%, 18 processes"). A server names its project and
+  port instead ("eas-app, port 8081").
+- A row can carry a tag: what a server is ("Metro"), "Windows" on a part of Windows, or "Not responding" on a frozen app with "for 40
+  seconds" as its detail line.
 - Hovering a row shows its memory, processor and process count in one line, with Location and Close in
-  place of the bar.
+  place of the bar. Location shows the program's file in File Explorer.
+- While the pointer is over the list, the rows keep their order, so that a press hits the app it was meant for.
+- What belongs to Windows, what runs as administrator and the island itself have no Close.
 
 ### Disk
 
 Two cards side by side.
 
-- **Disk card:** the drive ("C: drive"), the free space ("164 GB free"), a bar, the used and total space
-  ("312 GB used, 476 GB in all") and how much it grew this month ("Grew 21 GB this month").
-- **Deletable card:** the total that can be deleted safely (24.8 GB) and one line per kind with its
+- **Disk card:** the drive Windows is on ("C: drive"), the free space ("164 GB free"), a bar, the used and total space
+  ("312 GB used, 476 GB in all") and how much it grew this month ("Grew 21 GB this month"). In the first month it says since which day.
+- **Deletable card:** the total that can be deleted (24.8 GB) and one line per kind with its
   size: node_modules of old projects ("node_modules, 6 old projects"), temporary files and the Recycle
-  Bin. The Free up space button opens the Free up space screen; it shows what will be deleted and asks
-  for approval.
+  Bin. Pointing at the first line names the projects; pressing the Recycle Bin opens it in Windows. The Free up space button opens the
+  Free up space screen.
+
+While the disk is scanned, one card stands in place of the two: "Scanning the disk. This can take a few minutes. You can close the island
+meanwhile." The chips stay above it, unlike in Figma, so that the user is not held there.
+
+### Free up space
+
+Says what will happen before deleting. Chips choose what to delete (node_modules, temporary files, Recycle Bin) and which projects (not
+opened for 3 months, or all). A Result line says what follows: "Deleted permanently. Opening the project again needs npm install."
+The button names the amount ("Delete 18 GB"). Only node_modules is
+chosen at first. Afterwards the Result line says how much was freed, and how much could not be deleted.
 
 ### Other screens
 
 | Screen | What shows |
 |---|---|
-| App detail | Opened by clicking a row. The title shows the app, its memory and processor use ("Chrome, 3.8 GB, processor 9%"), with Close. Below: its processes ("42 processes, the largest 640 MB"), how long it has been open ("6 h 20 min") and its location (`C:\Program Files\Google\Chrome`) |
-| Free up space | Says what will happen before deleting. Chips choose what to delete (node_modules, temporary files) and which projects (not opened for 3 months, or all). A Result line says what follows: "Deleted permanently. Opening the project again needs npm install." The button names the amount ("Delete 18 GB") |
-| Force close | When an app does not close normally. The title shows the app and how long it has not responded ("Figma, not responding, 40 s"), with Force close. Caution: "Unsaved changes are lost." If you wait: "The island tells you if the app recovers. If it does not, it asks again after a minute." |
-| Disk scanning | At the first open, while the deletable files are looked for. A disk icon, "Disk scanning" and "This can take a few minutes. You can close the island meanwhile." |
-| Settings | When to notify. See [Settings](#settings) |
+| App detail | Opened by clicking a row. The title shows the app, its memory and processor use ("Chrome, 3.8 GB, processor 9%"), with Close. Below: its processes ("42 processes, the largest 640 MB"), how long it has been open ("6 h 20 min") and its folder (`C:\Program Files\Google\Chrome`) |
+| Force close | The title shows the app and why it is asked for ("Figma, not responding, 40 s", "did not close" or "has no window"), with Force close. Caution: "Unsaved changes are lost." If you wait: "The island tells you if the app recovers. If it does not, it asks again after a minute." |
+| Settings | See [Settings](#settings) |
 
-## Parts
-
-The tab has no components of its own. Its Parts section holds only icons: window, disk, close and
-clean. The browser, code and folder icons come from the Screen time tab, and refresh from the Timer
-tab. The Downloads tab uses this tab's close icon and its bin for delete.
+The Force close screen opens by itself when an app that was asked to close still has a window after 5 s. An app that is frozen or has no
+window cannot be asked, so its Close leads there at once. Going back means waiting.
 
 ## Data
 
-All of it is read from Windows.
+All of it is read from Windows, and nothing is sent anywhere.
 
-| Data | Notes |
+| Data | From |
 |---|---|
-| Processor load and speed, for the last minute | |
-| Memory used and total, for the last minute | |
-| Graphics card load and memory used and total, for the last minute | |
-| Disk activity and speed, for the last minute | |
-| Running apps: name, icon, memory, processor use, process count, largest process, time open, location, whether it responds | Sorted by memory, or by the load whose card was clicked |
-| The project and port behind a program, such as a node process | For the detail line and the tag |
-| Disk: free, used and total space, and how much it grew this month | Needs the size kept over time |
-| Deletable files: node_modules of old projects, temporary files, the Recycle Bin, with sizes | Found by scanning the disk at the first open |
+| Processor load and speed, graphics card load, disk activity and speed | The performance counters of Windows. They have English names on every Windows |
+| Memory used and total | `GlobalMemoryStatusEx` |
+| Graphics memory | The counters and DXGI. A card without memory of its own shows what it shares |
+| Processes: name, memory, processor, time open, file | The process list of Windows, and the description inside the program's file |
+| Whether an app has a window, and whether it responds | Its windows. Windows calls one frozen after 5 s |
+| Ports | The list of listeners. Those from 49152 up are left out: Windows gives them to whoever asks |
+| A server's project and kind | Its command line: the folder before `node_modules`, and the package its program comes from |
+
+### How apps are put together
+
+- Processes with the same program file are one app. A program run by `node`, Python, Java and the like is a row of its own.
+- The processes of WebView2 belong to the app that started them.
+- "Windows" is what lies in the Windows folder, has no path, or belongs to Windows Defender.
+
+### How often
+
+| When | What is read |
+|---|---|
+| The tab is seen | Everything, every second |
+| The processor and memory are in the notch | Those two, every 3 s |
+| A warning is on | The memory and the windows, every 5 s |
+| Always | The disk's room, once a minute |
+
+The processes are read only for the tab, when something hangs, and when the memory is full.
+
+### The disk's growth
+
+`system.json` keeps how much was used at the beginning of the month and at the first reading of the last day, beside the tab's choices.
+A new month begins with the last day of the old one.
+
+### What can be deleted
+
+It is looked for when Disk or Free up space opens, and is good for 10 minutes.
+
+- **`node_modules`:** only in the repo folders of the [GitHub tab](github.md#the-computer), in a folder with a `package.json`. A project is old when
+  no file of it was changed and nothing was committed in it for 90 days.
+- **Temporary files:** in the user's own folder for them. A file has to be older than a day, by when it was changed and by when it came there.
+- **The Recycle Bin** of the drive Windows is on, whole. Its size is looked at anew each time the screens open.
+- Nothing follows a link to another place.
+- pnpm shares files between projects, so with it less may come free than is shown.
 
 ## Actions
 
-- Sort Apps by a load, by clicking its card on General.
-- Close an app normally; force close it after the Force close screen.
-- Show an app's location.
-- Free up space: choose what to delete and which projects, then delete.
+| Action | How |
+|---|---|
+| Close | Every window of the app is asked to close, as its own button does. The app may ask about unsaved work |
+| Force close | Ends the processes of the app. Before each it is checked that the number still belongs to the same process |
+| Wait | A frozen app is asked about again after a minute, and told of when it recovers |
+| Free up space | Deletes for good. Only what the last scan found and the button counted: a file that has become a day old since then stays, and so does a Recycle Bin whose size has changed |
+
+`node_modules` gets another name before it is deleted. That fails while a program has something in it open, so none is left half
+deleted under a server that runs. See [decision 056](../planning/decisions.md#056-the-system-tab-deletes-only-what-is-not-missed).
+
+## Motion
+
+Chosen by the user. The timings are in [`motion.css`](../../src/assets/theme/motion.css), `load.ts` and `island.ts`. With reduced motion nothing
+moves, and the lines take a step with every load.
+
+- **The lines** flow to the left without a stop, and the dot glides to each new load. They are drawn about a second behind the clock
+  (`LOAD_BEHIND`), so that the next load is there already, and 20 times a second (`LOAD_FRAME_MS`): at 60 they took ten times as much of the processor.
+- **The apps:** the bars grow and shrink to their new length. Rows glide to a new place (`useCardMoves`); one whose app has ended fades, and those
+  under it move up.
+- **Scanning the disk:** a slow light goes over the disk icon. When it is done the cards come in and the bar fills.
+- **Deleting:** the size on the button counts down as things are deleted (`gone`, `Countdown`), and the result slides in.
+- **The screens** slide as in the other tabs (`Swap`).
 
 ## Events
 
-Three events, drawn on the Closed island page (`0:1`). None is in the event catalogue yet; see
-[events.md](../systems/events.md).
+Drawn on the Closed island page (`0:1`), except the last. See [events.md](../systems/events.md).
 
-| Event | When | Time on screen | Notes |
+| Event | When | Capsule | Time on screen |
 |---|---|---|---|
-| Memory full | Memory stays above 90% for one minute | 8 s | |
-| Disk full | Free space falls below 20 GB | 8 s | At most once a day |
-| App not responding | An app is frozen for 30 seconds | 8 s | Force close first opens the Force close screen |
+| `memory-full` | Memory stays above 90 % for one minute; again only after it was below 85 % | "Memory 92% full", the app that uses the most, Later and Show | 8 s |
+| `disk-full` | Free space is below 20 GB, at most once a day | "14 GB left on the C: drive", how much can be freed, and Free up space | 8 s |
+| `app-hung` | An app is frozen for 30 s, and can be closed from here | "Figma is not responding", for how long, Wait and Force close. Force close opens the screen that asks | 8 s |
+| `app-back` | An app the user waited for responds again | "Figma recovered" | 4 s |
+
+Only `disk-full` goes to the missed list: the others tell of a moment.
 
 ## Settings
 
-Inside the tab, the Settings screen has four switches.
+The Settings screen has four switches. The limits are fixed.
 
-| Setting | Drawn as |
+| Setting | From the start |
 |---|---|
 | Tell me when memory passes 90% | On |
 | Tell me when the disk falls below 20 GB | On |
 | Tell me when an app stops responding | On |
 | Show processor and memory in the notch | Off |
 
-## Open questions
+In the notch they stand in place of the date, while there is no trace: a pulse icon, then the processor and the memory ("34% 71%"). They
+go before the weather.
 
-- How each value is read from Windows, how often, and whether it is read while the island is closed;
-  the events and the notch need it then.
-- Where the graphics card load and memory come from.
-- How the disk growth this month is kept, and where.
-- How old projects are found: which folders are searched, and what "not opened for 3 months" is
-  measured by.
-- Which folders count as temporary files.
-- Whether Free up space can empty the Recycle Bin: the Deletable card lists it, but the Free up space
-  screen offers only node_modules and temporary files.
-- Deleting is permanent and cannot be undone. Whether that is enough, given that the Result line says so
-  before the delete.
-- How Close asks an app to close normally, and how the island sees that it did not.
-- How a program is matched to its project and port, and where tags such as "Metro" come from; whether
-  this is shared with the [EAS tab](eas.md) and the [Devices tab](devices.md).
-- Whether Apps lists only apps with windows, or every process (the node row is a process).
-- What Location opens: the folder in File Explorer, or the App detail screen.
-- How the processor and memory look in the notch; it is not drawn on this page. See
-  [island.md](../systems/island.md).
-- How the 90% and 20 GB thresholds relate to the switches: fixed, or changed in the switch text.
-- The tab's folder name in `src/tabs/`.
+## Tried
+
+In a copy of the app with data of its own, on 2026-12-28:
+
+- The four loads, the apps, the servers and every process, against a real computer with two graphics cards.
+- Closing a window made for the trial; one that refuses, which led to the Force close screen; force closing a frozen one.
+- The capsule of a frozen app after 30 s, Wait, and the capsule when it recovered.
+- Scanning and deleting `node_modules` and temporary files in a trial folder, and emptying a Recycle Bin with one trial file. What the button
+  said is what was freed.
+- The motion, step by step in a browser with made-up data.
+
+### To try
+
+- The capsules of the memory and the disk with a computer that really runs out.
+- Closing everyday apps that ask about unsaved work.
+- Scanning real repo folders, and deleting while a server runs in one.
+- The processor and memory in the notch for a day, and what it costs.

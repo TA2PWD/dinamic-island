@@ -9,6 +9,7 @@ import { HomePanel } from "./home/HomePanel.tsx";
 import { MusicPanel } from "./music/MusicPanel.tsx";
 import { NotesPanel } from "./notes/NotesPanel.tsx";
 import { ShelfPanel } from "./shelf/ShelfPanel.tsx";
+import { SystemPanel } from "./system/SystemPanel.tsx";
 import { TimerPanel } from "./timer/TimerPanel.tsx";
 import { WeatherPanel } from "./weather/WeatherPanel.tsx";
 
@@ -33,6 +34,7 @@ export const TABS: [Tab, ...Tab[]] = [
   { id: "shelf", title: "tabs.shelf", icon: "shelf", Panel: ShelfPanel },
   { id: "github", title: "tabs.github", icon: "github", Panel: GithubPanel },
   { id: "claude-code", title: "tabs.claude", icon: "claude", Panel: ClaudePanel },
+  { id: "system", title: "tabs.system", icon: "system", Panel: SystemPanel },
   { id: "weather", title: "tabs.weather", icon: "weather", Panel: WeatherPanel },
 ];
 

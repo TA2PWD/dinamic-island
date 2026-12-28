@@ -102,8 +102,8 @@
     font: var(--text-body-small-strong);
   }
 
-  /* With the trace of an event, or the temperature, in place of the date. */
-  &:is([data-tone], [data-weather]) {
+  /* With the trace of an event, the load, or the temperature, in place of the date. */
+  &:is([data-tone], [data-load], [data-weather]) {
     gap: var(--size-notch-status-gap);
   }
 

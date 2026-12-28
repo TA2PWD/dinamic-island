@@ -1,7 +1,8 @@
 //! The few things the island asks Windows: where the pointer is, which windows
 //! someone can see, keeping the island above them, where typing goes, shortcuts, the
 //! computer's own signals and its language, where the computer is, the players of music and their volume,
-//! requests to the internet, secrets, the clipboard, pictures, and a pipe that its own hooks call.
+//! requests to the internet, secrets, the clipboard, pictures, the computer's load and the programs that run, and a pipe
+//! that its own hooks call.
 
 use std::ffi::{OsString, c_void};
 use std::fs::File;
@@ -31,6 +32,8 @@ use windows::Media::Ocr::OcrEngine;
 use windows::Media::{MediaPlaybackAutoRepeatMode, MediaPlaybackType};
 use windows::Storage::StorageFile;
 use windows::Storage::Streams::{DataReader, DataWriter, InMemoryRandomAccessStream};
+use windows::Wdk::System::SystemInformation::{NtQuerySystemInformation, SYSTEM_INFORMATION_CLASS, SystemProcessInformation};
+use windows::Wdk::System::Threading::{NtQueryInformationProcess, ProcessCommandLineInformation};
 use windows::Win32::Devices::DeviceAndDriverInstallation::{
     CM_GETIDLIST_FILTER_ENUMERATOR, CM_GETIDLIST_FILTER_PRESENT, CM_Get_DevNode_PropertyW, CM_Get_Device_ID_List_SizeW,
     CM_Get_Device_ID_ListW, CM_LOCATE_DEVNODE_NORMAL, CM_Locate_DevNodeW, CR_SUCCESS,
@@ -38,10 +41,12 @@ use windows::Win32::Devices::DeviceAndDriverInstallation::{
 use windows::Win32::Devices::Properties::{DEVPKEY_Device_ContainerId, DEVPKEY_NAME, DEVPROPTYPE};
 use windows::Win32::Foundation::{
     COLORREF, CloseHandle, DEVPROPKEY, DRAGDROP_S_CANCEL, DRAGDROP_S_DROP, DRAGDROP_S_USEDEFAULTCURSORS, E_ABORT, E_FAIL, ERROR_FILE_NOT_FOUND, ERROR_NOT_FOUND, ERROR_PIPE_CONNECTED, GlobalFree, HANDLE,
-    HGLOBAL, HLOCAL, HWND, LPARAM, LRESULT, LocalFree, POINT, POINTL, RECT, S_OK, WAIT_OBJECT_0, WPARAM,
+    HGLOBAL, HLOCAL, HWND, LPARAM, LRESULT, LocalFree, POINT, POINTL, RECT, S_OK, STATUS_INFO_LENGTH_MISMATCH, UNICODE_STRING, WAIT_OBJECT_0,
+    WPARAM,
 };
 use windows::Win32::Globalization::{GetUserPreferredUILanguages, MUI_LANGUAGE_NAME};
 use windows::Win32::Graphics::Dwm::{DWMWA_CLOAKED, DwmGetWindowAttribute};
+use windows::Win32::Graphics::Dxgi::{CreateDXGIFactory1, DXGI_ADAPTER_FLAG_SOFTWARE, IDXGIFactory1};
 use windows::Win32::Graphics::Gdi::{
     BITMAPINFO, BITMAPINFOHEADER, CreateCompatibleDC, CreateDIBSection, DIB_RGB_COLORS, DeleteDC, DeleteObject, GdiFlush, GetDC, GetMonitorInfoW, HALFTONE,
     MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromPoint, ReleaseDC, SRCCOPY, SelectObject, SetStretchBltMode, StretchBlt,
@@ -56,6 +61,9 @@ use windows::Win32::Media::Audio::{
     IAudioSessionControl2, IAudioSessionManager2, IMMDeviceEnumerator, ISimpleAudioVolume, MMDeviceEnumerator, PlaySoundW, SND_ASYNC,
     SND_MEMORY, SND_NODEFAULT, eMultimedia, eRender,
 };
+use windows::Win32::NetworkManagement::IpHelper::{
+    GetExtendedTcpTable, MIB_TCP6ROW_OWNER_PID, MIB_TCPROW_OWNER_PID, TCP_TABLE_OWNER_PID_LISTENER,
+};
 use windows::Win32::Networking::NetworkListManager::{
     INetworkListManager, INetworkListManagerEvents, INetworkListManagerEvents_Impl, NLM_CONNECTIVITY, NetworkListManager,
 };
@@ -65,6 +73,7 @@ use windows::Win32::Networking::WinHttp::{
     WINHTTP_QUERY_STATUS_CODE, WinHttpCloseHandle, WinHttpConnect, WinHttpOpen, WinHttpOpenRequest, WinHttpQueryHeaders, WinHttpReadData,
     WinHttpReceiveResponse, WinHttpSendRequest, WinHttpSetOption, WinHttpSetTimeouts,
 };
+use windows::Win32::Networking::WinSock::{AF_INET, AF_INET6};
 use windows::Win32::Security::Credentials::{
     CRED_PERSIST_LOCAL_MACHINE, CRED_TYPE_GENERIC, CREDENTIALW, CredDeleteW, CredFree, CredReadW, CredWriteW,
 };
@@ -76,7 +85,7 @@ use windows::Win32::Security::{GetTokenInformation, TOKEN_ELEVATION, TOKEN_QUERY
 use windows::Win32::Storage::FileSystem::{
     COPYFILE_FLAGS, FILE_FLAG_FIRST_PIPE_INSTANCE, FILE_FLAGS_AND_ATTRIBUTES, PIPE_ACCESS_DUPLEX, COPYPROGRESSROUTINE_PROGRESS, CopyFileExW, FILE_NOTIFY_CHANGE_FILE_NAME, FILE_NOTIFY_CHANGE_LAST_WRITE,
     FindFirstChangeNotificationW, FindNextChangeNotification, LPPROGRESS_ROUTINE_CALLBACK_REASON, PROGRESS_CANCEL, PROGRESS_CONTINUE,
-    GetFileVersionInfoSizeW, GetFileVersionInfoW, VerQueryValueW,
+    GetDiskFreeSpaceExW, GetFileVersionInfoSizeW, GetFileVersionInfoW, QueryDosDeviceW, VerQueryValueW,
 };
 use windows::Win32::Storage::Packaging::Appx::GetApplicationUserModelId;
 use windows::Win32::Storage::EnhancedStorage::PKEY_AppUserModel_ID;
@@ -99,6 +108,10 @@ use windows::Win32::System::Ole::{
     IDropTarget_Impl, OleInitialize, RegisterDragDrop, ReleaseStgMedium,
 };
 use windows::Win32::System::Console::{AttachConsole, FreeConsole, GetConsoleWindow};
+use windows::Win32::System::Performance::{
+    PDH_FMT, PDH_FMT_COUNTERVALUE, PDH_FMT_COUNTERVALUE_ITEM_W, PDH_FMT_DOUBLE, PDH_HCOUNTER, PDH_HQUERY, PDH_MORE_DATA, PdhAddEnglishCounterW,
+    PdhCloseQuery, PdhCollectQueryData, PdhGetFormattedCounterArrayW, PdhGetFormattedCounterValue, PdhOpenQueryW,
+};
 use windows::Win32::System::Pipes::{
     ConnectNamedPipe, CreateNamedPipeW, PIPE_REJECT_REMOTE_CLIENTS, PIPE_TYPE_BYTE, PIPE_UNLIMITED_INSTANCES, PIPE_WAIT, PeekNamedPipe,
 };
@@ -109,7 +122,7 @@ use windows::Win32::System::Power::{
 use windows::Win32::System::Registry::{
     HKEY_CURRENT_USER, REG_SZ, RRF_RT_REG_BINARY, RRF_RT_REG_SZ, RegDeleteKeyValueW, RegGetValueW, RegSetKeyValueW,
 };
-use windows::Win32::System::SystemInformation::GetLocalTime;
+use windows::Win32::System::SystemInformation::{GetLocalTime, GlobalMemoryStatusEx, MEMORYSTATUSEX};
 use windows::Win32::System::SystemServices::{GUID_ACDC_POWER_SOURCE, GUID_BATTERY_PERCENTAGE_REMAINING, MK_LBUTTON, MODIFIERKEYS_FLAGS};
 use windows::Win32::System::Threading::{
     GetCurrentProcess, GetCurrentThreadId, GetProcessTimes, INFINITE, OpenProcess, OpenProcessToken, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
@@ -127,7 +140,7 @@ use windows::Win32::UI::Shell::{
     ASSOCF_NONE, ASSOCSTR_EXECUTABLE, AssocIsDangerous, AssocQueryStringW, DragQueryFileW, HDROP, FOS_ALLOWMULTISELECT, FOS_FILEMUSTEXIST, FOS_FORCEFILESYSTEM, FOS_PICKFOLDERS, FILEOPENDIALOGOPTIONS, FileOpenDialog, IFileOpenDialog, IShellItem,
     FOF_ALLOWUNDO, FOF_NO_UI, FOFX_EARLYFAILURE, FOFX_RECYCLEONDELETE, FileOperation, IFileOperation, IFileOperationProgressSink, IFileOperationProgressSink_Impl,
     TSF_DELETE_RECYCLE_IF_POSSIBLE, SHCreateItemFromParsingName, SHCreateDataObject,
-    SHCreateMemStream, SHOpenFolderAndSelectItems, SHParseDisplayName, SIGDN_FILESYSPATH, ShellExecuteW,
+    SHCreateMemStream, SHERB_NOCONFIRMATION, SHERB_NOPROGRESSUI, SHERB_NOSOUND, SHEmptyRecycleBinW, SHOpenFolderAndSelectItems, SHParseDisplayName, SHQUERYRBINFO, SHQueryRecycleBinW, SIGDN_FILESYSPATH, ShellExecuteW,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     CHILDID_SELF, DEVICE_NOTIFY_CALLBACK, DispatchMessageW, EVENT_OBJECT_CLOAKED, EVENT_OBJECT_HIDE, EVENT_OBJECT_SHOW,
@@ -139,7 +152,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
     WM_CLIPBOARDUPDATE,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
-    CreateWindowExW, DefWindowProcW, EnumWindows, GWL_EXSTYLE, GWL_STYLE, GetClassNameW, GetCursorPos, GetForegroundWindow, GetMessageW,
+    CreateWindowExW, DefWindowProcW, EnumChildWindows, EnumWindows, GW_OWNER, GetWindow, IsHungAppWindow, PostMessageW, WM_CLOSE, GWL_EXSTYLE, GWL_STYLE, GetClassNameW, GetCursorPos, GetForegroundWindow, GetMessageW,
     GetShellWindow, GetWindowLongW, GetWindowRect, HWND_TOPMOST, IsIconic, IsWindowVisible, IsZoomed, MSG, RegisterClassW, SWP_NOACTIVATE,
     SWP_NOMOVE, SWP_NOSIZE, SetForegroundWindow, SetWindowPos, WM_DISPLAYCHANGE, WM_DPICHANGED, WM_HOTKEY, WNDCLASSW, WS_CAPTION,
     LWA_ALPHA, SW_HIDE, SW_RESTORE, SWP_ASYNCWINDOWPOS, SWP_SHOWWINDOW, SetLayeredWindowAttributes, ShowWindowAsync, WS_EX_LAYERED, WS_EX_NOACTIVATE,
@@ -1014,7 +1027,7 @@ unsafe fn path_of(process: HANDLE) -> Option<String> {
 }
 
 /// What a program calls itself in the details of its file, like "Google Chrome".
-fn description(path: &str) -> Option<String> {
+pub fn description(path: &str) -> Option<String> {
     let path = HSTRING::from(path);
     let mut block = vec![0u8; unsafe { GetFileVersionInfoSizeW(&path, None) } as usize];
     if block.is_empty() {
@@ -2206,6 +2219,366 @@ unsafe fn is_shell(hwnd: HWND) -> bool {
     let len = unsafe { GetClassNameW(hwnd, &mut buf) } as usize;
     let class = String::from_utf16_lossy(&buf[..len.min(buf.len())]);
     SHELL_CLASSES.contains(&class.as_str())
+}
+
+// --- The load, and what runs ---------------------------------------------------------------
+
+/// Numbers Windows counts by itself, such as how busy the processor is, all read at the same moment.
+pub struct Counters {
+    query: PDH_HQUERY,
+    /// `None` for one this computer does not have, such as those of a graphics card.
+    counters: Vec<Option<PDH_HCOUNTER>>,
+}
+
+// SAFETY: a query is not bound to a thread, and only one thread at a time can use it.
+unsafe impl Send for Counters {}
+
+/// A number, not cut off at 100: a processor can go faster than it is said to.
+const PLAIN_NUMBER: PDH_FMT = PDH_FMT(PDH_FMT_DOUBLE.0 | 0x8000);
+
+impl Counters {
+    /// By their English names. Most of them compare two moments, so they answer only after the second `collect`.
+    pub fn open(paths: &[&str]) -> Option<Self> {
+        let mut query = PDH_HQUERY::default();
+        if unsafe { PdhOpenQueryW(None, 0, &mut query) } != 0 {
+            return None;
+        }
+        let add = |path: &&str| {
+            let mut counter = PDH_HCOUNTER::default();
+            (unsafe { PdhAddEnglishCounterW(query, &HSTRING::from(*path), 0, &mut counter) } == 0).then_some(counter)
+        };
+        Some(Self { query, counters: paths.iter().map(add).collect() })
+    }
+
+    pub fn collect(&self) {
+        unsafe { PdhCollectQueryData(self.query) };
+    }
+
+    pub fn value(&self, at: usize) -> Option<f64> {
+        let mut value = PDH_FMT_COUNTERVALUE::default();
+        let read = unsafe { PdhGetFormattedCounterValue(self.counters[at]?, PLAIN_NUMBER, None, &mut value) };
+        // SAFETY: it was asked for as this kind of number.
+        if read != 0 || value.CStatus > 1 {
+            return None;
+        }
+        Some(unsafe { value.Anonymous.doubleValue })
+    }
+
+    /// Every number behind a path with a `*`, with its name.
+    pub fn values(&self, at: usize) -> Vec<(String, f64)> {
+        let Some(counter) = self.counters[at] else { return Vec::new() };
+        let (mut size, mut count) = (0, 0);
+        if unsafe { PdhGetFormattedCounterArrayW(counter, PLAIN_NUMBER, &mut size, &mut count, None) } != PDH_MORE_DATA {
+            return Vec::new();
+        }
+        // The names lie behind the numbers in the same memory.
+        let mut items = vec![PDH_FMT_COUNTERVALUE_ITEM_W::default(); (size as usize).div_ceil(size_of::<PDH_FMT_COUNTERVALUE_ITEM_W>())];
+        if unsafe { PdhGetFormattedCounterArrayW(counter, PLAIN_NUMBER, &mut size, &mut count, Some(items.as_mut_ptr())) } != 0 {
+            return Vec::new();
+        }
+        let good = items[..count as usize].iter().filter(|item| item.FmtValue.CStatus <= 1);
+        // SAFETY: Windows filled in this many, each with a name in `items`, as this kind of number.
+        good.filter_map(|item| unsafe { Some((item.szName.to_string().ok()?, item.FmtValue.Anonymous.doubleValue)) }).collect()
+    }
+}
+
+impl Drop for Counters {
+    fn drop(&mut self) {
+        unsafe { PdhCloseQuery(self.query) };
+    }
+}
+
+/// The memory in use, and all of it, in bytes.
+pub fn memory() -> Option<(u64, u64)> {
+    let mut status = MEMORYSTATUSEX { dwLength: size_of::<MEMORYSTATUSEX>() as u32, ..Default::default() };
+    unsafe { GlobalMemoryStatusEx(&mut status) }.ok()?;
+    Some((status.ullTotalPhys - status.ullAvailPhys, status.ullTotalPhys))
+}
+
+/// The free room of a drive such as "C:", and all of it, in bytes.
+pub fn room_on(drive: &str) -> Option<(u64, u64)> {
+    let (mut total, mut free) = (0, 0);
+    unsafe { GetDiskFreeSpaceExW(&HSTRING::from(format!("{drive}\\")), None, Some(&mut total), Some(&mut free)) }.ok()?;
+    Some((free, total))
+}
+
+/// What the Recycle Bin of a drive holds, in bytes.
+pub fn bin_size(drive: &str) -> Option<u64> {
+    let mut info = SHQUERYRBINFO { cbSize: size_of::<SHQUERYRBINFO>() as u32, ..Default::default() };
+    unsafe { SHQueryRecycleBinW(&HSTRING::from(format!("{drive}\\")), &mut info) }.ok()?;
+    u64::try_from(info.i64Size).ok()
+}
+
+/// Empties the Recycle Bin of a drive for good. Asks nothing.
+pub fn empty_bin(drive: &str) -> windows::core::Result<()> {
+    let drive = HSTRING::from(format!("{drive}\\"));
+    // It needs a thread of its own kind, as `recycle` does.
+    let emptying = thread::spawn(move || unsafe {
+        CoInitializeEx(None, COINIT_APARTMENTTHREADED).ok()?;
+        SHEmptyRecycleBinW(None, &drive, SHERB_NOCONFIRMATION | SHERB_NOPROGRESSUI | SHERB_NOSOUND)
+    });
+    emptying.join().unwrap_or_else(|_| Err(E_ABORT.into()))
+}
+
+/// Shows the Recycle Bin in the File Explorer.
+pub fn open_bin() {
+    open_address("shell:RecycleBinFolder");
+}
+
+/// A graphics card.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Card {
+    /// What the counters call it: the high and the low half of its number.
+    pub id: (u32, u32),
+    /// Its own memory, and what it may take of the computer's, in bytes.
+    pub own: u64,
+    pub shared: u64,
+}
+
+pub fn cards() -> Vec<Card> {
+    let Ok(factory) = (unsafe { CreateDXGIFactory1::<IDXGIFactory1>() }) else { return Vec::new() };
+    let all = (0..).map_while(|at| unsafe { factory.EnumAdapters1(at) }.ok()).filter_map(|card| unsafe { card.GetDesc1() }.ok());
+    let real = all.filter(|card| card.Flags & DXGI_ADAPTER_FLAG_SOFTWARE.0 as u32 == 0);
+    real.map(|card| Card {
+        id: (card.AdapterLuid.HighPart as u32, card.AdapterLuid.LowPart),
+        own: card.DedicatedVideoMemory as u64,
+        shared: card.SharedSystemMemory as u64,
+    })
+    .collect()
+}
+
+/// A process that runs. Times are in Windows' own count, in steps of 100 ns.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Process {
+    pub id: u32,
+    pub parent: u32,
+    /// Of its file, such as "node.exe".
+    pub name: String,
+    pub started: u64,
+    /// How long the processors have worked for it.
+    pub worked: u64,
+    /// The memory only it uses, as the Task Manager counts it, in bytes.
+    pub memory: u64,
+    /// So many bytes were read and written by it.
+    pub moved: u64,
+}
+
+/// How Windows lays out a process in the list of all of them; what the island does not need has no name here.
+#[repr(C)]
+struct ProcessEntry {
+    next: u32,
+    _threads: u32,
+    memory: i64,
+    _faults: [u32; 2],
+    _cycles: u64,
+    started: i64,
+    user: i64,
+    kernel: i64,
+    name: UNICODE_STRING,
+    _priority: i32,
+    id: usize,
+    parent: usize,
+    _handles: [u32; 2],
+    _key: usize,
+    _virtual: [usize; 2],
+    _page_faults: u32,
+    _sizes: [usize; 9],
+    _operations: [i64; 3],
+    read: i64,
+    written: i64,
+    _other: i64,
+}
+
+/// `None` for a text that is not there.
+unsafe fn counted(text: &UNICODE_STRING) -> Option<String> {
+    let length = usize::from(text.Length) / 2;
+    // SAFETY: the caller has it from Windows, and what it points to is still there.
+    (!text.Buffer.is_null() && length > 0).then(|| String::from_utf16_lossy(unsafe { std::slice::from_raw_parts(text.Buffer.0, length) }))
+}
+
+/// All processes, of every user, without opening one.
+pub fn processes() -> Vec<Process> {
+    let mut size = 1 << 20;
+    // As `u64`, so that the entries lie where they may.
+    let list = loop {
+        let mut list = vec![0u64; size / 8];
+        let mut needed = 0;
+        let read = unsafe { NtQuerySystemInformation(SystemProcessInformation, list.as_mut_ptr().cast(), size as u32, &mut needed) };
+        if read == STATUS_INFO_LENGTH_MISMATCH && size < 1 << 28 {
+            size = size.max(needed as usize) * 2;
+        } else if read.is_err() {
+            return Vec::new();
+        } else {
+            break list;
+        }
+    };
+    let mut found = Vec::new();
+    let mut at = 0;
+    loop {
+        // SAFETY: Windows filled the list, and each entry says where the next one is.
+        let entry = unsafe { &*list.as_ptr().byte_add(at).cast::<ProcessEntry>() };
+        // 0 is what the processors do when there is nothing to do.
+        if entry.id != 0 {
+            found.push(Process {
+                id: entry.id as u32,
+                parent: entry.parent as u32,
+                name: unsafe { counted(&entry.name) }.unwrap_or_default(),
+                started: entry.started as u64,
+                worked: (entry.user + entry.kernel) as u64,
+                memory: entry.memory as u64,
+                moved: (entry.read + entry.written) as u64,
+            });
+        }
+        if entry.next == 0 {
+            return found;
+        }
+        at += entry.next as usize;
+    }
+}
+
+/// The files of these processes, those of other users too.
+pub fn program_paths(ids: &[u32]) -> Vec<Option<String>> {
+    /// `SystemProcessIdInformation`
+    const PATH_BY_ID: SYSTEM_INFORMATION_CLASS = SYSTEM_INFORMATION_CLASS(88);
+    #[repr(C)]
+    struct Asked {
+        id: usize,
+        path: UNICODE_STRING,
+    }
+    // Windows gives "\Device\HarddiskVolume3\..." for "C:\...".
+    let mut devices = Vec::new();
+    for letter in 'A'..='Z' {
+        let mut name = [0u16; 256];
+        if !ids.is_empty() && unsafe { QueryDosDeviceW(&HSTRING::from(format!("{letter}:")), Some(&mut name)) } != 0 {
+            let end = name.iter().position(|unit| *unit == 0).unwrap_or(name.len());
+            devices.push((format!("{}\\", String::from_utf16_lossy(&name[..end])), letter));
+        }
+    }
+    let path_of = |id: &u32| {
+        let mut path = [0u16; 2048];
+        let text = UNICODE_STRING { Length: 0, MaximumLength: size_of_val(&path) as u16, Buffer: PWSTR(path.as_mut_ptr()) };
+        let mut asked = Asked { id: *id as usize, path: text };
+        let size = size_of::<Asked>() as u32;
+        unsafe { NtQuerySystemInformation(PATH_BY_ID, (&raw mut asked).cast(), size, std::ptr::null_mut()) }.ok().ok()?;
+        let path = unsafe { counted(&asked.path) }?;
+        devices.iter().find_map(|(device, letter)| Some(format!("{letter}:\\{}", path.strip_prefix(device.as_str())?)))
+    };
+    ids.iter().map(path_of).collect()
+}
+
+/// What a process was started with.
+pub fn command_line(process: u32) -> Option<String> {
+    unsafe {
+        let handle = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, process).ok()?;
+        // The longest there is, with the text's own head. As `u64`, so that the head lies where it may.
+        let mut line = vec![0u64; (size_of::<UNICODE_STRING>() + 0x10000) / 8];
+        let read = NtQueryInformationProcess(handle, ProcessCommandLineInformation, line.as_mut_ptr().cast(), (line.len() * 8) as u32, &mut 0);
+        let _ = CloseHandle(handle);
+        read.ok().ok()?;
+        counted(&*line.as_ptr().cast::<UNICODE_STRING>())
+    }
+}
+
+/// Whether the island may end a process: not one of Windows, of another user or of an administrator.
+pub fn can_end(process: u32) -> bool {
+    let Ok(handle) = (unsafe { OpenProcess(PROCESS_TERMINATE, false, process) }) else { return false };
+    let _ = unsafe { CloseHandle(handle) };
+    true
+}
+
+/// Ends a process at once, if it is still the one that started then: Windows uses their numbers again.
+pub fn end_process(process: u32, started_at: u64) -> bool {
+    unsafe {
+        // Holding on to it keeps its number from being given away meanwhile.
+        let Ok(handle) = OpenProcess(PROCESS_TERMINATE, false, process) else { return false };
+        let done = started(process) == Some(started_at) && TerminateProcess(handle, 1).is_ok();
+        let _ = CloseHandle(handle);
+        done
+    }
+}
+
+/// A window of an app, as in the taskbar.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct AppWindow {
+    pub id: isize,
+    pub process: u32,
+    /// It has not taken anything for five seconds.
+    pub hung: bool,
+}
+
+/// The windows of all apps, the minimised ones too.
+pub fn app_windows() -> Vec<AppWindow> {
+    unsafe extern "system" fn take(hwnd: HWND, all: LPARAM) -> BOOL {
+        // SAFETY: `app_windows` passes this pointer and outlives the enumeration.
+        let all = unsafe { &mut *(all.0 as *mut Vec<AppWindow>) };
+        if let Some(process) = unsafe { owner_of(hwnd) } {
+            all.push(AppWindow { id: hwnd.0 as isize, process, hung: unsafe { IsHungAppWindow(hwnd) }.as_bool() });
+        }
+        BOOL(1)
+    }
+    let mut all = Vec::new();
+    let _ = unsafe { EnumWindows(Some(take), LPARAM(&raw mut all as isize)) };
+    all
+}
+
+/// The process behind a window the taskbar would show; `None` for the others.
+unsafe fn owner_of(hwnd: HWND) -> Option<u32> {
+    unsafe {
+        let ex = GetWindowLongW(hwnd, GWL_EXSTYLE) as u32;
+        let has_owner = GetWindow(hwnd, GW_OWNER).is_ok_and(|owner| !owner.is_invalid());
+        let is_tool = ex & (WS_EX_TOOLWINDOW.0 | WS_EX_NOACTIVATE.0) != 0;
+        if !IsWindowVisible(hwnd).as_bool() || has_owner || is_tool || cloaked(hwnd) || is_shell(hwnd) {
+            return None;
+        }
+        let process = process_of(hwnd.0 as isize)?;
+        let mut class = [0u16; 64];
+        let length = GetClassNameW(hwnd, &mut class) as usize;
+        match String::from_utf16_lossy(&class[..length]).as_str() {
+            // What Windows shows in the place of a window that hangs; that one is here too.
+            "Ghost" => return None,
+            "ApplicationFrameWindow" => {}
+            _ => return Some(process),
+        }
+        // Windows frames the windows of Store apps itself; the app is inside.
+        let mut inside = (process, None);
+        let _ = EnumChildWindows(Some(hwnd), Some(look_inside), LPARAM(&raw mut inside as isize));
+        inside.1
+    }
+}
+
+unsafe extern "system" fn look_inside(hwnd: HWND, search: LPARAM) -> BOOL {
+    // SAFETY: `owner_of` passes this pointer and outlives the enumeration.
+    let (frame, found) = unsafe { &mut *(search.0 as *mut (u32, Option<u32>)) };
+    *found = process_of(hwnd.0 as isize).filter(|process| process != frame);
+    BOOL(i32::from(found.is_none()))
+}
+
+/// Asks a window to close, as its own button does. The app may ask the user something first.
+pub fn close_window(window: isize) {
+    let _ = unsafe { PostMessageW(Some(HWND(window as *mut c_void)), WM_CLOSE, WPARAM(0), LPARAM(0)) };
+}
+
+/// The processes that wait for others at a port, with it.
+pub fn listeners() -> Vec<(u32, u16)> {
+    fn table<Row: Copy>(family: u32) -> Vec<Row> {
+        let mut size = 0;
+        unsafe { GetExtendedTcpTable(None, &mut size, false, family, TCP_TABLE_OWNER_PID_LISTENER, 0) };
+        // More may have come meanwhile. As `u32`, so that the rows lie where they may.
+        let mut table = vec![0u32; size as usize / 4 + 1024];
+        size = table.len() as u32 * 4;
+        if unsafe { GetExtendedTcpTable(Some(table.as_mut_ptr().cast()), &mut size, false, family, TCP_TABLE_OWNER_PID_LISTENER, 0) } != 0 {
+            return Vec::new();
+        }
+        // SAFETY: Windows wrote so many rows behind their number, and they consist of numbers of 4 bytes and of single ones.
+        unsafe { std::slice::from_raw_parts(table.as_ptr().add(1).cast::<Row>(), table[0] as usize) }.to_vec()
+    }
+    let port = |number: u32| u16::from_be(number as u16);
+    let old = table::<MIB_TCPROW_OWNER_PID>(AF_INET.0.into()).into_iter().map(|row| (row.dwOwningPid, port(row.dwLocalPort)));
+    let new = table::<MIB_TCP6ROW_OWNER_PID>(AF_INET6.0.into()).into_iter().map(|row| (row.dwOwningPid, port(row.dwLocalPort)));
+    let mut all = old.chain(new).collect::<Vec<_>>();
+    all.sort_unstable();
+    all.dedup();
+    all
 }
 
 #[cfg(test)]

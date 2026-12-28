@@ -72,6 +72,15 @@ So does the weather, `weather.rs`, for the primary place; see [weather.md](../ta
 | `strong-wind` | `place`, `offset`, `at`, `speed` | Strong wind is expected within 12 hours |
 | `frost` | `place`, `offset`, `at`, `temperature`, `fahrenheit` | Frost is expected within 12 hours |
 
+The computer's load, `system.rs`; see [system.md](../tabs/system.md#events). `app` tells two apps apart:
+
+| Event | Payload | When |
+|---|---|---|
+| `memory-full` | `percent`, `most`, `bytes` | The memory was above 90 % for a minute. `most`: the app that uses the most, with its `bytes` |
+| `disk-full` | `drive`, `free`, `freeable` | Less than 20 GB is free, at most once a day |
+| `app-hung` | `app`, `name`, `seconds` | An app has not responded for 30 s |
+| `app-back` | `app`, `name` | One the user waited for responds again |
+
 The calendar, `calendar.rs`; see [calendar.md](../tabs/calendar.md#events):
 
 | Event | Payload | When |
@@ -163,6 +172,10 @@ Two readings are forgiving on purpose:
 | `claude-asks`, `claude-done`, `claude-stopped`, `github-command` | | Yes | | 3.4 |
 | `claude-full` | | Yes | | 3.6 |
 | `claude-renewed` | | Yes | `claude-full` | 3.6 |
+| `disk-full` | | Yes | | 3.8 |
+| `app-hung` | | | | 4.8 |
+| `app-back` | | | `app-hung` | 4.8 |
+| `memory-full` | | | | 4.9 |
 | `strong-wind`, `frost` | | Yes | | 5 |
 | `github-broken`, `github-review`, `github-mention`, `github-issue`, `github-passed`, `github-merged` | | Yes | | 5.5 |
 | `online` | | | `offline` | 6 |
@@ -191,7 +204,7 @@ Two readings are forgiving on purpose:
 When an event arrives (`receive`):
 
 1. The kind it ends, and any older event of the same thing, are removed: one of its own kind and, for a timer, a note or
-   something on GitHub or a command, of the same one.
+   something on GitHub, a command or an app, of the same one.
 2. If the island is hidden, or it is quiet hours and the event is not important, the event goes to the
    missed list if it is kept.
 3. If the island is open, the event waits; an instant or a passing one is dropped.
@@ -204,7 +217,8 @@ has waited longer than `MAX_WAIT_MS` goes to the missed list instead.
 
 While the pointer rests on a capsule, its time stops. When the pointer leaves, it stays at least
 `AFTER_HOVER_MS` more (`release`). A press on the capsule opens the island, and so does resting on one without
-buttons; see [island.md](island.md#opening-and-closing).
+buttons; see [island.md](island.md#opening-and-closing). A button that answers the event puts the capsule away at once (`answer`);
+those of a timer, a note and a request of Claude Code leave by themselves once Rust says that they were answered.
 
 When the timers change (`settle`), a timer's event that is no longer so leaves the screen and the queue: its timer was
 answered in the tab, paused or stopped. So does a note's or a request's, once it is answered.
@@ -238,7 +252,8 @@ one trace (`traceOf`), in this order:
 
 The timers' two, the notes', Claude Code's, GitHub's and the music's are read from those themselves, not from events, so they are right after a restart too.
 
-Without a trace, the temperature can stand in the same place, if the Weather tab's setting is on.
+Without a trace, the processor and the memory can stand in the same place, if the System tab's setting is on, or else the temperature, if the
+Weather tab's is.
 
 The trace takes the date's place in the notch; see [island.md](island.md).
 
@@ -260,7 +275,7 @@ the offline trace.
 `describe` gives each event an icon, a tone, a title and a detail line in the chosen language; for `offline`, the
 title says there is no internet and the detail that the connection was lost. A `missed` capsule also has
 a Show button. A press anywhere on the capsule opens the island, at the tab the event is about (`tabOf`); the Show button
-only says so. Claude Code's and GitHub's open what they are about inside the tab, too (`wanted.ts` in `src/claude/` and `src/github/`). A button with an action of its own (such as `act`, `onNotes`, `onGithub` or `later` in `CapsuleButton`) does it and leaves the island closed. `describeTrace` and
+only says so. Claude Code's, GitHub's and the system's open what they are about inside the tab, too (`wanted.ts` in `src/claude/`, `src/github/` and `src/system/`). A button with an action of its own (such as `act`, `onNotes`, `onGithub`, `onSystem` or `later` in `CapsuleButton`) does it and leaves the island closed. `describeTrace` and
 `describeMissed` do the same for the notch and the missed list.
 
 ## Adding an event
@@ -292,6 +307,7 @@ only says so. Claude Code's and GitHub's open what they are about inside the tab
 | Timers | `Timer` in `timers.rs` | `Timer` in `src/timers/state.ts` |
 | The calendar's event | `Told` in `calendar.rs` | `IslandEvent` in `catalogue.ts` |
 | The weather's events | `Event` in `weather.rs` | `IslandEvent` in `catalogue.ts` |
+| The system's events | `Event` in `system.rs` | `IslandEvent` in `catalogue.ts` |
 | The music's events | `Event` in `music.rs` | `IslandEvent` in `catalogue.ts` |
 | Claude Code's events | `Event` in `claude.rs` | `IslandEvent` in `catalogue.ts` |
 | GitHub's events | `Event` in `github.rs` | `IslandEvent` in `catalogue.ts` |
@@ -304,9 +320,10 @@ The low limit (20 %) is in `Battery::alarm` in Rust, and in `src/batteries/state
 - `signals.rs`: at the start only trouble is told; the battery is told at the low and critical limits
   only; plugging in and out; a computer without a battery; the connection and the lock keys; the JSON names.
 - `queue.test.ts`: duration, rank, covering, instant events, replacing, traces, `ends`, the hidden and
-  quiet modes, waiting while open and being missed, turned-off events, the pointer holding a capsule, the timers' events and traces, and Claude Code's requests and trace.
+  quiet modes, waiting while open and being missed, turned-off events, the pointer holding a capsule, an answered capsule, the timers' events and traces, and Claude Code's requests and trace.
 - `src/github/state.test.ts`: GitHub's events, what their capsules open, and its trace.
 - `weather.test.ts`: what the capsules of the weather say.
+- `src/system/state.test.ts`: what the capsules of the system say and open.
 - `timers.test.ts`: what the capsule of a timer says, and what its buttons do.
 - `describe.test.ts`: which capsules have buttons and so wait for a press.
 
@@ -318,7 +335,7 @@ dispatchEvent(new CustomEvent("island", { detail: { kind: "offline" } }))
 
 ## Known gaps
 
-- Only the computer's, the timers', the calendar's, the notes', the shelf's, the weather's, the music's, Claude Code's and GitHub's events exist. Others come with their tabs.
+- Only the computer's, the timers', the calendar's, the notes', the shelf's, the weather's, the system's, the music's, Claude Code's and GitHub's events exist. Others come with their tabs.
 - The missed list is lost when the app quits.
 - After a long wait behind the open island, a missed event gets no `missed` capsule when the island
   closes; it shows only in the notch's trace and the missed list.

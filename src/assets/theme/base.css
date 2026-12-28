@@ -321,6 +321,32 @@
   --size-equaliser-height: 16px;
   --size-equaliser-bar: 2px;
 
+  /* The System tab: its cards, its list of apps, the disk, and the screens over them. The line of a card is in load.ts. */
+  --size-system-load-gap: 9px;
+  --size-system-load-top: 13px;
+  --size-system-load-bottom: 18px;
+  --size-system-load-value: 32px;
+  --size-system-line: 2px;
+  --size-system-base: 1px;
+  --size-system-app-bar: 138px;
+  --size-system-app-bar-height: 5px;
+  --size-system-app-meta: 72px;
+  --size-system-app-whole: 5px;
+  --size-system-fact-gap: 17px;
+  --size-system-fact-wide: 7px;
+  --size-system-half-gap: 10px;
+  --size-system-disk-bar: 9px;
+  --size-system-disk-bar-top: 9px;
+  --size-system-disk-bar-bottom: 13px;
+  --size-system-kinds-top: 15px;
+  --size-system-kind-gap: 10px;
+  --size-system-choice-label: 81px;
+  --size-system-choice-gap: 11px;
+  --size-system-result-inset: 17px 14px;
+  --size-system-tile: 51px;
+  --size-system-tile-icon: 26px;
+  --size-system-setting-gap: 7px;
+
   /* Text styles, for the `font` property. The two Display styles also take their letter spacing. */
   --font-sans: "Geist Variable", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   --font-mono: "Geist Mono Variable", "Cascadia Mono", Consolas, monospace;
