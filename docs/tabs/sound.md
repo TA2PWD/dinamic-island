@@ -3,8 +3,7 @@
 Sound puts the output device, the microphone and the volume of every app on one screen. It also mutes
 the microphone in every app at once, and lowers other sounds while a meeting uses the microphone.
 
-This document records what the design has decided so far. Everything else is decided when the tab is
-built, and is listed under [Open questions](#open-questions).
+The plan was agreed with the user on 2026-12-29.
 
 ## Purpose
 
@@ -16,7 +15,15 @@ built, and is listed under [Open questions](#open-questions).
 
 ## Status
 
-Designed in Figma, not built. There is no folder for it in `src/tabs/` yet.
+Built, with its [motion](#motion). Everything drawn is built, apart from the capsule of a changed volume ([Events](#events)).
+
+| File | What it does |
+|---|---|
+| [`src-tauri/src/sound.rs`](../../src-tauri/src/sound.rs) | Names the devices and the apps, decides about meetings and what is told, keeps the choices in `sound.json` |
+| `Audio` in [`src-tauri/src/win32.rs`](../../src-tauri/src/win32.rs) | Reads and changes the devices and the mixer of Windows, and listens to the microphone |
+| [`src/sound/`](../../src/sound/) | The same as the web side reads it, with its rules and texts |
+| [`src/tabs/sound/`](../../src/tabs/sound/) | The screens |
+| [`src/assets/styles/tabs/sound.css`](../../src/assets/styles/tabs/sound.css) | Their styles |
 
 ## Figma
 
@@ -34,7 +41,8 @@ The top row says what is happening on the left, and has one button and Settings 
 ### General
 
 The output and the microphone on the left, the apps playing sound on the right. The mouse wheel also
-changes a volume, and clicking an app's speaker mutes that app.
+changes a volume, by 5 % a notch, and clicking an app's speaker mutes that app. An app stays in the list for 10 s after it fell silent, so that it
+does not jump between two songs.
 
 - The top row says how many apps play sound ("3 apps playing sound"), with Mute microphone.
 - **Output card:** the device, a detail line ("Output, battery 80%"), a slider and the volume ("64%").
@@ -45,7 +53,8 @@ changes a volume, and clicking an app's speaker mutes that app.
 
 ### Device choice
 
-Opened by clicking the output card. On the microphone card, the same screen lists the microphones.
+Opened by clicking the output card. On the microphone card, the same screen lists the microphones, and Test
+microphone at the top opens the microphone test.
 
 - The title is "Sound output", with a back button.
 - One row per device with its icon, name and connection ("Bluetooth, battery 80%", "Built-in",
@@ -65,8 +74,9 @@ shortcut also turns it off and on.
 
 ### In a meeting
 
-When an app starts using the microphone, the other sounds are lowered. When the meeting ends, they go
-back to how they were.
+When an app has used the microphone for 5 s, the other sounds are lowered to a third. When the meeting ends, they go
+back to how they were, except those the user changed meanwhile. An app that is no meeting is taken out in its details
+([decision 064](../planning/decisions.md#064-whatever-uses-the-microphone-for-five-seconds-is-a-meeting)).
 
 - The top row says "Other sounds lowered, until the meeting ends", with Back to the old volume.
 - The meeting app moves to the top of the list. The others are drawn lower (Music 70% to 20%, Chrome
@@ -76,7 +86,7 @@ back to how they were.
 
 | Screen | What shows |
 |---|---|
-| App detail | Opened by clicking an app's name. The app's volume slider; its Output (Default, Headphones, Speaker); and what it does In a meeting (Lower, Mute, Leave alone). Default and Lower are drawn selected |
+| App detail | Opened by clicking an app's name. The app's volume slider; its Output (Default, Headphones, Speaker); and what it does In a meeting (Lower, Mute, Leave alone). Default and Lower are drawn selected. For an app that uses the microphone the last row is "With the microphone": Meeting or Not a meeting |
 | Microphone test | Before joining a meeting. The level as green bars while speaking, with Stop. "Your voice comes through well." and "Headset microphone. What you say is not recorded; only its level is measured." |
 | Headphones disconnected | The speaker starts muted and music stops. The top row says "Headphones disconnected, switched to the speaker", with Turn sound on. The output card shows the speaker as "Output, built-in" with "Off"; the microphone card shows the built-in microphone, "Not in use" |
 | No audio device | When no output device is connected. "No audio device found. It shows here when headphones or a speaker are connected." Button: Open Windows setting |
@@ -106,9 +116,21 @@ monitor and music.
 | The volumes before a meeting lowered them | For Back to the old volume |
 | Whether the island has microphone permission | Only for the microphone test |
 
+How it is read and changed:
+
+- **Volumes of apps** are those of the mixer of Windows, Spotify's too
+  ([decision 063](../planning/decisions.md#063-the-sound-tab-turns-every-app-in-the-mixer-of-windows)).
+- **Switching a device**, for everything or for one app, uses interfaces Windows does not document. When they do not answer, the button opens the sound
+  settings of Windows ([decision 062](../planning/decisions.md#062-sound-devices-are-switched-through-interfaces-windows-does-not-document)).
+- **The volume of each device** is remembered by Windows itself.
+- **Turning the microphone off** mutes every microphone that is connected, not only the one in use. Those that were muted before stay muted when it is turned on.
+- **The battery** of a Bluetooth device comes from where the Home tab reads it ([home.md](home.md#the-devices-batteries)).
+- **Music stops** when headphones disconnect through the media controls of Windows, as in the [Music tab](music.md).
+
 ## Actions
 
-- Change the volume of the output, the microphone or an app, with the slider or the mouse wheel.
+- Change the volume of the output, the microphone or an app, with the slider or the mouse wheel. The wheel turns the volume over a slider; over the rest of
+  the list it scrolls the list.
 - Mute or unmute an app.
 - Mute or unmute the microphone in every app, from the island or with a shortcut.
 - Switch the output device or the microphone.
@@ -121,21 +143,23 @@ monitor and music.
 ## Events
 
 The Closed island page (`0:1`) draws these sound and microphone events among the computer's events.
-None is in the event catalogue yet; see [events.md](../systems/events.md).
+See [events.md](../systems/events.md) for their rules.
 
 | Event | When | Time on screen | Notes |
 |---|---|---|---|
-| Volume changed | The volume changes | 1.5 s | Counted from the last change. Leaves no trace |
-| Sound output changed | The output device changes | 3 s | Shows instead of "Bluetooth device connected" when Bluetooth headphones connect |
-| Microphone on | An app turns the microphone on | 3 s | Stays on the side island until it is turned off |
-| Microphone turned off | From the island or with the shortcut | 2 s | The side island closes too |
+| Volume changed | Never: Windows shows its own at the volume keys, and there would be two | | Drawn, not built |
+| Sound output changed (`sound-output`) | The output device changes | 3 s | Shows instead of "Bluetooth device connected" when Bluetooth headphones connect |
+| Microphone on (`microphone-on`) | An app turns the microphone on | 3 s | Stays on the side island until it is turned off |
+| Microphone turned off (`microphone-off`) | From the island or with the shortcut | 2 s | The side island closes too |
+| Headphones are loud (`headphones-loud`) | Their volume passes 80 %, while its setting is on; again only after it was at 75 % or less | 6 s | "85%", "Headphones are loud" and Turn down to 80% |
 
-The side island is described in [island.md](../systems/island.md).
+The side island shows a red microphone while an app uses it, and a press on it opens this tab. It is described in
+[island.md](../systems/island.md#the-side-island).
 
 ## Settings
 
-Inside the tab, the Settings screen has four switches. The microphone shortcut is changed in the
-[Settings tab](settings.md).
+Inside the tab, the Settings screen has four switches. The microphone shortcut is `Ctrl+Alt+M`
+from the start, kept in `settings.json`; it is changed there until the [Settings tab](settings.md) exists.
 
 | Setting | Drawn as |
 |---|---|
@@ -144,19 +168,44 @@ Inside the tab, the Settings screen has four switches. The microphone shortcut i
 | Warn when the headphone volume passes 80% | Off |
 | List apps that play no sound too | Off |
 
-## Open questions
+## Motion
 
-- How app volumes and mutes are read and changed through Windows, and how often the list is read.
-- How the microphone is muted in every app at once, and what the shortcut is by default.
-- Whether an app's output device can be changed; Windows offers no public way to do it.
-- How a meeting is recognised: any app that uses the microphone, or a list of meeting apps.
-- How much other sounds are lowered in a meeting, and what Back to the old volume does when the user
-  changed a volume during the meeting.
-- How music is stopped when headphones disconnect, and how this relates to the
-  [Music tab](music.md).
-- Where a Bluetooth device's battery comes from.
-- What the mouse wheel changes, over which part, and in what steps; the Music tab also uses the wheel.
-- Whether the island remembers each device's volume, or Windows already does.
-- What the headphone volume warning looks like; no event is drawn for it.
-- Which of the events above belong to this tab, and which to the island itself.
-- The tab's folder name in `src/tabs/`.
+Chosen by the user on 2026-12-30 and drawn first: the scenes and their timings are in the "Geçişler" section of the Sound page (`538:1348`), those of the
+side island on the Closed island page (`10:202`).
+
+- **In a meeting** the app that talks glides over the others to the top in 420 ms, and the others make room. The sliders and their numbers go down
+  together in 600 ms, a little later. After the meeting it goes the other way round. In Figma both happen at once; in the app the row moves as soon as the
+  microphone is used, and the volumes go down after the 5 s.
+- **Muting an app** fades the waves of its icon and draws the two lines of the cross one after the other, while the row turns grey in 240 ms.
+  **Turning the microphone off** draws the line across its icon, and the card turns grey. Turning them on takes the lines away again.
+- **The wave of the microphone test** enters at the right and flows to the left without a break, 36 levels or about two seconds of it, and fades at both ends.
+  The levels do not come evenly: `flowed` in `state.ts` keeps the pace.
+- **Texts that change**, in the top row, on the microphone card and under the wave, fade out in 90 ms before the new ones fade in.
+- **A volume the user turns** follows the hand at once.
+
+With reduced motion everything is at its end at once, and the wave moves a whole level at a time. The curves are in `motion.css` (`--motion-sound-*`), the times that the code needs in
+`island.ts` (`WORDS`, `TURN`, `SOUND_ROWS_MS`). The icons that are crossed out are `sound-switch` and `microphone-switch`.
+
+## Tried
+
+On 2026-12-29, in a copy of the app with data of its own, on a computer with a speaker, a monitor and a built-in microphone. The sounds were
+silence from programs started for the trial:
+
+- The volume of an app and muting it; giving it another device and taking it back. An app that plays through the current interfaces of Windows moves at
+  once; one that uses the old `PlaySound` moves when it starts the next time.
+- A program that records: its capsule, the other sound going from 90 % to 30 % after 5 s, and back to 90 % when it ended.
+- Turning the microphone off and on, and the level in the microphone test.
+- Every screen, both languages, the wheel and dragging, in a browser with made-up data; on 2026-12-30 the motion too, frame by frame.
+
+The ignored test `the_sound_of_an_app_and_the_devices` in `win32.rs` asks the real devices the same things and puts everything back:
+`cargo test --lib the_sound_of_an_app -- --ignored`.
+
+### To try
+
+- The motion in the app itself: the side island, also beside the thin line, and the wave with a real microphone.
+- Switching the output for everything to another device, and back.
+- Headphones: plugging in and out, Bluetooth ones with their battery, the speaker that starts muted, the music that stops, and the warning.
+- A real meeting, in an app and in a browser.
+- The shortcut `Ctrl+Alt+M` in the installed app.
+- A computer whose microphone is forbidden to desktop apps.
+- Windows can lower other sounds during a call by itself (Communications, in its sound settings). Whether the two add up is to be tried.

@@ -19,6 +19,8 @@ interface Props {
   className?: string;
   /** How far they slide, in pixels. */
   step?: number;
+  /** In milliseconds: how long the new one comes and the old one goes, and how much later the new one starts. */
+  timing?: { ms: number; outMs: number; waitMs?: number };
   /** Only one element. */
   children: ReactNode;
 }
@@ -26,7 +28,7 @@ interface Props {
 const within = (element: Element) => [element, ...element.querySelectorAll("*")];
 
 /** Shows one thing at a time: the new one slides in while a copy of the old one slides out. */
-export function Swap({ id, place, className = "", step = SWAP.step, children }: Props) {
+export function Swap({ id, place, className = "", step = SWAP.step, timing = SWAP, children }: Props) {
   const key = String(id);
   const stage = useRef<HTMLDivElement>(null);
   const last = useRef<Shown | null>(null);
@@ -59,11 +61,11 @@ export function Swap({ id, place, className = "", step = SWAP.step, children }: 
       const come = before.coming?.effect?.getComputedTiming().progress ?? 1;
       const leaving = copy.animate(
         { opacity: [come, 0], translate: [`${before.from * (1 - come)}px`, `${-from}px`] },
-        { duration: SWAP.outMs, easing: "ease-out", fill: "forwards" },
+        { duration: timing.outMs, easing: "ease-out", fill: "forwards" },
       );
       leaving.onfinish = leaving.oncancel = () => copy.remove();
     }
-    last.current.coming = element.animate({ opacity: [0, 1], translate: [`${from}px`, "0px"] }, { duration: SWAP.ms, easing: "ease-out" });
+    last.current.coming = element.animate({ opacity: [0, 1], translate: [`${from}px`, "0px"] }, { duration: timing.ms, delay: timing.waitMs, easing: "ease-out", fill: "backwards" });
   });
 
   return (

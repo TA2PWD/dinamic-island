@@ -1,15 +1,29 @@
 /*
- * The island: its surface and shoulders, the closed island, the open island and its tab bar.
+ * The island: its surface and shoulders, the small one beside it and how that splits off, the closed island, the open island and its tab bar.
  * Colours, sizes, curves and durations come from the theme in ../theme/.
  */
 
-.island {
+/* The light on the edge and the shadow go around both islands together, so that no line is between them while they are one. */
+.islands {
+  position: relative;
+  filter: var(--elevation-island-edge);
+
+  &[data-shape="open"] {
+    filter: var(--elevation-island-edge) var(--elevation-panel);
+  }
+
+  &[data-shape="capsule"] {
+    filter: var(--elevation-island-edge) var(--elevation-capsule);
+  }
+}
+
+.island,
+.side {
   position: relative;
   top: 0;
   width: var(--w);
   height: var(--h);
   margin-inline: auto;
-  filter: var(--elevation-island-edge);
 
   /* Closing: no overshoot, and the contents fade a little first. */
   --grow: var(--motion-grow-close);
@@ -20,13 +34,11 @@
 
   &[data-shape="open"] {
     --grow: var(--motion-grow-open);
-    filter: var(--elevation-island-edge) var(--elevation-panel);
   }
 
   &[data-shape="capsule"] {
     --grow: var(--motion-grow-capsule);
     top: var(--size-capsule-top-offset);
-    filter: var(--elevation-island-edge) var(--elevation-capsule);
   }
 
   /* The shoulders: where the island curves into the screen's edge. */
@@ -54,6 +66,140 @@
   &:is([data-shape="slim"], [data-shape="capsule"])::after {
     opacity: 0;
     transition: opacity var(--motion-shoulders-out);
+  }
+}
+
+/* The side island: the microphone is in use. It takes the shape of the island beside it, and lies behind it. */
+.side {
+  position: absolute;
+  z-index: -1;
+  left: calc(50% + var(--x));
+  padding: 0;
+  border: 0;
+  margin: 0;
+  background: none;
+
+  .body {
+    display: grid;
+    place-items: center;
+    color: var(--tone);
+  }
+
+  &[data-shape="slim"] .body {
+    background: var(--tone);
+  }
+
+  .icon {
+    transition: opacity var(--motion-clock-in);
+  }
+
+  &[data-shape="slim"] .icon {
+    opacity: 0;
+  }
+
+  &:focus-visible {
+    outline: none;
+  }
+
+  /* What still holds the two together. From the end of the island to its own, and thinnest in the middle. */
+  .neck {
+    position: absolute;
+    top: 0;
+    right: calc(100% - var(--size-side-neck));
+    display: none;
+    width: calc(var(--x) - var(--inside) - var(--w) + 2 * var(--size-side-neck));
+    height: 0;
+    background: radial-gradient(50% 80% at 50% 100%, transparent calc(100% - 0.5px), var(--color-background-surface));
+  }
+
+  &:is([data-phase="coming"], [data-phase="going"]):not([data-shape="capsule"]) .neck {
+    display: block;
+  }
+
+  /* It waits behind the island until the capsule has become the notch again. */
+  &[data-phase="coming"] {
+    animation: side-out var(--motion-side-out) backwards;
+
+    .neck {
+      animation:
+        side-stretch var(--motion-side-out) backwards,
+        side-thin var(--motion-side-thin) backwards;
+    }
+
+    .icon {
+      animation: side-show var(--motion-side-icon-in) backwards;
+    }
+
+    &::before,
+    &::after {
+      animation: side-show var(--motion-side-shoulders-in) backwards;
+    }
+  }
+
+  &[data-phase="going"] {
+    animation: side-in var(--motion-side-in) forwards;
+
+    .neck {
+      animation:
+        side-shrink var(--motion-side-in) forwards,
+        side-thicken var(--motion-side-thicken) forwards;
+    }
+
+    .icon,
+    &::before,
+    &::after {
+      animation: side-hide var(--motion-side-parts-out) forwards;
+    }
+  }
+}
+
+@keyframes side-out {
+  from {
+    translate: calc(var(--inside) - var(--x)) 0;
+    visibility: hidden;
+  }
+}
+
+@keyframes side-in {
+  to {
+    translate: calc(var(--inside) - var(--x)) 0;
+  }
+}
+
+/* The neck reaches from one island to the other, however far they are apart. */
+@keyframes side-stretch {
+  from {
+    width: 0;
+  }
+}
+
+@keyframes side-shrink {
+  to {
+    width: 0;
+  }
+}
+
+@keyframes side-thin {
+  from {
+    height: 100%;
+  }
+}
+
+@keyframes side-thicken {
+  to {
+    height: 100%;
+  }
+}
+
+@keyframes side-show {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes side-hide {
+  to {
+    opacity: 0;
   }
 }
 

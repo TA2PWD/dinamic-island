@@ -56,6 +56,7 @@
     "claude": "Claude Code",
     "github": "GitHub",
     "system": "Sistem",
+    "sound": "Ses",
     "weather": "Hava durumu",
     "failed": "Bu sekme açılamadı",
     "retry": "Yeniden dene"
@@ -588,15 +589,18 @@
   "shortcuts": {
     "names": {
       "open": "Adayı açma",
-      "clipboard": "Pano"
+      "clipboard": "Pano",
+      "microphone": "Mikrofonu kapatma"
     },
     "titles": {
       "open": "Adayı açma kısayolu",
-      "clipboard": "Pano kısayolu"
+      "clipboard": "Pano kısayolu",
+      "microphone": "Mikrofon kısayolu"
     },
     "give": {
       "open": "Adayı açmaya ver",
-      "clipboard": "Panoya ver"
+      "clipboard": "Panoya ver",
+      "microphone": "Mikrofona ver"
     },
     "none": "Yok",
     "cancel": "Vazgeç",
@@ -1275,6 +1279,107 @@
       "ran": "{{took}} çalıştı, {{time}} durdu.",
       "stoppedEvent": "{{name}} durdu",
       "output": "Çıktı"
+    }
+  },
+  "sound": {
+    "back": "Geri",
+    "off": "Kapalı",
+    "playing_one": "{{count}} uygulama ses çıkarıyor",
+    "playing_other": "{{count}} uygulama ses çıkarıyor",
+    "nothing": "Ses çıkaran uygulama yok",
+    "level": "{{name}}, ses",
+    "micOff": "Mikrofon kapalı",
+    "micOffDetail": "bütün uygulamalarda",
+    "turnMicOff": "Mikrofonu kapat",
+    "turnMicOn": "Mikrofonu aç",
+    "lowered": "Diğer sesler kısıldı",
+    "loweredDetail": "toplantı bitene kadar",
+    "restore": "Eski sese dön",
+    "unplugged": "Kulaklık koptu",
+    "unpluggedDetail": "hoparlöre geçildi",
+    "turnOn": "Sesi aç",
+    "output": {
+      "title": "Ses çıkışı",
+      "detail": "Çıkış, {{link}}",
+      "battery": "Çıkış, pil {{percent}}",
+      "note": "Her cihazın sesi ayrı hatırlanır. Kulaklık takılınca ona kendiliğinden geçilir."
+    },
+    "input": {
+      "title": "Mikrofon",
+      "note": "Her mikrofonun seviyesi ayrı hatırlanır.",
+      "used": "{{name}} kullanıyor",
+      "usedMore_one": "{{name}} ve {{count}} uygulama daha kullanıyor",
+      "usedMore_other": "{{name}} ve {{count}} uygulama daha kullanıyor",
+      "unused": "Kullanılmıyor",
+      "silent": "Ses gitmiyor",
+      "none": "Mikrofon yok",
+      "noneDetail": "Bağlayınca burada görünür"
+    },
+    "links": {
+      "bluetooth": "Bluetooth",
+      "usb": "USB",
+      "hdmi": "HDMI",
+      "built-in": "Dahili"
+    },
+    "within": {
+      "bluetooth": "Bluetooth",
+      "usb": "USB",
+      "hdmi": "HDMI",
+      "built-in": "dahili"
+    },
+    "linkBattery": "{{link}}, pil {{percent}}",
+    "current": "Kullanılıyor",
+    "use": "Buna geç",
+    "app": {
+      "mute": "{{name}} sesini kapat",
+      "unmute": "{{name}} sesini aç",
+      "volume": "Ses",
+      "output": "Çıkış",
+      "default": "Varsayılan",
+      "meeting": "Toplantıda",
+      "becomes": {
+        "lower": "Kıs",
+        "mute": "Sustur",
+        "leave": "Dokunma"
+      },
+      "microphone": "Mikrofonla",
+      "isMeeting": "Toplantı",
+      "noMeeting": "Toplantı değil"
+    },
+    "test": {
+      "title": "Mikrofonu dene",
+      "stop": "Durdur",
+      "good": "Sesin iyi geliyor",
+      "quiet": "Sesin az geliyor",
+      "none": "Bir şeyler söyle",
+      "off": "Mikrofon kapalı",
+      "detail": "{{name}}. Konuştuğun kaydedilmez, yalnızca seviyesi ölçülür."
+    },
+    "missing": {
+      "title": "Ses cihazı bulunamadı",
+      "detail": "Kulaklık ya da hoparlör bağlayınca burada görünür.",
+      "forbidden": "Mikrofona erişim kapalı",
+      "forbiddenDetail": "İzin yalnızca seviyeyi ölçmek için gerekir.",
+      "failed": "Mikrofon dinlenemedi",
+      "failedDetail": "Başka bir uygulama onu tek başına kullanıyor olabilir.",
+      "open": "Windows ayarını aç",
+      "cancel": "Vazgeç"
+    },
+    "settings": {
+      "title": "Ayarlar",
+      "lower": "Toplantıda diğer sesleri kıs",
+      "quietSpeaker": "Kulaklık kopunca hoparlörü sessiz başlat",
+      "warn": "Kulaklıkta ses %80’i geçince uyar",
+      "silent": "Ses çıkarmayan uygulamaları da listele"
+    },
+    "event": {
+      "output": "Ses çıkışı, {{percent}}",
+      "outputOff": "Ses çıkışı, kapalı",
+      "microphoneOn": "Mikrofon açık",
+      "microphoneOff": "Mikrofon kapalı",
+      "everywhere": "Bütün uygulamalarda",
+      "loud": "Kulaklık sesi yüksek",
+      "turnDown": "%80’e kıs"
     }
   },
   "system": {

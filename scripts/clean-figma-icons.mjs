@@ -9,7 +9,7 @@ import { join } from "node:path";
 const [rawDir, outDir] = process.argv.slice(2);
 
 function componentGroup(svg) {
-  const start = svg.search(/<g id="(sekme|sekme-dolu|ikon)\//);
+  const start = svg.search(/<g id="(sekme|sekme-dolu|ikon|ses)\//);
   if (start < 0) throw new Error("no component group");
   let depth = 0;
   const re = /<g\b|<\/g>/g;

@@ -56,6 +56,7 @@
     "claude": "Claude Code",
     "github": "GitHub",
     "system": "System",
+    "sound": "Sound",
     "weather": "Weather",
     "failed": "This tab could not be opened",
     "retry": "Try again"
@@ -588,15 +589,18 @@
   "shortcuts": {
     "names": {
       "open": "Open the island",
-      "clipboard": "Clipboard"
+      "clipboard": "Clipboard",
+      "microphone": "Mute the microphone"
     },
     "titles": {
       "open": "Shortcut to open the island",
-      "clipboard": "Clipboard shortcut"
+      "clipboard": "Clipboard shortcut",
+      "microphone": "Microphone shortcut"
     },
     "give": {
       "open": "Give to the island",
-      "clipboard": "Give to Clipboard"
+      "clipboard": "Give to Clipboard",
+      "microphone": "Give to the microphone"
     },
     "none": "None",
     "cancel": "Cancel",
@@ -1275,6 +1279,107 @@
       "ran": "Ran for {{took}}, stopped at {{time}}.",
       "stoppedEvent": "{{name}} stopped",
       "output": "Output"
+    }
+  },
+  "sound": {
+    "back": "Back",
+    "off": "Off",
+    "playing_one": "{{count}} app playing sound",
+    "playing_other": "{{count}} apps playing sound",
+    "nothing": "No app is playing sound",
+    "level": "{{name}}, volume",
+    "micOff": "Microphone off",
+    "micOffDetail": "in every app",
+    "turnMicOff": "Mute microphone",
+    "turnMicOn": "Turn microphone on",
+    "lowered": "Other sounds lowered",
+    "loweredDetail": "until the meeting ends",
+    "restore": "Back to the old volume",
+    "unplugged": "Headphones disconnected",
+    "unpluggedDetail": "switched to the speaker",
+    "turnOn": "Turn sound on",
+    "output": {
+      "title": "Sound output",
+      "detail": "Output, {{link}}",
+      "battery": "Output, battery {{percent}}",
+      "note": "Each device's volume is remembered separately. When headphones are plugged in, sound switches to them by itself."
+    },
+    "input": {
+      "title": "Microphone",
+      "note": "Each microphone's level is remembered separately.",
+      "used": "In use by {{name}}",
+      "usedMore_one": "In use by {{name}} and {{count}} more app",
+      "usedMore_other": "In use by {{name}} and {{count}} more apps",
+      "unused": "Not in use",
+      "silent": "Not sending sound",
+      "none": "No microphone",
+      "noneDetail": "It shows here when connected"
+    },
+    "links": {
+      "bluetooth": "Bluetooth",
+      "usb": "USB",
+      "hdmi": "HDMI",
+      "built-in": "Built-in"
+    },
+    "within": {
+      "bluetooth": "Bluetooth",
+      "usb": "USB",
+      "hdmi": "HDMI",
+      "built-in": "built-in"
+    },
+    "linkBattery": "{{link}}, battery {{percent}}",
+    "current": "In use",
+    "use": "Switch to this",
+    "app": {
+      "mute": "Mute {{name}}",
+      "unmute": "Unmute {{name}}",
+      "volume": "Volume",
+      "output": "Output",
+      "default": "Default",
+      "meeting": "In a meeting",
+      "becomes": {
+        "lower": "Lower",
+        "mute": "Mute",
+        "leave": "Leave alone"
+      },
+      "microphone": "With the mic",
+      "isMeeting": "Meeting",
+      "noMeeting": "Not a meeting"
+    },
+    "test": {
+      "title": "Test microphone",
+      "stop": "Stop",
+      "good": "Your voice comes through well",
+      "quiet": "Your voice comes through faintly",
+      "none": "Say something",
+      "off": "Microphone off",
+      "detail": "{{name}}. What you say is not recorded; only its level is measured."
+    },
+    "missing": {
+      "title": "No audio device found",
+      "detail": "It shows here when headphones or a speaker are connected.",
+      "forbidden": "Microphone access is off",
+      "forbiddenDetail": "Permission is needed only to measure the level.",
+      "failed": "The microphone could not be heard",
+      "failedDetail": "Another app may be using it alone.",
+      "open": "Open Windows setting",
+      "cancel": "Cancel"
+    },
+    "settings": {
+      "title": "Settings",
+      "lower": "Lower other sounds in a meeting",
+      "quietSpeaker": "Start the speaker muted when headphones disconnect",
+      "warn": "Warn when the headphone volume passes 80%",
+      "silent": "List apps that play no sound too"
+    },
+    "event": {
+      "output": "Sound output, {{percent}}",
+      "outputOff": "Sound output, off",
+      "microphoneOn": "Microphone on",
+      "microphoneOff": "Microphone off",
+      "everywhere": "In every app",
+      "loud": "Headphones are loud",
+      "turnDown": "Turn down to 80%"
     }
   },
   "system": {

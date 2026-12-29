@@ -56,13 +56,21 @@ export function sizeOf(shape: Shape, widths: Widths) {
   return shape === "idle" || shape === "capsule" ? { ...SIZES[shape], width: widths[shape] } : SIZES[shape];
 }
 
+/** The box of the side island beside the island in this shape. */
+export function sideOf(shape: Shape, widths: Widths, side: Side): Region {
+  const { width, height } = sizeOf(shape, widths);
+  const capsule = shape === "capsule";
+  const gap = { slim: SIDE.notchGap, idle: SIDE.notchGap, capsule: SIDE.capsuleGap, open: SIDE.panelGap }[shape];
+  const box = shape === "slim" ? SIDE_LINE : { width: SIDE_WIDTH[side], height: capsule ? height : ISLAND.notch.height };
+  return { part: "side", x: width / 2 + gap, y: capsule ? CAPSULE_TOP : 0, ...box };
+}
+
+/** Where the side island hides behind the island before it splits off: at its right end. */
+export const insideOf = (shape: Shape, widths: Widths, side: Side): number => sizeOf(shape, widths).width / 2 - sideOf(shape, widths, side).width;
+
 /** The parts that take the pointer; everywhere else belongs to the app below. */
 export function regionsFor(shape: Shape, widths: Widths, side: Side | null): Region[] {
   const { width, height } = sizeOf(shape, widths);
-  const capsule = shape === "capsule";
-  const y = capsule ? CAPSULE_TOP : 0;
-  const island: Region = { part: "island", x: -width / 2, y, width, height };
-  if (!side) return [island];
-  const box = shape === "slim" ? SIDE_LINE : { width: SIDE_WIDTH[side], height: capsule ? height : ISLAND.notch.height };
-  return [island, { part: "side", x: width / 2 + (capsule ? SIDE.capsuleGap : SIDE.notchGap), y, ...box }];
+  const island: Region = { part: "island", x: -width / 2, y: shape === "capsule" ? CAPSULE_TOP : 0, width, height };
+  return side ? [island, sideOf(shape, widths, side)] : [island];
 }

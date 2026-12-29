@@ -704,3 +704,31 @@ Decisions taken before this file existed carry the date it was written, 2026-12-
 - **Decision:** The user applies for the verification of one shared project once the website is up. Until Google approves, and if it does not, 038 stays as it is.
 - **Reason:** Connecting becomes one press for everybody. Nothing is taken out before the approval, so a refusal costs nothing.
 - **See:** [calendar.md](../tabs/calendar.md#google)
+
+## 062: Sound devices are switched through interfaces Windows does not document
+
+- **Date:** 2026-12-29
+- **Situation:** Windows has no documented way for an app to change the default sound device, nor the device a single app plays on. Its own settings do both through
+  interfaces that are not documented.
+- **Decision:** The island uses those interfaces itself (`IPolicyConfig`, and the factory `Windows.Media.Internal.AudioPolicyConfig`). No other program is asked for or
+  installed. When one of them does not answer, the button opens the sound settings of Windows instead.
+- **Reason:** The user wants both, without depending on another app. Both answered on Windows 11 build 26300. The price: an update of Windows can take them away, and then only
+  switching is lost.
+- **See:** [sound.md](../tabs/sound.md#data)
+
+## 063: The Sound tab turns every app in the mixer of Windows
+
+- **Date:** 2026-12-29
+- **Situation:** The Music tab turns the volume inside Spotify and YouTube Music ([052](#052-the-volume-is-the-one-inside-the-player)). The Sound tab lists every app that plays sound.
+- **Decision:** In the Sound tab every row, Spotify's included, is the volume in the mixer of Windows. 052 stays for the Music tab.
+- **Reason:** All rows work the same way, and none needs an account. The price: the slider inside Spotify does not move along.
+- **See:** [sound.md](../tabs/sound.md#data)
+
+## 064: Whatever uses the microphone for five seconds is a meeting
+
+- **Date:** 2026-12-29
+- **Situation:** Other sounds are lowered in a meeting, but Windows does not tell what a meeting is. A list of meeting apps would miss the ones in a browser.
+- **Decision:** An app that has used the microphone for more than 5 s is in a meeting, unless the user has taken it out in its details. The other sounds go down to a third.
+  A volume the user changes meanwhile stays as it is when the meeting ends.
+- **Reason:** It works for every app without a list to keep up. The 5 s leave out most voice typing; a game or a recorder is taken out by hand.
+- **See:** [sound.md](../tabs/sound.md#in-a-meeting)

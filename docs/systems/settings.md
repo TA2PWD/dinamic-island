@@ -117,7 +117,7 @@ in `settings.rs` and `DEFAULTS` in `settings.ts`.
 | `hour12` | `true` or `false` | Web, `clockTime` | A clock of 12 hours instead of 24 |
 | `quiet` | `{ on, from, to, whileFocusing }` | Web, `isQuiet` | Quiet hours, as `"22:00"`; only important events show; see [events.md](events.md). `whileFocusing` makes a running focus round quiet too, even with `on` off |
 | `eventsOff` | List of event kinds | Web, the event queue | Events turned off; see [events.md](events.md) |
-| `shortcuts` | `{ open, clipboard }` | Rust, the shortcut thread | The shortcuts that open the island and its Clipboard tab, as `"Ctrl+Alt+Space"`; empty for none; see [input.md](input.md) |
+| `shortcuts` | `{ open, clipboard, microphone }` | Rust, the shortcut thread | The shortcuts that open the island and its Clipboard tab, and turn the microphone off and on, as `"Ctrl+Alt+Space"`; empty for none; see [input.md](input.md) |
 | `startWithWindows` | `true` or `false` | Rust, `tray::keep_start` | Windows starts the app when the user signs in; only an installed copy. See [tray.md](tray.md#starting-with-the-computer) |
 
 Quiet hours start at `from` and end just before `to`. When `from` is later than `to`, they run past

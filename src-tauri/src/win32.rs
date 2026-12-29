@@ -40,7 +40,7 @@ use windows::Win32::Devices::DeviceAndDriverInstallation::{
 };
 use windows::Win32::Devices::Properties::{DEVPKEY_Device_ContainerId, DEVPKEY_NAME, DEVPROPTYPE};
 use windows::Win32::Foundation::{
-    COLORREF, CloseHandle, DEVPROPKEY, DRAGDROP_S_CANCEL, DRAGDROP_S_DROP, DRAGDROP_S_USEDEFAULTCURSORS, E_ABORT, E_FAIL, ERROR_ALREADY_EXISTS, ERROR_FILE_NOT_FOUND, GetLastError, ERROR_NOT_FOUND, ERROR_PIPE_CONNECTED, GlobalFree, HANDLE,
+    COLORREF, CloseHandle, DEVPROPKEY, E_ACCESSDENIED, PROPERTYKEY, DRAGDROP_S_CANCEL, DRAGDROP_S_DROP, DRAGDROP_S_USEDEFAULTCURSORS, E_ABORT, E_FAIL, ERROR_ALREADY_EXISTS, ERROR_FILE_NOT_FOUND, GetLastError, ERROR_NOT_FOUND, ERROR_PIPE_CONNECTED, GlobalFree, HANDLE,
     HGLOBAL, HLOCAL, HWND, LPARAM, LRESULT, LocalFree, POINT, POINTL, RECT, S_OK, STATUS_INFO_LENGTH_MISMATCH, UNICODE_STRING, WAIT_OBJECT_0,
     WPARAM,
 };
@@ -57,9 +57,12 @@ use windows::Win32::Graphics::Imaging::{
     WICBitmapTransformRotate90, WICBitmapTransformRotate180, WICBitmapTransformRotate270, WICConvertBitmapSource,
     WICDecodeMetadataCacheOnDemand,
 };
+use windows::Win32::Media::Audio::Endpoints::{IAudioEndpointVolume, IAudioMeterInformation};
 use windows::Win32::Media::Audio::{
-    IAudioSessionControl2, IAudioSessionManager2, IMMDeviceEnumerator, ISimpleAudioVolume, MMDeviceEnumerator, PlaySoundW, SND_ASYNC,
-    SND_MEMORY, SND_NODEFAULT, eMultimedia, eRender,
+    AUDCLNT_SHAREMODE_SHARED, AudioSessionStateActive, DEVICE_STATE, DEVICE_STATE_ACTIVE, EDataFlow, ERole, IAudioCaptureClient, IAudioClient,
+    IAudioSessionControl2, IAudioSessionManager2, IMMDevice, IMMDeviceEnumerator, IMMEndpoint, IMMNotificationClient, IMMNotificationClient_Impl,
+    ISimpleAudioVolume, MMDeviceEnumerator, PlaySoundW, SND_ASYNC, SND_MEMORY, SND_NODEFAULT, eCapture, eCommunications, eConsole, eMultimedia,
+    eRender,
 };
 use windows::Win32::NetworkManagement::IpHelper::{
     GetExtendedTcpTable, MIB_TCP6ROW_OWNER_PID, MIB_TCPROW_OWNER_PID, TCP_TABLE_OWNER_PID_LISTENER,
@@ -89,9 +92,9 @@ use windows::Win32::Storage::FileSystem::{
 };
 use windows::Win32::Storage::Packaging::Appx::GetApplicationUserModelId;
 use windows::Win32::Storage::EnhancedStorage::PKEY_AppUserModel_ID;
-use windows::Win32::System::Com::StructuredStorage::PROPVARIANT;
+use windows::Win32::System::Com::StructuredStorage::{PROPVARIANT, PropVariantToGUID};
 use windows::Win32::System::Com::{
-    CLSCTX_ALL, COINIT_APARTMENTTHREADED, COINIT_MULTITHREADED, CoCreateInstance, CoInitializeEx, CoTaskMemFree, DVASPECT_CONTENT, FORMATETC, IConnectionPoint,
+    CLSCTX_ALL, STGM_READ, COINIT_APARTMENTTHREADED, COINIT_MULTITHREADED, CoCreateInstance, CoInitializeEx, CoTaskMemFree, DVASPECT_CONTENT, FORMATETC, IConnectionPoint,
     IConnectionPointContainer, IDataObject, STGMEDIUM, STGMEDIUM_0, STREAM_SEEK_END, STREAM_SEEK_SET, TYMED_HGLOBAL, TYMED_ISTREAM,
 };
 use windows::Win32::System::DataExchange::{
@@ -124,6 +127,7 @@ use windows::Win32::System::Registry::{
 };
 use windows::Win32::System::SystemInformation::{GetLocalTime, GlobalMemoryStatusEx, MEMORYSTATUSEX};
 use windows::Win32::System::SystemServices::{GUID_ACDC_POWER_SOURCE, GUID_BATTERY_PERCENTAGE_REMAINING, MK_LBUTTON, MODIFIERKEYS_FLAGS};
+use windows::Win32::System::WinRT::RoGetActivationFactory;
 use windows::Win32::System::Threading::{
     CreateMutexW, GetCurrentProcess, GetCurrentThreadId, GetProcessTimes, INFINITE, OpenProcess, OpenProcessToken, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
     OpenMutexW, PROCESS_TERMINATE, QueryFullProcessImageNameW, SYNCHRONIZATION_SYNCHRONIZE, TerminateProcess, WaitForSingleObject,
@@ -169,6 +173,7 @@ use crate::batteries::Entry;
 use crate::calendar;
 use crate::shelf::{self, Load};
 use crate::signals::Battery;
+use crate::sound::{Endpoint, Session as SoundSession, Unheard};
 use crate::visibility::Seen;
 
 /// Windows that are part of the desktop and the taskbar, not apps.
@@ -704,6 +709,11 @@ pub fn location() -> Result<(f64, f64), NoLocation> {
 /// Opens the page of the Windows settings where the location is turned on.
 pub fn open_location_settings() {
     unsafe { ShellExecuteW(None, w!("open"), w!("ms-settings:privacy-location"), None, None, SW_SHOWNORMAL) };
+}
+
+/// Opens a page of the Windows settings, such as "sound".
+pub fn open_settings(page: &str) {
+    open_address(&format!("ms-settings:{page}"));
 }
 
 /// Opens an address in the app Windows has for it, such as the browser. Only for addresses of our own making, and those
@@ -2089,6 +2099,317 @@ fn sound_of(process: u32) -> Option<Sound> {
     }
 }
 
+// --- The devices of sound, and what the apps play on them ----------------------------------
+
+const DEVICE_WORDS: GUID = GUID::from_u128(0xa45c254e_df1c_4efd_8020_67d146a850e0);
+/// What the device is called: "Headphones".
+const SOUND_DESCRIPTION: PROPERTYKEY = PROPERTYKEY { fmtid: DEVICE_WORDS, pid: 2 };
+/// What it hangs on: "BTHENUM", "USB".
+const SOUND_BUS: PROPERTYKEY = PROPERTYKEY { fmtid: DEVICE_WORDS, pid: 24 };
+/// What its maker calls it: "Buds".
+const SOUND_MAKER: PROPERTYKEY = PROPERTYKEY { fmtid: GUID::from_u128(0x026e516e_b814_414b_83cd_856d6fef4822), pid: 2 };
+const SOUND_FORM: PROPERTYKEY = PROPERTYKEY { fmtid: GUID::from_u128(0x1da5d803_d492_4edd_8c23_e0c0ffee7f0e), pid: 0 };
+const SOUND_CONTAINER: PROPERTYKEY = PROPERTYKEY { fmtid: GUID::from_u128(0x8c7ed206_3f8a_4827_b3ab_ae9e1faefc6c), pid: 2 };
+
+const POLICY_CONFIG: GUID = GUID::from_u128(0x870af99c_171d_4f9e_af0d_e63df40c2bc9);
+
+/// Not documented by Windows, whose own settings change the default device with it. Only what is called has its real shape;
+/// the others stand for their places.
+#[windows::core::interface("f8679f50-850a-41cf-9c72-430f290290c8")]
+unsafe trait IPolicyConfig: windows::core::IUnknown {
+    fn mix_format(&self) -> HRESULT;
+    fn device_format(&self) -> HRESULT;
+    fn reset_device_format(&self) -> HRESULT;
+    fn set_device_format(&self) -> HRESULT;
+    fn processing_period(&self) -> HRESULT;
+    fn set_processing_period(&self) -> HRESULT;
+    fn share_mode(&self) -> HRESULT;
+    fn set_share_mode(&self) -> HRESULT;
+    fn property(&self) -> HRESULT;
+    fn set_property(&self) -> HRESULT;
+    fn set_default(&self, device: PCWSTR, role: ERole) -> HRESULT;
+}
+
+/// Not documented either: the device a single app plays on. Since Windows 10 21H2.
+#[windows::core::interface("ab3d4648-e242-459f-b02f-541c70306324")]
+unsafe trait IAudioPolicyConfig: windows::core::IUnknown {
+    // Those of every factory of the Windows Runtime.
+    fn iids(&self) -> HRESULT;
+    fn class_name(&self) -> HRESULT;
+    fn trust(&self) -> HRESULT;
+    fn other_1(&self) -> HRESULT;
+    fn other_2(&self) -> HRESULT;
+    fn other_3(&self) -> HRESULT;
+    fn other_4(&self) -> HRESULT;
+    fn other_5(&self) -> HRESULT;
+    fn other_6(&self) -> HRESULT;
+    fn other_7(&self) -> HRESULT;
+    fn other_8(&self) -> HRESULT;
+    fn other_9(&self) -> HRESULT;
+    fn other_10(&self) -> HRESULT;
+    fn other_11(&self) -> HRESULT;
+    fn other_12(&self) -> HRESULT;
+    fn other_13(&self) -> HRESULT;
+    fn other_14(&self) -> HRESULT;
+    fn other_15(&self) -> HRESULT;
+    fn other_16(&self) -> HRESULT;
+    fn other_17(&self) -> HRESULT;
+    fn other_18(&self) -> HRESULT;
+    fn other_19(&self) -> HRESULT;
+    /// Without an id, the app follows the default device again.
+    fn set_app_device(&self, process: u32, flow: EDataFlow, role: ERole, device: *mut c_void) -> HRESULT;
+    fn app_device(&self, process: u32, flow: EDataFlow, role: ERole, device: *mut *mut c_void) -> HRESULT;
+}
+
+/// How an id stands in that interface.
+const APP_DEVICE_START: &str = r"\\?\SWD#MMDEVAPI#";
+const APP_DEVICE_OUTPUT: &str = "#{e6327cad-dcec-4949-ae8a-991e976a79d2}";
+
+#[implement(IMMNotificationClient)]
+struct DevicesChanged(Box<dyn Fn() + Send + Sync>);
+
+#[rustfmt::skip]
+impl IMMNotificationClient_Impl for DevicesChanged_Impl {
+    fn OnDeviceStateChanged(&self, _: &PCWSTR, _: DEVICE_STATE) -> windows::core::Result<()> { (self.0)(); Ok(()) }
+    fn OnDeviceAdded(&self, _: &PCWSTR) -> windows::core::Result<()> { (self.0)(); Ok(()) }
+    fn OnDeviceRemoved(&self, _: &PCWSTR) -> windows::core::Result<()> { (self.0)(); Ok(()) }
+    fn OnDefaultDeviceChanged(&self, _: EDataFlow, _: ERole, _: &PCWSTR) -> windows::core::Result<()> { (self.0)(); Ok(()) }
+    fn OnPropertyValueChanged(&self, _: &PCWSTR, _: &PROPERTYKEY) -> windows::core::Result<()> { Ok(()) }
+}
+
+/// The devices of sound, as Windows knows them. Belongs to the thread that made it.
+pub struct Audio {
+    devices: IMMDeviceEnumerator,
+    told: Option<IMMNotificationClient>,
+}
+
+impl Drop for Audio {
+    fn drop(&mut self) {
+        if let Some(told) = &self.told {
+            let _ = unsafe { self.devices.UnregisterEndpointNotificationCallback(told) };
+        }
+    }
+}
+
+impl Audio {
+    /// Calls `changed` on a thread of Windows's own when a device comes, goes, or becomes the default one.
+    pub fn new(changed: impl Fn() + Send + Sync + 'static) -> Option<Self> {
+        unsafe {
+            // Not an error when it was done before on this thread.
+            let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
+            let devices: IMMDeviceEnumerator = CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL).ok()?;
+            let told: IMMNotificationClient = DevicesChanged(Box::new(changed)).into();
+            let told = devices
+                .RegisterEndpointNotificationCallback(&told)
+                .inspect_err(|error| eprintln!("Windows does not tell of the sound devices: {error}"))
+                .is_ok()
+                .then_some(told);
+            Some(Self { devices, told })
+        }
+    }
+
+    fn device(&self, id: &str) -> Option<IMMDevice> {
+        unsafe { self.devices.GetDevice(&HSTRING::from(id)) }.ok()
+    }
+
+    fn all(&self, flow: EDataFlow) -> Vec<IMMDevice> {
+        let Ok(list) = (unsafe { self.devices.EnumAudioEndpoints(flow, DEVICE_STATE_ACTIVE) }) else { return Vec::new() };
+        let count = unsafe { list.GetCount() }.unwrap_or(0);
+        (0..count).filter_map(|at| unsafe { list.Item(at) }.ok()).collect()
+    }
+
+    /// Where sound goes to and comes from, and can now.
+    pub fn endpoints(&self) -> Vec<Endpoint> {
+        let default = [eRender, eCapture].map(|flow| unsafe { self.devices.GetDefaultAudioEndpoint(flow, eMultimedia) }.ok().and_then(|device| id_of(&device)));
+        let read = |device: &IMMDevice| unsafe {
+            let id = id_of(device)?;
+            let words = device.OpenPropertyStore(STGM_READ).ok()?;
+            let text = |key| words.GetValue(key).map(|value| value.to_string()).unwrap_or_default();
+            let volume: IAudioEndpointVolume = device.Activate(CLSCTX_ALL, None).ok()?;
+            let container = words.GetValue(&SOUND_CONTAINER).and_then(|value| PropVariantToGUID(&value)).unwrap_or_default();
+            Some(Endpoint {
+                input: device.cast::<IMMEndpoint>().ok()?.GetDataFlow().ok()? == eCapture,
+                current: default.iter().flatten().any(|one| *one == id),
+                id,
+                description: text(&SOUND_DESCRIPTION),
+                maker: text(&SOUND_MAKER),
+                bus: text(&SOUND_BUS),
+                form: words.GetValue(&SOUND_FORM).ok().and_then(|value| u32::try_from(&value).ok()).unwrap_or(u32::MAX),
+                container: guid_bytes(&container).iter().map(|byte| format!("{byte:02x}")).collect(),
+                volume: (volume.GetMasterVolumeLevelScalar().ok()? * 100.0).round() as u8,
+                muted: volume.GetMute().ok()?.as_bool(),
+            })
+        };
+        [eRender, eCapture].into_iter().flat_map(|flow| self.all(flow)).filter_map(|device| read(&device)).collect()
+    }
+
+    /// What the apps play, or with `input` what they listen to.
+    pub fn sessions(&self, input: bool) -> Vec<SoundSession> {
+        let mut found = Vec::new();
+        self.each_session(input, |device, session| unsafe {
+            let (Ok(volume), Ok(process)) = (session.cast::<ISimpleAudioVolume>(), session.GetProcessId()) else { return };
+            found.push(SoundSession {
+                process,
+                device: device.into(),
+                system: session.IsSystemSoundsSession() == S_OK,
+                active: session.GetState().is_ok_and(|state| state == AudioSessionStateActive),
+                volume: volume.GetMasterVolume().unwrap_or(1.0),
+                muted: volume.GetMute().is_ok_and(|muted| muted.as_bool()),
+            });
+        });
+        found
+    }
+
+    fn each_session(&self, input: bool, mut each: impl FnMut(&str, &IAudioSessionControl2)) {
+        for device in self.all(if input { eCapture } else { eRender }) {
+            let Some(id) = id_of(&device) else { continue };
+            let list = unsafe { device.Activate::<IAudioSessionManager2>(CLSCTX_ALL, None).and_then(|manager| manager.GetSessionEnumerator()) };
+            let Ok(list) = list else { continue };
+            for at in 0..unsafe { list.GetCount() }.unwrap_or(0) {
+                if let Ok(session) = unsafe { list.GetSession(at) }.and_then(|session| session.cast::<IAudioSessionControl2>()) {
+                    each(&id, &session);
+                }
+            }
+        }
+    }
+
+    /// Changes what these processes play, from 0 to 1, or mutes it.
+    pub fn turn_sessions(&self, processes: &[u32], volume: Option<f32>, mute: Option<bool>) {
+        self.each_session(false, |_, session| unsafe {
+            if !session.GetProcessId().is_ok_and(|process| processes.contains(&process)) {
+                return;
+            }
+            let Ok(sound) = session.cast::<ISimpleAudioVolume>() else { return };
+            if let Some(volume) = volume {
+                let _ = sound.SetMasterVolume(volume.clamp(0.0, 1.0), std::ptr::null());
+            }
+            if let Some(mute) = mute {
+                let _ = sound.SetMute(mute, std::ptr::null());
+            }
+        });
+    }
+
+    /// In percent. Whether Windows did it.
+    pub fn turn_device(&self, id: &str, volume: Option<u8>, mute: Option<bool>) -> bool {
+        let Some(sound) = self.device(id).and_then(|device| unsafe { device.Activate::<IAudioEndpointVolume>(CLSCTX_ALL, None) }.ok()) else { return false };
+        let turned = volume.is_none_or(|volume| unsafe { sound.SetMasterVolumeLevelScalar(f32::from(volume.min(100)) / 100.0, std::ptr::null()) }.is_ok());
+        turned && mute.is_none_or(|mute| unsafe { sound.SetMute(mute, std::ptr::null()) }.is_ok())
+    }
+
+    /// From now on sound goes to this device, or comes from it.
+    pub fn make_default(&self, id: &str) -> Result<(), String> {
+        let id = HSTRING::from(id);
+        unsafe {
+            let policy: IPolicyConfig = CoCreateInstance(&POLICY_CONFIG, None, CLSCTX_ALL).map_err(|error| error.to_string())?;
+            for role in [eConsole, eMultimedia, eCommunications] {
+                policy.set_default(PCWSTR(id.as_ptr()), role).ok().map_err(|error| error.to_string())?;
+            }
+        }
+        Ok(())
+    }
+
+    /// The device this process was given to play on; `None` while it follows the default one.
+    pub fn device_of(&self, process: u32) -> Option<String> {
+        let mut found = std::ptr::null_mut();
+        let id: HSTRING = unsafe {
+            app_devices().ok()?.app_device(process, eRender, eMultimedia, &mut found).ok().ok()?;
+            // SAFETY: Windows gives a text of its own here, or none, which is an empty one; it is ours now.
+            std::mem::transmute(found)
+        };
+        let id = id.to_string();
+        Some(id.strip_prefix(APP_DEVICE_START)?.split('#').next()?.to_string())
+    }
+
+    pub fn give_device(&self, process: u32, device: Option<&str>) -> Result<(), String> {
+        let id = HSTRING::from(device.map(|id| format!("{APP_DEVICE_START}{id}{APP_DEVICE_OUTPUT}")).unwrap_or_default());
+        // SAFETY: a text is one pointer, only lent for the call.
+        let lent: *mut c_void = unsafe { std::mem::transmute_copy(&id) };
+        let policy = app_devices().map_err(|error| error.to_string())?;
+        for role in [eConsole, eMultimedia] {
+            unsafe { policy.set_app_device(process, eRender, role, lent) }.ok().map_err(|error| error.to_string())?;
+        }
+        Ok(())
+    }
+
+    /// Listens to a microphone to tell how loud it is.
+    pub fn listen(&self, id: &str) -> Result<Listening, Unheard> {
+        let device = self.device(id).ok_or(Unheard::Failed)?;
+        let start = || unsafe {
+            let client: IAudioClient = device.Activate(CLSCTX_ALL, None)?;
+            let format = client.GetMixFormat()?;
+            // Half a second of room, in steps of 100 ns.
+            let ready = client.Initialize(AUDCLNT_SHAREMODE_SHARED, 0, 5_000_000, 0, format, None);
+            CoTaskMemFree(Some(format.cast()));
+            ready?;
+            let sound: IAudioCaptureClient = client.GetService()?;
+            let meter: IAudioMeterInformation = device.Activate(CLSCTX_ALL, None)?;
+            client.Start()?;
+            Ok(Listening { client, sound, meter })
+        };
+        start().map_err(|error: windows::core::Error| if error.code() == E_ACCESSDENIED { Unheard::Forbidden } else { Unheard::Failed })
+    }
+}
+
+fn app_devices() -> windows::core::Result<IAudioPolicyConfig> {
+    unsafe { RoGetActivationFactory(&HSTRING::from("Windows.Media.Internal.AudioPolicyConfig")) }
+}
+
+fn id_of(device: &IMMDevice) -> Option<String> {
+    unsafe {
+        let id = device.GetId().ok()?;
+        let text = id.to_string().ok();
+        CoTaskMemFree(Some(id.0.cast()));
+        text
+    }
+}
+
+/// As they lie in the memory, which is how `bluetooth_entry` writes a container.
+fn guid_bytes(id: &GUID) -> [u8; 16] {
+    let mut bytes = [0; 16];
+    bytes[..4].copy_from_slice(&id.data1.to_le_bytes());
+    bytes[4..6].copy_from_slice(&id.data2.to_le_bytes());
+    bytes[6..8].copy_from_slice(&id.data3.to_le_bytes());
+    bytes[8..].copy_from_slice(&id.data4);
+    bytes
+}
+
+/// A microphone that is listened to until this is dropped. What it hears is thrown away.
+pub struct Listening {
+    client: IAudioClient,
+    sound: IAudioCaptureClient,
+    meter: IAudioMeterInformation,
+}
+
+impl Listening {
+    /// The loudest since the last time, from 0 to 1; `None` once the microphone is gone.
+    pub fn level(&self) -> Option<f32> {
+        unsafe {
+            while self.sound.GetNextPacketSize().ok()? > 0 {
+                let (mut data, mut frames, mut flags) = (std::ptr::null_mut(), 0, 0);
+                self.sound.GetBuffer(&mut data, &mut frames, &mut flags, None, None).ok()?;
+                self.sound.ReleaseBuffer(frames).ok()?;
+            }
+            self.meter.GetPeakValue().ok()
+        }
+    }
+}
+
+impl Drop for Listening {
+    fn drop(&mut self) {
+        let _ = unsafe { self.client.Stop() };
+    }
+}
+
+/// The file of the program a process runs.
+pub fn program_file(process: u32) -> Option<String> {
+    unsafe {
+        let handle = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, process).ok()?;
+        let path = path_of(handle);
+        let _ = CloseHandle(handle);
+        path
+    }
+}
+
 type Done<T> = mpsc::Sender<windows::core::Result<T>>;
 
 /// Starts something that Windows ends on another thread, and waits for it, but no longer than `most`.
@@ -2665,5 +2986,104 @@ mod tests {
         assert!(files.iter().all(|file| !file.exists()));
         assert!(recycle(&files).is_err());
         std::fs::remove_dir(&folder).unwrap();
+    }
+
+    /// Something that plays silence until this is dropped.
+    struct Player(std::process::Child, std::path::PathBuf);
+
+    impl Drop for Player {
+        fn drop(&mut self) {
+            let _ = self.0.kill();
+            let _ = self.0.wait();
+            let _ = std::fs::remove_file(&self.1);
+        }
+    }
+
+    impl Player {
+        fn start(name: &str) -> Self {
+            const RATE: u32 = 8000;
+            let data = vec![128u8; RATE as usize];
+            let mut wave = Vec::new();
+            wave.extend(b"RIFF");
+            wave.extend((36 + data.len() as u32).to_le_bytes());
+            wave.extend(b"WAVEfmt ");
+            for number in [16, 1 | 1 << 16, RATE, RATE, 1 | 8 << 16] {
+                wave.extend(u32::to_le_bytes(number));
+            }
+            wave.extend(b"data");
+            wave.extend((data.len() as u32).to_le_bytes());
+            wave.extend(data);
+            let file = std::env::temp_dir().join(format!("knoll-{}-{name}.wav", std::process::id()));
+            std::fs::write(&file, wave).unwrap();
+            let play = format!("$player = New-Object Media.SoundPlayer '{}'; while ($true) {{ $player.PlaySync() }}", file.display());
+            Self(std::process::Command::new("powershell").args(["-NoProfile", "-Command", &play]).spawn().unwrap(), file)
+        }
+    }
+
+    #[test]
+    #[ignore = "plays silence on the real devices and listens to the real microphone"]
+    fn the_sound_of_an_app_and_the_devices() {
+        let pause = || std::thread::sleep(std::time::Duration::from_millis(300));
+        let audio = Audio::new(|| {}).unwrap();
+        let ends = audio.endpoints();
+        println!("{ends:#?}");
+        let player = Player::start("silence");
+        let process = player.0.id();
+        let session = || audio.sessions(false).into_iter().find(|session| session.process == process);
+        let before = (0..40).find_map(|_| { pause(); session() }).expect("the player has no session");
+
+        // The app, which gets back what it had.
+        audio.turn_sessions(&[process], Some(0.3), Some(true));
+        let turned = session().unwrap();
+        audio.turn_sessions(&[process], Some(before.volume), Some(before.muted));
+        assert!((turned.volume - 0.3).abs() < 0.01 && turned.muted, "{turned:?}");
+        assert_eq!(session(), Some(before.clone()));
+
+        // Its device: another one, if there is one, then again the default one.
+        let had = audio.device_of(process);
+        if let Some(other) = ends.iter().find(|end| !end.input && end.id != before.device) {
+            let given = audio.give_device(process, Some(&other.id));
+            let kept = audio.device_of(process);
+            // This player looks for its device only when it starts; Windows keeps the choice for the program.
+            let again = Player::start("again");
+            let moved = (0..40).any(|_| {
+                pause();
+                audio.sessions(false).into_iter().any(|session| session.process == again.0.id() && session.device == other.id && session.active)
+            });
+            let back = audio.give_device(process, had.as_deref());
+            assert_eq!((given, back), (Ok(()), Ok(())));
+            assert_eq!(kept.as_ref(), Some(&other.id));
+            assert!(moved);
+        }
+        assert_eq!(audio.device_of(process), had);
+
+        // The devices get what they have already. For calls Windows can have another default one, which must stay.
+        for (flow, input) in [(eRender, false), (eCapture, true)] {
+            let Some(current) = ends.iter().find(|end| end.input == input && end.current) else { continue };
+            assert!(audio.turn_device(&current.id, Some(current.volume), Some(current.muted)));
+            let for_calls = unsafe { audio.devices.GetDefaultAudioEndpoint(flow, eCommunications) }.ok().and_then(|device| id_of(&device));
+            if for_calls.as_ref() == Some(&current.id) {
+                assert_eq!(audio.make_default(&current.id), Ok(()));
+            }
+        }
+        assert_eq!(audio.endpoints(), ends);
+
+        // The microphone, muted for a moment if nobody uses it.
+        let Some(microphone) = ends.iter().find(|end| end.input && end.current) else { return };
+        if !audio.sessions(true).iter().any(|session| session.active) {
+            let muted = audio.turn_device(&microphone.id, None, Some(true));
+            let after = audio.endpoints();
+            audio.turn_device(&microphone.id, None, Some(microphone.muted));
+            assert!(muted && after.iter().any(|end| end.id == microphone.id && end.muted));
+            assert_eq!(audio.endpoints(), ends);
+        }
+        match audio.listen(&microphone.id) {
+            Ok(listening) => {
+                let levels = (0..12).map(|_| { pause(); listening.level() }).collect::<Vec<_>>();
+                println!("{levels:?}");
+                assert!(levels.iter().all(|level| level.is_some_and(|level| (0.0..=1.0).contains(&level))));
+            }
+            Err(why) => println!("the microphone is not heard: {why:?}"),
+        }
     }
 }

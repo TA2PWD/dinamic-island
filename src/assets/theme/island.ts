@@ -20,7 +20,7 @@ export const ISLAND = {
     buttonPadding: 10,
   },
   line: { width: 120, height: 5 },
-  side: { width: 36, widthBoth: 52, notchGap: 30, capsuleGap: 8, lineWidth: 20 },
+  side: { width: 36, widthBoth: 52, notchGap: 30, capsuleGap: 8, panelGap: 8, lineWidth: 20, neck: 8 },
   panel: { width: 640, height: 300, radius: 28, padding: 16, contentHeight: 224 },
   tab: { button: 36, barGap: 10 },
   tip: { paddingX: 10, paddingY: 5, offset: 7 },
@@ -80,6 +80,15 @@ export const GLIDE_MS = 450;
 
 /** One thing giving way to another in its place, such as a day of the calendar to the next (`Swap`). `step`: how far they slide, in pixels. */
 export const SWAP = { ms: 220, outMs: 140, step: 16 } as const;
+
+/** What the Sound tab says giving way to what it says next (`Swap`), in its place. `waitMs`: the old one goes first. */
+export const WORDS = { ms: 180, outMs: 90, waitMs: 90, step: 0 } as const;
+
+/** The volumes going down in a meeting and up after it, with `--motion-sound-curve`. */
+export const TURN = { ms: 600, waitMs: 120 } as const;
+
+/** The rows of the Sound tab taking new places in a meeting (`useCardMoves`), with `--motion-sound-curve`. */
+export const SOUND_ROWS_MS = 420;
 
 /** The cards of a grid, or the rows of a list, taking new places (`useCardMoves`); one comes from this size and leaves to it. `step`: for one whose height is not known. `nextMs`: how long after the one before it, when they come one by one. */
 export const CARDS = { ms: 380, outMs: 140, small: "0.9", step: 88, nextMs: 45 } as const;

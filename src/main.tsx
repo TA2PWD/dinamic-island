@@ -16,6 +16,7 @@ import { loadSettings, loadWindowsLanguage } from "./settings.ts";
 import { startNotes } from "./notes/store.ts";
 import { startRepos } from "./repos/store.ts";
 import { startShelf } from "./shelf/store.ts";
+import { startSound } from "./sound/store.ts";
 import { startSystem } from "./system/store.ts";
 import { startTimers } from "./timers/store.ts";
 import { mark, markFrames, startTrace } from "./trace.ts";
@@ -53,6 +54,7 @@ const [settings, start, windowsLanguage] = await Promise.all([
   startNotes(),
   startShelf(),
   startSystem(),
+  startSound(),
   fonts,
 ]);
 // Before the first drawing, so that it is not in another language for a moment.

@@ -41,6 +41,7 @@ mod sign_in;
 mod signals;
 mod space;
 mod spotify;
+mod sound;
 mod system;
 mod texts;
 mod timers;
@@ -184,12 +185,13 @@ fn announce(
     calendar: State<calendar::Keeper>,
     notes: State<notes::Keeper>,
     github: State<github::Keeper>,
-    system: State<system::Keeper>,
+    app: AppHandle,
 ) {
     calendar.announce();
     github.wake(github::Wake::Announce);
     notes.announce();
-    system.wake(system::Wake::Announce);
+    app.state::<system::Keeper>().wake(system::Wake::Announce);
+    app.state::<sound::Keeper>().wake(sound::Wake::Announce);
     keeper.wake(timers::Wake::Announce);
     weather.wake(weather::Wake::Announce);
     // Fails only once the signals thread has ended, and then there is nothing to tell.
@@ -413,6 +415,16 @@ fn github_log(repo: String, run: u64, app: AppHandle) -> Result<github_api::Brok
 #[tauri::command(async)]
 fn github_labels(repo: String, app: AppHandle) -> Vec<String> {
     app.state::<github::Keeper>().labels(&repo)
+}
+
+#[tauri::command]
+fn sound(keeper: State<sound::Keeper>) -> sound::Shown {
+    keeper.shown()
+}
+
+#[tauri::command]
+fn act_on_sound(action: sound::Action, keeper: State<sound::Keeper>) {
+    keeper.act(action);
 }
 
 #[tauri::command]
@@ -753,7 +765,10 @@ fn follow_shortcuts(app: &AppHandle) {
     };
     let pressed = |at: usize| {
         trace::mark("shortcut", SHORTCUTS[at]);
-        if SHORTCUTS[at] == "open" {
+        if SHORTCUTS[at] == "microphone" {
+            // Works without the island, which only tells of it.
+            app.state::<sound::Keeper>().wake(sound::Wake::Shortcut);
+        } else if SHORTCUTS[at] == "open" {
             ask_keyboard(app, Ask::Toggle);
         } else {
             // The web side shows the tab, and gives the keyboard back at the second press.
@@ -790,6 +805,7 @@ pub fn run() {
             act_on_notes,
             act_on_shelf,
             act_on_spotify,
+            act_on_sound,
             act_on_system,
             act_on_timers,
             act_on_tray,
@@ -844,6 +860,7 @@ pub fn run() {
             shelve_dropped,
             spotify,
             status,
+            sound,
             system,
             take_dropped_files,
             take_keyboard,
@@ -891,6 +908,8 @@ pub fn run() {
             app.manage(repos::Keeper::new(app.path().app_local_data_dir()?));
             let (system_wake, system_wakes) = mpsc::channel();
             app.manage(system::Keeper::new(app.path().app_local_data_dir()?, system_wake));
+            let (sound_wake, sound_wakes) = mpsc::channel();
+            app.manage(sound::Keeper::new(app.path().app_local_data_dir()?, sound_wake));
             app.manage(music::Keeper::new(app.path().app_local_data_dir()?, music_wake));
             app.manage(spotify::Keeper::new(app.path().app_local_data_dir()?));
             let (youtube_wake, youtube_wakes) = mpsc::channel();
@@ -993,6 +1012,8 @@ pub fn run() {
             thread::spawn(move || github::follow(&asking_github, &github_wakes));
             let measuring = app.clone();
             thread::spawn(move || system::follow(&measuring, &system_wakes));
+            let hearing = app.clone();
+            thread::spawn(move || sound::follow(&hearing, &sound_wakes));
             let playing = app.clone();
             thread::spawn(move || music::follow(playing, music_wakes));
             let singing = app.clone();

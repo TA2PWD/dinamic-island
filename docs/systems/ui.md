@@ -21,7 +21,7 @@ few shared components tabs build with. What the colours mean and how things shou
 | [`src/ui/ListRow.tsx`](../../src/ui/ListRow.tsx) | `ListRow` |
 | [`src/ui/Locked.tsx`](../../src/ui/Locked.tsx) | `Locked` |
 | [`src/ui/Swap.tsx`](../../src/ui/Swap.tsx) | `Swap` |
-| [`src/ui/useCardMoves.ts`](../../src/ui/useCardMoves.ts) | `useCardMoves`: moves the cards of a grid to their new places |
+| [`src/ui/useCardMoves.ts`](../../src/ui/useCardMoves.ts) | `useCardMoves`: moves the cards of a grid to their new places; with `glide` in a time and curve of the list's own |
 | [`src/ui/useCameBack.ts`](../../src/ui/useCameBack.ts) | `useCameBack`: whether a locked list can be read since just now, so that its cards come one after the other |
 | [`src/ui/Icon.tsx`](../../src/ui/Icon.tsx) | `Icon`, `TabIcon` and `WeatherIcon` |
 | [`src/ui/tone.ts`](../../src/ui/tone.ts) | `Tone` |
@@ -71,12 +71,12 @@ tone means a line in `Tone` and a rule in `ui.css`.
 
 | Component | Figma | What it is | Used in |
 |---|---|---|---|
-| `Button` | `Button` | A pill with a light fill, white with `primary`, or red with `danger`; with an icon if given one. Takes every `<button>` prop | Missed list, `TabBoundary`, Calendar, Notes, Clipboard, Shelf, Timer, Weather, Music, Claude Code, GitHub, System |
-| `IconButton` | `Timer Icon Button` | A round button with only an icon; its `label` shows under the pointer | Notes, Clipboard, Shelf, Timer, Weather, Music, Claude Code, GitHub, System |
-| `SwitchRow` | `Switch` in a row | A setting that is on or off, with an optional icon and remark; the whole row turns it | Notes, Clipboard, Shelf, Weather, Music, Claude Code, GitHub, System |
-| `ListRow` | `List Row` | A 44 px row: an icon on a soft tile, a title with an optional pin and tag, and a detail line, and an optional element at the right end, such as a time. With `onClick` the whole row can be pressed | Missed list, Weather, Claude Code, GitHub, System |
+| `Button` | `Button` | A pill with a light fill, white with `primary`, or red with `danger`; with an icon if given one. Takes every `<button>` prop | Missed list, `TabBoundary`, Calendar, Notes, Clipboard, Shelf, Timer, Weather, Music, Claude Code, GitHub, System, Sound |
+| `IconButton` | `Timer Icon Button` | A round button with only an icon; its `label` shows under the pointer | Notes, Clipboard, Shelf, Timer, Weather, Music, Claude Code, GitHub, System, Sound |
+| `SwitchRow` | `Switch` in a row | A setting that is on or off, with an optional icon and remark; the whole row turns it | Notes, Clipboard, Shelf, Weather, Music, Claude Code, GitHub, System, Sound |
+| `ListRow` | `List Row` | A 44 px row: an icon on a soft tile, a title with an optional pin and tag, and a detail line, and an optional element at the right end, such as a time. With `onClick` the whole row can be pressed | Missed list, Weather, Claude Code, GitHub, System, Sound |
 | `Locked` | The "Liste kilitliyken" scenes of the three tabs | Says that a tab's list is open in another program, with a Refresh button. When that did not help, it says so. Its dot shines once when the row has come, the icon turns once at every press, the new words slide in, and the row shakes a little at every press after that | Notes, Clipboard, Shelf |
-| `Swap` | None | Shows one thing at a time: when its `id` changes, the new one slides in and the old one out, by their `place` | Home, Music, Calendar, Notes, Clipboard, Shelf, Claude Code, GitHub, System |
+| `Swap` | None | Shows one thing at a time: when its `id` changes, the new one slides in and the old one out, by their `place`. `step` and `timing` make it only fade, one after the other | Home, Music, Calendar, Notes, Clipboard, Shelf, Claude Code, GitHub, System, Sound |
 | `Countdown` | None | A number that runs to another, soft where it arrives, such as what is still to be deleted | System |
 | `Icon` | The `ikon/` icons on the Foundations and components page | A small icon, drawn in the text's colour, picked by `IconName` | Notch, capsule, `ListRow` |
 | `WeatherIcon` | The `hava/` weather icons | The weather in its own colours, picked by `WeatherIconName` | Notch, Home, Weather |

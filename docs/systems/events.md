@@ -81,6 +81,15 @@ The computer's load, `system.rs`; see [system.md](../tabs/system.md#events). `ap
 | `app-hung` | `app`, `name`, `seconds` | An app has not responded for 30 s |
 | `app-back` | `app`, `name` | One the user waited for responds again |
 
+The sound, `sound.rs`; see [sound.md](../tabs/sound.md#events):
+
+| Event | Payload | When |
+|---|---|---|
+| `sound-output` | `name`, `device`, `percent` | Sound goes to another device. `device` is its kind; `percent` is `null` while it is muted |
+| `microphone-on` | `app` | An app begins to use the microphone, and none did before |
+| `microphone-off` | | The user turned the microphone off in every app |
+| `headphones-loud` | `device`, `percent` | The volume of the headphones passes 80 %, while the setting for it is on |
+
 The calendar, `calendar.rs`; see [calendar.md](../tabs/calendar.md#events):
 
 | Event | Payload | When |
@@ -181,13 +190,16 @@ Two readings are forgiving on purpose:
 | `online` | | | `offline` | 6 |
 | `charging` | Yes | | `battery-low` | 7 |
 | `caps-lock`, `num-lock` | Yes | | | 7 |
+| `sound-output`, `microphone-on` | Yes | | | 7 |
+| `microphone-off` | Yes | | `microphone-on` | 7 |
+| `headphones-loud` | | | | 7 |
 | `rain` | | Yes | | 7 |
 | `shelved` | | | | 7 |
 | `music-started` | | | `music-paused` | 7 |
 | `music-paused` | | | `music-started` | 7 |
 | `missed` | | | | 7 |
 
-- **Instant:** The answer to something the user just did. It shows at once, covers whatever is on show,
+- **Instant:** The answer to something the user just did, or the microphone going on. It shows at once, covers whatever is on show,
   and is never queued or covered itself. While the island is open it is dropped.
 - **Kept:** When it cannot be shown, it goes to the missed list. Others are simply dropped.
 - **Passing** (`music-started`, `music-paused`): Tells only of now, so while the island is open it is dropped instead of waiting.
@@ -275,7 +287,7 @@ the offline trace.
 `describe` gives each event an icon, a tone, a title and a detail line in the chosen language; for `offline`, the
 title says there is no internet and the detail that the connection was lost. A `missed` capsule also has
 a Show button. A press anywhere on the capsule opens the island, at the tab the event is about (`tabOf`); the Show button
-only says so. Claude Code's, GitHub's and the system's open what they are about inside the tab, too (`wanted.ts` in `src/claude/`, `src/github/` and `src/system/`). A button with an action of its own (such as `act`, `onNotes`, `onGithub`, `onSystem` or `later` in `CapsuleButton`) does it and leaves the island closed. `describeTrace` and
+only says so. Claude Code's, GitHub's and the system's open what they are about inside the tab, too (`wanted.ts` in `src/claude/`, `src/github/` and `src/system/`). A button with an action of its own (such as `act`, `onNotes`, `onGithub`, `onSystem`, `onSound` or `later` in `CapsuleButton`) does it and leaves the island closed. `describeTrace` and
 `describeMissed` do the same for the notch and the missed list.
 
 ## Adding an event
@@ -308,6 +320,7 @@ only says so. Claude Code's, GitHub's and the system's open what they are about 
 | The calendar's event | `Told` in `calendar.rs` | `IslandEvent` in `catalogue.ts` |
 | The weather's events | `Event` in `weather.rs` | `IslandEvent` in `catalogue.ts` |
 | The system's events | `Event` in `system.rs` | `IslandEvent` in `catalogue.ts` |
+| The sound's events | `Event` in `sound.rs` | `IslandEvent` in `catalogue.ts` |
 | The music's events | `Event` in `music.rs` | `IslandEvent` in `catalogue.ts` |
 | Claude Code's events | `Event` in `claude.rs` | `IslandEvent` in `catalogue.ts` |
 | GitHub's events | `Event` in `github.rs` | `IslandEvent` in `catalogue.ts` |
@@ -324,6 +337,7 @@ The low limit (20 %) is in `Battery::alarm` in Rust, and in `src/batteries/state
 - `src/github/state.test.ts`: GitHub's events, what their capsules open, and its trace.
 - `weather.test.ts`: what the capsules of the weather say.
 - `src/system/state.test.ts`: what the capsules of the system say and open.
+- `src/sound/state.test.ts`: what the capsules of the sound say and open, and what the button of the loud headphones does.
 - `timers.test.ts`: what the capsule of a timer says, and what its buttons do.
 - `describe.test.ts`: which capsules have buttons and so wait for a press.
 
@@ -335,7 +349,7 @@ dispatchEvent(new CustomEvent("island", { detail: { kind: "offline" } }))
 
 ## Known gaps
 
-- Only the computer's, the timers', the calendar's, the notes', the shelf's, the weather's, the system's, the music's, Claude Code's and GitHub's events exist. Others come with their tabs.
+- Only the computer's, the timers', the calendar's, the notes', the shelf's, the weather's, the system's, the sound's, the music's, Claude Code's and GitHub's events exist. Others come with their tabs.
 - The missed list is lost when the app quits.
 - After a long wait behind the open island, a missed event gets no `missed` capsule when the island
   closes; it shows only in the notch's trace and the missed list.

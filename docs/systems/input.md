@@ -39,8 +39,8 @@ app below, and taking them only when the user means the island. Where the window
 
 The web side reports the boxes it draws, and Rust tests the pointer against them.
 
-1. `regionsFor` turns the current shape into boxes in CSS pixels: one for the island and, once the side
-   island exists, one for it. `x` is counted from the middle of the window. A capsule's box starts
+1. `regionsFor` turns the current shape into boxes in CSS pixels: one for the island and, while the side
+   island is there, one for it. `x` is counted from the middle of the window. A capsule's box starts
    `CAPSULE_TOP` below the edge of the screen.
 2. `useIsland` sends them with `set_regions` whenever they change.
 3. Every `POINTER_EVERY` (40 ms), `window::follow` reads the pointer and `part_at` finds the box under it, if any. While
@@ -97,8 +97,8 @@ keyboard back closes the island; see [island.md](island.md).
 
 ### The shortcuts
 
-`settings.json` has them under `shortcuts`: `open` opens the island (`Ctrl+Alt+Space`), and `clipboard` opens it on the
-Clipboard tab (`Ctrl+Alt+P`). `parse` reads each:
+`settings.json` has them under `shortcuts`: `open` opens the island (`Ctrl+Alt+Space`), `clipboard` opens it on the
+Clipboard tab (`Ctrl+Alt+P`), and `microphone` turns the microphone off and on in every app (`Ctrl+Alt+M`). `parse` reads each:
 
 - Modifiers `Ctrl`, `Alt`, `Shift` and `Win`, and one key: a letter, a digit, `Space`, or `F1` to `F24`.
 - Any case, spaces around `+` allowed.
@@ -109,6 +109,7 @@ Clipboard tab (`Ctrl+Alt+P`). `parse` reads each:
 One thread registers them all with Windows (`follow_shortcuts`) and waits for presses. When the settings change,
 `shortcuts_changed` wakes it, and it registers them anew. If another app already has one, a line goes to the console.
 
+`microphone` goes to the sound thread and leaves the island as it is; a capsule tells what was done.
 `open` toggles the keyboard. A tab's own shortcut takes it, and `island://shortcut` tells the web side the tab's name.
 `Island.tsx` then shows the tab; pressed again, it gives the keyboard back. A tab knows by `useByShortcut` that it was
 opened this way, and what has `data-takes-focus` in it gets the focus instead of the tab's button.
@@ -201,6 +202,6 @@ Only the real app (`npm run app:dev`) can show:
 
 ## Known gaps
 
-- The shortcut that opens the island can only be changed in `settings.json`, until the Settings tab exists.
+- The shortcuts that open the island and turn the microphone off can only be changed in `settings.json`, until the Settings tab exists.
 - When another app already has a shortcut at the start, the user is not told; only the console gets a line.
 - In a plain browser the stand-in shortcut is always `Ctrl+Alt+Space`, whatever the settings say.

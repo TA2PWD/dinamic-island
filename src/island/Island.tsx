@@ -28,6 +28,7 @@ import { degrees, iconOf } from "../weather/text.ts";
 import { clockDay, clockTime } from "./clock.ts";
 import { OpenIsland, type Wanted } from "./OpenIsland.tsx";
 import { SIZES, sizeOf } from "./shape.ts";
+import { SideIsland } from "./SideIsland.tsx";
 import { useIsland } from "./useIsland.ts";
 import { useNow } from "./useNow.ts";
 import type { Status } from "./useStatus.ts";
@@ -54,7 +55,7 @@ export function Island({ settings, start }: { settings: Settings; start: Status 
     wantOnSystem(event);
     if (tab) setWanted({ tab });
   };
-  const { shape, events, clearMissed, openNow, onAnswer, onPointer, keyboard, takeKeyboard } = useIsland(settings, start, now, widths, showTabOf);
+  const { shape, side, events, clearMissed, openNow, onAnswer, onPointer, keyboard, takeKeyboard } = useIsland(settings, start, now, widths, showTabOf);
   const { width, height, radius } = sizeOf(shape, widths);
   const giveKeyboardBack = useCallback(() => takeKeyboard(false), [takeKeyboard]);
   const openCapsule = () => {
@@ -114,57 +115,69 @@ export function Island({ settings, start }: { settings: Settings; start: Status 
   const outside = (!mark && !busy && choices.inNotch && places[0]?.forecast?.now) || null;
 
   return (
-    <main
-      className="island"
-      data-shape={shape}
-      style={{ "--w": `${width}px`, "--h": `${height}px`, "--r": `${radius}px` } as CSSProperties}
-      onPointerEnter={() => onPointer("island")}
-      onPointerLeave={() => onPointer(null)}
-      onTransitionEnd={(event) => {
-        if (event.target === event.currentTarget) traceMark("grown", `${shape} ${event.propertyName}`);
-      }}
-      onPointerDown={(event) => {
-        if ((event.target as Element).closest(TEXT_FIELDS)) takeKeyboard(true);
-      }}
-    >
-      <div className="body">
-        <div className="closed" ref={closed} data-tone={mark?.tone} data-weather={outside ? "" : undefined} data-load={busy ? "" : undefined} aria-hidden={shape !== "idle"}>
-          {sound && <Cover />}
-          {mark && !sound && (mark.timer ? <Ring timer={mark.timer} /> : <Icon name={mark.icon} />)}
-          {busy && <Icon name="pulse" />}
-          {outside && <WeatherIcon name={iconOf(outside.code, outside.day)} />}
-          {mark?.count === undefined && mark?.since === undefined && <time dateTime={now.toISOString()}>{clockTime(now, language, settings.hour12)}</time>}
-          {mark?.count !== undefined && <span className="count">{mark.count}</span>}
-          {mark?.since !== undefined && (
-            <span className="count">
-              <Since at={mark.since} />
-            </span>
-          )}
-          {mark?.timer && !mark.label && (
-            <strong>
-              <Left timer={mark.timer} />
-            </strong>
-          )}
-          {mark?.label && <strong>{mark.label}</strong>}
-          {sound && <Sound playing={sound.playing} seen={shape === "idle"} />}
-          {busy && <span>{busy}</span>}
-          {outside && <span>{degrees(outside.temperature, choices.fahrenheit)}</span>}
-          {!mark && !busy && !outside && settings.showDate && <span>{clockDay(now, language)}</span>}
+    <div className="islands" data-shape={shape}>
+      <main
+        className="island"
+        data-shape={shape}
+        style={{ "--w": `${width}px`, "--h": `${height}px`, "--r": `${radius}px` } as CSSProperties}
+        onPointerEnter={() => onPointer("island")}
+        onPointerLeave={() => onPointer(null)}
+        onTransitionEnd={(event) => {
+          if (event.target === event.currentTarget) traceMark("grown", `${shape} ${event.propertyName}`);
+        }}
+        onPointerDown={(event) => {
+          if ((event.target as Element).closest(TEXT_FIELDS)) takeKeyboard(true);
+        }}
+      >
+        <div className="body">
+          <div className="closed" ref={closed} data-tone={mark?.tone} data-weather={outside ? "" : undefined} data-load={busy ? "" : undefined} aria-hidden={shape !== "idle"}>
+            {sound && <Cover />}
+            {mark && !sound && (mark.timer ? <Ring timer={mark.timer} /> : <Icon name={mark.icon} />)}
+            {busy && <Icon name="pulse" />}
+            {outside && <WeatherIcon name={iconOf(outside.code, outside.day)} />}
+            {mark?.count === undefined && mark?.since === undefined && <time dateTime={now.toISOString()}>{clockTime(now, language, settings.hour12)}</time>}
+            {mark?.count !== undefined && <span className="count">{mark.count}</span>}
+            {mark?.since !== undefined && (
+              <span className="count">
+                <Since at={mark.since} />
+              </span>
+            )}
+            {mark?.timer && !mark.label && (
+              <strong>
+                <Left timer={mark.timer} />
+              </strong>
+            )}
+            {mark?.label && <strong>{mark.label}</strong>}
+            {sound && <Sound playing={sound.playing} seen={shape === "idle"} />}
+            {busy && <span>{busy}</span>}
+            {outside && <span>{degrees(outside.temperature, choices.fahrenheit)}</span>}
+            {!mark && !busy && !outside && settings.showDate && <span>{clockDay(now, language)}</span>}
+          </div>
+          <div className="capsule" ref={capsule} role="status" onClick={openCapsule}>
+            {last && <Capsule key={last.id} event={last.event} seen={shape === "capsule"} onAnswer={onAnswer} />}
+          </div>
+          <OpenIsland
+            open={isOpen}
+            keyboard={keyboard}
+            now={now}
+            wanted={wanted}
+            byShortcut={byShortcut}
+            missed={events.missed}
+            onClearMissed={clearMissed}
+            onEscape={giveKeyboardBack}
+          />
         </div>
-        <div className="capsule" ref={capsule} role="status" onClick={openCapsule}>
-          {last && <Capsule key={last.id} event={last.event} seen={shape === "capsule"} onAnswer={onAnswer} />}
-        </div>
-        <OpenIsland
-          open={isOpen}
-          keyboard={keyboard}
-          now={now}
-          wanted={wanted}
-          byShortcut={byShortcut}
-          missed={events.missed}
-          onClearMissed={clearMissed}
-          onEscape={giveKeyboardBack}
-        />
-      </div>
-    </main>
+      </main>
+      <SideIsland
+        shape={shape}
+        widths={widths}
+        side={side}
+        onPointer={(inside) => onPointer(inside ? "side" : null)}
+        onPress={() => {
+          setWanted({ tab: "sound" });
+          openNow();
+        }}
+      />
+    </div>
   );
 }

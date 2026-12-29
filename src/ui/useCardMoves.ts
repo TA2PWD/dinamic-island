@@ -22,9 +22,10 @@ function seenAt({ left, top, moving }: Place): [number, number] {
  * Moves the cards of a grid whenever it changes: those that stay glide to their new places, one that is gone shrinks away
  * and a new one grows in. `cards` is the grid that scrolls, each card with a `data-key`; `gone` lies over it and holds
  * those on their way out. Another `list`, such as another filter, starts from the top. With `oneByOne` the new ones come one
- * after the other, also when there was none before; see `useCameBack`. `small`: "1" for rows, which only fade.
+ * after the other, also when there was none before; see `useCameBack`. `small`: "1" for rows, which only fade. `glide`: for a
+ * list with a movement of its own, in which the one that goes the farthest passes over the others.
  */
-export function useCardMoves<Cards extends HTMLElement, Gone extends HTMLElement>(list: string, oneByOne = false, small: string = CARDS.small) {
+export function useCardMoves<Cards extends HTMLElement, Gone extends HTMLElement>(list: string, oneByOne = false, small: string = CARDS.small, glide?: { ms: number; curve: string }) {
   const cards = useRef<Cards>(null);
   const gone = useRef<Gone>(null);
   const places = useRef(new Map<string, Place>());
@@ -55,6 +56,9 @@ export function useCardMoves<Cards extends HTMLElement, Gone extends HTMLElement
       leaving.onfinish = leaving.oncancel = () => copy.remove();
     }
     const easing = curve("--motion-spring");
+    const way = glide ? { duration: glide.ms, easing: curve(glide.curve) } : { duration: CARDS.ms, easing };
+    const far = [...now].map(([key, { top }]) => Math.abs((before.get(key)?.top ?? top) - top));
+    const farthest = glide && far.filter((by) => by === Math.max(...far)).length === 1 ? Math.max(...far) : null;
     let come = 0;
     for (const [key, place] of now) {
       const { card, left, top } = place;
@@ -74,7 +78,9 @@ export function useCardMoves<Cards extends HTMLElement, Gone extends HTMLElement
       if (!canBeSeen(top, card) && !canBeSeen(fromTop, card)) continue;
       old.moving?.animation.cancel();
       const [x, y] = [fromLeft - left, fromTop - top];
-      place.moving = { animation: card.animate({ translate: [`${x}px ${y}px`, "0px 0px"] }, { duration: CARDS.ms, easing }), x, y };
+      // It needs a background of its own, or the others would be read through it.
+      const over = Math.abs(old.top - top) === farthest ? { zIndex: ["1", "1"], backgroundColor: Array(2).fill("var(--color-background-surface)") } : {};
+      place.moving = { animation: card.animate({ translate: [`${x}px ${y}px`, "0px 0px"], ...over }, way), x, y };
     }
   });
 

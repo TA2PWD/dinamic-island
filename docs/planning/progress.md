@@ -3,8 +3,17 @@
 What was done, newest first. One heading per date, a short line for each thing done. Open work is in
 [tasks.md](tasks.md); the reasons behind larger choices are in [decisions.md](decisions.md).
 
+## 2026-12-30
+
+- The motion of the Sound tab and of the side island, chosen by the user and drawn in Figma first ([sound.md](../tabs/sound.md#motion), [island.md](../systems/island.md#animation)).
+  The side island now also stands beside the open island, as it is drawn. Looked at frame by frame in a browser; not yet in the app.
+
 ## 2026-12-29
 
+- The Sound tab without its motion: the output device, the microphone and the volume of every app; switching devices, for everything or for one app; the microphone off in
+  every app with `Ctrl+Alt+M`; other sounds lowered in a meeting; the microphone test; four events ([sound.md](../tabs/sound.md)). The side island is drawn for the first
+  time, for the microphone ([island.md](../systems/island.md#the-side-island)). The capsule of loud headphones, the details of an app that uses the microphone and the choice of the microphone were
+  drawn in Figma. Tried in a copy of the app.
 - The System tab shows the load of the last minute the first time it opens too (issue #15). It was read only while the tab was seen, so the cards were
   empty at first; now it is read every 5 s in the background ([system.md](../tabs/system.md#how-often)).
 - The app is called Knoll and has a new logo, in the app, its icons, the tray and the README ([decision 059](decisions.md#059-the-app-is-called-knoll)). The first start copies the settings, what the

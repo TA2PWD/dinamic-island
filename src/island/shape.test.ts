@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { SHOULDER, SIZES, regionsFor, shapeFor, type Shape } from "./shape.ts";
+import { SHOULDER, SIZES, insideOf, regionsFor, shapeFor, type Shape } from "./shape.ts";
 
 const widths = { idle: SIZES.idle.width, capsule: SIZES.capsule.width };
 
@@ -30,6 +30,12 @@ test("the side island is a region of its own, with a gap between", () => {
     { part: "island", x: -100, y: 8, width: 200, height: 36 },
     { part: "side", x: 108, y: 8, width: 36, height: 36 },
   ]);
+  assert.deepEqual(regionsFor("open", widths, "one")[1], { part: "side", x: 328, y: 0, width: 36, height: 32 });
+});
+
+test("the side island hides behind the right end of the island before it splits off", () => {
+  assert.equal(insideOf("idle", { ...widths, idle: 140 }, "one"), 34);
+  assert.equal(insideOf("slim", widths, "one"), 40);
 });
 
 test("every shape fits in the window, with the side island and the shoulders", () => {

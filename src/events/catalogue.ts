@@ -1,5 +1,6 @@
 /** Every event the island can show, and the rules of each ("Kapalı ada" in Figma). */
 
+import type { Kind as SoundDevice } from "../sound/state.ts";
 import type { Timer } from "../timers/state.ts";
 
 export type IslandEvent =
@@ -49,6 +50,14 @@ export type IslandEvent =
   | { kind: "app-back"; app: string; name: string }
   | { kind: "music-started"; title: string; artist: string }
   | { kind: "music-paused"; title: string }
+  /** Sound goes to another device. `percent`: how loud it is; `null` while it is muted. */
+  | { kind: "sound-output"; name: string; device: SoundDevice; percent: number | null }
+  /** `app`: the name of the one that uses it. */
+  | { kind: "microphone-on"; app: string }
+  /** In every app, from the island or by its shortcut. */
+  | { kind: "microphone-off" }
+  /** `device`: what it is known by in src/sound/state.ts. */
+  | { kind: "headphones-loud"; device: string; percent: number }
   /** Made by the queue: what came while the island could not show it. */
   | { kind: "missed"; count: number };
 
@@ -105,6 +114,10 @@ export const RULES: Record<Kind, Rule> = {
   "app-back": { seconds: 4, ends: "app-hung" },
   "music-started": { seconds: 4, passing: true, ends: "music-paused" },
   "music-paused": { seconds: 2, passing: true, ends: "music-started" },
+  "sound-output": { seconds: 3, instant: true },
+  "microphone-on": { seconds: 3, instant: true },
+  "microphone-off": { seconds: 2, instant: true, ends: "microphone-on" },
+  "headphones-loud": { seconds: 6 },
   missed: { seconds: 8 },
 };
 
@@ -177,6 +190,7 @@ export function tabOf(event: IslandEvent): string | null {
   if (event.kind.startsWith("claude-")) return "claude-code";
   if (event.kind.startsWith("github-")) return "github";
   if (event.kind === "memory-full" || event.kind === "disk-full" || event.kind === "app-hung" || event.kind === "app-back") return "system";
+  if (event.kind === "sound-output" || event.kind === "microphone-on" || event.kind === "microphone-off" || event.kind === "headphones-loud") return "sound";
   if (event.kind === "music-started" || event.kind === "music-paused") return "music";
   return event.kind === "rain" || event.kind === "strong-wind" || event.kind === "frost" ? "weather" : null;
 }

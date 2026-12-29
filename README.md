@@ -5,14 +5,14 @@
 <p><a href="docs/README.md"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/brand/docs-dark.svg"><img src="assets/brand/docs-light.svg" height="44" alt="Documentation"></picture></a><a href="docs/planning/tasks.md"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/brand/tasks-dark.svg"><img src="assets/brand/tasks-light.svg" height="44" alt="Open work"></picture></a><a href="docs/design/design-language.md"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/brand/design-dark.svg"><img src="assets/brand/design-light.svg" height="44" alt="Design"></picture></a></p>
 
 > [!NOTE]
-> This is early work. The island itself runs today, and there is no release to download yet. Home, Music, Calendar, Timer, Notes, Clipboard, Shelf, GitHub, Weather, System and Claude Code work; the other tabs are designed but not built.
+> This is early work. The island itself runs today, and there is no release to download yet. Home, Music, Calendar, Timer, Notes, Clipboard, Shelf, GitHub, Weather, System, Sound and Claude Code work; the other tabs are designed but not built.
 
 ## What works today
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="assets/figma/events-dark.svg"><img src="assets/figma/events-light.svg" width="100%" alt="The closed island: time and date at rest, a low battery, Caps Lock, and a count of missed events"></picture>
 
 - **The island.** It opens on hover or with `Ctrl+Alt+Space`. Clicks beside it go to the app below.
-- **Tabs.** Home, Music, Calendar, Timer, Notes, Clipboard, Shelf, GitHub, Weather, System and Claude Code.
+- **Tabs.** Home, Music, Calendar, Timer, Notes, Clipboard, Shelf, GitHub, Weather, System, Sound and Claude Code.
 - **Events.** Battery low, charging, internet lost and back, Caps Lock and Num Lock show for a moment.
 - **Missed events.** What came while the island was hidden waits in a list.
 - **Out of the way.** It hides when an app is full screen, and becomes a thin line over a maximised window.
@@ -48,6 +48,7 @@ To quit while it runs, right-click the tray icon and choose **Quit**.
 |---|---|
 | `Ctrl+Alt+Space` | Opens and closes the island. Works from any app |
 | `Ctrl+Alt+P` | Opens the island on the Clipboard tab. Works from any app |
+| `Ctrl+Alt+M` | Turns the microphone off and on in every app. Works from any app |
 | `←` `→` `Home` `End` | Switch tabs in the tab bar |
 | `Tab` | Moves into the content |
 | `Ctrl+Tab`, `Ctrl+Shift+Tab` | Next or previous tab, from anywhere |
@@ -67,7 +68,7 @@ Until the settings screen arrives, settings are changed in `%APPDATA%\com.knoll.
 | `showDate` | Date on the closed island: `true` or `false` |
 | `hour12` | A clock of 12 hours instead of 24: `true` or `false` |
 | `quiet` | Quiet hours: `on`, `from`, `to`. Only important events show |
-| `shortcuts` | `open`: the shortcut that opens the island, for example `Ctrl+Alt+Space`. `clipboard`: the one that opens the Clipboard tab, `Ctrl+Alt+P`. Left empty, there is no shortcut. Does not work if another app uses it |
+| `shortcuts` | `open`: the shortcut that opens the island, for example `Ctrl+Alt+Space`. `clipboard`: the one that opens the Clipboard tab, `Ctrl+Alt+P`. `microphone`: the one that turns the microphone off and on, `Ctrl+Alt+M`. Left empty, there is no shortcut. Does not work if another app uses it |
 | `eventsOff` | Events turned off, by their names in [events.md](docs/systems/events.md#3-the-rules-of-each-kind), such as `caps-lock` or `claude-done`; `github-running` is a run on GitHub in the notch, and `claude-running` is the number of Claude Code sessions in the notch |
 
 ## Development

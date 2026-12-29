@@ -347,6 +347,50 @@
   --size-system-tile-icon: 26px;
   --size-system-setting-gap: 7px;
 
+  /* The Sound tab: the cards of the devices, the rows of the apps, their sliders, and the screens over them. */
+  --size-sound-inset: 9px;
+  --size-sound-icon: 18px;
+  --size-sound-icon-top: 6px;
+  --size-sound-column-gap: 14px;
+  --size-sound-device: 221px;
+  --size-sound-device-height: 88px;
+  --size-sound-device-gap: 9px;
+  --size-sound-device-inset: 14px;
+  --size-sound-device-slider: 147px;
+  --size-sound-device-slider-off: 136px;
+  --size-sound-turn-top: 13px;
+  --size-sound-slider: 16px;
+  --size-sound-slider-up: 3px;
+  --size-sound-line: 5px;
+  --size-sound-knob: 12px;
+  --size-sound-app: 41px;
+  --size-sound-app-gap: 5px;
+  --size-sound-app-end: 5px;
+  --size-sound-app-slider: 129px;
+  --size-sound-app-value: 48px;
+  --size-sound-value-gap: 6px;
+  --size-sound-name-gap: 11px;
+  --size-sound-meta: 72px;
+  --size-sound-action-end: 6px;
+  --size-sound-note-top: 6px;
+  --size-sound-label: 111px;
+  --size-sound-detail-top: 22px;
+  --size-sound-detail-gap: 19px;
+  --size-sound-detail-slider: 276px;
+  --size-sound-output: 140px;
+  --size-sound-levels: 71px;
+  --size-sound-levels-width: 571px;
+  --size-sound-levels-top: 25px;
+  --size-sound-level: 7px;
+  --size-sound-level-gap: 9.1px;
+  --size-sound-verdict-top: 24px;
+  --size-sound-text-gap: 6px;
+  --size-sound-missing-top: 30px;
+  --size-sound-missing-buttons: 22px;
+  --size-sound-tile: 51px;
+  --size-sound-tile-icon: 26px;
+  --size-sound-setting-gap: 7px;
+
   /* Text styles, for the `font` property. The two Display styles also take their letter spacing. */
   --font-sans: "Geist Variable", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   --font-mono: "Geist Mono Variable", "Cascadia Mono", Consolas, monospace;

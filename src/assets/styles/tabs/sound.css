@@ -1,0 +1,585 @@
+/* The devices of sound, the microphone and the volume of every app, and the screens that lie over them. */
+.sound-tab {
+  height: 100%;
+}
+
+/* How far a slider is turned up, or how loud a level is. */
+@property --sound-level {
+  inherits: true;
+  initial-value: 0;
+  syntax: "<number>";
+}
+
+/* The colour of a slider, on its way from one tone to another. */
+@property --sound-tone {
+  inherits: true;
+  initial-value: transparent;
+  syntax: "<color>";
+}
+
+.sounds {
+  --size-icon-button-size: var(--size-button-height);
+
+  display: flex;
+  height: 100%;
+  min-height: 0;
+  flex-direction: column;
+  gap: var(--size-space-sm);
+
+  ul,
+  dl,
+  dd,
+  p {
+    margin: 0;
+    padding: 0;
+  }
+
+  ul {
+    list-style: none;
+  }
+
+  small,
+  .note {
+    color: var(--color-text-secondary);
+    font: var(--text-caption-medium);
+  }
+
+  header {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--size-space-sm);
+
+    > .button {
+      margin-inline-start: auto;
+    }
+  }
+
+  h2 {
+    overflow: hidden;
+    margin-inline-start: var(--size-space-xs);
+    font: var(--text-heading-medium);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .news {
+    flex: 1;
+
+    > div {
+      display: flex;
+      align-items: center;
+      gap: var(--size-space-sm);
+      padding-inline-start: var(--size-sound-inset);
+    }
+
+    strong {
+      flex: none;
+      font: var(--text-body-medium-strong);
+    }
+
+    small {
+      overflow: hidden;
+      min-width: 0;
+      flex: 1;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+
+  .button[aria-pressed="false"],
+  .icon-button {
+    background-color: var(--color-background-card);
+  }
+
+  .card {
+    min-width: 0;
+    border-radius: var(--size-radius-lg);
+    background-color: var(--color-background-card);
+  }
+
+  .value {
+    flex: none;
+    font: var(--text-caption-medium);
+    font-variant-numeric: tabular-nums;
+    text-align: end;
+  }
+
+  /* Over what can be pressed around the slider. */
+  .press {
+    position: absolute;
+    inset: 0;
+    border: 0;
+    border-radius: inherit;
+    background: none;
+
+    &:focus-visible {
+      outline: var(--size-border-focus) solid var(--color-border-focus);
+      outline-offset: calc(-1 * var(--size-border-focus));
+    }
+  }
+
+  /* The line is thin, and what takes the pointer is higher. */
+  .slider {
+    position: relative;
+    height: var(--size-sound-slider);
+    flex: none;
+    border-radius: var(--size-radius-full);
+    touch-action: none;
+    transition: --sound-tone var(--motion-sound-grey);
+
+    --sound-tone: var(--tone);
+
+    /* The line, and as much of it as is turned up. */
+    &::before {
+      position: absolute;
+      inset: calc((var(--size-sound-slider) - var(--size-sound-line)) / 2) 0;
+      border-radius: var(--size-radius-full);
+      background: linear-gradient(to right, var(--sound-tone) calc(var(--sound-level) * 100%), var(--color-fill-hover) 0);
+      content: "";
+    }
+
+    /* The knob. */
+    &::after {
+      position: absolute;
+      top: calc((var(--size-sound-slider) - var(--size-sound-knob)) / 2);
+      left: calc(var(--sound-level) * 100% - var(--size-sound-knob) / 2);
+      width: var(--size-sound-knob);
+      height: var(--size-sound-knob);
+      border-radius: var(--size-radius-full);
+      background: var(--sound-tone);
+      content: "";
+      opacity: 0;
+    }
+
+    :is(.device, .app):hover &::after,
+    .loudness &::after,
+    &:focus-visible::after,
+    &[data-held]::after {
+      opacity: 1;
+    }
+
+    &:focus-visible {
+      outline: var(--size-border-focus) solid var(--color-border-focus);
+    }
+  }
+
+  /* What is muted turns grey. */
+  .device,
+  .app,
+  .loudness {
+    --tone: var(--color-text-primary);
+  }
+
+  [data-off] {
+    --tone: var(--color-text-secondary);
+  }
+
+  :is(.device, .app) :is(.icon, strong, .icon-button),
+  .device .value {
+    transition: color var(--motion-sound-grey);
+  }
+
+  /* `sound-switch` and `microphone-switch`: what crosses the icon out is drawn line by line. */
+  .wave {
+    transition: opacity var(--motion-sound-wave-in);
+
+    ~ .wave {
+      transition: opacity var(--motion-sound-wave-next-in);
+    }
+
+    [data-off] & {
+      opacity: 0;
+      transition: opacity var(--motion-sound-wave-out);
+    }
+  }
+
+  .line {
+    /* A little past its end, or the round cap would stay as a dot. */
+    stroke-dasharray: 1 2;
+    stroke-dashoffset: 1.01;
+    transition: stroke-dashoffset var(--motion-sound-cross-out);
+
+    ~ .line {
+      transition: stroke-dashoffset var(--motion-sound-cross-next-out);
+    }
+
+    .device & {
+      transition: stroke-dashoffset var(--motion-sound-microphone-out);
+    }
+
+    [data-off] & {
+      stroke-dashoffset: 0;
+      transition: stroke-dashoffset var(--motion-sound-cross-in);
+
+      ~ .line {
+        transition: stroke-dashoffset var(--motion-sound-cross-next-in);
+      }
+    }
+
+    .device[data-off] & {
+      transition: stroke-dashoffset var(--motion-sound-microphone-in);
+    }
+  }
+
+  .mixer {
+    display: grid;
+    min-height: 0;
+    flex: 1;
+    grid-template-columns: var(--size-sound-device) minmax(0, 1fr);
+    gap: var(--size-sound-column-gap);
+  }
+
+  .devices {
+    display: grid;
+    align-content: start;
+    gap: var(--size-sound-device-gap);
+  }
+
+  .device {
+    position: relative;
+    display: grid;
+    height: var(--size-sound-device-height);
+    align-content: start;
+    grid-template-columns: var(--size-sound-icon) minmax(0, 1fr) var(--size-sound-icon);
+    column-gap: var(--size-sound-inset);
+    padding: var(--size-sound-inset) var(--size-sound-device-inset);
+
+    &:hover:has(.press) {
+      background-color: var(--color-fill-hover);
+    }
+
+    > .icon {
+      width: var(--size-sound-icon);
+      height: var(--size-sound-icon);
+      margin-top: var(--size-sound-icon-top);
+      color: var(--tone);
+      pointer-events: none;
+    }
+
+    > .icon:not(:first-of-type) {
+      color: var(--color-text-secondary);
+    }
+
+    .words {
+      gap: var(--size-space-2xs);
+      pointer-events: none;
+
+      > *,
+      small {
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+    }
+
+    strong {
+      color: var(--tone);
+      font: var(--text-label-medium);
+    }
+
+    .turn {
+      z-index: 1;
+      display: flex;
+      grid-column: 1 / -1;
+      align-items: center;
+      margin-top: var(--size-sound-turn-top);
+      pointer-events: none;
+    }
+
+    .slider {
+      width: var(--size-sound-device-slider);
+      transition:
+        --sound-tone var(--motion-sound-grey),
+        width var(--motion-sound-room);
+      margin-bottom: var(--size-sound-slider-up);
+      pointer-events: auto;
+    }
+
+    &[data-off] .slider {
+      width: var(--size-sound-device-slider-off);
+    }
+
+    .value {
+      margin-inline-start: auto;
+      color: var(--tone);
+    }
+  }
+
+  .list {
+    position: relative;
+    display: grid;
+    min-height: 0;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .apps {
+    display: grid;
+    min-height: 0;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: var(--size-sound-app-gap);
+    overflow-y: auto;
+    scrollbar-width: none;
+
+    /* The rows on their way out. */
+    &.gone {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+
+      > * {
+        width: 100%;
+      }
+    }
+  }
+
+  .app {
+    display: flex;
+    height: var(--size-sound-app);
+    align-items: center;
+    padding-inline: var(--size-sound-inset) var(--size-sound-app-end);
+    border-radius: var(--size-radius-md);
+
+    &:is(:hover, :focus-within) {
+      background: var(--color-fill-hover);
+    }
+
+    .name {
+      display: flex;
+      height: 100%;
+      min-width: 0;
+      flex: 1;
+      align-items: center;
+      gap: var(--size-sound-name-gap);
+      padding: 0;
+      border: 0;
+      border-radius: var(--size-radius-sm);
+      background: none;
+      color: var(--tone);
+      text-align: start;
+
+      &:focus-visible {
+        outline: var(--size-border-focus) solid var(--color-border-focus);
+      }
+    }
+
+    .tile {
+      display: grid;
+      width: var(--size-icon-tile-size);
+      height: var(--size-icon-tile-size);
+      flex: none;
+      place-items: center;
+      border-radius: var(--size-radius-sm);
+      background: var(--color-fill-selected);
+
+      .icon {
+        width: var(--size-sound-icon);
+        height: var(--size-sound-icon);
+      }
+    }
+
+    strong {
+      overflow: hidden;
+      padding-inline-end: var(--size-space-md);
+      font: var(--text-label-medium);
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .slider {
+      width: var(--size-sound-app-slider);
+    }
+
+    .value {
+      width: var(--size-sound-app-value);
+      margin-inline-end: var(--size-sound-value-gap);
+      color: var(--color-text-secondary);
+    }
+
+    .icon-button {
+      --size-icon-button-size: var(--size-icon-tile-size);
+
+      color: var(--tone);
+
+      .icon {
+        width: var(--size-button-icon);
+        height: var(--size-button-icon);
+      }
+    }
+  }
+
+  .choice {
+    display: grid;
+    min-height: 0;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: var(--size-space-2xs);
+    overflow-y: auto;
+    scrollbar-width: none;
+
+    .row {
+      border-radius: var(--size-radius-md);
+    }
+
+    .words {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .meta {
+      min-width: var(--size-sound-meta);
+      flex: none;
+      color: var(--color-text-secondary);
+      font: var(--text-caption-medium);
+      font-variant-numeric: tabular-nums;
+      text-align: end;
+    }
+
+    .button {
+      display: none;
+      margin-inline-end: calc(-1 * var(--size-sound-action-end));
+    }
+
+    .row:is(:hover, :focus-within) {
+      background: var(--color-fill-hover);
+
+      &:has(.button) .meta {
+        display: none;
+      }
+
+      .button {
+        display: flex;
+      }
+    }
+  }
+
+  .note {
+    flex: none;
+    margin-top: var(--size-sound-note-top);
+    margin-inline-start: var(--size-sound-inset);
+  }
+
+  .detail {
+    display: grid;
+    flex: 1;
+    align-content: start;
+    align-items: center;
+    grid-template-columns: var(--size-sound-label) minmax(0, 1fr);
+    row-gap: var(--size-sound-detail-gap);
+    padding: var(--size-sound-detail-top) var(--size-space-lg);
+
+    dt {
+      color: var(--color-text-secondary);
+      font: var(--text-label-medium);
+    }
+
+    dd {
+      display: flex;
+      height: var(--size-button-height);
+      align-items: center;
+      gap: var(--size-space-sm);
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .loudness {
+      gap: var(--size-space-lg);
+      overflow: visible;
+
+      .slider {
+        width: var(--size-sound-detail-slider);
+      }
+    }
+
+    .button span {
+      overflow: hidden;
+      max-width: var(--size-sound-output);
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+
+  .test {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: start;
+    padding: var(--size-sound-levels-top) var(--size-space-lg);
+
+    strong {
+      margin-top: var(--size-sound-verdict-top);
+      font: var(--text-label-medium);
+    }
+
+    small {
+      margin-top: var(--size-sound-text-gap);
+    }
+  }
+
+  /* The wave flows to the left without a break, and fades at both ends. */
+  .levels {
+    overflow: hidden;
+    width: var(--size-sound-levels-width);
+    mask-image: linear-gradient(to right, transparent, black 6%, black 97%, transparent);
+
+    > div {
+      display: flex;
+      width: max-content;
+      height: var(--size-sound-levels);
+      align-items: center;
+      gap: var(--size-sound-level-gap);
+      translate: calc(var(--flowed, 0) * -1 * (var(--size-sound-level) + var(--size-sound-level-gap))) 0;
+    }
+
+    i {
+      width: var(--size-sound-level);
+      height: calc(var(--size-sound-level) + var(--sound-level) * (var(--size-sound-levels) - var(--size-sound-level)));
+      border-radius: var(--size-radius-full);
+      background: var(--color-status-success);
+    }
+  }
+
+  .missing {
+    display: flex;
+    height: 100%;
+    flex-direction: column;
+    align-items: center;
+    padding-top: var(--size-sound-missing-top);
+
+    .tile {
+      display: grid;
+      width: var(--size-sound-tile);
+      height: var(--size-sound-tile);
+      place-items: center;
+      margin-bottom: var(--size-space-lg);
+      border-radius: var(--size-radius-lg);
+      background: var(--color-fill-hover);
+      color: var(--color-text-secondary);
+
+      .icon {
+        width: var(--size-sound-tile-icon);
+        height: var(--size-sound-tile-icon);
+      }
+    }
+
+    strong {
+      font: var(--text-body-medium-strong);
+    }
+
+    small {
+      margin-top: var(--size-sound-text-gap);
+    }
+
+    > div {
+      display: flex;
+      gap: var(--size-space-lg);
+      margin-top: var(--size-sound-missing-buttons);
+    }
+  }
+
+  .settings {
+    display: grid;
+    gap: var(--size-sound-setting-gap);
+  }
+}

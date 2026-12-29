@@ -6,6 +6,8 @@ import { brokeText, tookText } from "../github/text.ts";
 import { currentLanguage, t } from "../i18n/index.ts";
 import { clockAt, clockUntil } from "../island/clock.ts";
 import { isBreak, isLastRound, type Action, type Timer } from "../timers/state.ts";
+import { LOUD, type Action as SoundAction } from "../sound/state.ts";
+import { ICON_OF_DEVICE } from "../sound/text.ts";
 import type { Action as SystemAction } from "../system/state.ts";
 import { frozenText, percent as percentText, room } from "../system/text.ts";
 import { digits, nameOf, span } from "../timers/text.ts";
@@ -36,6 +38,8 @@ export interface CapsuleButton {
   toGithub?: Ask;
   /** What it does to an app. */
   onSystem?: SystemAction;
+  /** What it does to a device of sound. */
+  onSound?: SoundAction;
   /** It only puts the capsule away. */
   later?: true;
   /** The event of the calendar whose meeting it opens. */
@@ -257,6 +261,25 @@ export function describe(event: IslandEvent, hour12 = false): Description {
       return { icon: "play", tone: "music", title: event.title, detail: event.artist };
     case "music-paused":
       return { icon: "paused", tone: "music", title: event.title, detail: t("music.paused") };
+    case "sound-output":
+      return {
+        icon: ICON_OF_DEVICE[event.device],
+        tone: "neutral",
+        title: event.name,
+        detail: event.percent === null ? t("sound.event.outputOff") : t("sound.event.output", { percent: percentText(event.percent) }),
+      };
+    case "microphone-on":
+      return { icon: "microphone", tone: "error", title: t("sound.event.microphoneOn"), detail: event.app };
+    case "microphone-off":
+      return { icon: "microphone-off", tone: "neutral", title: t("sound.event.microphoneOff"), detail: t("sound.event.everywhere") };
+    case "headphones-loud":
+      return {
+        icon: "headphones-line",
+        tone: "warning",
+        title: percentText(event.percent),
+        detail: t("sound.event.loud"),
+        buttons: [{ label: t("sound.event.turnDown"), onSound: { do: "turn-device", device: event.device, volume: LOUD } }],
+      };
     case "missed":
       return {
         icon: "bell",

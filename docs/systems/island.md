@@ -19,6 +19,7 @@ the tabs inside the open island are in [tab-framework.md](tab-framework.md).
 | [`src/island/shape.ts`](../../src/island/shape.ts) | Shapes, their sizes (`SIZES`), `shapeFor`, `sizeOf`, `regionsFor`, `CLOSE_DELAY_MS` |
 | [`src/island/useIsland.ts`](../../src/island/useIsland.ts) | Decides whether the island is open and which shape it has |
 | [`src/island/Island.tsx`](../../src/island/Island.tsx) | Draws the island: the notch, the capsule and the open island in one element |
+| [`src/island/SideIsland.tsx`](../../src/island/SideIsland.tsx) | The side island, and how it comes and goes |
 | [`src/island/OpenIsland.tsx`](../../src/island/OpenIsland.tsx) | The open island's tab bar and content |
 | [`src/island/useWidth.ts`](../../src/island/useWidth.ts) | Measures the notch and the capsule as their text changes |
 | [`src/island/useNow.ts`](../../src/island/useNow.ts) | The time, renewed every minute |
@@ -45,8 +46,20 @@ The sizes are in `SIZES`. `open` and `slim` have fixed sizes. `idle` and `capsul
 content: `useWidth` measures it, and `SIZES` gives only the width used before the first measurement.
 A new width is drawn in the same frame in which the text changed, so the island never sets out for the old one.
 
-The side island is a separate small part beside the island while the microphone or camera is on. Its
-sizes are in `shape.ts` and `regionsFor` already gives its box, but it is not drawn yet.
+### The side island
+
+The side island is a separate small part beside the island. It shows a red microphone while an app uses it
+(`isListening` in `src/sound/state.ts`); see [sound.md](../tabs/sound.md). `sideOf` gives its box, and it takes the shape of the island beside it:
+
+| The island | The side island |
+|---|---|
+| `idle` | A second small notch, 30 px away |
+| `capsule` | A circle, 8 px away |
+| `slim` | A short red line |
+| `open` | A small notch, 8 px from the panel |
+
+It is not there while the microphone is off in every app, nor beside the capsule that tells that the microphone went on, which has the same icon.
+A press on it opens the island at the Sound tab. Resting on it opens nothing, but keeps an island open that the pointer opened.
 
 ### Opening and closing
 
@@ -75,7 +88,7 @@ The keyboard overrides the pointer:
 
 ### Drawing
 
-`Island.tsx` draws one element, `.island`, whose size comes from `sizeOf` as the CSS variables `--w`,
+`Island.tsx` draws the island as one element, `.island`, and `SideIsland.tsx` the side island behind it (`.side`), both in `.islands`. Its size comes from `sizeOf` as the CSS variables `--w`,
 `--h` and `--r`, and whose shape is `data-shape`. Inside it are three layers, always present:
 
 | Layer | Content | Shows when |
@@ -113,7 +126,11 @@ The animations are in `src/assets/styles/island.css`; their durations and curves
 - **Shoulders:** `::before` and `::after` draw the curves where the island meets the top edge. They fade
   out for `slim` and `capsule`.
 - **Edge light:** Every shape has the thin edge light (`--elevation-island-edge`); the open island and the
-  capsule add a shadow.
+  capsule add a shadow. Both are on `.islands`, so they go around the island and the side island together, and no line is between
+  the two while they are one.
+- **The side island** (`--motion-side-*`) splits off like a drop: it comes out from behind the right end of the island with the spring, and the neck
+  between them (`.neck`) gets thinner until it breaks. Its icon and shoulders come after. It waits 300 ms first, until the capsule that told of the microphone has
+  become the notch again. Going, the neck grows back and pulls it in. It was chosen by the user and is drawn on the Closed island page.
 - **Reduced motion:** With `prefers-reduced-motion`, every animation and transition is off.
 
 ## Rules
@@ -148,4 +165,5 @@ closing and events can be tried there; see [input.md](input.md) and [events.md](
 
 ## Known gaps
 
-- The side island is not drawn: nothing tells yet when the microphone or camera is on.
+- The side island does not show the camera: nothing tells yet when it is on. `shape.ts` has the sizes for the camera and the microphone together.
+- A side island that is called back while it goes in starts from behind the island again.
