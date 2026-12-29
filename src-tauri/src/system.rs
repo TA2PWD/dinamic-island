@@ -6,7 +6,7 @@ use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::sync::mpsc::{Receiver, Sender};
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use std::{fs, io, thread};
 
 use serde::{Deserialize, Serialize};
@@ -18,10 +18,10 @@ use crate::win32::{self, Card, Counters};
 use crate::{calendar, files, repos, trace};
 
 const FILE: &str = "system.json";
-/// Between two readings: while the tab is seen, for the notch, for the warnings, and for how the disk fills up.
+/// Between two readings: while the tab is seen, for the notch, while no one looks, and for how the disk fills up.
 const SEEN: Duration = Duration::from_secs(1);
 const IN_NOTCH: Duration = Duration::from_secs(3);
-const WATCHED: Duration = Duration::from_secs(5);
+const UNSEEN: Duration = Duration::from_secs(5);
 const SELDOM: Duration = Duration::from_secs(60);
 /// The first numbers come after so long: most of them compare two moments.
 const FIRST: Duration = Duration::from_millis(300);
@@ -390,7 +390,7 @@ fn percent(part: u64, whole: u64) -> f64 {
 
 // --- What Windows counts -----------------------------------------------------------------
 
-/// Reads the load. It costs a little, so it lives only while someone looks.
+/// Reads the load.
 struct Meters {
     counters: Counters,
     cards: Vec<Card>,
@@ -406,11 +406,10 @@ struct Reading {
 }
 
 impl Meters {
-    /// `all`: more than the processor, which is enough for the notch.
-    fn open(all: bool) -> Option<Self> {
-        let counters = Counters::open(if all { &COUNTERS } else { &COUNTERS[..=PROCESSOR] })?;
+    fn open() -> Option<Self> {
+        let counters = Counters::open(&COUNTERS)?;
         counters.collect();
-        Some(Self { counters, cards: if all { win32::cards() } else { Vec::new() }, card: None })
+        Some(Self { counters, cards: win32::cards(), card: None })
     }
 
     fn processor(&self) -> f64 {
@@ -559,8 +558,7 @@ impl All {
         match () {
             () if self.watched => SEEN,
             () if choices.in_notch => IN_NOTCH,
-            () if choices.memory || choices.hung => WATCHED,
-            () => SELDOM,
+            () => UNSEEN,
         }
     }
 }
@@ -620,6 +618,10 @@ impl Keeper {
                     all.watched = on;
                     all.freed = None;
                 });
+                if on {
+                    // What was read while no one looked was not told.
+                    let _ = app.emit("island://system", &self.shown());
+                }
                 self.wake(Wake::Look);
             }
             Action::Choose { choices } => {
@@ -766,12 +768,14 @@ impl Keeper {
     }
 }
 
-/// Reads the computer until the app ends: often while the tab is seen, else only what the warnings and the notch need.
+/// Reads the computer until the app ends: often while the tab is seen, else seldom and without the processes, so that the
+/// tab opens with the last minute.
 pub fn follow(app: &AppHandle, wakes: &Receiver<Wake>) {
     let keeper = app.state::<Keeper>();
     let mut reader = Reader::new();
-    // With all of the counters, or only the processor.
+    // With whether the tab was seen when they were opened: they are opened anew for it, with the graphics cards of now.
     let mut meters: Option<(bool, Meters)> = None;
+    let mut read = Instant::now();
     let mut alarm = MemoryAlarm::default();
     let (mut disk_at, mut last) = (0, now());
     loop {
@@ -785,31 +789,32 @@ pub fn follow(app: &AppHandle, wakes: &Receiver<Wake>) {
             keeper.all.lock().unwrap().hangs.wake(at);
         }
         last = at;
-        if !(watched || choices.in_notch) {
-            meters = None;
-        } else if meters.as_ref().is_none_or(|(all, _)| *all != watched) {
-            meters = Meters::open(watched).map(|meters| (watched, meters));
+        if meters.as_ref().is_none_or(|(seen, _)| *seen != watched) {
+            meters = Meters::open().map(|meters| (watched, meters));
             if watched {
                 reader.read(&HashMap::new());
             }
-            thread::sleep(FIRST);
+            read = Instant::now();
         }
+        // Being woken right after a reading would compare too short a moment.
+        thread::sleep(FIRST.saturating_sub(read.elapsed()));
         let memory = win32::memory().unwrap_or_default();
         let is_hanging = || win32::app_windows().iter().any(|window| window.hung) || !keeper.all.lock().unwrap().hangs.0.is_empty();
         let mut events = Vec::new();
-        if let Some((_, meters)) = meters.as_mut().filter(|_| watched) {
-            let Reading { point, now, graphics } = meters.read();
-            let apps = reader.read(&graphics);
+        let reading = meters.as_mut().map(|(_, meters)| meters.read());
+        read = Instant::now();
+        if let Some(Reading { point, now, graphics }) = reading.as_ref().filter(|_| watched) {
+            let apps = reader.read(graphics);
             events = keeper.change(app, |all| {
-                all.take(point, Some(now));
+                all.take(*point, Some(*now));
                 all.take_apps(apps, at)
             });
         } else {
-            if let Some((_, meters)) = &meters {
-                meters.counters.collect();
-                let point = Point { at, processor: meters.processor(), memory: percent(memory.0, memory.1), graphics: None, disk: 0.0 };
-                // Only the last one is wanted there, and gaps in the lines would tell something wrong.
-                keeper.change(app, |all| all.points = vec![point]);
+            match reading {
+                Some(Reading { point, now, .. }) if choices.in_notch => keeper.change(app, |all| all.take(point, Some(now))),
+                // Nothing shows it now, so the web side is told once the tab is seen.
+                Some(Reading { point, now, .. }) => keeper.all.lock().unwrap().take(point, Some(now)),
+                None => {}
             }
             if choices.hung && is_hanging() {
                 let apps = reader.read(&HashMap::new());
@@ -1027,10 +1032,25 @@ mod tests {
         assert_eq!(serde_json::to_value(Event::AppBack { app: "a".into(), name: "A".into() }).unwrap()["kind"], "app-back");
     }
 
+    #[test]
+    fn the_load_is_read_while_no_one_looks_too() {
+        let quiet = Choices { memory: false, disk: false, hung: false, in_notch: false };
+        let mut all = All { kept: Kept { choices: quiet, ..Kept::default() }, ..All::default() };
+        assert_eq!(all.rest(), UNSEEN);
+        // The tab opens with the last minute.
+        for step in 0..30 {
+            let at = step * UNSEEN.as_millis() as u64;
+            all.take(Point { at, processor: 0.0, memory: 0.0, graphics: None, disk: 0.0 }, None);
+        }
+        assert!(all.points.len() as u64 >= MINUTE / UNSEEN.as_millis() as u64);
+        all.watched = true;
+        assert_eq!(all.rest(), SEEN);
+    }
+
     /// Reads this computer, so it only says what is true of every one.
     #[test]
     fn the_load_of_this_computer_can_be_read() {
-        let mut meters = Meters::open(true).unwrap();
+        let mut meters = Meters::open().unwrap();
         thread::sleep(FIRST);
         let Reading { point, now, .. } = meters.read();
         assert!(point.memory > 1.0 && now.memory.1 > GB, "{point:?} {now:?}");

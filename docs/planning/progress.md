@@ -5,6 +5,8 @@ What was done, newest first. One heading per date, a short line for each thing d
 
 ## 2026-12-29
 
+- The System tab shows the load of the last minute the first time it opens too (issue #15). It was read only while the tab was seen, so the cards were
+  empty at first; now it is read every 5 s in the background ([system.md](../tabs/system.md#how-often)).
 - The app is called Knoll and has a new logo, in the app, its icons, the tray and the README ([decision 059](decisions.md#059-the-app-is-called-knoll)). The first start copies the settings, what the
   tabs keep and the sign-ins from the old name ([settings.md](../systems/settings.md#the-move-from-dinamic-island)), and the installer removes the old app. The user has installed it
   over the old app: the data was there, and starting with the computer and Claude Code name the new program.

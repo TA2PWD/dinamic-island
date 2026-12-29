@@ -137,11 +137,13 @@ All of it is read from Windows, and nothing is sent anywhere.
 | When | What is read |
 |---|---|
 | The tab is seen | Everything, every second |
-| The processor and memory are in the notch | Those two, every 3 s |
-| A warning is on | The memory and the windows, every 5 s |
+| The processor and memory are in the notch | The four loads, every 3 s |
+| Neither | The four loads, every 5 s, so that the tab opens with the last minute from the first time on |
+| A warning is on | Whether a window hangs, each time the loads are read |
 | Always | The disk's room, once a minute |
 
-The processes are read only for the tab, when something hangs, and when the memory is full.
+The processes are read only for the tab, when something hangs, and when the memory is full. While nothing shows the loads, they stay on
+the Rust side; the web side is told when the tab opens. One reading of the four loads takes about 2 ms.
 
 ### The disk's growth
 

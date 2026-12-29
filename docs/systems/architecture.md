@@ -128,7 +128,7 @@ with CSS. Rust does not know the island's shapes; it only knows the boxes the we
    | Claude Code | `claude::follow` | Waits for a hook to open the pipe; each hook gets a thread of its own until it has its answer |
    | Claude Code's sessions | `claude::watch` | Reads the sessions' own files every 2 s, and every 10 s while none is open; every hour a thread of its own renews the copies of the pinned ones |
    | GitHub | `github::follow` | Reads the lists every minute and the runs that are going every 10 s, or when the user, the internet or the computer waking wakes it; rests while no account is connected |
-   | System | `system::follow` | Reads the load every second while its tab is seen, every 3 s for the notch, every 5 s for the warnings, else once a minute |
+   | System | `system::follow` | Reads the load every second while its tab is seen, every 3 s for the notch, else every 5 s |
    | Clipboard | `win32::follow_clipboard` | Waits for Windows to tell of something new on the clipboard |
    | Lock keys | `signals::follow_keys` | Looks every `KEYS_EVERY` (100 ms) |
 
@@ -205,7 +205,7 @@ The web side calls Rust through commands; Rust tells the web side through events
 | Rust → Web | `island://settings` | The settings | When `settings.json` has changed; see [settings.md](settings.md#while-the-app-runs) |
 | Rust → Web | `island://timers` | The timers | Whenever they change; before the event that tells of it |
 | Rust → Web | `island://weather` | The places and their forecasts | Whenever they change; before the event that tells of it |
-| Rust → Web | `island://system` | The same as the command `system` | Every second while the tab is seen; else when something changes |
+| Rust → Web | `island://system` | The same as the command `system` | Every second while the tab is seen, every 3 s for the notch; else when something but the load changes |
 | Rust → Web | `island://music`, `island://spotify`, `island://youtube` | The same as the commands `music`, `spotify` and `youtube` | Whenever they change |
 | Rust → Web | `island://calendar`, `island://google` | The same as the commands `calendar` and `google` | Whenever they change |
 | Rust → Web | `island://notes` | The same as the command `notes` | Whenever it changes |
