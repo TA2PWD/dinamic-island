@@ -27,7 +27,7 @@ are done; see [performance.md](performance.md) and [language.md](../systems/lang
 - [ ] Sound: use what is not tried yet ([list](../tabs/sound.md#to-try)), and add its sizes as variables in Figma.
 - [ ] Tools: use what is not tried yet ([list](../tabs/tools.md#to-try)), draw what is
   [not in Figma](../tabs/tools.md#not-in-figma), and add its sizes as variables there.
-- [ ] Search: use what is not tried yet ([list](../tabs/search.md#to-try)), and add its sizes as variables in Figma.
+- [ ] Search: its sizes as variables in Figma.
 - [ ] Shelf: its sizes as variables in Figma.
 - [ ] Weather: its sizes as variables in Figma.
 

@@ -14,7 +14,7 @@ The plan was agreed with the user on 2026-12-30.
 
 ## Status
 
-Built, with its [motion](#motion). What was not used in the real app yet is under [To try](#to-try).
+Built, with its [motion](#motion). How it was tried is under [Tried](#tried).
 
 | File | What it does |
 |---|---|
@@ -124,7 +124,7 @@ The tab's own components, in the Parts section on the right of its page:
 | `Search Filter` | All, apps, files, notes, clipboard or calendar selected |
 | `Result Row` | File, folder, app, note, calendar, clipboard, setting or internet; normal and selected. The selected row shows "Enter" |
 | `Top Result` | File, app, note, calendar, clipboard, command, answer or question |
-| `App Tile` | Six colours. The real app icon will replace it |
+| `App Tile` | Six colours, for an app without an icon of its own. A real icon stands there without the tile behind it, as in the card and the rows |
 
 With them is the tab's app icon.
 
@@ -207,14 +207,16 @@ With reduced motion everything is at its end at once. The curve is in `motion.cs
 
 - Translation: dropped by the user on 2026-12-30, as too much work for what it gives.
 
-## To try
+## Tried
 
-Not used yet in the real app:
+By the user on 2026-12-30, in the installed app, and all of it worked:
 
 - Opening an app, also as administrator, and a file; the icons of the apps.
 - The first reading of the disk, and finding a file that was just made.
 - Pasting an answer and a copy where the user was typing.
-- Lock, sleep, restart and shut down.
+- The rates, the brightness, lock, sleep, restart and shut down.
+
+Every screen and the motion were compared with Figma in a browser, frame by frame.
 
 By hand in a browser (`npm run dev`), its data comes with `dispatchEvent(new CustomEvent("search", { detail: … }))`, what is found on the computer with `"found"`, the
 brightness with `"brightness"`, and `new CustomEvent("shortcut", { detail: "search" })` opens the tab.
