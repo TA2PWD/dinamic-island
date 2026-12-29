@@ -45,6 +45,7 @@ mod sound;
 mod system;
 mod texts;
 mod timers;
+mod tools;
 mod trace;
 mod tray;
 mod visibility;
@@ -428,6 +429,49 @@ fn act_on_sound(action: sound::Action, keeper: State<sound::Keeper>) {
 }
 
 #[tauri::command]
+fn tools(keeper: State<tools::Keeper>) -> tools::Choices {
+    keeper.choices()
+}
+
+/// Off the main thread: opening a folder takes a moment.
+#[tauri::command(async)]
+fn act_on_tools(action: tools::Action, app: AppHandle) {
+    app.state::<tools::Keeper>().act(&app, action);
+}
+
+/// Copies what a tool made. Off the main thread, as the rest here: another app may have the clipboard.
+#[tauri::command(async)]
+fn copy_made(text: String, secret: bool, app: AppHandle) -> Result<(), String> {
+    app.state::<tools::Keeper>().copy(&text, secret)
+}
+
+/// The text on the clipboard, when the user asks for it or, `unasked`, when the tab opens.
+#[tauri::command(async)]
+fn copied_text(unasked: bool) -> Option<String> {
+    win32::clipboard_text(unasked)
+}
+
+#[tauri::command(async)]
+fn code(text: String) -> Option<tools::Code> {
+    tools::code(&text)
+}
+
+#[tauri::command(async)]
+fn copy_code(text: String) -> Result<(), String> {
+    tools::copy_code(&text)
+}
+
+#[tauri::command(async)]
+fn save_code(text: String, app: AppHandle) -> Result<(), String> {
+    app.state::<tools::Keeper>().save_code(&text)
+}
+
+#[tauri::command(async)]
+fn local_address() -> Option<std::net::Ipv4Addr> {
+    tools::local_address()
+}
+
+#[tauri::command]
 fn system(keeper: State<system::Keeper>) -> system::Shown {
     keeper.shown()
 }
@@ -806,6 +850,7 @@ pub fn run() {
             act_on_shelf,
             act_on_spotify,
             act_on_sound,
+            act_on_tools,
             act_on_system,
             act_on_timers,
             act_on_tray,
@@ -822,6 +867,10 @@ pub fn run() {
             clipboard_picture,
             close_menu,
             copy_pages,
+            code,
+            copied_text,
+            copy_code,
+            copy_made,
             copy_text,
             drag_copy,
             drag_shelved,
@@ -830,6 +879,7 @@ pub fn run() {
             github_labels,
             github_log,
             google,
+            local_address,
             lyrics,
             menu,
             menu_behind,
@@ -846,6 +896,7 @@ pub fn run() {
             paste_text,
             pick_files,
             rest_shortcuts,
+            save_code,
             save_event,
             save_note,
             save_tag,
@@ -865,6 +916,7 @@ pub fn run() {
             take_dropped_files,
             take_keyboard,
             timers,
+            tools,
             trace,
             trace_on,
             tray,
@@ -910,6 +962,7 @@ pub fn run() {
             app.manage(system::Keeper::new(app.path().app_local_data_dir()?, system_wake));
             let (sound_wake, sound_wakes) = mpsc::channel();
             app.manage(sound::Keeper::new(app.path().app_local_data_dir()?, sound_wake));
+            app.manage(tools::Keeper::new(app.path().app_local_data_dir()?));
             app.manage(music::Keeper::new(app.path().app_local_data_dir()?, music_wake));
             app.manage(spotify::Keeper::new(app.path().app_local_data_dir()?));
             let (youtube_wake, youtube_wakes) = mpsc::channel();

@@ -64,6 +64,7 @@ with CSS. Rust does not know the island's shapes; it only knows the boxes the we
 | [`src-tauri/src/apps.rs`](../../src-tauri/src/apps.rs) | Processes put together into apps | [system.md](../tabs/system.md#how-apps-are-put-together) |
 | [`src-tauri/src/space.rs`](../../src-tauri/src/space.rs) | What can be deleted from the disk | [system.md](../tabs/system.md#what-can-be-deleted) |
 | [`src-tauri/src/sound.rs`](../../src-tauri/src/sound.rs) | The devices of sound, the microphone and the volume of every app, meetings, and what is told of them | [sound.md](../tabs/sound.md) |
+| [`src-tauri/src/tools.rs`](../../src-tauri/src/tools.rs) | The choices of the Tools tab, its QR codes, and the address of the computer on its network | [tools.md](../tabs/tools.md) |
 | [`src-tauri/src/files.rs`](../../src-tauri/src/files.rs) | Replacing a file in one step, and the sealed lists of the notes, the clipboard and the shelf | [settings.md](settings.md#writing), [Sealed lists](#sealed-lists) |
 | [`src-tauri/src/settings.rs`](../../src-tauri/src/settings.rs) | The settings file | [settings.md](settings.md) |
 | [`src-tauri/src/old_name.rs`](../../src-tauri/src/old_name.rs) | Copies what the app had while it was called Dinamic Island | [settings.md](settings.md#the-move-from-dinamic-island) |
@@ -93,6 +94,7 @@ with CSS. Rust does not know the island's shapes; it only knows the boxes the we
 | [`src/weather/`](../../src/weather/) | The weather as the web side reads it | [weather.md](../tabs/weather.md) |
 | [`src/system/`](../../src/system/) | The computer's load, apps and disk as the web side reads them | [system.md](../tabs/system.md) |
 | [`src/sound/`](../../src/sound/) | The devices, the microphone and the volumes as the web side reads them | [sound.md](../tabs/sound.md) |
+| [`src/tools/`](../../src/tools/) | The choices of the Tools tab, and what only the Rust side can do for it | [tools.md](../tabs/tools.md) |
 | [`src/tabs/`](../../src/tabs/) | The tabs and their registry | [tab-framework.md](tab-framework.md) |
 | [`src/i18n/`](../../src/i18n/) | The interface texts in each language | [language.md](language.md) |
 | [`src/ui/`](../../src/ui/) | Shared components | [ui.md](ui.md) |
@@ -135,7 +137,7 @@ with CSS. Rust does not know the island's shapes; it only knows the boxes the we
    | Clipboard | `win32::follow_clipboard` | Waits for Windows to tell of something new on the clipboard |
    | Lock keys | `signals::follow_keys` | Looks every `KEYS_EVERY` (100 ms) |
 
-3. The web side starts in `main.tsx`: it asks for the settings, the status, the timers, the weather, the computer's load, its sound, the music, Spotify, YouTube Music, the calendar, the Google accounts and the language of Windows, then draws
+3. The web side starts in `main.tsx`: it asks for the settings, the status, the timers, the weather, the computer's load, its sound, the choices of the tools, the music, Spotify, YouTube Music, the calendar, the Google accounts and the language of Windows, then draws
    `App`, which draws `Island`.
 
 Only one copy of the app runs (`tauri-plugin-single-instance`). Starting it again opens the island and
@@ -163,6 +165,12 @@ The web side calls Rust through commands; Rust tells the web side through events
 | Web → Rust | `act_on_system` | One `Action`, such as watch, close or free | The tab comes into sight or leaves it; the user does something with an app, the disk or a choice |
 | Web → Rust | `sound` | The devices, the apps, who uses the microphone and the choices | Before the first drawing, and again after listening to `island://sound` |
 | Web → Rust | `act_on_sound` | One `Action`, such as watch, turn-app or microphone | The tab comes into sight or leaves it; the user does something in the Sound tab or on its capsule |
+| Web → Rust | `tools` | The choices of the Tools tab | Before the first drawing, and again after listening to `island://tools` |
+| Web → Rust | `act_on_tools` | One `Action`: choose, or show the saved code | The user changes a choice, or presses Show in folder |
+| Web → Rust | `copied_text` | The text on the clipboard; `unasked` leaves out what must not be kept and what the island copied | The user pastes with the pointer; the tab opens, if the user chose that |
+| Web → Rust | `copy_made` | A result, and whether it is a `secret` | A result is copied |
+| Web → Rust | `code`, `copy_code`, `save_code` | A text; `code` gives its squares, or `null` when it is too long | A link is pasted; Copy image; Save |
+| Web → Rust | `local_address` | The address of the computer on its network, or `null` | A link to `localhost` is pasted |
 | Web → Rust | `search_places` | A text; the answer is the places with that name | The user types in the search |
 | Web → Rust | `open_location_settings` | | The user presses Open Windows setting |
 | Web → Rust | `batteries` | The batteries | Before the first drawing (`startBatteries`), and again after listening to `island://batteries` |
@@ -213,6 +221,7 @@ The web side calls Rust through commands; Rust tells the web side through events
 | Rust → Web | `island://system` | The same as the command `system` | Every second while the tab is seen, every 3 s for the notch; else when something but the load changes |
 | Rust → Web | `island://sound` | The same as the command `sound` | Whenever it changes; before the event that tells of it |
 | Rust → Web | `island://sound-level` | How loud the microphone is, from 0 to 1 | Every 50 ms while it is tried |
+| Rust → Web | `island://tools` | The same as the command `tools` | Whenever a choice changes |
 | Rust → Web | `island://music`, `island://spotify`, `island://youtube` | The same as the commands `music`, `spotify` and `youtube` | Whenever they change |
 | Rust → Web | `island://calendar`, `island://google` | The same as the commands `calendar` and `google` | Whenever they change |
 | Rust → Web | `island://notes` | The same as the command `notes` | Whenever it changes |
@@ -301,7 +310,7 @@ events set `pointer`, and `Ctrl+Alt+Space` toggles `keyboard`. The settings are 
 - **Rust knows boxes, not shapes.** The web side reports what it draws with `set_regions`; Rust tests the
   pointer against those boxes and nothing else. Outside the window, nothing counts as hit.
 - **Windows API calls only in `win32.rs`.** Rules live in Rust files without Windows calls, so they can
-  be tested: `geometry.rs`, `visibility.rs`, `on_top.rs`, `keyboard.rs`, `shortcuts.rs`, `settings.rs`, `batteries.rs`, `timers.rs`, `weather.rs`, `system.rs`, `apps.rs`, `space.rs`, `sound.rs`, `music.rs`, `lyrics.rs`, `playlists.rs`, `spotify.rs`, `youtube.rs`, `sign_in.rs`, `google.rs`, `calendar.rs`, `notes.rs`, `notes_sync.rs`, `clipboard.rs`, `shelf.rs`, `formats.rs`, `web.rs`, `tray.rs`, `menu.rs`, `losses.rs`,
+  be tested: `geometry.rs`, `visibility.rs`, `on_top.rs`, `keyboard.rs`, `shortcuts.rs`, `settings.rs`, `batteries.rs`, `timers.rs`, `weather.rs`, `system.rs`, `apps.rs`, `space.rs`, `sound.rs`, `tools.rs`, `music.rs`, `lyrics.rs`, `playlists.rs`, `spotify.rs`, `youtube.rs`, `sign_in.rs`, `google.rs`, `calendar.rs`, `notes.rs`, `notes_sync.rs`, `clipboard.rs`, `shelf.rs`, `formats.rs`, `web.rs`, `tray.rs`, `menu.rs`, `losses.rs`,
   and `events` in `signals.rs`. `window.rs` ties them to Windows.
 - **The island never takes the keyboard by itself.** See [input.md](input.md).
 - **Fixed dev port.** Vite serves on port 1430, which `devUrl` in `tauri.conf.json` points to.
@@ -324,6 +333,7 @@ These exist in both halves and must change together.
 | Weather, what can be done with it, and its limits | `Weather`, `Action`, `WET_CHANCE` and the wind limits in `weather.rs` | `Weather`, `Action` and the same limits in `src/weather/state.ts` |
 | The computer's load, its apps, its disk, and what can be done with them | `Shown`, `Action`, `Choices` in `system.rs`, `App` in `apps.rs` | `System`, `Action`, `Choices`, `App` in `src/system/state.ts` |
 | The devices of sound, the apps, what can be done with them, and what counts as loud | `Shown`, `Device`, `App`, `Choices`, `Action`, `LOUD` in `sound.rs` | `Sound`, `Device`, `App`, `Choices`, `Action`, `LOUD` in `src/sound/state.ts` |
+| The choices of the Tools tab, its codes, and the longest text of one | `Choices`, `Action`, `Code`, `LONGEST` in `tools.rs` | `Choices`, `Action`, `Code` in `src/tools/store.ts`, `LONGEST_CODE` in `src/tabs/tools/read.ts` |
 | Calendar, its events and what can be done with them | `Shown`, `Draft`, `Action`, `COMPUTER` in `calendar.rs` | `Calendars`, `Draft`, `Action`, `COMPUTER` in `src/calendar/state.ts` |
 | Notes and what can be done with them, and their limits | `Shown`, `Draft`, `TagDraft`, `Action`, `COLOURS`, `LONGEST_TITLE` in `notes.rs` | `Notes`, `NoteDraft`, `NotesAction`, `COLOURS`, `LONGEST_TITLE` in `src/notes/state.ts` |
 | What is carried over the island | `FilesOver` in `lib.rs` | `Told` in `src/dropped.ts` |

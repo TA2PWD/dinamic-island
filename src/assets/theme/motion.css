@@ -75,6 +75,13 @@
   --motion-sound-microphone-in: 220ms cubic-bezier(0.2, 0, 0, 1) 80ms;
   --motion-sound-microphone-out: 180ms ease-in;
 
+  /* The Tools tab: its cards and labels taking a new size, the tick that is drawn, and a line that is mended. Their other times are in island.ts. */
+  --motion-tools-curve: cubic-bezier(0.2, 0, 0, 1);
+  --motion-tools-colour: 220ms ease-out;
+  --motion-tools-tick: 240ms cubic-bezier(0.2, 0, 0, 1) 60ms backwards;
+  --motion-tools-mended: 1300ms ease-out;
+  --motion-tools-lines: 280ms cubic-bezier(0.2, 0, 0, 1);
+
   /* The menu of the tray icon grows out of the icon and shrinks back into it, from and to this size. LEAVING in src-tauri/src/menu.rs waits for the way out. */
   --motion-menu-small: 0.92;
   --motion-menu-in: 250ms var(--motion-spring);

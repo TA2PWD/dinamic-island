@@ -144,7 +144,7 @@ use windows::Win32::UI::Shell::{
     ASSOCF_NONE, ASSOCSTR_EXECUTABLE, AssocIsDangerous, AssocQueryStringW, DragQueryFileW, HDROP, FOS_ALLOWMULTISELECT, FOS_FILEMUSTEXIST, FOS_FORCEFILESYSTEM, FOS_PICKFOLDERS, FILEOPENDIALOGOPTIONS, FileOpenDialog, IFileOpenDialog, IShellItem,
     FOF_ALLOWUNDO, FOF_NO_UI, FOFX_EARLYFAILURE, FOFX_RECYCLEONDELETE, FileOperation, IFileOperation, IFileOperationProgressSink, IFileOperationProgressSink_Impl,
     TSF_DELETE_RECYCLE_IF_POSSIBLE, SHCreateItemFromParsingName, SHCreateDataObject,
-    FOLDERID_LocalAppData, FOLDERID_RoamingAppData, KF_FLAG_DEFAULT, SHCreateMemStream, SHGetKnownFolderPath, SHERB_NOCONFIRMATION, SHERB_NOPROGRESSUI, SHERB_NOSOUND, SHEmptyRecycleBinW, SHOpenFolderAndSelectItems, SHParseDisplayName, SHQUERYRBINFO, SHQueryRecycleBinW, SIGDN_FILESYSPATH, ShellExecuteW,
+    FOLDERID_Downloads, FOLDERID_LocalAppData, FOLDERID_RoamingAppData, KF_FLAG_DEFAULT, SHCreateMemStream, SHGetKnownFolderPath, SHERB_NOCONFIRMATION, SHERB_NOPROGRESSUI, SHERB_NOSOUND, SHEmptyRecycleBinW, SHOpenFolderAndSelectItems, SHParseDisplayName, SHQUERYRBINFO, SHQueryRecycleBinW, SIGDN_FILESYSPATH, ShellExecuteW,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     CHILDID_SELF, DEVICE_NOTIFY_CALLBACK, DispatchMessageW, EVENT_OBJECT_CLOAKED, EVENT_OBJECT_HIDE, EVENT_OBJECT_SHOW,
@@ -802,12 +802,27 @@ fn memory_of(bytes: &[u8]) -> windows::core::Result<HGLOBAL> {
     }
 }
 
+/// Marks what must not be kept, such as a password.
+const NOT_TO_BE_KEPT: PCWSTR = w!("ExcludeClipboardContentFromMonitorProcessing");
+/// Zero: the app asks that it goes into no history.
+const IN_HISTORY: PCWSTR = w!("CanIncludeInClipboardHistory");
+/// Zero: nor to the user's other computers.
+const TO_CLOUD: PCWSTR = w!("CanUploadToCloudClipboard");
+
 /// Puts something on the clipboard, in place of what lies there.
 pub fn put_on_clipboard(shapes: &[(Format, Vec<u8>)]) -> Result<(), String> {
+    put_marked(shapes, false)
+}
+
+/// `secret`: the history of Windows does not keep it.
+fn put_marked(shapes: &[(Format, Vec<u8>)], secret: bool) -> Result<(), String> {
+    let marks: &[PCWSTR] = if secret { &[NOT_TO_BE_KEPT, IN_HISTORY, TO_CLOUD] } else { &[] };
     let put = || {
         let _clipboard = Clipboard::open()?;
         unsafe { EmptyClipboard() }?;
-        let all = shapes.iter().map(|(format, bytes)| (number_of(*format), &**bytes)).chain([(own_format(), &[1][..])]);
+        let marks = marks.iter().map(|name| (named_format(*name), &[0; 4][..]));
+        // First, so that nobody sees the text without them.
+        let all = marks.chain(shapes.iter().map(|(format, bytes)| (number_of(*format), &**bytes))).chain([(own_format(), &[1][..])]);
         for (format, bytes) in all {
             let memory = memory_of(bytes)?;
             // The memory belongs to the clipboard from here on, unless this fails.
@@ -824,6 +839,27 @@ pub fn put_on_clipboard(shapes: &[(Format, Vec<u8>)]) -> Result<(), String> {
 /// Puts a text on the clipboard. The web side cannot: its window does not have the focus.
 pub fn copy(text: &str) -> Result<(), String> {
     put_on_clipboard(&[(Format::Text, formats::write_text(text))])
+}
+
+/// As `copy`, for a password or a key.
+pub fn copy_secret(text: &str) -> Result<(), String> {
+    put_marked(&[(Format::Text, formats::write_text(text))], true)
+}
+
+/// The text on the clipboard. `unasked`: the user has not asked for it now, so what the island put there and what must not
+/// be kept is left alone.
+pub fn clipboard_text(unasked: bool) -> Option<String> {
+    let clipboard = Clipboard::open().ok()?;
+    if unasked && (clipboard.has(own_format()) || is_secret(&clipboard)) {
+        return None;
+    }
+    clipboard.take(number_of(Format::Text)).map(|bytes| formats::read_text(&bytes)).filter(|text| !text.trim().is_empty())
+}
+
+/// Whether what lies there must not be kept.
+fn is_secret(clipboard: &Clipboard) -> bool {
+    [NOT_TO_BE_KEPT, w!("Clipboard Viewer Ignore")].into_iter().any(|name| clipboard.has(named_format(name)))
+        || clipboard.take(named_format(IN_HISTORY)).is_some_and(|allowed| allowed.iter().all(|byte| *byte == 0))
 }
 
 /// Calls `copied` whenever something was put on the clipboard. Keeps the calling thread; returns only if Windows does
@@ -851,12 +887,7 @@ pub fn follow_clipboard(copied: impl Fn()) {
 /// what must not be kept, such as a password, and for anything else.
 pub fn read_clipboard() -> Option<Clip> {
     let clipboard = Clipboard::open().ok()?;
-    let secret = [w!("ExcludeClipboardContentFromMonitorProcessing"), w!("Clipboard Viewer Ignore")];
-    if clipboard.has(own_format()) || secret.into_iter().any(|name| clipboard.has(named_format(name))) {
-        return None;
-    }
-    // Zero: the app asks that it goes into no history.
-    if clipboard.take(named_format(w!("CanIncludeInClipboardHistory"))).is_some_and(|allowed| allowed.iter().all(|byte| *byte == 0)) {
+    if clipboard.has(own_format()) || is_secret(&clipboard) {
         return None;
     }
     let take = |format| clipboard.take(number_of(format));
@@ -1822,15 +1853,23 @@ pub fn secrets(filter: &str) -> Vec<String> {
     }
 }
 
-/// Where Windows keeps the data of apps: what goes with the user to other computers, and what stays on this one.
-pub fn data_folders() -> Option<[PathBuf; 2]> {
-    let find = |id: &GUID| unsafe {
+fn known_folder(id: &GUID) -> Option<PathBuf> {
+    unsafe {
         let path = SHGetKnownFolderPath(id, KF_FLAG_DEFAULT, None).ok()?;
         let text = path.to_string().ok();
         CoTaskMemFree(Some(path.0.cast()));
         text.map(PathBuf::from)
-    };
-    Some([find(&FOLDERID_RoamingAppData)?, find(&FOLDERID_LocalAppData)?])
+    }
+}
+
+/// Where Windows keeps the data of apps: what goes with the user to other computers, and what stays on this one.
+pub fn data_folders() -> Option<[PathBuf; 2]> {
+    Some([known_folder(&FOLDERID_RoamingAppData)?, known_folder(&FOLDERID_LocalAppData)?])
+}
+
+/// Where browsers put what they download; the user may have moved it.
+pub fn downloads() -> Option<PathBuf> {
+    known_folder(&FOLDERID_Downloads)
 }
 
 /// Takes a name that only one program of the user can have, and keeps it until this one ends. `false`: another has it.

@@ -12,6 +12,7 @@ import { ShelfPanel } from "./shelf/ShelfPanel.tsx";
 import { SoundPanel } from "./sound/SoundPanel.tsx";
 import { SystemPanel } from "./system/SystemPanel.tsx";
 import { TimerPanel } from "./timer/TimerPanel.tsx";
+import { ToolsPanel } from "./tools/ToolsPanel.tsx";
 import { WeatherPanel } from "./weather/WeatherPanel.tsx";
 
 export interface Tab {
@@ -37,6 +38,7 @@ export const TABS: [Tab, ...Tab[]] = [
   { id: "claude-code", title: "tabs.claude", icon: "claude", Panel: ClaudePanel },
   { id: "system", title: "tabs.system", icon: "system", Panel: SystemPanel },
   { id: "sound", title: "tabs.sound", icon: "sound", Panel: SoundPanel },
+  { id: "tools", title: "tabs.tools", icon: "tools", Panel: ToolsPanel },
   { id: "weather", title: "tabs.weather", icon: "weather", Panel: WeatherPanel },
 ];
 

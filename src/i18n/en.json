@@ -57,6 +57,7 @@
     "github": "GitHub",
     "system": "System",
     "sound": "Sound",
+    "tools": "Tools",
     "weather": "Weather",
     "failed": "This tab could not be opened",
     "retry": "Try again"
@@ -1501,6 +1502,206 @@
       "wait": "Wait",
       "back": "{{name}} recovered",
       "backDetail": "It responds again"
+    }
+  },
+  "tools": {
+    "keys": "Ctrl V",
+    "empty": "Paste something, let it recognise the type",
+    "emptyFor": "Paste or type {{name}}",
+    "text": "Text",
+    "paste": "Paste from clipboard",
+    "nothing": "No text on the clipboard",
+    "tooLong": "The text is too long for the island",
+    "clear": "Clear",
+    "back": "Back",
+    "changeType": "Change the type",
+    "copy": "Copy",
+    "copied": "Copied",
+    "notCopied": "Not copied",
+    "hint": "If the type is wrong, click the label on the right to change it.",
+    "ready": "Timestamp starts with the time now, and Regex with a sample text.",
+    "misfit": "Cannot be read as {{name}}",
+    "misfitDetail": "Click the label on the right to change the type.",
+    "types": {
+      "json": "JSON",
+      "jwt": "JWT",
+      "link": "Link",
+      "time": "Timestamp",
+      "base64": "Base64",
+      "url": "URL",
+      "regex": "Regex",
+      "text": "Text"
+    },
+    "cards": {
+      "json": {
+        "name": "JSON",
+        "detail": "Format, find the error",
+        "does": "makes it readable, finds its error"
+      },
+      "jwt": {
+        "name": "JWT",
+        "detail": "See inside and expiry",
+        "does": "shows what is inside and when it expires"
+      },
+      "time": {
+        "name": "Timestamp",
+        "detail": "Turn into a date",
+        "does": "turns it into a date"
+      },
+      "code": {
+        "name": "Base64 and URL",
+        "detail": "Encode, decode",
+        "does": "decodes encoded text, encodes plain text"
+      },
+      "regex": {
+        "name": "Regex",
+        "detail": "Try a pattern",
+        "does": "marks the matches as you type"
+      },
+      "generate": {
+        "name": "Generate",
+        "detail": "UUID, password, key"
+      },
+      "qr": {
+        "name": "QR",
+        "detail": "Open with the phone",
+        "does": "opens the link on the phone"
+      }
+    },
+    "json": {
+      "tight": "Make one line",
+      "wide": "Split into lines",
+      "fix": "Fix",
+      "fields_one": "{{count}} field, {{size}}",
+      "fields_other": "{{count}} fields, {{size}}",
+      "items_one": "{{count}} item, {{size}}",
+      "items_other": "{{count}} items, {{size}}",
+      "bytes_one": "{{count}} byte",
+      "bytes_other": "{{count}} bytes",
+      "wrong": {
+        "commaMissing": "Comma missing at the end of line {{line}}",
+        "commaExtra": "Extra comma on line {{line}}",
+        "quotes": "Single quotes on line {{line}}, they must be double",
+        "name": "The name “{{about}}” on line {{line}} has no quotes",
+        "open": "{{about}} missing after line {{line}}",
+        "comment": "Comment on line {{line}}",
+        "sign": "Hidden character in the text on line {{line}}",
+        "colon": "Colon missing on line {{line}}",
+        "value": "“{{about}}” on line {{line}} has no value",
+        "valueMissing": "Value missing on line {{line}}",
+        "unknown": "“{{about}}” on line {{line}} is not known",
+        "string": "The quotes on line {{line}} are not closed",
+        "escape": "“\\” is used wrongly on line {{line}}",
+        "close": "Extra {{about}} on line {{line}}",
+        "after": "Text after the end of the JSON on line {{line}}",
+        "deep": "Nested too deeply after line {{line}}"
+      }
+    },
+    "jwt": {
+      "expired": "Expired {{when}}",
+      "expires": "Expires {{when}}",
+      "forever": "Does not expire",
+      "unchecked": "signature not checked",
+      "copy": "Copy content",
+      "claims": {
+        "sub": "User",
+        "name": "Name",
+        "email": "Email",
+        "role": "Role",
+        "roles": "Roles",
+        "iat": "Issued",
+        "nbf": "Starts",
+        "exp": "Expires",
+        "iss": "Issuer",
+        "aud": "Audience"
+      }
+    },
+    "time": {
+      "local": "Local",
+      "utc": "UTC",
+      "seconds": "Seconds",
+      "milliseconds": "Milliseconds",
+      "now": "now"
+    },
+    "when": {
+      "past": "{{time}} ago",
+      "future": "in {{time}}",
+      "justNow": "just now",
+      "soon": "in a moment",
+      "minutes": "{{minutes}} min",
+      "hours": "{{hours}} h",
+      "hoursMinutes": "{{hours}} h {{minutes}} min",
+      "days_one": "{{count}} day",
+      "days_other": "{{count}} days",
+      "years_one": "{{count}} year",
+      "years_other": "{{count}} years"
+    },
+    "code": {
+      "decoded": "Decoded",
+      "encoded": "Encoded"
+    },
+    "regex": {
+      "matches_one": "{{count}} match",
+      "matches_other": "{{count}} matches",
+      "none": "No match",
+      "copy": "Copy matches",
+      "sample": "Sample text",
+      "ready": "The report went to deniz@ornek.com.\nA copy is at deniz@sirket.com.\nIsland version 1.4.0",
+      "wrong": {
+        "bracket": "The square bracket is not closed",
+        "group": "The bracket is not closed",
+        "close": "Extra “)”",
+        "repeat": "Nothing to repeat",
+        "escape": "Something is missing after the last “\\”",
+        "range": "The range is the wrong way round",
+        "numbers": "The repeat counts are the wrong way round",
+        "flags": "Unknown flag letter",
+        "other": "The pattern is broken",
+        "slow": "The pattern takes too long"
+      }
+    },
+    "ask": {
+      "title": "What should I do?",
+      "detail_one": "plain text, {{count}} character",
+      "detail_other": "plain text, {{count}} characters",
+      "url": "URL encode",
+      "qr": "Make QR",
+      "base64": "Convert to Base64"
+    },
+    "qr": {
+      "label": "QR code",
+      "title": "Scan with the phone’s camera",
+      "near": "Local address; the phone must be on the same network.",
+      "own": "This computer’s address takes the place of localhost.\nThe phone must be on the same network, and the server open to it.",
+      "offline": "A phone cannot open localhost, and this computer is not on a network.",
+      "save": "Save",
+      "copy": "Copy image",
+      "saved": "Saved in the Downloads folder.",
+      "notSaved": "It could not be saved.",
+      "show": "Show in folder",
+      "tooLong": "Does not fit in a QR code",
+      "size": "{{size}} bytes, limit {{most}}",
+      "tooLongLink": "A phone cannot read such a dense code from the screen. Use a shorter link.",
+      "tooLongText": "A phone cannot read such a dense code from the screen. Use a shorter text."
+    },
+    "generate": {
+      "title": "Generate",
+      "again": "Refresh",
+      "uuid4": "UUID v4",
+      "uuid7": "UUID v7",
+      "password": "Password",
+      "key": "Secret key",
+      "length": "Password length",
+      "format": "Key",
+      "hex": "Hex",
+      "base64": "Base64"
+    },
+    "settings": {
+      "title": "Settings",
+      "forget": "Forget the text 1 minute after closing",
+      "discreet": "Do not write passwords and keys to the clipboard history",
+      "paste": "Take the clipboard’s text when it opens",
+      "sort": "Sort JSON fields by name"
     }
   }
 }

@@ -90,6 +90,29 @@ export const TURN = { ms: 600, waitMs: 120 } as const;
 /** The rows of the Sound tab taking new places in a meeting (`useCardMoves`), with `--motion-sound-curve`. */
 export const SOUND_ROWS_MS = 420;
 
+/**
+ * The Tools tab. A pressed card grows into its tool in `growMs` and the tool shrinks back in `shrinkMs`; the parts of a tool, `most`
+ * of them, come `nextMs` after each other from `step` pixels below, and go in `partOutMs`. A new value settles in `settleMs`,
+ * with other signs every `signMs`. The squares of a QR code come in `rings` from its middle, `ringMs` apart. A mended line is seen for `mendedMs`.
+ */
+export const TOOLS = {
+  growMs: 420,
+  shrinkMs: 300,
+  fadeMs: 180,
+  partMs: 220,
+  partOutMs: 100,
+  waitMs: 60,
+  nextMs: 35,
+  most: 12,
+  step: 8,
+  settleMs: 520,
+  signMs: 40,
+  rings: 12,
+  ringMs: 34,
+  squareMs: 180,
+  mendedMs: 1300,
+} as const;
+
 /** The cards of a grid, or the rows of a list, taking new places (`useCardMoves`); one comes from this size and leaves to it. `step`: for one whose height is not known. `nextMs`: how long after the one before it, when they come one by one. */
 export const CARDS = { ms: 380, outMs: 140, small: "0.9", step: 88, nextMs: 45 } as const;
 

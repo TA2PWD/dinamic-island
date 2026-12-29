@@ -57,6 +57,7 @@
     "github": "GitHub",
     "system": "Sistem",
     "sound": "Ses",
+    "tools": "Araçlar",
     "weather": "Hava durumu",
     "failed": "Bu sekme açılamadı",
     "retry": "Yeniden dene"
@@ -1501,6 +1502,206 @@
       "wait": "Bekle",
       "back": "{{name}} düzeldi",
       "backDetail": "Yeniden yanıt veriyor"
+    }
+  },
+  "tools": {
+    "keys": "Ctrl V",
+    "empty": "Bir şey yapıştır, türünü tanısın",
+    "emptyFor": "{{name}} yapıştır ya da yaz",
+    "text": "Metin",
+    "paste": "Panodan yapıştır",
+    "nothing": "Panoda metin yok",
+    "tooLong": "Metin ada için çok uzun",
+    "clear": "Temizle",
+    "back": "Geri",
+    "changeType": "Türü değiştir",
+    "copy": "Kopyala",
+    "copied": "Kopyalandı",
+    "notCopied": "Kopyalanamadı",
+    "hint": "Yanlış tanırsa sağdaki etikete basıp türü değiştirebilirsin.",
+    "ready": "Zaman damgasında şu anki zaman, Regex’te örnek bir metin hazır gelir.",
+    "misfit": "{{name}} olarak okunamadı",
+    "misfitDetail": "Sağdaki etikete basıp türü değiştirebilirsin.",
+    "types": {
+      "json": "JSON",
+      "jwt": "JWT",
+      "link": "Bağlantı",
+      "time": "Zaman damgası",
+      "base64": "Base64",
+      "url": "URL",
+      "regex": "Regex",
+      "text": "Metin"
+    },
+    "cards": {
+      "json": {
+        "name": "JSON",
+        "detail": "Düzenle, hatayı bul",
+        "does": "okunur hale getirir, hatasını bulur"
+      },
+      "jwt": {
+        "name": "JWT",
+        "detail": "İçini ve süresini gör",
+        "does": "içini ve süresini gösterir"
+      },
+      "time": {
+        "name": "Zaman damgası",
+        "detail": "Tarihe çevir",
+        "does": "tarihe çevirir"
+      },
+      "code": {
+        "name": "Base64 ve URL",
+        "detail": "Kodla, çöz",
+        "does": "kodlu metni çözer, düz metni kodlar"
+      },
+      "regex": {
+        "name": "Regex",
+        "detail": "Deseni dene",
+        "does": "yazdıkça eşleşenleri işaretler"
+      },
+      "generate": {
+        "name": "Üret",
+        "detail": "UUID, şifre, anahtar"
+      },
+      "qr": {
+        "name": "QR",
+        "detail": "Telefonla aç",
+        "does": "bağlantıyı telefonda açar"
+      }
+    },
+    "json": {
+      "tight": "Tek satır yap",
+      "wide": "Satırlara böl",
+      "fix": "Düzelt",
+      "fields_one": "{{count}} alan, {{size}}",
+      "fields_other": "{{count}} alan, {{size}}",
+      "items_one": "{{count}} öğe, {{size}}",
+      "items_other": "{{count}} öğe, {{size}}",
+      "bytes_one": "{{count}} bayt",
+      "bytes_other": "{{count}} bayt",
+      "wrong": {
+        "commaMissing": "{{line}}. satırın sonunda virgül eksik",
+        "commaExtra": "{{line}}. satırda fazla virgül var",
+        "quotes": "{{line}}. satırda tek tırnak var, çift olmalı",
+        "name": "{{line}}. satırda “{{about}}” adı tırnaksız",
+        "open": "{{line}}. satırdan sonra {{about}} eksik",
+        "comment": "{{line}}. satırda yorum var",
+        "sign": "{{line}}. satırdaki metinde görünmeyen bir işaret var",
+        "colon": "{{line}}. satırda iki nokta eksik",
+        "value": "{{line}}. satırda “{{about}}” alanının değeri yok",
+        "valueMissing": "{{line}}. satırda değer yok",
+        "unknown": "{{line}}. satırda “{{about}}” tanınmıyor",
+        "string": "{{line}}. satırda metnin tırnağı kapanmamış",
+        "escape": "{{line}}. satırda “\\” işareti yanlış kullanılmış",
+        "close": "{{line}}. satırda fazladan {{about}} var",
+        "after": "{{line}}. satırda JSON bittikten sonra metin var",
+        "deep": "{{line}}. satırdan sonrası çok iç içe"
+      }
+    },
+    "jwt": {
+      "expired": "Süresi {{when}} doldu",
+      "expires": "Süresi {{when}} dolacak",
+      "forever": "Süresi dolmuyor",
+      "unchecked": "imza doğrulanmadı",
+      "copy": "İçeriği kopyala",
+      "claims": {
+        "sub": "Kullanıcı",
+        "name": "Ad",
+        "email": "E-posta",
+        "role": "Rol",
+        "roles": "Roller",
+        "iat": "Verildi",
+        "nbf": "Başlangıç",
+        "exp": "Bitiş",
+        "iss": "Veren",
+        "aud": "Hedef"
+      }
+    },
+    "time": {
+      "local": "Yerel",
+      "utc": "UTC",
+      "seconds": "Saniye",
+      "milliseconds": "Milisaniye",
+      "now": "şimdi"
+    },
+    "when": {
+      "past": "{{time}} önce",
+      "future": "{{time}} sonra",
+      "justNow": "az önce",
+      "soon": "birazdan",
+      "minutes": "{{minutes}} dk",
+      "hours": "{{hours}} sa",
+      "hoursMinutes": "{{hours}} sa {{minutes}} dk",
+      "days_one": "{{count}} gün",
+      "days_other": "{{count}} gün",
+      "years_one": "{{count}} yıl",
+      "years_other": "{{count}} yıl"
+    },
+    "code": {
+      "decoded": "Çözüldü",
+      "encoded": "Kodlandı"
+    },
+    "regex": {
+      "matches_one": "{{count}} eşleşme",
+      "matches_other": "{{count}} eşleşme",
+      "none": "Eşleşme yok",
+      "copy": "Eşleşenleri kopyala",
+      "sample": "Örnek metin",
+      "ready": "Rapor deniz@ornek.com adresine gitti.\nKopyası deniz@sirket.com adresinde.\nAda sürümü 1.4.0",
+      "wrong": {
+        "bracket": "Köşeli parantez kapanmamış",
+        "group": "Parantez kapanmamış",
+        "close": "Fazladan “)” var",
+        "repeat": "Yinelenecek bir şey yok",
+        "escape": "Sondaki “\\” işaretinden sonrası eksik",
+        "range": "Aralığın sırası ters",
+        "numbers": "Yineleme sayılarının sırası ters",
+        "flags": "Bilinmeyen bir seçenek harfi var",
+        "other": "Desen hatalı",
+        "slow": "Desen çok uzun sürüyor"
+      }
+    },
+    "ask": {
+      "title": "Ne yapayım?",
+      "detail_one": "düz metin, {{count}} karakter",
+      "detail_other": "düz metin, {{count}} karakter",
+      "url": "URL için kodla",
+      "qr": "QR yap",
+      "base64": "Base64’e çevir"
+    },
+    "qr": {
+      "label": "QR kod",
+      "title": "Telefonun kamerasıyla okut",
+      "near": "Yerel adres, telefon aynı ağda olmalı.",
+      "own": "localhost yerine bu bilgisayarın adresi kondu.\nTelefon aynı ağda, sunucu ağa açık olmalı.",
+      "offline": "Telefon localhost’u açamaz ve bu bilgisayar bir ağda değil.",
+      "save": "Kaydet",
+      "copy": "Resmi kopyala",
+      "saved": "İndirilenler klasörüne kaydedildi.",
+      "notSaved": "Kaydedilemedi.",
+      "show": "Klasörde göster",
+      "tooLong": "QR koda sığmıyor",
+      "size": "{{size}} bayt, sınır {{most}}",
+      "tooLongLink": "Kod bu kadar sık olunca telefon ekrandan okuyamaz. Daha kısa bir bağlantı kullan.",
+      "tooLongText": "Kod bu kadar sık olunca telefon ekrandan okuyamaz. Daha kısa bir metin kullan."
+    },
+    "generate": {
+      "title": "Üret",
+      "again": "Yenile",
+      "uuid4": "UUID v4",
+      "uuid7": "UUID v7",
+      "password": "Şifre",
+      "key": "Gizli anahtar",
+      "length": "Şifre uzunluğu",
+      "format": "Anahtar",
+      "hex": "Hex",
+      "base64": "Base64"
+    },
+    "settings": {
+      "title": "Ayarlar",
+      "forget": "Kapandıktan 1 dakika sonra metni unut",
+      "discreet": "Şifre ve anahtarları pano geçmişine yazma",
+      "paste": "Açılınca panodaki metni kendiliğinden al",
+      "sort": "JSON alanlarını ada göre sırala"
     }
   }
 }

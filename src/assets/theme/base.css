@@ -391,6 +391,51 @@
   --size-sound-tile-icon: 26px;
   --size-sound-setting-gap: 7px;
 
+  /* The Tools tab: its input and the list of types, its cards, and what a tool shows in one. */
+  --size-tools-inset: 9px;
+  --size-tools-icon: 18px;
+  --size-tools-input-start: 13px;
+  --size-tools-input-end: 6px;
+  --size-tools-input-text: 380px;
+  --size-tools-type: 22px;
+  --size-tools-types: 304px;
+  --size-tools-types-inset: 5px;
+  --size-tools-types-line: 1px;
+  --size-tools-card-height: 88px;
+  --size-tools-card-top: 13px;
+  --size-tools-card-name: 11px;
+  --size-tools-card-detail: 3px;
+  --size-tools-title-top: 18px;
+  --size-tools-title-gap: 20px;
+  --size-tools-button-top: 10px;
+  --size-tools-button-gap: 10px;
+  --size-tools-results-top: 52px;
+  --size-tools-results-top-spaced: 57px;
+  --size-tools-result: 30px;
+  --size-tools-result-gap: 2.5px;
+  --size-tools-result-name: 120px;
+  --size-tools-code-top: 22px;
+  --size-tools-code-top-wrong: 59px;
+  --size-tools-code-bottom: 36px;
+  --size-tools-code-start: 46px;
+  --size-tools-note-bottom: 12px;
+  --size-tools-actions-top: 65px;
+  --size-tools-hint-top: 120px;
+  --size-tools-under-top: 52px;
+  --size-tools-sample-name: 55px;
+  --size-tools-sample-top: 81px;
+  --size-tools-code: 152px;
+  --size-tools-code-inset: 15px;
+  --size-tools-code-gap: 19px;
+  --size-tools-code-title: 11px;
+  --size-tools-code-line: 8px;
+  --size-tools-code-buttons: 109px;
+  --size-tools-choices-top: 140px;
+  --size-tools-choice-gap: 8px;
+  --size-tools-choice-wide: 25px;
+  --size-tools-generate-top: 7px;
+  --size-tools-setting-gap: 6.5px;
+
   /* Text styles, for the `font` property. The two Display styles also take their letter spacing. */
   --font-sans: "Geist Variable", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   --font-mono: "Geist Mono Variable", "Cascadia Mono", Consolas, monospace;

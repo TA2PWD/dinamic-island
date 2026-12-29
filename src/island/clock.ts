@@ -17,6 +17,8 @@ function formatsOf(language: Language) {
     longDay: format({ day: "numeric", month: "long" }),
     shortDate: format({ weekday: "short", day: "numeric", month: "short" }),
     month: format({ month: "long" }),
+    fullDate: format({ weekday: "long", day: "numeric", month: "long", year: "numeric" }),
+    yearDay: format({ day: "numeric", month: "long", year: "numeric" }),
   };
 }
 
@@ -112,3 +114,9 @@ export const clockShortDay = (now: Date, language: Language) => formats(language
 
 /** "Aralık", "December" */
 export const clockMonth = (now: Date, language: Language) => formats(language).month.format(now);
+
+/** "22 Aralık 2026 Salı", "Tuesday 22 December 2026" */
+export const clockFullDate = (now: Date, language: Language) => formats(language).fullDate.format(now);
+
+/** "21 Aralık 2025", "21 December 2025" */
+export const clockYearDay = (now: Date, language: Language) => formats(language).yearDay.format(now);
