@@ -323,7 +323,7 @@ These exist in both halves and must change together.
 | GitHub: the account, the lists, what can be done with them, and why something failed | `Shown`, `Action`, `Ask`, `Problem` in `github.rs`, `Pull`, `Issue`, `Mention`, `Run`, `Repo`, `Broken`, `Scope`, `Fail` in `github_api.rs` | The same names, and `Github`, in `src/github/state.ts` |
 | The repos on the computer, what can be done with them, and why something failed | `Shown`, `Detail`, `Action`, `Ask` in `repos.rs`, `Change`, `Branch`, `Why` in `git.rs`, `Script` in `scripts.rs` | `Repos`, `Detail`, `Action`, `Ask`, `Change`, `Branch`, `Why`, `Script` in `src/repos/state.ts` |
 | Copies and what can be done with them | `Shown`, `Copy`, `Choices`, `Action` in `clipboard.rs` | `Clipboard`, `Copy`, `Choices`, `Action` in `src/clipboard/state.ts` |
-| Google accounts | `Google`, `Action`, `Page` in `google.rs` | `Google`, `GoogleAction` in `src/google/state.ts` |
+| Google accounts | `Google`, `Service`, `Action`, `Page` in `google.rs` | `Google`, `Service`, `GoogleAction` in `src/google/state.ts` |
 | Batteries | `Batteries`, `Action` in `batteries.rs` | `Batteries`, `Action` in `src/batteries/state.ts` |
 | Low battery limit | `Battery::alarm` in `signals.rs` | `LOW` in `src/batteries/state.ts` |
 | Critical battery limit | `CRITICAL_BATTERY` in `signals.rs` | `CRITICAL_BATTERY` in `catalogue.ts` |

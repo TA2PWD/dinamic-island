@@ -1,9 +1,10 @@
 import { COMPUTER } from "../../calendar/state.ts";
 import { act, useCalendars } from "../../calendar/store.ts";
 import { accountName, calendarName, syncedText } from "../../calendar/text.ts";
-import type { Account } from "../../google/state.ts";
+import { serves, type Account } from "../../google/state.ts";
 import { askGoogle, useGoogle } from "../../google/store.ts";
 import { t, useLanguage } from "../../i18n/index.ts";
+import { useNotes } from "../../notes/store.ts";
 import { Button } from "../../ui/Button.tsx";
 import { Icon } from "../../ui/Icon.tsx";
 import { CardHead, Colour, Letter, Say, Toggle } from "./parts.tsx";
@@ -42,7 +43,7 @@ export function Accounts({ now, onBack, onOpen, onAdd }: AccountsProps) {
             <Letter account={account} />
             <span className="words">
               <strong>{accountName(account)}</strong>
-              <span>{account.ended ? t("calendar.accounts.lost") : account.address}</span>
+              <span>{serves(account, "calendar") ? account.address : t("calendar.accounts.lost")}</span>
             </span>
             <button type="button" className="press" aria-label={account.address} onClick={() => onOpen(account.id)} />
             {toggle(account.id, account.address)}
@@ -124,9 +125,10 @@ export function AccountCalendars({ now, account, onBack, onRemove }: AccountProp
 /** Asks before an account is taken away. */
 export function RemoveAccount({ account, onCancel, onDone }: { account: Account; onCancel: () => void; onDone: () => void }) {
   useLanguage();
+  const hasNotes = useNotes().home?.account === account.id;
   return (
     <section className="card">
-      <Say title={t("calendar.remove.title", { account: accountName(account) })} detail={t("calendar.remove.detail")}>
+      <Say title={t("calendar.remove.title", { account: accountName(account) })} detail={t(hasNotes ? "calendar.remove.detailNotes" : "calendar.remove.detail")}>
         <span className="buttons">
           <Button onClick={onCancel}>{t("calendar.remove.cancel")}</Button>
           <Button

@@ -18,7 +18,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use tauri::{AppHandle, Emitter, Manager};
 
-use crate::google::{self, Fail};
+use crate::google::{self, Fail, Service};
 use crate::{files, notes, trace, web, win32};
 
 const API: &str = "https://www.googleapis.com/calendar/v3";
@@ -826,7 +826,7 @@ impl Keeper {
             let (from, until) = (today - BEFORE * DAY, today + AHEAD * DAY);
             let mut fail = None;
             let mut found = Vec::new();
-            for account in accounts.iter().filter(|account| !account.ended) {
+            for account in accounts.iter().filter(|account| account.serves(Service::Calendar)) {
                 match self.read_account(app, &account.id, from, until) {
                     Ok(one) => found.push((&account.id, one)),
                     // The account itself says so.

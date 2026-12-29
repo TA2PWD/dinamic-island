@@ -469,6 +469,7 @@
     "remove": {
       "title": "Remove {{account}}?",
       "detail": "The events stay in Google and only stop showing on this computer.",
+      "detailNotes": "The events and the notes stay in Google. The events stop showing here, and from now on the notes are only on this computer.",
       "cancel": "Cancel",
       "go": "Remove"
     },
@@ -482,14 +483,14 @@
     "connect": "Connect to Google",
     "without": "Continue without an account",
     "waiting": "Approve in the browser",
-    "waitingDetail": "Choose your account on Google's page and allow it. This opens by itself when you are done.",
+    "waitingDetail": "Choose your account on Google's page and allow it. Calendar and Notes are connected together.",
     "cancel": "Cancel",
     "back": "Back",
     "done": "Google is connected. You can close this page.",
     "setup": {
       "title": "Connect to Google",
       "privacy": "The ID and the permissions stay only on this computer",
-      "api": "Create a Google project and enable the Calendar API",
+      "api": "Create a Google project and enable the Calendar and Drive APIs",
       "consent": "Choose External as the audience, and add yourself as a test user",
       "client": "Create a client of the type Desktop app",
       "openPage": "Open the page",
@@ -767,6 +768,7 @@
       "drive": "Drive, “Dinamic Island” folder",
       "driveDetail": "Plain notes and files",
       "privacy": "It cannot see the rest of your Drive. The permission page opens in the browser.",
+      "ready": "It cannot see the rest of your Drive. This account is already connected.",
       "here": "The notes are only on this computer",
       "hereDetail": "They remind you here and do not show on your phone. Choose a Google account to have the same notes on your phone.",
       "inCalendar": "Show in the Calendar tab too",

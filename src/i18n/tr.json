@@ -469,6 +469,7 @@
     "remove": {
       "title": "{{account}} kaldırılsın mı?",
       "detail": "Etkinlikler Google'da durur, yalnızca bu bilgisayarda görünmez olur.",
+      "detailNotes": "Etkinlikler ve notlar Google'da durur. Etkinlikler burada görünmez olur, notlar bundan sonra yalnızca bu bilgisayarda kalır.",
       "cancel": "Vazgeç",
       "go": "Kaldır"
     },
@@ -482,14 +483,14 @@
     "connect": "Google'a bağlan",
     "without": "Hesapsız devam et",
     "waiting": "Tarayıcıda onayla",
-    "waitingDetail": "Google sayfasında hesabını seç ve izin ver. Bitince burası kendiliğinden açılır.",
+    "waitingDetail": "Google sayfasında hesabını seç ve izin ver. Takvim ve Notlar birlikte bağlanır.",
     "cancel": "Vazgeç",
     "back": "Geri",
     "done": "Google bağlandı. Bu sayfayı kapatabilirsin.",
     "setup": {
       "title": "Google'a bağlan",
       "privacy": "Kimlik ve izinler yalnızca bu bilgisayarda kalır",
-      "api": "Bir Google projesi oluştur, Takvim API'sini etkinleştir",
+      "api": "Bir Google projesi oluştur, Takvim ve Drive API'lerini etkinleştir",
       "consent": "Kitleyi Harici seç, kendini test kullanıcısı olarak ekle",
       "client": "Masaüstü uygulaması türünde bir istemci oluştur",
       "openPage": "Sayfayı aç",
@@ -767,6 +768,7 @@
       "drive": "Drive, “Dinamic Island” klasörü",
       "driveDetail": "Düz notlar ve dosyalar",
       "privacy": "Drive'ının geri kalanını göremez. İzin sayfası tarayıcıda açılır.",
+      "ready": "Drive'ının geri kalanını göremez. Bu hesap zaten bağlı.",
       "here": "Notlar yalnızca bu bilgisayarda",
       "hereDetail": "Hatırlatmalar burada çalar, telefonunda görünmez. Bir Google hesabı seçersen telefonunla aynı olur.",
       "inCalendar": "Takvim sekmesinde de göster",

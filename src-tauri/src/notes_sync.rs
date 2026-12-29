@@ -15,7 +15,7 @@ use serde_json::{Value, json};
 use tauri::{AppHandle, Manager};
 
 use crate::calendar::{date_of, parse_date, parse_moment};
-use crate::google::{self, Fail, Message};
+use crate::google::{self, Fail, Message, Service};
 use crate::notes::{self, All, Home, Keeper, Kept, Note, Problem, Repeat, weekday};
 use crate::{trace, web, win32};
 
@@ -736,7 +736,7 @@ fn round(app: &AppHandle, keeper: &Keeper, name: &dyn Fn() -> String) -> Result<
         let accounts = app.state::<google::Keeper>().accounts();
         match accounts.iter().find(|one| one.id == account) {
             Some(one) if one.ended => Err(Problem::Ended),
-            Some(one) if one.notes => Ok(()),
+            Some(one) if one.serves(Service::Notes) => Ok(()),
             _ => Err(Problem::Permission),
         }
     };

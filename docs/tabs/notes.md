@@ -216,8 +216,10 @@ zone. `wallOf` and `dateOf` in `state.ts` change it to a date and back.
 - Changes go both ways: a title, text or time changed on the phone, or a note deleted there, changes here too. An event added
   to the "Notes" calendar becomes a note. When a note was changed in both places, the last change stays.
 - A done note has a "✓" before its title in the calendar. After its 7 days, its files in Drive go to the bin.
-- Two more permissions are asked for, only of the account where the notes live: calendars the app made itself, and Drive files
-  it made itself. The accounts of the Calendar tab keep working without them. The user turns the Drive API on in their project.
+- The notes need two permissions: calendars the app made itself, and Drive files it made itself. Every account is asked for them when
+  it is connected, in either tab, so Connect here needs no second sign-in. Google asks again only for an account that has not
+  allowed them, such as one connected before 2026-12-29. The user turns the Drive API on in their project.
+- Connecting an account in the Calendar tab does not move the notes there. The user chooses where they live.
 - Google is read every 5 minutes and when the tab is shown; a change here goes 2 seconds later. After a failure it is tried again every minute.
 - When Drive is full, the notes that need no room there still go. The files go after all the notes, up to the first without room, and it is
   tried again at the next reading.

@@ -1,6 +1,7 @@
 import { JOIN_FROM_MS, canJoin, eventsOn, isBeyond, isOver, isSameDay, type Entry } from "../../calendar/state.ts";
 import { act, useCalendars } from "../../calendar/store.ts";
 import { accountName, hoursText, leftText } from "../../calendar/text.ts";
+import { serves } from "../../google/state.ts";
 import { askGoogle, useGoogle } from "../../google/store.ts";
 import { t, useLanguage } from "../../i18n/index.ts";
 import { clockDate, clockLongDay, clockLongWeekday } from "../../island/clock.ts";
@@ -51,7 +52,7 @@ function EventRow({ entry, now, onOpen, drag }: RowProps) {
 function Strip() {
   useLanguage();
   const { deleted, problem } = useCalendars();
-  const lost = useGoogle().accounts.find(({ ended }) => ended);
+  const lost = useGoogle().accounts.find((account) => !serves(account, "calendar"));
   if (deleted)
     return (
       <div className="strip">
@@ -65,7 +66,7 @@ function Strip() {
     return (
       <div className="strip" data-tone="warning">
         <span>{t("calendar.lost", { account: accountName(lost) })}</span>
-        <button type="button" onClick={() => askGoogle({ do: "add", address: lost.address })}>
+        <button type="button" onClick={() => askGoogle({ do: "add", address: lost.address, service: "calendar" })}>
           {t("calendar.reconnect")}
         </button>
       </div>

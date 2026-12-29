@@ -21,9 +21,10 @@ use tauri::{AppHandle, Emitter, Manager};
 
 use crate::calendar::{self, date_of, days_to};
 use crate::files::List;
+use crate::google::{self, Service};
 use crate::notes_sync::{Item, Place};
 use crate::shelf::Load;
-use crate::{google, trace, win32};
+use crate::{trace, win32};
 
 const DAY_MINUTES: i64 = 24 * 60;
 const SNOOZE: i64 = 10;
@@ -638,7 +639,7 @@ impl All {
         {
             self.kept.moving = None;
         }
-        if let Some(ready) = accounts.iter().find(|one| self.wanted.as_ref() == Some(&one.id) && one.notes && !one.ended) {
+        if let Some(ready) = accounts.iter().find(|one| self.wanted.as_ref() == Some(&one.id) && one.serves(Service::Notes)) {
             self.live(Some(ready.id.clone()));
         }
     }
@@ -894,10 +895,10 @@ impl Keeper {
             Action::Live { account: Some(account) } => {
                 let google = app.state::<google::Keeper>();
                 let Some(account) = google.accounts().into_iter().find(|one| one.id == *account) else { return };
-                if !account.notes || account.ended {
+                if !account.serves(Service::Notes) {
                     // Google asks first; `accounts_changed` goes on.
                     self.all().wanted = Some(account.id);
-                    return google.act(app, google::Action::Add { address: Some(account.address), notes: true }, done);
+                    return google.act(app, google::Action::Add { address: Some(account.address), service: Service::Notes }, done);
                 }
             }
             _ => {}

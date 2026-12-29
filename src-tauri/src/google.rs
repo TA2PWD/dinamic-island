@@ -1,6 +1,7 @@
 //! The user's Google accounts, for every tab that needs Google. Each user brings a Google project of their own
-//! (decision 038): its client ID and secret serve all of their accounts. The secret and each account's permission
-//! (refresh token) are kept in Windows Credential Manager. See docs/tabs/calendar.md.
+//! (decision 038): its client ID and secret serve all of their accounts. An account is connected once, for every
+//! `Service` (decision 058). The secret and each account's permission (refresh token) are kept in Windows
+//! Credential Manager. See docs/tabs/calendar.md.
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -21,21 +22,68 @@ const SIGN_IN: &str = "https://accounts.google.com/o/oauth2/v2/auth";
 const TOKEN: &str = "https://oauth2.googleapis.com/token";
 const REVOKE: &str = "https://oauth2.googleapis.com/revoke";
 const ME: &str = "https://openidconnect.googleapis.com/v1/userinfo";
-/// Without these nothing works; on Google's page the user can leave each of them out.
-const NEEDED: [&str; 2] =
-    ["https://www.googleapis.com/auth/calendar.events", "https://www.googleapis.com/auth/calendar.calendarlist.readonly"];
-/// Asked for only of the account where the notes live: calendars and files the island made itself.
-const NOTES: [&str; 2] = ["https://www.googleapis.com/auth/calendar.app.created", "https://www.googleapis.com/auth/drive.file"];
 const CLIENT_SECRET: &str = "Dinamic Island/Google";
 
 fn secret_of(account: &str) -> String {
     format!("{CLIENT_SECRET}/{account}")
 }
 
+/// A part of the island that uses the accounts. A new one is added here and to `ALL`, and to `Service` in
+/// src/google/state.ts: from then on every sign-in asks for what it needs, and the setup turns its APIs on.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Service {
+    Calendar,
+    Notes,
+}
+
+impl Service {
+    const ALL: [Self; 2] = [Self::Calendar, Self::Notes];
+
+    /// It works only with all of these; on Google's page the user can leave each of them out.
+    fn scopes(self) -> &'static [&'static str] {
+        match self {
+            Self::Calendar => {
+                &["https://www.googleapis.com/auth/calendar.events", "https://www.googleapis.com/auth/calendar.calendarlist.readonly"]
+            }
+            // Only calendars and files the island made itself.
+            Self::Notes => &["https://www.googleapis.com/auth/calendar.app.created", "https://www.googleapis.com/auth/drive.file"],
+        }
+    }
+
+    /// What has to be turned on in the user's project.
+    fn apis(self) -> &'static [&'static str] {
+        match self {
+            Self::Calendar => &[CALENDAR_API],
+            Self::Notes => &[CALENDAR_API, "drive.googleapis.com"],
+        }
+    }
+
+    /// Those that the permissions that came are enough for.
+    fn allowed_by(scope: &str) -> Vec<Self> {
+        let came = |needed: &&str| scope.split(' ').any(|one| one == *needed);
+        Self::ALL.into_iter().filter(|service| service.scopes().iter().all(came)).collect()
+    }
+}
+
+const CALENDAR_API: &str = "calendar-json.googleapis.com";
+
+/// What all the services need, each once.
+fn of_all(needs: fn(Service) -> &'static [&'static str]) -> Vec<&'static str> {
+    let mut all = Vec::new();
+    for need in Service::ALL.into_iter().flat_map(needs) {
+        if !all.contains(need) {
+            all.push(*need);
+        }
+    }
+    all
+}
+
 /// The pages of the three steps to a project; the same names as in src/google/state.ts.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum Page {
+    /// Turns on the APIs of every service at once.
     Api,
     Consent,
     Client,
@@ -43,12 +91,12 @@ pub enum Page {
 }
 
 impl Page {
-    fn address(self) -> &'static str {
+    fn address(self) -> String {
         match self {
-            Self::Api => "https://console.cloud.google.com/apis/library/calendar-json.googleapis.com",
-            Self::Drive => "https://console.cloud.google.com/apis/library/drive.googleapis.com",
-            Self::Consent => "https://console.cloud.google.com/auth/audience",
-            Self::Client => "https://console.cloud.google.com/auth/clients",
+            Self::Api => format!("https://console.cloud.google.com/flows/enableapi?apiid={}", of_all(Service::apis).join(",")),
+            Self::Drive => "https://console.cloud.google.com/apis/library/drive.googleapis.com".into(),
+            Self::Consent => "https://console.cloud.google.com/auth/audience".into(),
+            Self::Client => "https://console.cloud.google.com/auth/clients".into(),
         }
     }
 }
@@ -60,25 +108,50 @@ enum Problem {
     Refused,
     /// The client ID or its secret is not right.
     Client,
-    /// The user did not allow everything that is needed.
+    /// The user did not allow what the asking service needs.
     Partial,
     /// No answer, or one that could not be read.
     Service,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(from = "KeptAccount")]
 pub struct Account {
     /// Google's own number for it.
     pub id: String,
     pub address: String,
     /// Of a company or a school.
     pub work: bool,
-    /// The notes may live in it.
-    #[serde(default)]
-    pub notes: bool,
+    /// What the user allowed it for.
+    pub services: Vec<Service>,
     /// The permission has run out, or was taken back.
-    #[serde(skip_deserializing)]
     pub ended: bool,
+}
+
+impl Account {
+    /// Whether it can be asked for this now.
+    pub fn serves(&self, service: Service) -> bool {
+        !self.ended && self.services.contains(&service)
+    }
+}
+
+/// An account as the file has it. Whether it has ended is looked at anew at each start.
+#[derive(Deserialize)]
+struct KeptAccount {
+    id: String,
+    address: String,
+    work: bool,
+    services: Option<Vec<Service>>,
+    /// Written before there were services: the calendar was always allowed, and the notes when this says so.
+    #[serde(default)]
+    notes: bool,
+}
+
+impl From<KeptAccount> for Account {
+    fn from(KeptAccount { id, address, work, services, notes }: KeptAccount) -> Self {
+        let before = || if notes { vec![Service::Calendar, Service::Notes] } else { vec![Service::Calendar] };
+        Self { id, address, work, services: services.unwrap_or_else(before), ended: false }
+    }
 }
 
 /// Sent to the web side as `island://google`; the same as in src/google/state.ts.
@@ -116,9 +189,8 @@ pub enum Action {
     /// One more account, or a lost one again: `address` says which.
     Add {
         address: Option<String>,
-        /// The notes are to live in it.
-        #[serde(default)]
-        notes: bool,
+        /// Who asks. All are asked for, but without this one the account is of no use to the user now.
+        service: Service,
     },
     /// Stops waiting for the user.
     Cancel,
@@ -152,11 +224,9 @@ fn is_secret(text: &str) -> bool {
     !text.is_empty() && text.bytes().all(|byte| byte.is_ascii_graphic())
 }
 
-fn sign_in_address(client: &str, address: Option<&str>, notes: bool, ask: &Ask) -> String {
-    let mut scope = format!("openid email {}", NEEDED.join(" "));
-    if notes {
-        scope = format!("{scope} {}", NOTES.join(" "));
-    }
+/// Asks for every service at once, so that an account is connected only once.
+fn sign_in_address(client: &str, address: Option<&str>, ask: &Ask) -> String {
+    let scope = format!("openid email {}", of_all(Service::scopes).join(" "));
     let mut values = vec![
         ("client_id", client),
         ("response_type", "code"),
@@ -173,17 +243,12 @@ fn sign_in_address(client: &str, address: Option<&str>, notes: bool, ask: &Ask) 
     format!("{SIGN_IN}?{}", web::form(&values))
 }
 
-/// Whether the permissions that came include all of these.
-fn is_enough(scope: &str, needed: &[&str]) -> bool {
-    needed.iter().all(|needed| scope.split(' ').any(|one| one == *needed))
-}
-
-fn parse_account(me: &Value) -> Option<Account> {
+fn parse_account(me: &Value, services: Vec<Service>) -> Option<Account> {
     Some(Account {
         id: me["sub"].as_str().filter(|id| !id.is_empty() && id.bytes().all(|b| b.is_ascii_alphanumeric()))?.into(),
         address: me["email"].as_str()?.into(),
         work: me["hd"].is_string(),
-        notes: false,
+        services,
         ended: false,
     })
 }
@@ -291,7 +356,7 @@ impl Keeper {
     /// `done`: what the browser says after the sign-in.
     pub fn act(&self, app: &AppHandle, action: Action, done: String) {
         match action {
-            Action::OpenPage { page } => win32::open_address(page.address()),
+            Action::OpenPage { page } => win32::open_address(&page.address()),
             Action::Connect { client, secret } => {
                 let (client, secret) = (client.trim().to_string(), secret.trim().to_string());
                 let kept = is_client(&client) && is_secret(&secret) && {
@@ -303,9 +368,9 @@ impl Keeper {
                     return self.change(app, |google| google.problem = Some(Problem::Client));
                 }
                 self.change(app, |google| (google.client, google.ready) = (client, true));
-                self.start_adding(app, None, false, done);
+                self.start_adding(app, None, Service::Calendar, done);
             }
-            Action::Add { address, notes } => self.start_adding(app, address, notes, done),
+            Action::Add { address, service } => self.start_adding(app, address, service, done),
             Action::Cancel => {
                 self.turn.fetch_add(1, Ordering::Relaxed);
                 self.change(app, |google| (google.waiting, google.problem) = (false, None));
@@ -315,13 +380,13 @@ impl Keeper {
     }
 
     /// Waiting for the user must not hold up what comes next.
-    fn start_adding(&self, app: &AppHandle, address: Option<String>, notes: bool, done: String) {
+    fn start_adding(&self, app: &AppHandle, address: Option<String>, service: Service, done: String) {
         let turn = self.turn.fetch_add(1, Ordering::Relaxed) + 1;
         self.change(app, |google| (google.waiting, google.problem) = (true, None));
         let app = app.clone();
         thread::spawn(move || {
             let keeper = app.state::<Self>();
-            let result = keeper.add(&app, address.as_deref(), notes, turn, &done);
+            let result = keeper.add(&app, address.as_deref(), service, turn, &done);
             trace::mark("google", format_args!("sign-in {result:?}"));
             if keeper.turn.load(Ordering::Relaxed) == turn {
                 keeper.change(&app, |google| (google.waiting, google.problem) = (false, result.err()));
@@ -329,12 +394,10 @@ impl Keeper {
         });
     }
 
-    fn add(&self, app: &AppHandle, address: Option<&str>, notes: bool, turn: u32, done: &str) -> Result<(), Problem> {
-        let Google { client, accounts, .. } = self.google();
-        // Connected again, the account of the notes keeps its permissions.
-        let ask_notes = notes || accounts.iter().any(|known| known.notes && Some(&*known.address) == address);
+    fn add(&self, app: &AppHandle, address: Option<&str>, service: Service, turn: u32, done: &str) -> Result<(), Problem> {
+        let client = self.google().client;
         let stopped = || self.turn.load(Ordering::Relaxed) != turn;
-        let granted = sign_in::ask(|ask| sign_in_address(&client, address, ask_notes, &ask), done, stopped).map_err(|not| match not {
+        let granted = sign_in::ask(|ask| sign_in_address(&client, address, &ask), done, stopped).map_err(|not| match not {
             NotGranted::Refused => Problem::Refused,
             NotGranted::Failed => Problem::Service,
         })?;
@@ -344,14 +407,13 @@ impl Keeper {
             ("redirect_uri", &granted.redirect),
             ("code_verifier", &granted.verifier),
         ])?;
-        let has_notes = is_enough(&tokens.scope, &NOTES);
-        if !is_enough(&tokens.scope, &NEEDED) || (notes && !has_notes) {
+        let services = Service::allowed_by(&tokens.scope);
+        if !services.contains(&service) {
             return Err(Problem::Partial);
         }
         let refresh = tokens.refresh.ok_or(Problem::Service)?;
         let me = send(&tokens.access.token, "GET", ME).ok().filter(|answer| answer.status == 200).ok_or(Problem::Service)?;
-        let account = serde_json::from_slice(&me.body).ok().and_then(|me| parse_account(&me)).ok_or(Problem::Service)?;
-        let account = Account { notes: has_notes, ..account };
+        let account = serde_json::from_slice(&me.body).ok().and_then(|me| parse_account(&me, services)).ok_or(Problem::Service)?;
         let _alone = self.renewing.lock().unwrap();
         if stopped() {
             return Err(Problem::Refused);
@@ -532,28 +594,59 @@ mod tests {
     #[test]
     fn the_sign_in_page_asks_for_a_lasting_permission() {
         let ask = Ask { redirect: &sign_in::redirect(5000), challenge: "challenge", state: "state" };
-        let address = sign_in_address("abc", None, false, &ask);
+        let address = sign_in_address("abc", None, &ask);
         assert!(address.starts_with("https://accounts.google.com/o/oauth2/v2/auth?client_id=abc&response_type=code"));
         assert!(address.contains("code_challenge_method=S256&code_challenge=challenge&access_type=offline"));
         assert!(address.ends_with("prompt=consent%20select_account"));
-        assert!(sign_in_address("abc", Some("deniz@ornek.com"), false, &ask).ends_with("prompt=consent&login_hint=deniz%40ornek.com"));
-        // The files are asked for only when the notes are to live there.
-        assert!(!address.contains("drive.file"));
-        assert!(sign_in_address("abc", None, true, &ask).contains("drive.file"));
+        assert!(sign_in_address("abc", Some("deniz@ornek.com"), &ask).ends_with("prompt=consent&login_hint=deniz%40ornek.com"));
     }
 
     #[test]
-    fn every_permission_is_needed() {
-        assert!(is_enough(&format!("openid {} {}", NEEDED[1], NEEDED[0]), &NEEDED));
-        assert!(!is_enough(NEEDED[0], &NEEDED));
+    fn one_sign_in_asks_for_every_service() {
+        let ask = Ask { redirect: &sign_in::redirect(5000), challenge: "challenge", state: "state" };
+        let address = sign_in_address("abc", None, &ask);
+        for service in Service::ALL {
+            assert!(service.scopes().iter().all(|scope| address.contains(&web::form(&[("", scope)])[1..])));
+            assert!(service.apis().iter().all(|api| Page::Api.address().contains(api)));
+        }
+        // An API that two services need is turned on once.
+        assert_eq!(Page::Api.address().matches(CALENDAR_API).count(), 1);
+    }
+
+    #[test]
+    fn a_service_needs_all_of_its_permissions() {
+        let [calendar, notes] = Service::ALL.map(|service| service.scopes().join(" "));
+        assert_eq!(Service::allowed_by(&format!("openid {notes} {calendar}")), Service::ALL);
+        assert_eq!(Service::allowed_by(&format!("openid {calendar} {}", Service::Notes.scopes()[0])), [Service::Calendar]);
+        assert_eq!(Service::allowed_by(Service::Calendar.scopes()[0]), []);
+    }
+
+    #[test]
+    fn accounts_from_before_the_services() {
+        let read = |notes: Value| {
+            let kept = json!({ "id": "12", "address": "deniz@ornek.com", "work": false, "notes": notes });
+            serde_json::from_value::<Account>(kept).unwrap()
+        };
+        assert_eq!(read(json!(true)).services, Service::ALL);
+        assert_eq!(read(json!(false)).services, [Service::Calendar]);
+        // Written and read again, it stays the same.
+        let account = read(json!(true));
+        assert_eq!(serde_json::from_value::<Account>(serde_json::to_value(&account).unwrap()).unwrap(), account);
+    }
+
+    #[test]
+    fn an_ended_account_serves_nothing() {
+        let account = parse_account(&json!({ "sub": "12", "email": "deniz@ornek.com" }), vec![Service::Calendar]).unwrap();
+        assert!(account.serves(Service::Calendar) && !account.serves(Service::Notes));
+        assert!(!Account { ended: true, ..account }.serves(Service::Calendar));
     }
 
     #[test]
     fn whose_account_it_is() {
-        let work = parse_account(&json!({ "sub": "12", "email": "deniz@sirket.com", "hd": "sirket.com" })).unwrap();
+        let work = parse_account(&json!({ "sub": "12", "email": "deniz@sirket.com", "hd": "sirket.com" }), vec![]).unwrap();
         assert!(work.work && work.id == "12");
-        assert!(!parse_account(&json!({ "sub": "13", "email": "deniz@ornek.com" })).unwrap().work);
-        assert_eq!(parse_account(&json!({ "sub": "1/3", "email": "deniz@ornek.com" })), None);
+        assert!(!parse_account(&json!({ "sub": "13", "email": "deniz@ornek.com" }), vec![]).unwrap().work);
+        assert_eq!(parse_account(&json!({ "sub": "1/3", "email": "deniz@ornek.com" }), vec![]), None);
     }
 
     #[test]
@@ -569,7 +662,7 @@ mod tests {
 
     #[test]
     fn no_secret_is_in_the_file() {
-        let account = Account { id: "12".into(), address: "deniz@ornek.com".into(), work: false, notes: false, ended: true };
+        let account = Account { id: "12".into(), address: "deniz@ornek.com".into(), work: false, services: vec![Service::Notes], ended: true };
         let text = serde_json::to_string(&Kept { client: "abc".into(), accounts: vec![account] }).unwrap();
         assert!(!text.contains("secret") && !text.contains("token"));
         // Whether the permission is there is looked at anew at each start.

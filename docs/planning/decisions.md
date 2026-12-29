@@ -665,3 +665,15 @@ Decisions taken before this file existed carry the date it was written, 2026-12-
   user choose which monitor it is on, and whether it is on more than one.
 - **Reason:** Windows already has this choice, so it works for everyone without a setting of our own. That it stayed behind was a bug, not this rule.
 - **See:** [window.md](../systems/window.md#placing-it), [settings.md](../tabs/settings.md#open-questions)
+
+## 058: A Google account is connected once, for everything
+
+- **Date:** 2026-12-29
+- **Situation:** Calendar and Notes shared the list of accounts, but the notes asked for a second sign-in with permissions of their own (issue #7). Adding the
+  account of the notes again in the Calendar tab took those permissions away.
+- **Decision:** Every sign-in asks for what all parts of the island need. They are listed in one place, `Service` in `google.rs`, and a later part such as Drive is
+  added there. What the user leaves out on Google's page only stops the part that needs it. The notes still go to Google only when the user chooses an account for
+  them. YouTube Music keeps its own sign-in.
+- **Reason:** One sign-in is what the user expects. The price: Google's page also asks for the notes' two permissions when only the calendar is wanted; they
+  reach only what the island made itself. YouTube Music lives by the session of its page, which a permission for Google's API does not open.
+- **See:** [calendar.md](../tabs/calendar.md#the-connection), [notes.md](../tabs/notes.md#in-google)

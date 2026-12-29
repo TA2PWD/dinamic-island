@@ -1,14 +1,15 @@
 # Connecting Google
 
-The Calendar tab works without this: your events are then kept only on this computer. Connecting shows the events of your
-Google calendars and lets you add, change and delete them. It takes about ten minutes, once.
+The Calendar and Notes tabs work without this: your events and notes are then kept only on this computer. Connecting shows the
+events of your Google calendars and lets you add, change and delete them, and your notes can be on your phone too. One connection
+is for both tabs. It takes about ten minutes, once.
 
 The island has no access of its own to Google: you make a small project under your own account, and only you use it. It
 costs nothing. Google changes the wording of its pages now and then, so a button may have a slightly different name.
 
 1. In the island, open **Calendar** and press **Connect to Google**. The steps appear.
 2. **The project.** Press **Open the page** in the first row. Sign in with your Google account, make a new project if you are
-   asked to (the name can be anything), and press **Enable** on the page of the Google Calendar API.
+   asked to (the name can be anything), and turn on the two APIs it names: Google Calendar and Google Drive.
 3. **The audience.** Press **Open the page** in the second row. The first time, Google asks for a name for the app and your
    e-mail address. Choose **External** as the audience. Then, under **Test users**, press **Add users** and add the address
    of every account you want to connect.
@@ -23,13 +24,15 @@ Another account needs its address under **Test users** (step 3), if it is not th
 
 ## For the Notes tab
 
-Notes can live in one of your accounts, so that they are on your phone too. They need one thing more:
+Notes can live in one of your accounts, so that they are on your phone too. Open **Notes**, press the round button at the top
+right, choose the account and press **Connect**. The island can only reach the calendar and the Drive folder that it makes itself.
 
-1. Turn on the **Google Drive API** in the same project: open
-   [its page](https://console.cloud.google.com/apis/library/drive.googleapis.com), check that your project is chosen at the top,
-   and press **Enable**.
-2. In the island, open **Notes**, press the round button at the top right, choose the account and press **Connect**. Google asks
-   again; tick every permission. The island can only reach the calendar and the Drive folder that it makes itself.
+If you connected Google before the two tabs shared one connection, two things are asked for once:
+
+- Google opens again when you press **Connect**; tick every permission.
+- The **Google Drive API** has to be on in the same project: open
+  [its page](https://console.cloud.google.com/apis/library/drive.googleapis.com), check that your project is chosen at the top,
+  and press **Enable**.
 
 ## Connecting again every seven days
 
@@ -47,7 +50,7 @@ A company or a school may forbid apps it does not know. Then its administrator h
 - The client ID and the addresses of your accounts are in the island's folder on your computer, and so are the events that
   were read last, so that they show without internet.
 - The client secret and the permission of each account are in Windows Credential Manager, under `Dinamic Island/Google`.
-- **Remove**, in an account's calendars, deletes its permission here and takes it back at Google. Your events stay in Google.
+- **Remove**, in an account's calendars, deletes its permission here and takes it back at Google, for the Notes tab too. Your events and notes stay in Google; the notes are on this computer as well.
 
 ## When it does not work
 
@@ -57,6 +60,6 @@ A company or a school may forbid apps it does not know. Then its administrator h
 | Google's page says "Error 403: access_denied", and that the app is being tested | The account is not a test user of your project. Add its address under **Test users**, as in step 3, and connect again |
 | Tick every permission | Connect again, and tick all the boxes on Google's page |
 | The Calendar API is off in your project | Do step 2 again, in the same project as the client |
-| The Drive API is off in your Google project | Do step 1 of "For the Notes tab", in the same project as the client |
+| The Drive API is off in your Google project | Turn it on as in "For the Notes tab", in the same project as the client |
 | The account lost its connection | Press **Reconnect**. While the project is in "Testing", this happens every seven days |
 | Google could not be reached | Check the internet connection. The island tries again every minute |

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { accountName, syncedText } from "../../calendar/text.ts";
-import { letterOf, type Account } from "../../google/state.ts";
+import { letterOf, serves, type Account } from "../../google/state.ts";
 import { askGoogle, useGoogle } from "../../google/store.ts";
 import { t, useLanguage } from "../../i18n/index.ts";
 import { useNow } from "../../island/useNow.ts";
@@ -73,6 +73,10 @@ export function Place({ onBack }: { onBack: () => void }) {
   const lost = home && !other && !moving && !google.waiting && problem !== "service" ? problem : null;
   const helps = lost !== null && lost !== "full";
 
+  let first: "firstWork" | "ready" | "privacy" = "privacy";
+  if (account?.work) first = "firstWork";
+  else if (account && serves(account, "notes")) first = "ready";
+
   let side;
   if (google.waiting) {
     side = (
@@ -138,7 +142,7 @@ export function Place({ onBack }: { onBack: () => void }) {
               <SwitchRow label={t("notes.place.inCalendar")} on={home.in_calendar} onChange={(on) => act({ do: "in-calendar", on })} />
             ) : (
               <p className="foot" data-tone={google.problem ? "error" : undefined}>
-                {google.problem ? t(`google.problem.${google.problem}`) : t(account.work ? "notes.place.firstWork" : "notes.place.privacy")}
+                {google.problem ? t(`google.problem.${google.problem}`) : t(`notes.place.${first}`)}
               </p>
             )}
           </div>
@@ -162,7 +166,7 @@ export function Place({ onBack }: { onBack: () => void }) {
           <Button
             primary
             data-comes
-            onClick={() => (lost === "turned-off" ? askGoogle({ do: "open-page", page: "drive" }) : askGoogle({ do: "add", address: account.address, notes: true }))}
+            onClick={() => (lost === "turned-off" ? askGoogle({ do: "open-page", page: "drive" }) : askGoogle({ do: "add", address: account.address, service: "notes" }))}
           >
             {t(lost === "turned-off" ? "notes.place.openDrive" : "notes.place.reconnect")}
           </Button>
@@ -180,7 +184,7 @@ export function Place({ onBack }: { onBack: () => void }) {
             name={t("notes.place.add")}
             detail={t("notes.place.addDetail")}
             // The steps to a Google project are in the Calendar tab.
-            onClick={() => (google.ready ? askGoogle({ do: "add", address: null, notes: true }) : openTab("calendar"))}
+            onClick={() => (google.ready ? askGoogle({ do: "add", address: null, service: "notes" }) : openTab("calendar"))}
           />
         </div>
         {/* Slides the way the choice moved in the list. */}

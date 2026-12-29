@@ -119,10 +119,10 @@ The password is never typed on the island; permission is given on Google's page 
 | State | What shows |
 |---|---|
 | Not connected | Shown on the first open. It explains that connecting keeps the events the same as on the phone, and that the tab also works without connecting, with the events kept only on this computer. Buttons: Connect to Google, and Continue without an account |
-| Waiting for approval | Until permission is given in the browser: a spinner, a line asking the user to choose the account on Google's page, and that the tab opens by itself when it is done. A Cancel button |
+| Waiting for approval | Until permission is given in the browser: a spinner, a line asking the user to choose the account on Google's page, and that Calendar and Notes are connected together. A Cancel button |
 | Connection lost | A warning dot shows only on the lost account's letter. A warning row names the account, with a Reconnect button |
 | An account's calendars | The account with a Remove button, then each calendar with its colour and a switch. Calendars are turned on and off one by one |
-| Removing an account | It asks first. The question says the events stay in Google and only stop showing on this computer. Cancel and Remove buttons |
+| Removing an account | It asks first. The question says the events stay in Google and only stop showing on this computer; for the account where the notes live, also that the notes are only on this computer from then on. Cancel and Remove buttons |
 
 ## Parts
 
@@ -149,10 +149,21 @@ With them are the tab's icons: plus, and computer (for the events of this comput
   `Dinamic Island/Google`.
 - Signing in is Google's page in the browser, with PKCE. Its answer comes to a port of this computer that is open only
   meanwhile.
-- The permissions asked for: the address of the account, reading the list of calendars, and reading and changing events. The
-  account where the notes live is asked for two more; see [notes.md](notes.md#in-google). Its "Notes" calendar shows here only
+- An account is connected once, for every part of the island that uses Google
+  ([decision 058](../planning/decisions.md#058-a-google-account-is-connected-once-for-everything)). The permissions asked for: the
+  address of the account, reading the list of calendars, reading and changing events, and two for the notes; see
+  [notes.md](notes.md#in-google). What the user leaves out on Google's page only stops the part that needs it. YouTube Music is not
+  among them: it has a sign-in of its own. The "Notes" calendar of the account where the notes live shows here only
   when the Notes tab says so, and never reminds from here.
 - Removing an account takes the permission back at Google too, and deletes what was kept of it here.
+
+### Adding a part that uses Google
+
+1. Add it to `Service` and `ALL` in [`google.rs`](../../src-tauri/src/google.rs), with the permissions and the APIs it needs, and to
+   `Service` in [`state.ts`](../../src/google/state.ts). The sign-in and the first step of the setup then ask for them too.
+2. Ask `account.serves(Service::…)` before using an account. One connected earlier did not allow the new part yet: offer to connect
+   it again, with `add` and the part as `service`.
+3. Tell it of changed accounts, in `google::Keeper::new` in [`lib.rs`](../../src-tauri/src/lib.rs).
 
 ### Syncing
 

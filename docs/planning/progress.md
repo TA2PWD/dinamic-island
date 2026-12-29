@@ -5,6 +5,8 @@ What was done, newest first. One heading per date, a short line for each thing d
 
 ## 2026-12-29
 
+- A Google account is connected once, for Calendar and Notes together, and a later tab joins with a line in `google.rs` (issue #7,
+  [decision 058](decisions.md#058-a-google-account-is-connected-once-for-everything)). The rules have tests; not yet tried with a real account.
 - The island goes back to the main monitor when Windows moves its window to another one. It was drawn on the laptop's screen but waited for the pointer on the
   external one, so it could not be opened ([window.md](../systems/window.md#placing-it)). Tried in a copy of the app by pushing its window to the other monitor;
   not yet by plugging a monitor in or out.

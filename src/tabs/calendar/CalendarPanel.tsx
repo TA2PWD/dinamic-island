@@ -92,7 +92,7 @@ export function CalendarPanel() {
 
   const back = () => setView(DAY);
   const add = (text = "") => setView({ kind: "form", form: newForm(calendars, day, text) });
-  const connect = () => (google.ready ? askGoogle({ do: "add", address: null }) : setView({ kind: "setup" }));
+  const connect = () => (google.ready ? askGoogle({ do: "add", address: null, service: "calendar" }) : setView({ kind: "setup" }));
   const select = (picked: Date) => {
     setMonth(picked);
     if (view.kind === "form") return setView({ kind: "form", form: { ...view.form, day: picked } });
