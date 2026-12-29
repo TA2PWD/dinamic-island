@@ -5,7 +5,7 @@ Figma file is organised, how to find a screen in it, how it maps to the code, an
 it. What the design looks like, its colours, type and motion, is in
 [design-language.md](design-language.md).
 
-- **File:** [Knoll](https://www.figma.com/design/E8yxhHnT8YtPdW48F7XLj6/Dinamic-Island)
+- **File:** [Knoll](https://www.figma.com/design/E8yxhHnT8YtPdW48F7XLj6/Knoll)
 - **File key:** `E8yxhHnT8YtPdW48F7XLj6`
 
 Inside the file, page, frame and layer names, labels and descriptions are in Turkish. The documents name

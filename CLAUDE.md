@@ -9,7 +9,7 @@ selected tab's content.
   the island (`src/`).
 - **Audience:** Built for the user, shared on GitHub, and used by friends on their own PCs.
 - **Design:** Every screen is designed in Figma first:
-  https://www.figma.com/design/E8yxhHnT8YtPdW48F7XLj6/Dinamic-Island (file key `E8yxhHnT8YtPdW48F7XLj6`)
+  https://www.figma.com/design/E8yxhHnT8YtPdW48F7XLj6/Knoll (file key `E8yxhHnT8YtPdW48F7XLj6`)
 
 Commands are in `README.md`. Everything else is in `docs/`.
 
