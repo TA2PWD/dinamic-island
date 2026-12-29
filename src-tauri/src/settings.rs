@@ -40,18 +40,21 @@ pub struct Shortcuts {
     pub open: String,
     /// Opens it on the Clipboard tab, for pasting.
     pub clipboard: String,
+    /// Opens it on the Search tab, for typing.
+    pub search: String,
     /// Turns the microphone off and on, in every app.
     pub microphone: String,
 }
 
 /// Their names, in the order in which they are followed.
-pub const SHORTCUTS: [&str; 3] = ["open", "clipboard", "microphone"];
+pub const SHORTCUTS: [&str; 4] = ["open", "clipboard", "search", "microphone"];
 
 impl Shortcuts {
     pub fn get(&self, name: &str) -> Option<&str> {
         match name {
             "open" => Some(&self.open),
             "clipboard" => Some(&self.clipboard),
+            "search" => Some(&self.search),
             "microphone" => Some(&self.microphone),
             _ => None,
         }
@@ -62,6 +65,7 @@ impl Shortcuts {
         match name {
             "open" => self.open = keys,
             "clipboard" => self.clipboard = keys,
+            "search" => self.search = keys,
             "microphone" => self.microphone = keys,
             _ => {}
         }
@@ -70,7 +74,7 @@ impl Shortcuts {
 
 impl Default for Shortcuts {
     fn default() -> Self {
-        Self { open: "Ctrl+Alt+Space".into(), clipboard: "Ctrl+Alt+P".into(), microphone: "Ctrl+Alt+M".into() }
+        Self { open: "Ctrl+Alt+Space".into(), clipboard: "Ctrl+Alt+P".into(), search: "Ctrl+Alt+F".into(), microphone: "Ctrl+Alt+M".into() }
     }
 }
 
@@ -214,7 +218,7 @@ mod tests {
             shortcuts.set(name, "F9".into());
             assert_eq!(shortcuts.get(name), Some("F9"));
         }
-        assert_eq!(shortcuts, Shortcuts { open: "F9".into(), clipboard: "F9".into(), microphone: "F9".into() });
+        assert_eq!(shortcuts, Shortcuts { open: "F9".into(), clipboard: "F9".into(), search: "F9".into(), microphone: "F9".into() });
         assert_eq!(shortcuts.get("other"), None);
     }
 

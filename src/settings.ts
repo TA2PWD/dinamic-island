@@ -25,7 +25,7 @@ export interface Settings {
   /** The kinds of events that are turned off. */
   eventsOff: string[];
   /** Followed by the Rust side, in every app. Written like "Ctrl+Alt+Space"; empty for none. */
-  shortcuts: { open: string; clipboard: string; microphone: string };
+  shortcuts: { open: string; clipboard: string; search: string; microphone: string };
   /** Followed by the Rust side: Windows starts the app when the user signs in. */
   startWithWindows: boolean;
 }
@@ -38,7 +38,7 @@ const DEFAULTS: Settings = {
   hour12: false,
   quiet: { on: false, from: "22:00", to: "08:00", whileFocusing: true },
   eventsOff: [],
-  shortcuts: { open: "Ctrl+Alt+Space", clipboard: "Ctrl+Alt+P", microphone: "Ctrl+Alt+M" },
+  shortcuts: { open: "Ctrl+Alt+Space", clipboard: "Ctrl+Alt+P", search: "Ctrl+Alt+F", microphone: "Ctrl+Alt+M" },
   startWithWindows: true,
 };
 

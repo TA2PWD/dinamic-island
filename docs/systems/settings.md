@@ -117,7 +117,7 @@ in `settings.rs` and `DEFAULTS` in `settings.ts`.
 | `hour12` | `true` or `false` | Web, `clockTime` | A clock of 12 hours instead of 24 |
 | `quiet` | `{ on, from, to, whileFocusing }` | Web, `isQuiet` | Quiet hours, as `"22:00"`; only important events show; see [events.md](events.md). `whileFocusing` makes a running focus round quiet too, even with `on` off |
 | `eventsOff` | List of event kinds | Web, the event queue | Events turned off; see [events.md](events.md) |
-| `shortcuts` | `{ open, clipboard, microphone }` | Rust, the shortcut thread | The shortcuts that open the island and its Clipboard tab, and turn the microphone off and on, as `"Ctrl+Alt+Space"`; empty for none; see [input.md](input.md) |
+| `shortcuts` | `{ open, clipboard, search, microphone }` | Rust, the shortcut thread | The shortcuts that open the island, its Clipboard tab and its Search tab, and turn the microphone off and on, as `"Ctrl+Alt+Space"`; empty for none; see [input.md](input.md) |
 | `startWithWindows` | `true` or `false` | Rust, `tray::keep_start` | Windows starts the app when the user signs in; only an installed copy. See [tray.md](tray.md#starting-with-the-computer) |
 
 Quiet hours start at `from` and end just before `to`. When `from` is later than `to`, they run past
@@ -158,7 +158,7 @@ browser than in the real app.
 
 ## Known gaps
 
-- There is no settings screen: apart from the Clipboard tab's shortcut, the user edits the file by hand.
+- There is no settings screen: apart from the shortcuts of the Clipboard and Search tabs, the user edits the file by hand.
 - A mistake made in the file while the app runs is not told to the user.
 - One wrong value sets the whole file aside, and every other setting goes back to its default until the
   user fixes it.

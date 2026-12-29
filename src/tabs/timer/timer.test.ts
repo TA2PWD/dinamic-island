@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { RULER } from "../../assets/theme/ruler.ts";
 import type { Timer } from "../../timers/state.ts";
 import { ROUNDS, linesAt, scaleForRunning, scaleForSetting, settleOn, step } from "./ruler.ts";
-import { isTooLong, readTime } from "./typed.ts";
+import { isTooLong, readTime } from "../../timers/typed.ts";
 import { frontOf } from "./view.ts";
 
 const NOW = new Date(2026, 11, 21, 20, 10, 30);

@@ -81,7 +81,7 @@ export const GLIDE_MS = 450;
 /** One thing giving way to another in its place, such as a day of the calendar to the next (`Swap`). `step`: how far they slide, in pixels. */
 export const SWAP = { ms: 220, outMs: 140, step: 16 } as const;
 
-/** What the Sound tab says giving way to what it says next (`Swap`), in its place. `waitMs`: the old one goes first. */
+/** What the Sound tab says giving way to what it says next (`Swap`), in its place; and the empty Search tab to what is found. `waitMs`: the old one goes first. */
 export const WORDS = { ms: 180, outMs: 90, waitMs: 90, step: 0 } as const;
 
 /** The volumes going down in a meeting and up after it, with `--motion-sound-curve`. */
@@ -112,6 +112,13 @@ export const TOOLS = {
   squareMs: 180,
   mendedMs: 1300,
 } as const;
+
+/**
+ * The Search tab after a letter, with `--motion-search-curve`: the rows take their new places in `rowsMs` (`useCardMoves`), those that no
+ * longer fit fade in `outMs`, and new ones come after `waitMs`. `card`: the best result giving way to another (`Swap`). `digitMs`: a
+ * digit of an answer being renewed.
+ */
+export const SEARCH = { rowsMs: 160, outMs: 90, waitMs: 60, card: { ms: 100, outMs: 60, waitMs: 60 }, digitMs: 180 } as const;
 
 /** The cards of a grid, or the rows of a list, taking new places (`useCardMoves`); one comes from this size and leaves to it. `step`: for one whose height is not known. `nextMs`: how long after the one before it, when they come one by one. */
 export const CARDS = { ms: 380, outMs: 140, small: "0.9", step: 88, nextMs: 45 } as const;

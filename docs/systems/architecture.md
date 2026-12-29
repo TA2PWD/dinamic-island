@@ -65,6 +65,8 @@ with CSS. Rust does not know the island's shapes; it only knows the boxes the we
 | [`src-tauri/src/space.rs`](../../src-tauri/src/space.rs) | What can be deleted from the disk | [system.md](../tabs/system.md#what-can-be-deleted) |
 | [`src-tauri/src/sound.rs`](../../src-tauri/src/sound.rs) | The devices of sound, the microphone and the volume of every app, meetings, and what is told of them | [sound.md](../tabs/sound.md) |
 | [`src-tauri/src/tools.rs`](../../src-tauri/src/tools.rs) | The choices of the Tools tab, its QR codes, and the address of the computer on its network | [tools.md](../tabs/tools.md) |
+| [`src-tauri/src/search.rs`](../../src-tauri/src/search.rs) | The apps, the files opened last, the rates of money and the small jobs of the Search tab | [search.md](../tabs/search.md) |
+| [`src-tauri/src/index.rs`](../../src-tauri/src/index.rs) | The names of the files on the disk, and finding one among them | [search.md](../tabs/search.md#the-index-of-files) |
 | [`src-tauri/src/files.rs`](../../src-tauri/src/files.rs) | Replacing a file in one step, and the sealed lists of the notes, the clipboard and the shelf | [settings.md](settings.md#writing), [Sealed lists](#sealed-lists) |
 | [`src-tauri/src/settings.rs`](../../src-tauri/src/settings.rs) | The settings file | [settings.md](settings.md) |
 | [`src-tauri/src/old_name.rs`](../../src-tauri/src/old_name.rs) | Copies what the app had while it was called Dinamic Island | [settings.md](settings.md#the-move-from-dinamic-island) |
@@ -89,6 +91,8 @@ with CSS. Rust does not know the island's shapes; it only knows the boxes the we
 | [`src/github/`](../../src/github/) | GitHub as the web side reads it | [github.md](../tabs/github.md) |
 | [`src/repos/`](../../src/repos/) | The repos on the computer as the web side reads them | [github.md](../tabs/github.md#the-computer) |
 | [`src/clipboard/`](../../src/clipboard/) | The copies as the web side reads them | [clipboard.md](../tabs/clipboard.md) |
+| [`src/search/`](../../src/search/) | What a typed text means, what fits it, and what the computer finds | [search.md](../tabs/search.md) |
+| [`src/fold.ts`](../../src/fold.ts) | Comparing texts without capitals and accents, for every search | This document |
 | [`src/paste.ts`](../../src/paste.ts) | Pasting, from the web side | [input.md](input.md#pasting) |
 | [`src/shortcuts/`](../../src/shortcuts/) | A tab's own shortcut, and the screen that changes one | [input.md](input.md#the-shortcuts) |
 | [`src/weather/`](../../src/weather/) | The weather as the web side reads it | [weather.md](../tabs/weather.md) |
@@ -135,6 +139,8 @@ with CSS. Rust does not know the island's shapes; it only knows the boxes the we
    | System | `system::follow` | Reads the load every second while its tab is seen, every 3 s for the notch, else every 5 s |
    | Sound | `sound::follow` | Looks every second while its tab is seen, else every 2 s, and then only at who uses the microphone; at once when Windows tells of a device or the user does something. While the microphone is tried, a thread of its own reads its level every 50 ms |
    | Clipboard | `win32::follow_clipboard` | Waits for Windows to tell of something new on the clipboard |
+   | Search | `search::follow` | Rests until the Search tab is shown; then reads the Start menu, the open windows and what was opened last |
+   | Names of files | `search::keep_index` | Reads the disk once, then takes up what Windows tells of; one more thread per disk (`win32::follow_names`) waits for that |
    | Lock keys | `signals::follow_keys` | Looks every `KEYS_EVERY` (100 ms) |
 
 3. The web side starts in `main.tsx`: it asks for the settings, the status, the timers, the weather, the computer's load, its sound, the choices of the tools, the music, Spotify, YouTube Music, the calendar, the Google accounts and the language of Windows, then draws
@@ -201,6 +207,10 @@ The web side calls Rust through commands; Rust tells the web side through events
 | Web → Rust | `act_on_clipboard` | One `Action`, such as pin or delete | The user does something in the Clipboard tab |
 | Web → Rust | `clipboard_picture`, `missing_copies` | The small picture of a copy as bytes; the copies whose files are gone | A picture is drawn; the tab is shown or the copies change |
 | Web → Rust | `copy_pages`, `copy_text` | The number of pages of a copied PDF; the text in a copied picture | The large preview of a PDF; Turn into text |
+| Web → Rust | `search` | The apps opened most, what was opened last, how far the first reading of the disk is, and the rates | Before the first drawing, and again after listening to `island://search` |
+| Web → Rust | `act_on_search` | One `Action`, such as open or power | The Search tab is shown; the user does something in it |
+| Web → Rust | `find_on_computer` | A text, and whether apps, files or both; the answer is what fits | Every letter typed in the Search tab |
+| Web → Rust | `app_icon`, `brightness` | The icon of an app as PNG bytes, empty without one; the brightness in percent, `null` when it cannot be turned | An app is drawn; a command about the brightness is typed |
 | Web → Rust | `paste_target`, `paste_copy`, `paste_text` | The window a paste would go to; a paste, which tells whether it was only copied | The tab is opened with its shortcut; the user pastes |
 | Web → Rust | `drag_copy` | A copy the pointer carries out of the island | The user drags a card |
 | Web → Rust | `shelf` | The things on the shelf and the tab's choices | Before the first drawing, and again after listening to `island://shelf` |
@@ -232,6 +242,7 @@ The web side calls Rust through commands; Rust tells the web side through events
 | Rust → Web | `island://github` | The same as the command `github` | Whenever it changes; before the event that tells of it |
 | Rust → Web | `island://repos` | The same as the command `repos` | Whenever it changes; before the event that tells of it |
 | Rust → Web | `island://clipboard` | The same as the command `clipboard` | Whenever it changes |
+| Rust → Web | `island://search` | The same as the command `search` | Whenever it changes |
 | Rust → Web | `island://shortcut` | The name of a tab | That tab's own shortcut is pressed |
 | Rust → Web | `island://batteries` | The batteries | Whenever they change |
 | Rust → Web | `island://event` | One event from the computer, a timer, the weather, the system, the sound, the calendar or the music | When something changes |
@@ -310,7 +321,7 @@ events set `pointer`, and `Ctrl+Alt+Space` toggles `keyboard`. The settings are 
 - **Rust knows boxes, not shapes.** The web side reports what it draws with `set_regions`; Rust tests the
   pointer against those boxes and nothing else. Outside the window, nothing counts as hit.
 - **Windows API calls only in `win32.rs`.** Rules live in Rust files without Windows calls, so they can
-  be tested: `geometry.rs`, `visibility.rs`, `on_top.rs`, `keyboard.rs`, `shortcuts.rs`, `settings.rs`, `batteries.rs`, `timers.rs`, `weather.rs`, `system.rs`, `apps.rs`, `space.rs`, `sound.rs`, `tools.rs`, `music.rs`, `lyrics.rs`, `playlists.rs`, `spotify.rs`, `youtube.rs`, `sign_in.rs`, `google.rs`, `calendar.rs`, `notes.rs`, `notes_sync.rs`, `clipboard.rs`, `shelf.rs`, `formats.rs`, `web.rs`, `tray.rs`, `menu.rs`, `losses.rs`,
+  be tested: `geometry.rs`, `visibility.rs`, `on_top.rs`, `keyboard.rs`, `shortcuts.rs`, `settings.rs`, `batteries.rs`, `timers.rs`, `weather.rs`, `system.rs`, `apps.rs`, `space.rs`, `sound.rs`, `tools.rs`, `music.rs`, `lyrics.rs`, `playlists.rs`, `spotify.rs`, `youtube.rs`, `sign_in.rs`, `google.rs`, `calendar.rs`, `notes.rs`, `notes_sync.rs`, `clipboard.rs`, `shelf.rs`, `search.rs`, `index.rs`, `formats.rs`, `web.rs`, `tray.rs`, `menu.rs`, `losses.rs`,
   and `events` in `signals.rs`. `window.rs` ties them to Windows.
 - **The island never takes the keyboard by itself.** See [input.md](input.md).
 - **Fixed dev port.** Vite serves on port 1430, which `devUrl` in `tauri.conf.json` points to.
@@ -342,6 +353,8 @@ These exist in both halves and must change together.
 | GitHub: the account, the lists, what can be done with them, and why something failed | `Shown`, `Action`, `Ask`, `Problem` in `github.rs`, `Pull`, `Issue`, `Mention`, `Run`, `Repo`, `Broken`, `Scope`, `Fail` in `github_api.rs` | The same names, and `Github`, in `src/github/state.ts` |
 | The repos on the computer, what can be done with them, and why something failed | `Shown`, `Detail`, `Action`, `Ask` in `repos.rs`, `Change`, `Branch`, `Why` in `git.rs`, `Script` in `scripts.rs` | `Repos`, `Detail`, `Action`, `Ask`, `Change`, `Branch`, `Why`, `Script` in `src/repos/state.ts` |
 | Copies and what can be done with them | `Shown`, `Copy`, `Choices`, `Action` in `clipboard.rs` | `Clipboard`, `Copy`, `Choices`, `Action` in `src/clipboard/state.ts` |
+| What the Search tab asks the computer | `Shown`, `App`, `Rates`, `Item`, `Results`, `Which`, `Action` in `search.rs` | `Search`, `App`, `Rates`, `Item`, `Results`, `Which`, `SearchAction` in `src/search/state.ts` |
+| How well a name fits, and letters without accents | `rank` and `fold` in `index.rs` | `rankOf` in `src/search/rank.ts`, `fold` in `src/fold.ts` |
 | Google accounts | `Google`, `Service`, `Action`, `Page` in `google.rs` | `Google`, `Service`, `GoogleAction` in `src/google/state.ts` |
 | Batteries | `Batteries`, `Action` in `batteries.rs` | `Batteries`, `Action` in `src/batteries/state.ts` |
 | Low battery limit | `Battery::alarm` in `signals.rs` | `LOW` in `src/batteries/state.ts` |

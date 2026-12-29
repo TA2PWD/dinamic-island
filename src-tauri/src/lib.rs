@@ -21,6 +21,7 @@ mod github;
 mod github_api;
 mod google;
 mod hook;
+mod index;
 mod keyboard;
 mod losses;
 mod lyrics;
@@ -34,6 +35,7 @@ mod paste;
 mod playlists;
 mod repos;
 mod scripts;
+mod search;
 mod settings;
 mod shelf;
 mod shortcuts;
@@ -705,6 +707,35 @@ fn act_on_weather(action: weather::Action, app: AppHandle) {
     app.state::<weather::Keeper>().act(&app, action);
 }
 
+#[tauri::command]
+fn search(keeper: State<search::Keeper>) -> search::Shown {
+    keeper.shown()
+}
+
+/// Off the main thread: it writes a file, or waits for the internet.
+#[tauri::command(async)]
+fn act_on_search(action: search::Action, app: AppHandle) {
+    app.state::<search::Keeper>().act(&app, action);
+}
+
+/// Off the main thread: it goes through the names of all files.
+#[tauri::command(async)]
+fn find_on_computer(text: String, which: search::Which, app: AppHandle) -> search::Results {
+    app.state::<search::Keeper>().find(&text, which)
+}
+
+/// The icon of an app of the Start menu; empty when it has none. Off the main thread: Windows may take a while for the first ones.
+#[tauri::command(async)]
+fn app_icon(id: String, app: AppHandle) -> Response {
+    Response::new(app.state::<search::Keeper>().icon(&id).unwrap_or_default())
+}
+
+/// How bright the computer's own screen is, in percent; `None` when it cannot be turned.
+#[tauri::command(async)]
+fn brightness() -> Option<u8> {
+    win32::brightness()
+}
+
 /// Off the main thread: it waits for the internet.
 #[tauri::command(async)]
 fn search_places(text: String, island: State<Island>) -> Option<Vec<weather::Found>> {
@@ -847,6 +878,7 @@ pub fn run() {
             act_on_google,
             act_on_music,
             act_on_notes,
+            act_on_search,
             act_on_shelf,
             act_on_spotify,
             act_on_sound,
@@ -857,7 +889,9 @@ pub fn run() {
             act_on_weather,
             act_on_youtube,
             announce,
+            app_icon,
             batteries,
+            brightness,
             calendar,
             change_shortcut,
             claude,
@@ -874,6 +908,7 @@ pub fn run() {
             copy_text,
             drag_copy,
             drag_shelved,
+            find_on_computer,
             find_shelved,
             github,
             github_labels,
@@ -900,6 +935,7 @@ pub fn run() {
             save_event,
             save_note,
             save_tag,
+            search,
             search_places,
             repo_detail,
             repos,
@@ -968,6 +1004,8 @@ pub fn run() {
             let (youtube_wake, youtube_wakes) = mpsc::channel();
             app.manage(youtube::Keeper::new(app.path().app_local_data_dir()?, youtube_wake));
             app.manage(batteries::Keeper::new());
+            let (search_wake, search_wakes) = mpsc::channel();
+            app.manage(search::Keeper::new(app.path().app_local_data_dir()?, search_wake));
             app.manage(claude::Keeper::new(app.path().app_local_data_dir()?));
             app.manage(clipboard::Keeper::new(&app.path().app_local_data_dir()?));
             app.manage(shelf::Keeper::new(&app.path().app_local_data_dir()?));
@@ -1067,6 +1105,10 @@ pub fn run() {
             thread::spawn(move || system::follow(&measuring, &system_wakes));
             let hearing = app.clone();
             thread::spawn(move || sound::follow(&hearing, &sound_wakes));
+            let searching = app.clone();
+            thread::spawn(move || search::follow(&searching, &search_wakes));
+            let indexing = app.clone();
+            thread::spawn(move || search::keep_index(&indexing));
             let playing = app.clone();
             thread::spawn(move || music::follow(playing, music_wakes));
             let singing = app.clone();

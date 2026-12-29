@@ -5,6 +5,9 @@ What was done, newest first. One heading per date, a short line for each thing d
 
 ## 2026-12-30
 
+- The Search tab: apps, files, notes, copies, events and the settings of Windows from one field; sums, units and money; timers, notes and commands
+  ([search.md](../tabs/search.md)). The names of the files are kept by the island itself ([decision 065](decisions.md#065-search-keeps-its-own-index-of-files)). The question before
+  shutting down and the first reading were drawn first, and translation was dropped. Compared with Figma in a browser with made-up data; not in the app yet.
 - The Tools tab with its motion: a pasted text is recognised as JSON, a JWT, a link, a timestamp, Base64, URL-encoded text or plain text and shown by its tool; JSON is
   mended where nothing has to be guessed; patterns are tried in a worker; ids, passwords and keys are made; a link becomes a QR code ([tools.md](../tabs/tools.md)). Ten screens and the
   copied state of a row were drawn in Figma first. Tried in a copy of the app.

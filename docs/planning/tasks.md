@@ -6,7 +6,7 @@ are done; see [performance.md](performance.md) and [language.md](../systems/lang
 
 ## Tabs
 
-- [ ] The other tabs, one by one; Home, Music, Calendar, Timer, Notes, Clipboard, Shelf, Weather, System, Claude Code, GitHub, Sound and Tools are done. For each: everything open is discussed with the user, its document in
+- [ ] The other tabs, one by one; Home, Music, Calendar, Timer, Notes, Clipboard, Shelf, Weather, System, Claude Code, GitHub, Sound, Tools and Search are done. For each: everything open is discussed with the user, its document in
   [`docs/tabs/`](../tabs/) is updated, then it is written.
 - [ ] Claude Code: use what is not tried yet in the real app (the capsule when the work is done, Start, Resume, Copy, VS Code). Draw in Figma: the
   question's capsule, the output of a command, Details on a session's row. See [claude-code.md](../tabs/claude-code.md#to-try).
@@ -27,6 +27,7 @@ are done; see [performance.md](performance.md) and [language.md](../systems/lang
 - [ ] Sound: use what is not tried yet ([list](../tabs/sound.md#to-try)), and add its sizes as variables in Figma.
 - [ ] Tools: use what is not tried yet ([list](../tabs/tools.md#to-try)), draw what is
   [not in Figma](../tabs/tools.md#not-in-figma), and add its sizes as variables there.
+- [ ] Search: use what is not tried yet ([list](../tabs/search.md#to-try)), and add its sizes as variables in Figma.
 - [ ] Shelf: its sizes as variables in Figma.
 - [ ] Weather: its sizes as variables in Figma.
 

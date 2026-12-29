@@ -1,5 +1,7 @@
 /** What the Rust side tells about the copies, and what is read from it; the same shapes as in src-tauri/src/clipboard.rs. */
 
+import { fold } from "../fold.ts";
+
 export type Kind = "text" | "link" | "colour" | "image" | "file";
 
 export interface App {
@@ -66,10 +68,6 @@ export function filtered(copies: readonly Copy[], filter: Filter): Copy[] {
     return kind === filter || (kind === "colour" && filter === "text");
   });
 }
-
-/** Without capitals and accents, so that "kadikoy" finds "Kadıköy". */
-const fold = (text: string) =>
-  text.toLocaleLowerCase("tr").replaceAll("ı", "i").normalize("NFD").replace(/\p{M}/gu, "");
 
 /** Those in which every word is found. */
 export function searched(copies: readonly Copy[], wanted: string): Copy[] {

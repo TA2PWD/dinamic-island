@@ -1,4 +1,4 @@
-import { LONGEST } from "../../timers/state.ts";
+import { LONGEST } from "./state.ts";
 
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;

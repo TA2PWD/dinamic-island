@@ -2,7 +2,7 @@
 //! someone can see, keeping the island above them, where typing goes, shortcuts, the
 //! computer's own signals and its language, where the computer is, the players of music and their volume,
 //! requests to the internet, secrets, the clipboard, pictures, the computer's load and the programs that run, and a pipe
-//! that its own hooks call.
+//! that its own hooks call, the names on the disks, the apps of the Start menu, and the power and the brightness.
 
 use std::ffi::{OsString, c_void};
 use std::fs::File;
@@ -40,6 +40,7 @@ use windows::Win32::Devices::DeviceAndDriverInstallation::{
 };
 use windows::Win32::Devices::Properties::{DEVPKEY_Device_ContainerId, DEVPKEY_NAME, DEVPROPTYPE};
 use windows::Win32::Foundation::{
+    SIZE,
     COLORREF, CloseHandle, DEVPROPKEY, E_ACCESSDENIED, PROPERTYKEY, DRAGDROP_S_CANCEL, DRAGDROP_S_DROP, DRAGDROP_S_USEDEFAULTCURSORS, E_ABORT, E_FAIL, ERROR_ALREADY_EXISTS, ERROR_FILE_NOT_FOUND, GetLastError, ERROR_NOT_FOUND, ERROR_PIPE_CONNECTED, GlobalFree, HANDLE,
     HGLOBAL, HLOCAL, HWND, LPARAM, LRESULT, LocalFree, POINT, POINTL, RECT, S_OK, STATUS_INFO_LENGTH_MISMATCH, UNICODE_STRING, WAIT_OBJECT_0,
     WPARAM,
@@ -49,13 +50,16 @@ use windows::Win32::Graphics::Dwm::{DWMWA_CLOAKED, DwmGetWindowAttribute};
 use windows::Win32::Graphics::Dxgi::{CreateDXGIFactory1, DXGI_ADAPTER_FLAG_SOFTWARE, IDXGIFactory1};
 use windows::Win32::Graphics::Gdi::{
     BITMAPINFO, BITMAPINFOHEADER, CreateCompatibleDC, CreateDIBSection, DIB_RGB_COLORS, DeleteDC, DeleteObject, GdiFlush, GetDC, GetMonitorInfoW, HALFTONE,
-    MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromPoint, ReleaseDC, SRCCOPY, SelectObject, SetStretchBltMode, StretchBlt,
+    MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromPoint, ReleaseDC, SRCCOPY, SelectObject, SetStretchBltMode, StretchBlt, HPALETTE,
 };
 use windows::Win32::Graphics::Imaging::{
     CLSID_WICImagingFactory, GUID_ContainerFormatBmp, GUID_ContainerFormatPng, GUID_WICPixelFormat24bppBGR, GUID_WICPixelFormat32bppBGRA,
     IWICBitmapSource, IWICImagingFactory, WICBitmapCacheOnLoad, WICBitmapEncoderNoCache, WICBitmapInterpolationModeFant,
     WICBitmapTransformRotate90, WICBitmapTransformRotate180, WICBitmapTransformRotate270, WICConvertBitmapSource,
-    WICDecodeMetadataCacheOnDemand,
+    WICDecodeMetadataCacheOnDemand, WICBitmapUsePremultipliedAlpha,
+};
+use windows::Win32::Devices::Display::{
+    DISPLAY_BRIGHTNESS, DISPLAYPOLICY_AC, DISPLAYPOLICY_DC, IOCTL_VIDEO_QUERY_DISPLAY_BRIGHTNESS, IOCTL_VIDEO_SET_DISPLAY_BRIGHTNESS,
 };
 use windows::Win32::Media::Audio::Endpoints::{IAudioEndpointVolume, IAudioMeterInformation};
 use windows::Win32::Media::Audio::{
@@ -84,14 +88,19 @@ use windows::Win32::Security::Cryptography::{
     BCRYPT_SHA256_ALG_HANDLE, BCRYPT_USE_SYSTEM_PREFERRED_RNG, BCryptGenRandom, BCryptHash, CRYPT_INTEGER_BLOB, CRYPTPROTECT_UI_FORBIDDEN,
     CryptProtectData, CryptUnprotectData,
 };
-use windows::Win32::Security::{GetTokenInformation, TOKEN_ELEVATION, TOKEN_QUERY, TokenElevation};
+use windows::Win32::Security::{
+    AdjustTokenPrivileges, GetTokenInformation, LUID_AND_ATTRIBUTES, LookupPrivilegeValueW, SE_PRIVILEGE_ENABLED, SE_SHUTDOWN_NAME, TOKEN_ADJUST_PRIVILEGES,
+    TOKEN_ELEVATION, TOKEN_PRIVILEGES, TOKEN_QUERY, TokenElevation,
+};
 use windows::Win32::Storage::FileSystem::{
     COPYFILE_FLAGS, FILE_FLAG_FIRST_PIPE_INSTANCE, FILE_FLAGS_AND_ATTRIBUTES, PIPE_ACCESS_DUPLEX, COPYPROGRESSROUTINE_PROGRESS, CopyFileExW, FILE_NOTIFY_CHANGE_FILE_NAME, FILE_NOTIFY_CHANGE_LAST_WRITE,
     FindFirstChangeNotificationW, FindNextChangeNotification, LPPROGRESS_ROUTINE_CALLBACK_REASON, PROGRESS_CANCEL, PROGRESS_CONTINUE,
+    CreateFileW, FILE_FLAG_BACKUP_SEMANTICS, FILE_LIST_DIRECTORY, FILE_NOTIFY_CHANGE_DIR_NAME, FILE_SHARE_DELETE, FILE_SHARE_READ, FILE_SHARE_WRITE,
+    GetDriveTypeW, GetLogicalDrives, OPEN_EXISTING, ReadDirectoryChangesW,
     GetDiskFreeSpaceExW, GetFileVersionInfoSizeW, GetFileVersionInfoW, QueryDosDeviceW, VerQueryValueW,
 };
 use windows::Win32::Storage::Packaging::Appx::GetApplicationUserModelId;
-use windows::Win32::Storage::EnhancedStorage::PKEY_AppUserModel_ID;
+use windows::Win32::Storage::EnhancedStorage::{PKEY_AppUserModel_ID, PKEY_Link_Arguments, PKEY_Link_TargetParsingPath};
 use windows::Win32::System::Com::StructuredStorage::{PROPVARIANT, PropVariantToGUID};
 use windows::Win32::System::Com::{
     CLSCTX_ALL, STGM_READ, COINIT_APARTMENTTHREADED, COINIT_MULTITHREADED, CoCreateInstance, CoInitializeEx, CoTaskMemFree, DVASPECT_CONTENT, FORMATETC, IConnectionPoint,
@@ -120,16 +129,20 @@ use windows::Win32::System::Pipes::{
 };
 use windows::Win32::System::Power::{
     DEVICE_NOTIFY_SUBSCRIBE_PARAMETERS, GetSystemPowerStatus, PowerRegisterSuspendResumeNotification, PowerSettingRegisterNotification,
-    SYSTEM_POWER_STATUS,
+    SYSTEM_POWER_STATUS, SetSuspendState,
 };
 use windows::Win32::System::Registry::{
     HKEY_CURRENT_USER, REG_BINARY, REG_SZ, RRF_RT_REG_BINARY, RRF_RT_REG_SZ, RegDeleteKeyValueW, RegGetValueW, RegSetKeyValueW,
+};
+use windows::Win32::System::IO::DeviceIoControl;
+use windows::Win32::System::Shutdown::{
+    EWX_HYBRID_SHUTDOWN, EWX_REBOOT, EWX_SHUTDOWN, ExitWindowsEx, LockWorkStation, SHTDN_REASON_FLAG_PLANNED, SHTDN_REASON_MAJOR_OTHER,
 };
 use windows::Win32::System::SystemInformation::{GetLocalTime, GlobalMemoryStatusEx, MEMORYSTATUSEX};
 use windows::Win32::System::SystemServices::{GUID_ACDC_POWER_SOURCE, GUID_BATTERY_PERCENTAGE_REMAINING, MK_LBUTTON, MODIFIERKEYS_FLAGS};
 use windows::Win32::System::WinRT::RoGetActivationFactory;
 use windows::Win32::System::Threading::{
-    CreateMutexW, GetCurrentProcess, GetCurrentThreadId, GetProcessTimes, INFINITE, OpenProcess, OpenProcessToken, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
+    CreateMutexW, GetCurrentProcess, GetCurrentThread, GetCurrentThreadId, SetThreadPriority, THREAD_MODE_BACKGROUND_BEGIN, GetProcessTimes, INFINITE, OpenProcess, OpenProcessToken, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
     OpenMutexW, PROCESS_TERMINATE, QueryFullProcessImageNameW, SYNCHRONIZATION_SYNCHRONIZE, TerminateProcess, WaitForSingleObject,
 };
 use windows::Win32::UI::Accessibility::{HWINEVENTHOOK, SetWinEventHook};
@@ -144,7 +157,8 @@ use windows::Win32::UI::Shell::{
     ASSOCF_NONE, ASSOCSTR_EXECUTABLE, AssocIsDangerous, AssocQueryStringW, DragQueryFileW, HDROP, FOS_ALLOWMULTISELECT, FOS_FILEMUSTEXIST, FOS_FORCEFILESYSTEM, FOS_PICKFOLDERS, FILEOPENDIALOGOPTIONS, FileOpenDialog, IFileOpenDialog, IShellItem,
     FOF_ALLOWUNDO, FOF_NO_UI, FOFX_EARLYFAILURE, FOFX_RECYCLEONDELETE, FileOperation, IFileOperation, IFileOperationProgressSink, IFileOperationProgressSink_Impl,
     TSF_DELETE_RECYCLE_IF_POSSIBLE, SHCreateItemFromParsingName, SHCreateDataObject,
-    FOLDERID_Downloads, FOLDERID_LocalAppData, FOLDERID_RoamingAppData, KF_FLAG_DEFAULT, SHCreateMemStream, SHGetKnownFolderPath, SHERB_NOCONFIRMATION, SHERB_NOPROGRESSUI, SHERB_NOSOUND, SHEmptyRecycleBinW, SHOpenFolderAndSelectItems, SHParseDisplayName, SHQUERYRBINFO, SHQueryRecycleBinW, SIGDN_FILESYSPATH, ShellExecuteW,
+    BHID_EnumItems, FOLDERID_Desktop, FOLDERID_Documents, FOLDERID_Downloads, FOLDERID_Music, FOLDERID_Pictures, FOLDERID_Profile, FOLDERID_Recent, FOLDERID_Videos, IEnumShellItems, IShellItem2, IShellItemImageFactory, SIGDN_NORMALDISPLAY, SIGDN_PARENTRELATIVEPARSING, SIIGBF_ICONONLY,
+    FOLDERID_LocalAppData, FOLDERID_RoamingAppData, KF_FLAG_DEFAULT, SHCreateMemStream, SHGetKnownFolderPath, SHERB_NOCONFIRMATION, SHERB_NOPROGRESSUI, SHERB_NOSOUND, SHEmptyRecycleBinW, SHOpenFolderAndSelectItems, SHParseDisplayName, SHQUERYRBINFO, SHQueryRecycleBinW, SIGDN_FILESYSPATH, ShellExecuteW,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     CHILDID_SELF, DEVICE_NOTIFY_CALLBACK, DispatchMessageW, EVENT_OBJECT_CLOAKED, EVENT_OBJECT_HIDE, EVENT_OBJECT_SHOW,
@@ -1444,6 +1458,32 @@ pub fn bmp_of(picture: &[u8]) -> Result<Picture, String> {
     encode(picture, None, &GUID_ContainerFormatBmp, &GUID_WICPixelFormat24bppBGR).map_err(|e| e.to_string())
 }
 
+/// The bytes of the file.
+unsafe fn written(factory: &IWICImagingFactory, source: &IWICBitmapSource, container: &GUID, pixels: &GUID) -> windows::core::Result<Vec<u8>> {
+    let nothing = || windows::core::Error::from(E_FAIL);
+    unsafe {
+        let source = WICConvertBitmapSource(pixels, source)?;
+        let made = SHCreateMemStream(None).ok_or_else(nothing)?;
+        let encoder = factory.CreateEncoder(container, std::ptr::null())?;
+        encoder.Initialize(&made, WICBitmapEncoderNoCache)?;
+        let mut page = None;
+        encoder.CreateNewFrame(&mut page, std::ptr::null_mut())?;
+        let page = page.ok_or_else(nothing)?;
+        page.Initialize(None)?;
+        page.WriteSource(&source, std::ptr::null())?;
+        page.Commit()?;
+        encoder.Commit()?;
+        let mut size = 0;
+        made.Seek(0, STREAM_SEEK_END, Some(&mut size))?;
+        made.Seek(0, STREAM_SEEK_SET, None)?;
+        let mut bytes = vec![0; size as usize];
+        let mut read = 0;
+        made.Read(bytes.as_mut_ptr().cast(), size as u32, Some(&mut read)).ok()?;
+        bytes.truncate(read as usize);
+        Ok(bytes)
+    }
+}
+
 fn encode(picture: &[u8], widest: Option<u32>, container: &GUID, pixels: &GUID) -> windows::core::Result<Picture> {
     let nothing = || windows::core::Error::from(E_FAIL);
     unsafe {
@@ -1480,25 +1520,7 @@ fn encode(picture: &[u8], widest: Option<u32>, container: &GUID, pixels: &GUID) 
                 (width, height) = (height, width);
             }
         }
-        let source = WICConvertBitmapSource(pixels, &source)?;
-        let made = SHCreateMemStream(None).ok_or_else(nothing)?;
-        let encoder = factory.CreateEncoder(container, std::ptr::null())?;
-        encoder.Initialize(&made, WICBitmapEncoderNoCache)?;
-        let mut page = None;
-        encoder.CreateNewFrame(&mut page, std::ptr::null_mut())?;
-        let page = page.ok_or_else(nothing)?;
-        page.Initialize(None)?;
-        page.WriteSource(&source, std::ptr::null())?;
-        page.Commit()?;
-        encoder.Commit()?;
-        let mut size = 0;
-        made.Seek(0, STREAM_SEEK_END, Some(&mut size))?;
-        made.Seek(0, STREAM_SEEK_SET, None)?;
-        let mut bytes = vec![0; size as usize];
-        let mut read = 0;
-        made.Read(bytes.as_mut_ptr().cast(), size as u32, Some(&mut read)).ok()?;
-        bytes.truncate(read as usize);
-        Ok(Picture { bytes, width, height })
+        Ok(Picture { bytes: written(&factory, &source, container, pixels)?, width, height })
     }
 }
 
@@ -3010,6 +3032,243 @@ pub fn listeners() -> Vec<(u32, u16)> {
     all
 }
 
+// --- For the Search tab: the disks, the apps of the Start menu, and the computer itself -----
+
+/// The disks in the computer, such as "C:\"; not those that come and go.
+pub fn disks() -> Vec<PathBuf> {
+    const FIXED: u32 = 3;
+    let there = unsafe { GetLogicalDrives() };
+    let drives = ('A'..='Z').enumerate().filter(|(at, _)| there >> at & 1 != 0).map(|(_, letter)| format!("{letter}:\\"));
+    drives.filter(|drive| unsafe { GetDriveTypeW(&HSTRING::from(drive)) } == FIXED).map(PathBuf::from).collect()
+}
+
+/// The user's own folder, such as "C:\Users\deniz".
+pub fn home_folder() -> Option<PathBuf> {
+    known_folder(&FOLDERID_Profile)
+}
+
+/// This thread gives way to everything else, at the processor and at the disk.
+pub fn give_way() {
+    let _ = unsafe { SetThreadPriority(GetCurrentThread(), THREAD_MODE_BACKGROUND_BEGIN) };
+}
+
+/// Gives `changed` the folders in which something came, went or got another name, anywhere under `folder`; `None` when there
+/// was too much to tell. Returns only if Windows does not tell of them, or no longer.
+pub fn follow_names(folder: &Path, changed: impl Fn(Option<Vec<PathBuf>>)) {
+    // Windows keeps a list as large for what comes meanwhile. As `u32`, so that the entries lie where they may.
+    let mut list = vec![0u32; 64 * 1024];
+    let size = size_of_val(list.as_slice()) as u32;
+    unsafe {
+        let share = FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE;
+        let Ok(handle) = CreateFileW(&HSTRING::from(folder), FILE_LIST_DIRECTORY.0, share, None, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, None) else {
+            return;
+        };
+        let what = FILE_NOTIFY_CHANGE_FILE_NAME | FILE_NOTIFY_CHANGE_DIR_NAME;
+        let mut length = 0;
+        while ReadDirectoryChangesW(handle, list.as_mut_ptr().cast(), size, true, what, Some(&mut length), None, None).is_ok() {
+            if length == 0 {
+                changed(None);
+                continue;
+            }
+            let mut folders = Vec::new();
+            let mut at = 0;
+            loop {
+                // Where the next one is, what happened, and how many bytes the name has; the name follows.
+                let entry = &list[at / 4..];
+                let name = std::slice::from_raw_parts(entry.as_ptr().add(3).cast::<u16>(), entry[2] as usize / 2);
+                let mut path = folder.join(String::from_utf16_lossy(name));
+                path.pop();
+                if folders.last() != Some(&path) {
+                    folders.push(path);
+                }
+                if entry[0] == 0 {
+                    break;
+                }
+                at += entry[0] as usize;
+            }
+            changed(Some(folders));
+        }
+        let _ = CloseHandle(handle);
+    }
+}
+
+/// An app of the Start menu.
+#[derive(Clone, Debug, PartialEq)]
+pub struct StartApp {
+    /// Its identity for Windows, which also opens it.
+    pub id: String,
+    pub name: String,
+    /// What the entry leads to; none for an app of the Store.
+    pub target: Option<PathBuf>,
+    pub arguments: String,
+}
+
+/// A folder of Windows with every app of the Start menu in it.
+const APPS: &str = "shell:AppsFolder";
+
+unsafe fn taken_text(text: PWSTR) -> Option<String> {
+    let read = unsafe { text.to_string() }.ok();
+    unsafe { CoTaskMemFree(Some(text.0.cast())) };
+    read
+}
+
+/// The apps in the Start menu, with what else stands there, such as pages of help.
+pub fn start_apps() -> windows::core::Result<Vec<StartApp>> {
+    unsafe {
+        let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
+        let folder: IShellItem = SHCreateItemFromParsingName(&HSTRING::from(APPS), None)?;
+        let all: IEnumShellItems = folder.BindToHandler(None, &BHID_EnumItems)?;
+        let mut apps = Vec::new();
+        loop {
+            let mut item = [None];
+            let mut count = 0;
+            if all.Next(&mut item, Some(&mut count)).is_err() || count == 0 {
+                return Ok(apps);
+            }
+            let Some(item) = item[0].take().and_then(|item| item.cast::<IShellItem2>().ok()) else { continue };
+            let word = |key| item.GetString(key).ok().and_then(|text| taken_text(text)).filter(|text| !text.is_empty());
+            let name = |kind| item.GetDisplayName(kind).ok().and_then(|text| taken_text(text));
+            if let (Some(id), Some(name)) = (name(SIGDN_PARENTRELATIVEPARSING), name(SIGDN_NORMALDISPLAY)) {
+                let target = word(&PKEY_Link_TargetParsingPath).map(PathBuf::from);
+                apps.push(StartApp { id, name, target, arguments: word(&PKEY_Link_Arguments).unwrap_or_default() });
+            }
+        }
+    }
+}
+
+/// The icon of an app of the Start menu as a PNG file, `size` pixels wide.
+pub fn icon_of_app(id: &str, size: i32) -> windows::core::Result<Vec<u8>> {
+    unsafe {
+        let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
+        let item: IShellItemImageFactory = SHCreateItemFromParsingName(&HSTRING::from(format!("{APPS}\\{id}")), None)?;
+        let icon = item.GetImage(SIZE { cx: size, cy: size }, SIIGBF_ICONONLY)?;
+        let factory: IWICImagingFactory = CoCreateInstance(&CLSID_WICImagingFactory, None, CLSCTX_ALL)?;
+        let source = factory.CreateBitmapFromHBITMAP(icon, HPALETTE::default(), WICBitmapUsePremultipliedAlpha);
+        let _ = DeleteObject(icon.into());
+        written(&factory, &source?.cast()?, &GUID_ContainerFormatPng, &GUID_WICPixelFormat32bppBGRA)
+    }
+}
+
+/// Opens an app of the Start menu by its identity.
+pub fn open_app(id: &str) -> bool {
+    let app = HSTRING::from(format!("{APPS}\\{id}"));
+    // As with the others that open something: above 32 when it went well.
+    unsafe { ShellExecuteW(None, w!("open"), &app, None, None, SW_SHOWNORMAL) }.0 as isize > 32
+}
+
+/// Windows asks the user first, in its own window.
+pub fn open_as_administrator(program: &Path, arguments: &str) {
+    unsafe { ShellExecuteW(None, w!("runas"), &HSTRING::from(program), &HSTRING::from(arguments), None, SW_SHOWNORMAL) };
+}
+
+/// The identity of the app a window belongs to, if it has one, and the path of its program.
+pub fn program_of_window(window: isize) -> (Option<String>, Option<String>) {
+    let app = process_of(window).and_then(sound_of).and_then(|program| program.app);
+    (app, path_of_window(window))
+}
+
+/// What Windows remembers as opened last, the latest first, with when in milliseconds since the Unix epoch. `keep` says which
+/// of them count.
+pub fn recent_files(most: usize, keep: impl Fn(&Path) -> bool) -> Vec<(PathBuf, u64)> {
+    let Some(files) = known_folder(&FOLDERID_Recent).and_then(|folder| std::fs::read_dir(folder).ok()) else { return Vec::new() };
+    let mut links = files
+        .flatten()
+        .filter(|file| file.path().extension().is_some_and(|ending| ending.eq_ignore_ascii_case("lnk")))
+        .filter_map(|file| {
+            let at = file.metadata().ok()?.modified().ok()?.duration_since(std::time::UNIX_EPOCH).ok()?;
+            Some((at.as_millis() as u64, file.path()))
+        })
+        .collect::<Vec<_>>();
+    links.sort_unstable_by(|a, b| b.cmp(a));
+    unsafe {
+        let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
+        let targets = links.into_iter().filter_map(|(at, link)| {
+            let item: IShellItem2 = SHCreateItemFromParsingName(&HSTRING::from(&*link), None).ok()?;
+            let target = PathBuf::from(taken_text(item.GetString(&PKEY_Link_TargetParsingPath).ok()?)?);
+            keep(&target).then_some((target, at))
+        });
+        targets.take(most).collect()
+    }
+}
+
+/// What Windows calls a folder, such as "Belgeler" for "Documents".
+pub fn shown_name(folder: &Path) -> Option<String> {
+    unsafe {
+        let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
+        let item: IShellItem = SHCreateItemFromParsingName(&HSTRING::from(folder), None).ok()?;
+        taken_text(item.GetDisplayName(SIGDN_NORMALDISPLAY).ok()?)
+    }
+}
+
+/// The folders Windows makes for each user, under the names it shows.
+pub fn own_folders() -> Vec<(String, PathBuf)> {
+    let ids = [FOLDERID_Desktop, FOLDERID_Documents, FOLDERID_Downloads, FOLDERID_Pictures, FOLDERID_Music, FOLDERID_Videos];
+    ids.iter().filter_map(known_folder).filter_map(|folder| Some((shown_name(&folder)?, folder))).collect()
+}
+
+/// Speaks with the computer's own screen; `None` when it has none, as most desktops.
+fn own_screen(code: u32, given: Option<DISPLAY_BRIGHTNESS>) -> Option<DISPLAY_BRIGHTNESS> {
+    const READ_WRITE: u32 = 0xC000_0000;
+    let mut answer = DISPLAY_BRIGHTNESS::default();
+    let size = size_of::<DISPLAY_BRIGHTNESS>() as u32;
+    unsafe {
+        let share = FILE_SHARE_READ | FILE_SHARE_WRITE;
+        let screen = CreateFileW(w!(r"\\.\LCD"), READ_WRITE, share, None, OPEN_EXISTING, FILE_FLAGS_AND_ATTRIBUTES(0), None).ok()?;
+        let input = given.as_ref().map(|given| std::ptr::from_ref(given).cast());
+        let output = given.is_none().then_some((&raw mut answer).cast());
+        let (input_size, output_size) = if given.is_some() { (size, 0) } else { (0, size) };
+        let mut length = 0;
+        let done = DeviceIoControl(screen, code, input, input_size, output, output_size, Some(&mut length), None);
+        let _ = CloseHandle(screen);
+        done.ok()?;
+    }
+    Some(given.unwrap_or(answer))
+}
+
+/// How bright the computer's own screen is, in percent; `None` when it cannot be turned.
+pub fn brightness() -> Option<u8> {
+    let now = own_screen(IOCTL_VIDEO_QUERY_DISPLAY_BRIGHTNESS, None)?;
+    Some(if u32::from(now.ucDisplayPolicy) == DISPLAYPOLICY_DC { now.ucDCBrightness } else { now.ucACBrightness })
+}
+
+pub fn turn_brightness(percent: u8) -> bool {
+    let percent = percent.min(100);
+    // For the battery and the charger, as the slider of Windows does.
+    let policy = (DISPLAYPOLICY_AC | DISPLAYPOLICY_DC) as u8;
+    let wanted = DISPLAY_BRIGHTNESS { ucDisplayPolicy: policy, ucACBrightness: percent, ucDCBrightness: percent };
+    own_screen(IOCTL_VIDEO_SET_DISPLAY_BRIGHTNESS, Some(wanted)).is_some()
+}
+
+pub fn lock() -> bool {
+    unsafe { LockWorkStation() }.is_ok()
+}
+
+/// Windows lets only programs that ask for it end the session or sleep.
+fn allow_power() -> windows::core::Result<()> {
+    unsafe {
+        let mut token = HANDLE::default();
+        OpenProcessToken(GetCurrentProcess(), TOKEN_ADJUST_PRIVILEGES | TOKEN_QUERY, &mut token)?;
+        let mut allowed = TOKEN_PRIVILEGES { PrivilegeCount: 1, Privileges: [LUID_AND_ATTRIBUTES::default()] };
+        allowed.Privileges[0].Attributes = SE_PRIVILEGE_ENABLED;
+        let done = LookupPrivilegeValueW(None, SE_SHUTDOWN_NAME, &mut allowed.Privileges[0].Luid)
+            .and_then(|()| AdjustTokenPrivileges(token, false, Some(&allowed), 0, None, None))
+            // It succeeds even when it allowed nothing.
+            .and_then(|()| windows::core::Error::from_thread().code().ok());
+        let _ = CloseHandle(token);
+        done
+    }
+}
+
+pub fn sleep() -> bool {
+    allow_power().is_ok() && unsafe { SetSuspendState(false, false, false) }
+}
+
+/// As the Start menu does it: the apps are asked first, and one with something unsaved holds it up.
+pub fn shut_down(restart: bool) -> bool {
+    let how = if restart { EWX_REBOOT } else { EWX_SHUTDOWN | EWX_HYBRID_SHUTDOWN };
+    allow_power().is_ok() && unsafe { ExitWindowsEx(how, SHTDN_REASON_MAJOR_OTHER | SHTDN_REASON_FLAG_PLANNED) }.is_ok()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -3025,6 +3284,48 @@ mod tests {
         assert!(files.iter().all(|file| !file.exists()));
         assert!(recycle(&files).is_err());
         std::fs::remove_dir(&folder).unwrap();
+    }
+
+    #[test]
+    #[ignore = "reads the real Start menu and the files opened last"]
+    fn the_start_menu_and_the_recent_files() {
+        let started = std::time::Instant::now();
+        let apps = start_apps().unwrap();
+        println!("{} apps in {:?}", apps.len(), started.elapsed());
+        for app in &apps {
+            println!("{app:?}");
+        }
+        let started = std::time::Instant::now();
+        let icon = icon_of_app(&apps[0].id, 96).unwrap();
+        println!("{} bytes in {:?}", icon.len(), started.elapsed());
+        assert!(icon.starts_with(b"\x89PNG"));
+        println!("{:?}", recent_files(5, |path| path.exists()));
+    }
+
+    /// Only what changes nothing: the brightness becomes what it is, and nothing is locked, put to sleep or shut down.
+    #[test]
+    #[ignore = "speaks with the real screen"]
+    fn the_brightness_and_the_right_to_shut_down() {
+        let now = brightness();
+        println!("{now:?} {:?}", disks());
+        assert!(now.is_none_or(|now| turn_brightness(now) && brightness() == Some(now)));
+        assert_eq!(allow_power(), Ok(()));
+    }
+
+    #[test]
+    fn changes_under_a_folder_are_told() {
+        let folder = std::env::temp_dir().join(format!("knoll-{}-names", std::process::id()));
+        std::fs::create_dir_all(folder.join("in")).unwrap();
+        let (tell, told) = mpsc::channel();
+        let followed = folder.clone();
+        thread::spawn(move || follow_names(&followed, |folders| drop(tell.send(folders))));
+        // Until it listens, nothing is told.
+        let heard = (0..100).find_map(|at| {
+            std::fs::write(folder.join(format!("in\\{at}.txt")), "").unwrap();
+            told.recv_timeout(Duration::from_millis(50)).ok()
+        });
+        assert_eq!(heard, Some(Some(vec![folder.join("in")])));
+        std::fs::remove_dir_all(&folder).unwrap();
     }
 
     /// Something that plays silence until this is dropped.

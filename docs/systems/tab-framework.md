@@ -54,7 +54,7 @@ closes and opens again.
 
 Each time the island opens with missed events, the missed list shows in place of the tab until the user
 picks one; see [events.md](events.md). Opened from the capsule of a timer, the calendar, the weather or the music, the island shows that tab instead
-(`wanted` in `OpenIsland`). A tab leads to another one with `useOpenTab` ([`open.ts`](../../src/tabs/open.ts)), as the cards of the home page do. A tab with a shortcut of its own is shown by it; see [input.md](input.md#the-shortcuts).
+(`wanted` in `OpenIsland`). A tab leads to another one with `useOpenTab` ([`open.ts`](../../src/tabs/open.ts)), as the cards of the home page do. What it is to show there is asked for in the other tab's own folder outside `src/tabs/`, such as `wantNote` in [`src/notes/wanted.ts`](../../src/notes/wanted.ts) and `showDay` in `src/calendar/store.ts`. A tab with a shortcut of its own is shown by it; see [input.md](input.md#the-shortcuts).
 
 ### Keeping a tab
 

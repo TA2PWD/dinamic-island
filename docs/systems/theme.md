@@ -50,10 +50,10 @@ Every value is a CSS variable named after its Figma variable or style: `color/st
 | Variables | From | In |
 |---|---|---|
 | `--color-*`, `--elevation-*` | The Figma "Color" collection and the elevation styles | The theme file |
-| `--size-radius-*`, `--size-space-*`, `--size-border-*`, `--size-button-*`, `--size-row-*`, `--size-icon-tile-*`, `--size-icon-button-*`, `--size-switch-*`, `--size-tag-*`, `--size-timer-*`, `--size-weather-*`, `--size-system-*`, `--size-sound-*`, `--size-tools-*`, `--size-music-*`, `--size-home-*`, `--size-calendar-*`, `--size-equaliser-*`, `--size-menu-*` | The Figma "Size" collection | `base.css` |
+| `--size-radius-*`, `--size-space-*`, `--size-border-*`, `--size-button-*`, `--size-row-*`, `--size-icon-tile-*`, `--size-icon-button-*`, `--size-switch-*`, `--size-tag-*`, `--size-timer-*`, `--size-weather-*`, `--size-system-*`, `--size-sound-*`, `--size-tools-*`, `--size-search-*`, `--size-music-*`, `--size-home-*`, `--size-calendar-*`, `--size-equaliser-*`, `--size-menu-*` | The Figma "Size" collection | `base.css` |
 | `--size-notch-*`, `--size-capsule-*`, `--size-line-*`, `--size-side-*`, `--size-panel-*`, `--size-tab-*`, `--size-tip-*`, `--size-shoulder` | The Figma "Size" collection | `island.ts` |
 | `--font-*`, `--text-*` | The Figma text styles | `base.css` |
-| `--motion-*` | The Timings sections of the Closed island, Open island and System tray pages | `motion.css` |
+| `--motion-*` | The Timings sections of the Closed island, Open island, System tray, Sound and Search pages | `motion.css` |
 
 A `--motion-*` value goes after a property in `transition`, or after a name in `animation`:
 `transition: opacity var(--motion-clock-in)`.

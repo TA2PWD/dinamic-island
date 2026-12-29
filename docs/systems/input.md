@@ -98,7 +98,7 @@ keyboard back closes the island; see [island.md](island.md).
 ### The shortcuts
 
 `settings.json` has them under `shortcuts`: `open` opens the island (`Ctrl+Alt+Space`), `clipboard` opens it on the
-Clipboard tab (`Ctrl+Alt+P`), and `microphone` turns the microphone off and on in every app (`Ctrl+Alt+M`). `parse` reads each:
+Clipboard tab (`Ctrl+Alt+P`), `search` on the Search tab (`Ctrl+Alt+F`), and `microphone` turns the microphone off and on in every app (`Ctrl+Alt+M`). `parse` reads each:
 
 - Modifiers `Ctrl`, `Alt`, `Shift` and `Win`, and one key: a letter, a digit, `Space`, or `F1` to `F24`.
 - Any case, spaces around `+` allowed.

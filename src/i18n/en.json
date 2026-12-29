@@ -52,6 +52,7 @@
     "timer": "Timer",
     "notes": "Notes",
     "clipboard": "Clipboard",
+    "search": "Search",
     "shelf": "Shelf",
     "claude": "Claude Code",
     "github": "GitHub",
@@ -591,16 +592,19 @@
     "names": {
       "open": "Open the island",
       "clipboard": "Clipboard",
+      "search": "Search",
       "microphone": "Mute the microphone"
     },
     "titles": {
       "open": "Shortcut to open the island",
       "clipboard": "Clipboard shortcut",
+      "search": "Search shortcut",
       "microphone": "Microphone shortcut"
     },
     "give": {
       "open": "Give to the island",
       "clipboard": "Give to Clipboard",
+      "search": "Give to Search",
       "microphone": "Give to the microphone"
     },
     "none": "None",
@@ -1702,6 +1706,193 @@
       "discreet": "Do not write passwords and keys to the clipboard history",
       "paste": "Take the clipboard’s text when it opens",
       "sort": "Sort JSON fields by name"
+    }
+  },
+  "search": {
+    "hint": "Search, calculate or type a command",
+    "results": "Results",
+    "filters": {
+      "label": "Search only in these",
+      "app": "Apps",
+      "file": "Files",
+      "note": "Notes",
+      "copy": "Clipboard",
+      "event": "Calendar"
+    },
+    "kinds": {
+      "app": "App",
+      "file": "File",
+      "folder": "Folder",
+      "note": "Note",
+      "event": "Calendar",
+      "copy": "Clipboard",
+      "setting": "Setting",
+      "web": "Internet"
+    },
+    "enter": "Enter",
+    "withControl": "{{action}} (Ctrl+Enter)",
+    "recent": "Recently opened",
+    "shortcut": "Shortcut: {{keys}}",
+    "changeShortcut": "Change the shortcut",
+    "none": "Not found on your computer",
+    "noteThis": "Add as note",
+    "searchWeb": "Search the web",
+    "web": "Search the web for “{{text}}”",
+    "webDetail": "Opens in the browser",
+    "reading": "Reading your files for the first time",
+    "readingDetail": "{{count}} files read, those are searched",
+    "open": "Open",
+    "asAdministrator": "As administrator",
+    "showInFolder": "Show in folder",
+    "opened": "Opened {{when}}",
+    "items_one": "{{count}} item",
+    "items_other": "{{count}} items",
+    "done": "Done",
+    "files_one": "{{count}} file",
+    "files_other": "{{count}} files",
+    "untitled": "Untitled event",
+    "showInCalendar": "Open in calendar",
+    "join": "Join",
+    "plain": "Plain text",
+    "paste": "Paste",
+    "copy": "Copy",
+    "image": "Image",
+    "today": "Today",
+    "tomorrow": "Tomorrow",
+    "yesterday": "Yesterday",
+    "sum": "Sum",
+    "units": {
+      "length": "Length",
+      "weight": "Weight",
+      "temperature": "Temperature",
+      "volume": "Volume",
+      "area": "Area",
+      "speed": "Speed",
+      "data": "Data size",
+      "energy": "Energy",
+      "power": "Power",
+      "pressure": "Pressure",
+      "time": "Time"
+    },
+    "rate": "{{one}} {{value}}, {{day}}",
+    "askingRate": "Getting the rate",
+    "noRate": "No rate, this needs the internet",
+    "unknownRate": "There is no rate for this currency",
+    "timer": {
+      "name": "Timer",
+      "focus": "focus",
+      "plain": "timer",
+      "minutes": "{{minutes}}-minute {{what}}",
+      "hours": "{{hours}}-hour {{what}}",
+      "other": "{{time}} {{what}}",
+      "now": "Starts now",
+      "start": "Start",
+      "full": "Three timers are already set",
+      "focusing": "A focus round is already on"
+    },
+    "note": {
+      "add": "Add",
+      "reminds": "Note with a reminder",
+      "row": "Add the note “{{title}}”"
+    },
+    "event": {
+      "row": "Add the event “{{title}}”"
+    },
+    "computer": "Computer",
+    "noSound": "No sound output found",
+    "noBrightness": "Cannot be set on this screen",
+    "now": "Now {{level}}",
+    "nowOff": "Muted now, {{level}}",
+    "commands": {
+      "mute": {
+        "title": "Mute the sound",
+        "do": "Mute"
+      },
+      "unmute": {
+        "title": "Unmute the sound",
+        "do": "Unmute"
+      },
+      "volume": {
+        "name": "Volume",
+        "title": "Set volume to {{level}}",
+        "do": "Set"
+      },
+      "brightness": {
+        "name": "Brightness",
+        "title": "Set brightness to {{level}}",
+        "do": "Set"
+      },
+      "lock": {
+        "title": "Lock the screen",
+        "do": "Lock"
+      },
+      "sleep": {
+        "title": "Put to sleep",
+        "do": "Sleep"
+      },
+      "restart": {
+        "title": "Restart",
+        "do": "Restart"
+      },
+      "shut-down": {
+        "title": "Shut down",
+        "do": "Shut down"
+      }
+    },
+    "ask": {
+      "cancel": "Cancel",
+      "sleep": {
+        "title": "Put to sleep?",
+        "text": "The computer goes to sleep. Running downloads stop.",
+        "yes": "Sleep"
+      },
+      "restart": {
+        "title": "Restart?",
+        "text": "The computer turns off and on again. Unsaved work may be lost.",
+        "yes": "Restart"
+      },
+      "shut-down": {
+        "title": "Shut down?",
+        "text": "The computer turns off. Unsaved work may be lost.",
+        "yes": "Shut down"
+      }
+    },
+    "said": {
+      "copied": "Copied",
+      "missing": "This copy is gone",
+      "note": "Note added",
+      "event": "Event added",
+      "timer": "Timer started",
+      "failed": "Could not be added"
+    },
+    "windows": "Windows",
+    "settings": {
+      "sound": "Sound settings",
+      "display": "Display settings",
+      "bluetooth": "Bluetooth settings",
+      "network-wifi": "Wi-Fi settings",
+      "network-status": "Network settings",
+      "network-vpn": "VPN settings",
+      "notifications": "Notification settings",
+      "powersleep": "Power settings",
+      "storagesense": "Storage settings",
+      "personalization-background": "Background settings",
+      "personalization-colors": "Colour settings",
+      "lockscreen": "Lock screen settings",
+      "taskbar": "Taskbar settings",
+      "mousetouchpad": "Touchpad settings",
+      "typing": "Typing settings",
+      "dateandtime": "Date and time settings",
+      "regionlanguage": "Language and region settings",
+      "windowsupdate": "Windows updates",
+      "appsfeatures": "Installed apps",
+      "startupapps": "Startup apps",
+      "defaultapps": "Default apps",
+      "printers": "Printer settings",
+      "privacy": "Privacy settings",
+      "signinoptions": "Sign-in options",
+      "nightlight": "Night light settings",
+      "about": "About this computer"
     }
   }
 }

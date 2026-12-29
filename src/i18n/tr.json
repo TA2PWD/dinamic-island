@@ -52,6 +52,7 @@
     "timer": "Zamanlayıcı",
     "notes": "Notlar",
     "clipboard": "Pano",
+    "search": "Arama",
     "shelf": "Raf",
     "claude": "Claude Code",
     "github": "GitHub",
@@ -591,16 +592,19 @@
     "names": {
       "open": "Adayı açma",
       "clipboard": "Pano",
+      "search": "Arama",
       "microphone": "Mikrofonu kapatma"
     },
     "titles": {
       "open": "Adayı açma kısayolu",
       "clipboard": "Pano kısayolu",
+      "search": "Arama kısayolu",
       "microphone": "Mikrofon kısayolu"
     },
     "give": {
       "open": "Adayı açmaya ver",
       "clipboard": "Panoya ver",
+      "search": "Aramaya ver",
       "microphone": "Mikrofona ver"
     },
     "none": "Yok",
@@ -1702,6 +1706,193 @@
       "discreet": "Şifre ve anahtarları pano geçmişine yazma",
       "paste": "Açılınca panodaki metni kendiliğinden al",
       "sort": "JSON alanlarını ada göre sırala"
+    }
+  },
+  "search": {
+    "hint": "Ara, hesapla ya da komut yaz",
+    "results": "Sonuçlar",
+    "filters": {
+      "label": "Yalnızca bunlarda ara",
+      "app": "Uygulamalar",
+      "file": "Dosyalar",
+      "note": "Notlar",
+      "copy": "Pano",
+      "event": "Takvim"
+    },
+    "kinds": {
+      "app": "Uygulama",
+      "file": "Dosya",
+      "folder": "Klasör",
+      "note": "Not",
+      "event": "Takvim",
+      "copy": "Pano",
+      "setting": "Ayar",
+      "web": "İnternet"
+    },
+    "enter": "Enter",
+    "withControl": "{{action}} (Ctrl+Enter)",
+    "recent": "Son açılanlar",
+    "shortcut": "Kısayol: {{keys}}",
+    "changeShortcut": "Kısayolu değiştir",
+    "none": "Bilgisayarında bulunamadı",
+    "noteThis": "Not olarak ekle",
+    "searchWeb": "İnternette ara",
+    "web": "“{{text}}” için internette ara",
+    "webDetail": "Tarayıcıda açılır",
+    "reading": "Dosyalar ilk kez okunuyor",
+    "readingDetail": "{{count}} dosya okundu, onlar aranıyor",
+    "open": "Aç",
+    "asAdministrator": "Yönetici olarak",
+    "showInFolder": "Klasörde göster",
+    "opened": "{{when}} açıldı",
+    "items_one": "{{count}} öğe",
+    "items_other": "{{count}} öğe",
+    "done": "Tamamlandı",
+    "files_one": "{{count}} dosya",
+    "files_other": "{{count}} dosya",
+    "untitled": "Adsız etkinlik",
+    "showInCalendar": "Takvimde aç",
+    "join": "Katıl",
+    "plain": "Biçimsiz",
+    "paste": "Yapıştır",
+    "copy": "Kopyala",
+    "image": "Görsel",
+    "today": "Bugün",
+    "tomorrow": "Yarın",
+    "yesterday": "Dün",
+    "sum": "Hesap",
+    "units": {
+      "length": "Uzunluk",
+      "weight": "Ağırlık",
+      "temperature": "Sıcaklık",
+      "volume": "Hacim",
+      "area": "Alan",
+      "speed": "Hız",
+      "data": "Veri boyutu",
+      "energy": "Enerji",
+      "power": "Güç",
+      "pressure": "Basınç",
+      "time": "Süre"
+    },
+    "rate": "{{one}} {{value}}, {{day}} kuru",
+    "askingRate": "Kur alınıyor",
+    "noRate": "Kur alınamadı, internet gerekiyor",
+    "unknownRate": "Bu paranın kuru yok",
+    "timer": {
+      "name": "Zamanlayıcı",
+      "focus": "odak",
+      "plain": "zamanlayıcı",
+      "minutes": "{{minutes}} dakikalık {{what}}",
+      "hours": "{{hours}} saatlik {{what}}",
+      "other": "{{time}} {{what}}",
+      "now": "Şimdi başlar",
+      "start": "Başlat",
+      "full": "Üç zamanlayıcı da dolu",
+      "focusing": "Odak zaten çalışıyor"
+    },
+    "note": {
+      "add": "Ekle",
+      "reminds": "Hatırlatmalı not",
+      "row": "“{{title}}” notu ekle"
+    },
+    "event": {
+      "row": "“{{title}}” etkinliği ekle"
+    },
+    "computer": "Bilgisayar",
+    "noSound": "Ses çıkışı bulunamadı",
+    "noBrightness": "Bu ekranda ayarlanamıyor",
+    "now": "Şu an {{level}}",
+    "nowOff": "Şu an kapalı, {{level}}",
+    "commands": {
+      "mute": {
+        "title": "Sesi kapat",
+        "do": "Kapat"
+      },
+      "unmute": {
+        "title": "Sesi aç",
+        "do": "Aç"
+      },
+      "volume": {
+        "name": "Ses",
+        "title": "Sesi {{level}} yap",
+        "do": "Ayarla"
+      },
+      "brightness": {
+        "name": "Parlaklık",
+        "title": "Parlaklığı {{level}} yap",
+        "do": "Ayarla"
+      },
+      "lock": {
+        "title": "Ekranı kilitle",
+        "do": "Kilitle"
+      },
+      "sleep": {
+        "title": "Uyku moduna al",
+        "do": "Uyut"
+      },
+      "restart": {
+        "title": "Yeniden başlat",
+        "do": "Yeniden başlat"
+      },
+      "shut-down": {
+        "title": "Bilgisayarı kapat",
+        "do": "Kapat"
+      }
+    },
+    "ask": {
+      "cancel": "Vazgeç",
+      "sleep": {
+        "title": "Uyutulsun mu?",
+        "text": "Bilgisayar uyku moduna geçer. Süren indirmeler durur.",
+        "yes": "Uyut"
+      },
+      "restart": {
+        "title": "Yeniden başlatılsın mı?",
+        "text": "Bilgisayar kapanıp açılır. Kaydedilmeyenler kaybolabilir.",
+        "yes": "Yeniden başlat"
+      },
+      "shut-down": {
+        "title": "Kapatılsın mı?",
+        "text": "Bilgisayar kapanır. Kaydedilmeyenler kaybolabilir.",
+        "yes": "Kapat"
+      }
+    },
+    "said": {
+      "copied": "Kopyalandı",
+      "missing": "Bu kopya artık yok",
+      "note": "Not eklendi",
+      "event": "Etkinlik eklendi",
+      "timer": "Zamanlayıcı başladı",
+      "failed": "Eklenemedi"
+    },
+    "windows": "Windows",
+    "settings": {
+      "sound": "Ses ayarları",
+      "display": "Ekran ayarları",
+      "bluetooth": "Bluetooth ayarları",
+      "network-wifi": "Wi-Fi ayarları",
+      "network-status": "Ağ ayarları",
+      "network-vpn": "VPN ayarları",
+      "notifications": "Bildirim ayarları",
+      "powersleep": "Güç ayarları",
+      "storagesense": "Depolama ayarları",
+      "personalization-background": "Arka plan ayarları",
+      "personalization-colors": "Renk ayarları",
+      "lockscreen": "Kilit ekranı ayarları",
+      "taskbar": "Görev çubuğu ayarları",
+      "mousetouchpad": "Dokunmatik yüzey ayarları",
+      "typing": "Yazma ayarları",
+      "dateandtime": "Tarih ve saat ayarları",
+      "regionlanguage": "Dil ve bölge ayarları",
+      "windowsupdate": "Windows güncellemeleri",
+      "appsfeatures": "Yüklü uygulamalar",
+      "startupapps": "Başlangıç uygulamaları",
+      "defaultapps": "Varsayılan uygulamalar",
+      "printers": "Yazıcı ayarları",
+      "privacy": "Gizlilik ayarları",
+      "signinoptions": "Oturum açma seçenekleri",
+      "nightlight": "Gece ışığı ayarları",
+      "about": "Bilgisayar hakkında"
     }
   }
 }

@@ -15,6 +15,7 @@ import { startMusic, startSpotify, startYouTube } from "./music/store.ts";
 import { loadSettings, loadWindowsLanguage } from "./settings.ts";
 import { startNotes } from "./notes/store.ts";
 import { startRepos } from "./repos/store.ts";
+import { startSearch } from "./search/store.ts";
 import { startShelf } from "./shelf/store.ts";
 import { startSound } from "./sound/store.ts";
 import { startSystem } from "./system/store.ts";
@@ -54,6 +55,7 @@ const [settings, start, windowsLanguage] = await Promise.all([
   startClipboard(),
   startNotes(),
   startShelf(),
+  startSearch(),
   startSystem(),
   startSound(),
   startTools(),

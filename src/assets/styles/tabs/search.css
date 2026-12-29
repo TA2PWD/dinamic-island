@@ -1,0 +1,517 @@
+/* The field, and under it the usual apps and files, or the card with the rows beside it. */
+.search {
+  position: relative;
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  gap: var(--size-space-sm);
+
+  /* `Search Field` in Figma. */
+  .field {
+    display: flex;
+    height: var(--size-search-field);
+    flex: none;
+    align-items: center;
+    gap: var(--size-space-sm);
+    padding-inline: var(--size-search-field-start) var(--size-search-field-end);
+    border-radius: var(--size-radius-lg);
+    background: var(--color-background-card);
+
+    small {
+      flex: none;
+      color: var(--color-text-secondary);
+      font: var(--text-caption-medium);
+    }
+  }
+
+  label {
+    display: flex;
+    min-width: 0;
+    height: 100%;
+    flex: 1;
+    align-items: center;
+    gap: var(--size-search-field-gap);
+
+    svg {
+      flex: none;
+      color: var(--color-text-secondary);
+    }
+  }
+
+  input {
+    min-width: 0;
+    height: 100%;
+    flex: 1;
+    padding: 0;
+    border: 0;
+    outline: 0;
+    background: none;
+    color: inherit;
+    font: var(--text-heading-medium);
+    text-overflow: ellipsis;
+
+    &::placeholder {
+      color: var(--color-text-secondary);
+      opacity: 1;
+    }
+  }
+
+  /* `Search Filter` in Figma. */
+  .filters {
+    position: relative;
+    display: flex;
+    flex: none;
+    isolation: isolate;
+    gap: var(--size-search-filter-gap);
+
+    button {
+      display: grid;
+      width: var(--size-search-filter);
+      height: var(--size-search-filter);
+      padding: 0;
+      border: 0;
+      border-radius: var(--size-radius-sm);
+      background: none;
+      color: var(--color-text-secondary);
+      place-items: center;
+
+      &[aria-pressed="true"] {
+        color: var(--color-text-primary);
+      }
+
+      &:hover {
+        background-image: linear-gradient(var(--color-state-hover), var(--color-state-hover));
+      }
+
+      &:focus-visible {
+        outline: var(--size-border-focus) solid var(--color-border-focus);
+      }
+    }
+
+    svg {
+      width: var(--size-search-filter-icon);
+      height: var(--size-search-filter-icon);
+    }
+
+    .ground {
+      width: var(--size-search-filter);
+      height: var(--size-search-filter);
+      border-radius: var(--size-radius-sm);
+      translate: calc(var(--at) * (var(--size-search-filter) + var(--size-search-filter-gap)));
+    }
+  }
+
+  /* Behind the chosen filter, and behind the chosen row. */
+  .ground {
+    position: absolute;
+    z-index: -1;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    background: var(--color-fill-selected);
+    opacity: 0;
+    pointer-events: none;
+    transition: translate var(--motion-search-ground), opacity var(--motion-search-ground-fade);
+
+    &[data-on] {
+      opacity: 1;
+
+      @starting-style {
+        opacity: 0;
+      }
+    }
+  }
+
+  .tile {
+    display: grid;
+    overflow: hidden;
+    flex: none;
+    background: var(--tone-soft);
+    color: var(--tone);
+    place-items: center;
+
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    /* The icon of an app has a shape of its own. */
+    &:has(img) {
+      background: none;
+    }
+  }
+
+  .words {
+    min-width: 0;
+
+    > * {
+      overflow: hidden;
+      min-width: 0;
+      text-overflow: ellipsis;
+    }
+
+    > span {
+      color: var(--color-text-secondary);
+      font: var(--text-caption-medium);
+    }
+  }
+
+  /* Two of them beside each other just fit into the card. */
+  .button {
+    padding-inline: var(--size-space-md);
+
+    svg {
+      width: var(--size-button-icon);
+      height: var(--size-button-icon);
+    }
+  }
+
+  mark {
+    background: none;
+    color: var(--color-status-info);
+  }
+
+  .screen {
+    min-height: 0;
+    flex: 1;
+  }
+
+  .found {
+    display: flex;
+    min-height: 0;
+    gap: var(--size-search-column-gap);
+  }
+
+  /* Swap moves the screen itself, so what is in it rises. */
+  :is(.found, .none) > * {
+    transition: translate var(--motion-search-rise);
+
+    @starting-style {
+      translate: 0 var(--size-search-rise);
+    }
+  }
+
+  :is(.found, .none)[inert] > * {
+    animation: search-sink var(--motion-search-sink) forwards;
+    transition: none;
+  }
+
+  /* `Top Result` in Figma. */
+  .best {
+    width: var(--size-search-card);
+    flex: none;
+    padding: var(--size-space-lg);
+    border-radius: var(--size-radius-lg);
+    background: var(--color-background-card);
+
+    .inside {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .about {
+      display: flex;
+      gap: var(--size-search-card-gap);
+    }
+
+    .tile {
+      width: var(--size-search-card-tile);
+      height: var(--size-search-card-tile);
+      border-radius: var(--size-radius-lg);
+
+      svg {
+        width: var(--size-search-card-icon);
+        height: var(--size-search-card-icon);
+      }
+
+      &[data-ending] {
+        height: var(--size-search-card-file);
+        border-radius: var(--size-radius-md);
+        color: var(--color-text-primary);
+        font: var(--text-body-medium-strong);
+      }
+    }
+
+    .words {
+      flex: 1;
+      align-content: start;
+      gap: var(--size-space-2xs);
+    }
+
+    strong {
+      font: var(--text-body-medium-strong);
+    }
+
+    p {
+      color: var(--color-text-secondary);
+      font: var(--text-caption-medium);
+      white-space: normal;
+    }
+
+    .buttons {
+      display: flex;
+      gap: var(--size-search-button-gap);
+      white-space: nowrap;
+    }
+
+    [data-answer] {
+      .words {
+        flex: none;
+        gap: 0;
+      }
+
+      strong {
+        position: relative;
+        margin-block: var(--size-space-sm) var(--size-space-2xs);
+        font: var(--text-display-medium);
+        letter-spacing: var(--text-display-medium-spacing);
+
+        /* A long number is smaller, on lines of the same height. */
+        &[data-long] {
+          font: var(--text-heading-large);
+          line-height: var(--size-search-answer);
+        }
+
+        &[data-long="very"] {
+          font: var(--text-heading-medium);
+          line-height: var(--size-search-answer);
+        }
+
+        /* Each letter moves on its own; the line cuts them off. */
+        > span {
+          display: inline-block;
+          white-space: pre;
+
+          &[inert] {
+            position: absolute;
+            inset-block-start: 0;
+          }
+        }
+      }
+    }
+  }
+
+  .stage {
+    position: relative;
+    min-width: 0;
+    flex: 1;
+  }
+
+  .results {
+    position: relative;
+    display: flex;
+    height: 100%;
+    flex-direction: column;
+    gap: var(--size-search-row-gap);
+    isolation: isolate;
+    overflow-y: auto;
+    scrollbar-width: none;
+
+    /* The rows on their way out. */
+    &.gone {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+
+      > * {
+        width: 100%;
+      }
+    }
+
+    .ground {
+      width: 100%;
+      height: var(--size-search-row);
+      border-radius: var(--size-radius-md);
+      translate: 0 calc(var(--at) * (var(--size-search-row) + var(--size-search-row-gap)));
+    }
+  }
+
+  /* `Result Row` in Figma. */
+  .result {
+    display: flex;
+    height: var(--size-search-row);
+    flex: none;
+    align-items: center;
+    gap: var(--size-search-row-inner);
+    padding-inline: var(--size-search-row-start) var(--size-search-row-end);
+    border-radius: var(--size-radius-md);
+
+    &[role="option"]:hover {
+      background-image: linear-gradient(var(--color-state-hover), var(--color-state-hover));
+    }
+
+    &[aria-selected="true"] {
+      small {
+        color: var(--color-text-primary);
+      }
+    }
+
+    .words {
+      flex: 1;
+    }
+
+    strong {
+      margin-block-end: calc(-1 * var(--size-space-2xs));
+      font: var(--text-label-medium);
+    }
+
+    small {
+      flex: none;
+      color: var(--color-text-secondary);
+      font: var(--text-caption-medium);
+    }
+  }
+
+  :is(.result, .recent) .tile {
+    width: var(--size-icon-tile-size);
+    height: var(--size-icon-tile-size);
+    border-radius: var(--size-radius-sm);
+
+    svg {
+      width: var(--size-search-row-icon);
+      height: var(--size-search-row-icon);
+    }
+  }
+
+  /* Before anything is typed. */
+  .usual {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    padding-block-start: var(--size-search-apps-top);
+
+    button {
+      padding: 0;
+      border: 0;
+      background: none;
+      color: inherit;
+
+      &:focus-visible {
+        outline: var(--size-border-focus) solid var(--color-border-focus);
+      }
+    }
+  }
+
+  .apps {
+    display: flex;
+    height: var(--size-search-app-height);
+    flex: none;
+    gap: var(--size-search-app-gap);
+    padding-inline-start: var(--size-search-apps-start);
+  }
+
+  /* `App Tile` in Figma. */
+  .app {
+    display: flex;
+    width: var(--size-search-app);
+    flex: none;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--size-space-sm);
+    border-radius: var(--size-radius-md);
+
+    .tile {
+      width: var(--size-search-app-tile);
+      height: var(--size-search-app-tile);
+      border-radius: var(--size-radius-md);
+      background: var(--color-fill-selected);
+      color: var(--color-text-primary);
+      font: var(--text-heading-medium);
+    }
+
+    > span:last-child {
+      overflow: hidden;
+      max-width: 100%;
+      color: var(--color-text-secondary);
+      font: var(--text-caption-medium);
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    &:hover > span:last-child {
+      color: var(--color-text-primary);
+    }
+  }
+
+  .line {
+    display: flex;
+    justify-content: space-between;
+    margin-block: var(--size-search-line-top) var(--size-search-line-bottom);
+    padding-inline: var(--size-search-line-inset);
+    color: var(--color-text-secondary);
+    font: var(--text-caption-medium);
+
+    button {
+      font: inherit;
+
+      &:hover {
+        color: var(--color-text-primary);
+      }
+    }
+  }
+
+  .recents {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--size-search-recent-gap);
+
+    .recent {
+      display: flex;
+      height: var(--size-search-recent);
+      align-items: center;
+      gap: var(--size-space-md);
+      padding-inline: var(--size-search-recent-inset);
+      border-radius: var(--size-radius-md);
+      background-color: var(--color-background-card);
+      text-align: start;
+
+      &:hover {
+        background-image: linear-gradient(var(--color-state-hover), var(--color-state-hover));
+      }
+    }
+
+    .tile {
+      width: var(--size-search-recent-tile);
+      height: var(--size-search-recent-tile);
+
+      svg {
+        width: var(--size-search-filter-icon);
+        height: var(--size-search-filter-icon);
+      }
+    }
+
+    strong {
+      font: var(--text-label-medium);
+    }
+  }
+
+  .none {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding-block-start: var(--size-search-none-top);
+
+    strong {
+      font: var(--text-body-medium-strong);
+    }
+
+    p {
+      color: var(--color-text-secondary);
+      font: var(--text-caption-medium);
+    }
+
+    .buttons {
+      display: flex;
+      gap: var(--size-search-none-gap);
+      margin-block-start: var(--size-search-none-buttons);
+    }
+  }
+}
+
+@keyframes search-sink {
+  to {
+    translate: 0 var(--size-search-rise);
+  }
+}

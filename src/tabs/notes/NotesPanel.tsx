@@ -5,6 +5,7 @@ import { useGoogle } from "../../google/store.ts";
 import { t, useLanguage } from "../../i18n/index.ts";
 import { draftOf, foldersOf, sorted, type Staged, type Tag } from "../../notes/state.ts";
 import { act, ask, saveNote, takeDropped, useNotes } from "../../notes/store.ts";
+import { useWanted } from "../../notes/wanted.ts";
 import { Button, IconButton } from "../../ui/Button.tsx";
 import { Icon } from "../../ui/Icon.tsx";
 import { Locked } from "../../ui/Locked.tsx";
@@ -44,6 +45,13 @@ export function NotesPanel() {
   const [picked, setPicked] = useState<number | null>(null);
   const [form, setForm] = useState<Form | null>(null);
   const [refused, setRefused] = useState(0);
+  const wanted = useWanted();
+  const [followed, setFollowed] = useState<typeof wanted>(null);
+  if (wanted !== followed) {
+    setFollowed(wanted);
+    setFolder(null);
+    if (wanted) setView({ is: "note", id: wanted.note });
+  }
 
   // What waited for an answer is seen here; what changed on the phone is asked for, and a locked list looked for.
   useEffect(() => act({ do: "seen" }), []);

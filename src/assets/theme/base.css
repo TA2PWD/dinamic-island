@@ -436,6 +436,46 @@
   --size-tools-generate-top: 7px;
   --size-tools-setting-gap: 6.5px;
 
+  /* The Search tab: the field, the card of the best result, the rows beside it, and the empty screen. */
+  --size-search-field: 44px;
+  --size-search-field-start: 15px;
+  --size-search-field-end: 9px;
+  --size-search-field-gap: 13px;
+  --size-search-filter: 30px;
+  --size-search-filter-gap: 3.5px;
+  --size-search-filter-icon: 18px;
+  --size-search-column-gap: 11px;
+  --size-search-card: 242px;
+  --size-search-card-gap: 14px;
+  --size-search-card-tile: 53px;
+  --size-search-card-file: 64px;
+  --size-search-card-icon: 26px;
+  --size-search-button-gap: 7px;
+  --size-search-answer: 44px;
+  --size-search-row: 39px;
+  --size-search-rise: 8px;
+  --size-search-row-gap: 4.5px;
+  --size-search-row-inner: 11px;
+  --size-search-row-start: 9px;
+  --size-search-row-end: 14px;
+  --size-search-row-icon: 16px;
+  --size-search-apps-top: 7px;
+  --size-search-apps-start: 3px;
+  --size-search-app: 69px;
+  --size-search-app-height: 71px;
+  --size-search-app-gap: 7px;
+  --size-search-app-tile: 46px;
+  --size-search-line-top: 14px;
+  --size-search-line-bottom: 5px;
+  --size-search-line-inset: 9px;
+  --size-search-recent: 53px;
+  --size-search-recent-gap: 10px;
+  --size-search-recent-inset: 10px;
+  --size-search-recent-tile: 32px;
+  --size-search-none-top: 46px;
+  --size-search-none-gap: 9px;
+  --size-search-none-buttons: 13px;
+
   /* Text styles, for the `font` property. The two Display styles also take their letter spacing. */
   --font-sans: "Geist Variable", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   --font-mono: "Geist Mono Variable", "Cascadia Mono", Consolas, monospace;

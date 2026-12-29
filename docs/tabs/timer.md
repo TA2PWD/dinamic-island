@@ -20,7 +20,7 @@ Built. The parts:
 |---|---|
 | [`src-tauri/src/timers.rs`](../../src-tauri/src/timers.rs) | Keeps the timers, the focus session, the stopwatch and the tab's choices; tells when a time is up. The rules are plain functions with tests |
 | [`src/timers/`](../../src/timers/) | The timers on the web side, outside the tab because the notch and the capsule show them too: `state.ts` the types and what is read from them, `store.ts` `useTimers` and `act`, `text.ts` lengths in words and digits, `Live.tsx` the ring and the time left |
-| [`src/tabs/timer/`](../../src/tabs/timer/) | The tab: `Setting`, `Running` and `StopwatchView` are its screens, `ruler.ts` and `typed.ts` the ruler's and the typed time's rules, `view.ts` which timer is in the large number |
+| [`src/tabs/timer/`](../../src/tabs/timer/) | The tab: `Setting`, `Running` and `StopwatchView` are its screens, `ruler.ts` the ruler's rules, with those of the typed time in [`src/timers/typed.ts`](../../src/timers/typed.ts), which the Search tab uses too; `view.ts` which timer is in the large number |
 | [`src/assets/theme/ruler.ts`](../../src/assets/theme/ruler.ts), [`styles/tabs/timer.css`](../../src/assets/styles/tabs/timer.css) | The ruler's sizes and the tab's styles |
 
 ## Figma

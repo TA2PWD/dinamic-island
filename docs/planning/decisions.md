@@ -732,3 +732,14 @@ Decisions taken before this file existed carry the date it was written, 2026-12-
   A volume the user changes meanwhile stays as it is when the meeting ends.
 - **Reason:** It works for every app without a list to keep up. The 5 s leave out most voice typing; a game or a recorder is taken out by hand.
 - **See:** [sound.md](../tabs/sound.md#in-a-meeting)
+
+## 065: Search keeps its own index of files
+
+- **Date:** 2026-12-30
+- **Situation:** Files could be found through the search index of Windows or through a list of our own. The user wants it faster than Windows, and independent of its search, as
+  long as the disk is not kept busy.
+- **Decision:** The island reads the names on the disk once, keeps them, and is told of changes by Windows. System folders and folders of packages are left out.
+- **Reason:** Measured on the user's computer: one search over the names of 144 thousand files took about 3 ms, and about 43 ms in the index of Windows, whose first
+  search took 1.3 s. Reading those names took 1.7 s, partly from memory; with nothing left out there were 1.07 million files and the first reading took 32 s.
+  The price: the text inside files is not searched.
+- **See:** [search.md](../tabs/search.md#the-index-of-files)

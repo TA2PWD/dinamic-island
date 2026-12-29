@@ -9,7 +9,7 @@ import { Button, IconButton } from "../../ui/Button.tsx";
 import { Info } from "./parts.tsx";
 import { Ruler } from "./Ruler.tsx";
 import { ROUNDS, scaleForSetting } from "./ruler.ts";
-import { isTooLong, readTime } from "./typed.ts";
+import { isTooLong, readTime } from "../../timers/typed.ts";
 
 const MINUTE = 60_000;
 /** The setup is kept once the ruler has rested this long, not at every line it passes. */
