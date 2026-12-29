@@ -42,7 +42,7 @@ are done; see [performance.md](performance.md) and [language.md](../systems/lang
 
 ## The new name
 
-- [ ] GitHub: the name and the logo on the profile, the organisation and the repo.
+- [ ] GitHub: upload `assets/brand/social-preview.png` as the social preview, in the settings of the repo. Only the site can do it.
 - [ ] When everyone has moved, take out `old_name.rs`, the old marks in `git.rs` and `notes_sync.rs`, and the step in `hooks.nsh`.
 
 ## Installer

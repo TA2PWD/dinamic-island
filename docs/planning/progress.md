@@ -8,6 +8,7 @@ What was done, newest first. One heading per date, a short line for each thing d
 - The app is called Knoll and has a new logo, in the app, its icons, the tray and the README ([decision 059](decisions.md#059-the-app-is-called-knoll)). The first start copies the settings, what the
   tabs keep and the sign-ins from the old name ([settings.md](../systems/settings.md#the-move-from-dinamic-island)), and the installer removes the old app. The user has installed it
   over the old app: the data was there, and starting with the computer and Claude Code name the new program.
+  The repo is `TA2PWD/knoll` now, and the pages of the profile and the organisation have the new logo; GitHub leads the old address to the new one.
 - A Google account is connected once, for Calendar and Notes together, and a later tab joins with a line in `google.rs` (issue #7,
   [decision 058](decisions.md#058-a-google-account-is-connected-once-for-everything)). The user has tried it with a personal account and one of
   a company: one sign-in was enough for both tabs, and adding the account of the notes again left the notes syncing. The first step of the setup, which now turns on both
