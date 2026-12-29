@@ -199,7 +199,7 @@ Inside the tab, the Settings screen has four switches. Text and keys are not wri
 
 ## Motion
 
-Chosen by the user on 2026-12-30 from two choices each.
+Chosen by the user on 2026-12-30 from two choices each, and drawn after it was built: the scenes and their timings are in the "Geçişler" section of the page (`569:1424`).
 
 - **A pressed card** grows into the card of its tool in 420 ms, and its content comes after it. Clear and Back shrink it into its card again in 300 ms.
 - **A pasted text** rolls the word at the end of the field from `Ctrl V` to the type, whose width follows, and the parts of the result come from the top, one every
@@ -251,7 +251,6 @@ While the program that wrote on the clipboard last hangs, copying waits for it: 
 - Timestamp and Regex opened from their cards: their own screens with the time now or the sample, and Paste from clipboard at the top right.
 - JSON on one line, where the first button becomes Split into lines; the other reasons for broken JSON and broken patterns.
 - "The text is too long for the island", "Not copied", "It could not be saved", and a computer without a network.
-- The [motion](#motion): it was chosen in words, and its timings are only in the code.
 
 ## Open questions
 
