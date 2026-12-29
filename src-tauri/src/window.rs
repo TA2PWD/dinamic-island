@@ -45,6 +45,13 @@ fn place(window: &WebviewWindow, monitor: Rect, scale: f64) -> tauri::Result<()>
     window.set_size(PhysicalSize::new(r.width() as u32, r.height() as u32))
 }
 
+/// Whether the window, now at `area`, is somewhere else than it was `placed`. When a monitor comes or goes, or another one
+/// becomes the main one, Windows moves the windows along with their old monitor, also after the island was placed. The island
+/// would then be drawn on one monitor and wait for the pointer on another.
+fn moved_away(area: Option<Rect>, placed: Option<(Rect, f64)>) -> bool {
+    matches!((area, placed), (Some(area), Some((monitor, scale))) if area != top_centre(monitor, scale, FRAME_CSS))
+}
+
 fn give_keyboard_back(previous: isize, island: isize) {
     let ready = win32::takes_keyboard(previous);
     // Listing the windows takes about 0.35 ms: only when they are needed.
@@ -137,10 +144,12 @@ pub fn follow(app: AppHandle, window: WebviewWindow, hwnd: isize, wakes: Receive
         let outline = win32::outline(focused);
         changed |= outline != front;
         front = outline;
+        let moved = moved_away(win32::outline(hwnd).map(|w| w.area), placed);
+        changed |= moved;
         let mut under = false;
         if look_at_windows(looked.map(|at| at.elapsed()), changed) {
             (looked, changed) = (Some(Instant::now()), false);
-            if let Some(at) = win32::primary_monitor().filter(|at| placed != Some(*at)) {
+            if let Some(at) = win32::primary_monitor().filter(|at| moved || placed != Some(*at)) {
                 // Tried again next time if Windows is still changing the display.
                 placed = place(&window, at.0, at.1).is_ok().then_some(at);
                 trace::mark("placed", format_args!("{at:?}"));
@@ -253,6 +262,21 @@ mod tests {
         assert!(!look_at_windows(Some(WINDOWS_SOONEST / 2), true));
         assert!(!look_at_windows(Some(WINDOWS_SOONEST), false));
         assert!(look_at_windows(Some(WINDOWS_EVERY), false));
+    }
+
+    #[test]
+    fn a_window_that_windows_moved_is_noticed() {
+        // An external monitor above the laptop's own became the main one, and the window stayed with the laptop's.
+        let external = Rect { left: 0, top: 0, right: 1920, bottom: 1080 };
+        let laptop = Rect { left: 0, top: 1080, right: 1920, bottom: 2280 };
+        let on = |monitor, scale| Some(top_centre(monitor, scale, FRAME_CSS));
+        assert!(moved_away(on(laptop, 1.0), Some((external, 1.0))));
+        assert!(!moved_away(on(external, 1.0), Some((external, 1.0))));
+        // Still as large as on a monitor of another scale.
+        assert!(moved_away(on(external, 1.0), Some((external, 1.25))));
+        // Not placed yet, or the window is gone.
+        assert!(!moved_away(on(laptop, 1.0), None));
+        assert!(!moved_away(None, Some((external, 1.0))));
     }
 
     #[test]

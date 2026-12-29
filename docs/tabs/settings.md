@@ -208,6 +208,9 @@ This tab is where the island's settings are changed. It has no separate Settings
 - Where updates come from, and how they are installed.
 - How "Hide in screen sharing" keeps the island out of a shared screen, and whether it is the same as
   keeping it out of the Capture tab's screenshots.
+- "Screen to show on" is drawn with two choices only. The user also wants to pick a certain monitor, or several at once; draw that, and
+  decide what happens when the chosen monitor is unplugged. See
+  [decision 057](../planning/decisions.md#057-the-island-is-on-the-main-monitor-until-the-settings-tab).
 - How "Screen to show on: The one with the pointer" moves the window between screens; see
   [window.md](../systems/window.md).
 - The tab's folder name in `src/tabs/`.

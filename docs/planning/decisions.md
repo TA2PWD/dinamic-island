@@ -655,3 +655,13 @@ Decisions taken before this file existed carry the date it was written, 2026-12-
 - **Reason:** `npm install` brings the first back, and programs do not count on the second, and the third was thrown away by the user already. Searching the whole disk would find the packages of installed
   programs too, which nothing brings back. The user chose the repo folders, deleting for good, and the Recycle Bin as a choice that is off at first.
 - **See:** [system.md](../tabs/system.md#what-can-be-deleted)
+
+## 057: The island is on the main monitor until the Settings tab
+
+- **Date:** 2026-12-29
+- **Situation:** With more than one monitor, the user could not choose where the island is. It also stayed on the laptop's own screen after an external monitor
+  was made the main one.
+- **Decision:** For now the island is on the monitor that is the main one in Windows, and follows it when another becomes that. Later the Settings tab lets the
+  user choose which monitor it is on, and whether it is on more than one.
+- **Reason:** Windows already has this choice, so it works for everyone without a setting of our own. That it stayed behind was a bug, not this rule.
+- **See:** [window.md](../systems/window.md#placing-it), [settings.md](../tabs/settings.md#open-questions)

@@ -62,6 +62,10 @@ changed since the last placement, `place` moves and sizes the window with `top_c
 - The width and height are `FRAME_CSS` times the scale, rounded to whole pixels.
 - It is centred horizontally on the monitor and touches its top edge.
 - If Windows refuses, for example while the display is still changing, it is tried again next round.
+- Windows moves windows by itself when a monitor comes or goes, or another one becomes the main one: they go along
+  with their old monitor, also after the island was placed. So every round compares where the window is with where it
+  was placed (`moved_away`), and places it again when they differ. Without that the island was drawn on one monitor
+  and waited for the pointer on another, so it could be seen but not opened.
 
 All of this is in physical pixels. `FRAME_CSS` and the boxes from the web side are in CSS pixels and
 are multiplied by the scale.
@@ -161,19 +165,22 @@ The rules have tests in the files that hold them:
 - `geometry.rs`: the window hangs from the middle of the top edge, grows with the scale, follows a
   monitor with negative coordinates; nothing outside the window counts as the island.
 - `on_top.rs`: which windows cover the island, and that it does not fight an app that keeps going on top.
+- `window.rs`: a window that Windows moved to another monitor, or left at the size of another scale, is noticed.
 - `visibility.rs`: every case in the table above, the taskbar that hides itself, the browser gone full
   screen, windows on another monitor, a full-screen window behind another, the `overMaximised` setting, and the shortcut over a full screen.
 
 Only the real app (`npm run app:dev`) can show:
 
 - a change of display scale or resolution while it runs,
+- a monitor plugged in or out, and another one made the main one, while it runs,
 - a game, a video or a browser going full screen (`F11`) from maximised,
 - the taskbar set to hide itself,
 - other always-on-top windows.
 
 ## Known gaps
 
-- Only the main monitor: the island does not follow the pointer or the active window to another monitor.
+- Only the main monitor, for now: which monitor it is on, or whether it is on several, will be a choice in the Settings
+  tab; see [decision 057](../planning/decisions.md#057-the-island-is-on-the-main-monitor-until-the-settings-tab).
 - While another monitor has the focus, an always-on-top window above a full-screen one on the main monitor
   counts as the front one, and the island shows.
 - No event tells that a window already open became always-on-top, or put itself on top without taking the

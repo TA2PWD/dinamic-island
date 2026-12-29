@@ -3,6 +3,12 @@
 What was done, newest first. One heading per date, a short line for each thing done. Open work is in
 [tasks.md](tasks.md); the reasons behind larger choices are in [decisions.md](decisions.md).
 
+## 2026-12-29
+
+- The island goes back to the main monitor when Windows moves its window to another one. It was drawn on the laptop's screen but waited for the pointer on the
+  external one, so it could not be opened ([window.md](../systems/window.md#placing-it)). Tried in a copy of the app by pushing its window to the other monitor;
+  not yet by plugging a monitor in or out.
+
 ## 2026-12-28
 
 - The System tab (issue #13) without the network, which becomes a tab of its own: the load, the apps with closing and force closing, the disk with freeing up space, four events,
