@@ -1272,7 +1272,7 @@ mod tests {
 
     impl Disk {
         fn new(name: &str, list: &[u8]) -> Self {
-            let place = std::env::temp_dir().join(format!("dinamic-island-notes-{name}-{}", std::process::id()));
+            let place = std::env::temp_dir().join(format!("knoll-notes-{name}-{}", std::process::id()));
             let _ = fs::remove_dir_all(&place);
             fs::create_dir_all(place.join("notes/files/7")).unwrap();
             fs::write(place.join("notes/files/7/a.pdf"), "a").unwrap();

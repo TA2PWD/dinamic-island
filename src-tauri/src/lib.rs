@@ -1,4 +1,4 @@
-//! Dinamic Island: a bar at the top of the screen that opens under the pointer.
+//! Knoll: a bar at the top of the screen that opens under the pointer.
 //!
 //! This side owns the window: where it sits, when it hides, and whether clicks
 //! reach it or the app below. The web side (`src/`) draws the island, decides
@@ -28,6 +28,7 @@ mod menu;
 mod music;
 mod notes;
 mod notes_sync;
+mod old_name;
 mod on_top;
 mod paste;
 mod playlists;
@@ -769,6 +770,9 @@ pub fn run() {
     if hook::run() {
         return;
     }
+    if !old_name::bring_over() {
+        return;
+    }
     trace::mark("start", "");
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _, _| ask_keyboard(app, Ask::Take)))
@@ -997,5 +1001,5 @@ pub fn run() {
             Ok(())
         })
         .run(tauri::generate_context!())
-        .expect("Dinamic Island could not start");
+        .expect("Knoll could not start");
 }

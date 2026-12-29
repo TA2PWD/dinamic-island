@@ -347,7 +347,7 @@ mod tests {
     #[test]
     fn what_belongs_to_windows_and_the_island_itself_stay() {
         let all = [
-            one(1, 0, r"C:\Apps\dinamic-island.exe", "Dinamic Island", 1),
+            one(1, 0, r"C:\Apps\knoll.exe", "Knoll", 1),
             one(4, 0, "System", "", 1),
             one(5, 4, r"C:\Windows\System32\svchost.exe", "Host Process", 1),
             one(6, 4, r"C:\ProgramData\Microsoft\Windows Defender\Platform\4\MsMpEng.exe", "Antimalware Service", 1),
@@ -355,7 +355,7 @@ mod tests {
         ];
         let apps = put(&all, &[], &[(5, 135)]);
         assert_eq!(apps.iter().map(|app| (app.name.as_str(), app.own, app.closable)).collect::<Vec<_>>(), [
-            ("Dinamic Island", false, false),
+            ("Knoll", false, false),
             ("System", true, false),
             ("svchost", true, false),
             ("MsMpEng", true, false),

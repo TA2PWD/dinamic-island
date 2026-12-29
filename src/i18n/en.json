@@ -1,4 +1,8 @@
 {
+  "oldName": {
+    "running": "Dinamic Island is now called Knoll. The old version is still open. Quit it from its icon beside the clock, then try again. Your settings, notes and accounts will move to Knoll.",
+    "failed": "Your settings and notes could not be moved to Knoll. Nothing was deleted, all of it is in its old place. See that the disk has room, and try again."
+  },
   "tray": {
     "open": "Open the island",
     "mute": "Mute",
@@ -765,7 +769,7 @@
       "addDetail": "Opens in the browser",
       "calendar": "Google Calendar, “Notes” calendar",
       "calendarDetail": "Timed notes and their tags",
-      "drive": "Drive, “Dinamic Island” folder",
+      "drive": "Drive, “Knoll” folder",
       "driveDetail": "Plain notes and files",
       "privacy": "It cannot see the rest of your Drive. The permission page opens in the browser.",
       "ready": "It cannot see the rest of your Drive. This account is already connected.",

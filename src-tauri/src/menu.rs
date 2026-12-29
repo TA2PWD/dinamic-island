@@ -128,7 +128,7 @@ struct Menu<'a> {
 impl Menu<'_> {
     fn build(&self) -> Result<(WebviewWindow, isize), String> {
         let built = WebviewWindowBuilder::new(self.app, LABEL, WebviewUrl::App("menu.html".into()))
-            .title("Dinamic Island")
+            .title("Knoll")
             .inner_size(MENU_WINDOW_CSS.0, MENU_WINDOW_CSS.1)
             .visible(false)
             .focused(false)

@@ -216,7 +216,7 @@ mod tests {
     use super::*;
 
     fn place(name: &str) -> PathBuf {
-        let place = std::env::temp_dir().join(format!("dinamic-island-scripts-{name}-{}", std::process::id()));
+        let place = std::env::temp_dir().join(format!("knoll-scripts-{name}-{}", std::process::id()));
         let _ = fs::remove_dir_all(&place);
         fs::create_dir_all(&place).unwrap();
         place

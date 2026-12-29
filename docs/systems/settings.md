@@ -18,6 +18,7 @@ is read and written safely, and what each setting is used for. How a user change
 | [`src-tauri/src/settings.rs`](../../src-tauri/src/settings.rs) | `Settings` and its defaults; `load`, `reload` and `save` |
 | [`src-tauri/src/lib.rs`](../../src-tauri/src/lib.rs) | Loads the file at start-up; `settings_changed`; the `settings` command |
 | [`src-tauri/src/win32.rs`](../../src-tauri/src/win32.rs) | `follow_folder` tells when the folder changes |
+| [`src-tauri/src/old_name.rs`](../../src-tauri/src/old_name.rs) | The move from the old name of the app |
 | [`src/settings.ts`](../../src/settings.ts) | `Settings` on the web side, `DEFAULTS`, `loadSettings`, `useLiveSettings`, `useSettings` for the tabs, `isQuiet` |
 | [`src/main.tsx`](../../src/main.tsx) | Loads the settings before drawing the island |
 
@@ -26,7 +27,7 @@ is read and written safely, and what each setting is used for. How a user change
 ### The file
 
 The file is `settings.json` in the app's config folder, which Tauri gives as `app_config_dir`:
-`%APPDATA%\com.dinamicisland.desktop\` on Windows. The last part is the `identifier` in `tauri.conf.json`.
+`%APPDATA%\com.knoll.desktop\` on Windows. The last part is the `identifier` in `tauri.conf.json`.
 
 | File | What it is |
 |---|---|
@@ -51,6 +52,33 @@ At start-up, `run()` in `lib.rs` calls `load`, which handles every case:
 The web side asks for the result with the `settings` command, in `loadSettings` before it draws
 the island. In a plain browser (`npm run dev`) there is no Rust side, and `DEFAULTS` in `settings.ts`
 is used.
+
+### The move from Dinamic Island
+
+The app was called Dinamic Island until 2026-12-29, and its folders and sign-ins had that name. `old_name::bring_over` runs before
+anything else of the app, as Tauri makes the window's own folder at once. It works only while the new folder is missing and the old one is there:
+
+| What | From | To |
+|---|---|---|
+| Settings | `%APPDATA%\com.dinamicisland.desktop` | `%APPDATA%\com.knoll.desktop` |
+| What the tabs keep | `%LOCALAPPDATA%\com.dinamicisland.desktop` | `%LOCALAPPDATA%\com.knoll.desktop` |
+| Sign-ins, in Windows Credential Manager | `Dinamic Island/…` | `Knoll/…` |
+
+- **Everything is copied; the old ones stay as a backup.** The app never deletes the old folders. Signing out also deletes the old copy of that sign-in.
+- **Nothing is half done.** A folder is copied under another name (`com.knoll.desktop.half`) and gets its own when all of it is there. A start that was cut off begins again.
+- **Nothing new is written over.** Once the new folder is there, the old one is not looked at again, so what the old app writes later does not come over.
+- **The old app must be closed.** While it runs, a window of Windows asks to close it and try again. The same window tells when the copy failed, such as on a full disk. The app does not start until then.
+- **Left out:** the page's own folder (`EBWebView`), which holds nothing of the user's, and the caches in the session of YouTube Music.
+
+Things outside these folders follow by themselves:
+
+| What | When |
+|---|---|
+| Starting with the computer | An installed copy takes the old entry out at every start, and keeps "turned off" in Windows as it was |
+| The settings of Claude Code | An installed copy renews entries that name `dinamic-island.exe` as it starts, after a backup |
+| The folder in Drive | Gets the new name at the next sync, if it still has the one the island gave it |
+| The Notes calendar and stashes | Those with the old mark are still known |
+| The installed old app | The installer removes it; see [installer.md](installer.md#the-old-name) |
 
 ### While the app runs
 

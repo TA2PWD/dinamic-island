@@ -77,7 +77,7 @@ fn parse_callback(request: &str, state: &str) -> Option<Result<String, NotGrante
 
 fn page(text: &str) -> String {
     let body = format!(
-        "<!doctype html><meta charset=\"utf-8\"><title>Dinamic Island</title>\
+        "<!doctype html><meta charset=\"utf-8\"><title>Knoll</title>\
          <body style=\"background:#131417;color:#f5f5f7;font:600 20px system-ui;display:grid;place-content:center;height:100vh;margin:0\">{text}"
     );
     format!(

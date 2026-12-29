@@ -38,7 +38,7 @@ the user chose.
 | [`src-tauri/src/visibility.rs`](../../src-tauri/src/visibility.rs) | `as_wanted`: an island hidden from the tray |
 | [`menu.html`](../../menu.html), [`src/menu/`](../../src/menu/) | The page of the menu: `Menu.tsx`, its `Notch.tsx`, `move.ts` for the keys, `losses.ts` for the lines of the question, and `store.ts` for what Rust tells |
 | [`src/assets/styles/menu.css`](../../src/assets/styles/menu.css) | How it looks |
-| [`src-tauri/icons/tray/`](../../src-tauri/icons/tray/) | The icon in its states, as SVG and in every size; drawn by [`scripts/draw-tray-icons.mjs`](../../scripts/draw-tray-icons.mjs) |
+| [`src-tauri/icons/tray/`](../../src-tauri/icons/tray/) | The icon in its states, as SVG and in every size; drawn by [`scripts/draw-icons.mjs`](../../scripts/draw-icons.mjs) |
 | [`src/i18n/`](../../src/i18n/) | The texts, under `tray` |
 
 ## Figma
@@ -83,14 +83,14 @@ The rows never change places. What is needed appears above them, as a notice wit
 
 | State | Look | Tooltip |
 |---|---|---|
-| Normal | The notch with its orange dot | The app's name |
-| Muted | A grey notch without the dot | Until when |
-| Hidden | Only the outline of the notch | That the shortcut opens it |
+| Normal | The K of the logo: a light stem and the orange hill | The app's name |
+| Muted | The K in grey | Until when |
+| Hidden | The K in grey, its hill only a thin line | That the shortcut opens it |
 | Update ready | A blue dot in the corner | The new version |
 | Stuck | A red dot in the corner | That the island does not answer |
 
-When several are true, the order is: stuck, update, hidden, muted. The icon is drawn for 16 px with a larger dot, because
-the one of the app cannot be read at that size.
+When several are true, the order is: stuck, update, hidden, muted. The K is drawn anew for 16 px, because
+the one of the app is not sharp at that size.
 
 ## Parts
 
@@ -165,7 +165,7 @@ only has to let the ground fade. It is only in memory, and only while the menu i
 ### The icon's pictures
 
 Windows shows the icon at 16 px times the scale of the screen, and blurs one of another size. So each state is drawn in six sizes, for 100 to 300 %. After a
-change in Figma, export the state as SVG into `src-tauri/icons/tray/` and run the script.
+change in Figma, export the state as SVG into `src-tauri/icons/tray/` and run the script. It draws the icon of the app as well, from [`icon.svg`](../../icon.svg); up to 24 px that one is the normal tray icon.
 
 ### Muting and hiding
 
@@ -243,7 +243,7 @@ With the user, on 2026-12-28:
 | Asking before quitting | The menu becomes the question, instead of opening it under the row as the lengths of Mute do: alone it is read at once |
 | Restart | Asks only about commands and clones. A timer is back with the app |
 | The lengths of Mute | Open under the row, as drawn. The menu grows upwards by them |
-| The muted icon | As drawn: grey, without the dot |
+| The muted icon | As drawn: grey, without the orange |
 | The hidden icon | Told only in [usage.md](../user/usage.md), when that document is written |
 
 What follows from these, or was chosen while planning:

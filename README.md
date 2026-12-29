@@ -1,6 +1,9 @@
-<picture><source media="(prefers-color-scheme: dark)" srcset="assets/figma/opening-dark.svg"><img src="assets/figma/opening-light.svg" width="100%" alt="Dinamic Island: a bar at the top of Windows 11 that opens when you point at it"></picture>
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/brand/logo-dark.svg"><img src="assets/brand/logo-light.svg" height="72" alt="Knoll"></picture></p>
+<p align="center">Small until you need it</p>
 
-Dinamic Island sits at the top centre of the screen. At rest it is a small notch with the time and the date. Point at it and it opens; move away and it closes. The interface is React, and Rust (Tauri 2) manages the window.
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/figma/opening-dark.svg"><img src="assets/figma/opening-light.svg" width="100%" alt="Knoll: a bar at the top of Windows 11 that opens when you point at it"></picture>
+
+Knoll sits at the top centre of the screen. At rest it is a small notch with the time and the date. Point at it and it opens; move away and it closes. The interface is React, and Rust (Tauri 2) manages the window.
 
 <p><a href="docs/README.md"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/brand/docs-dark.svg"><img src="assets/brand/docs-light.svg" height="44" alt="Documentation"></picture></a><a href="docs/planning/tasks.md"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/brand/tasks-dark.svg"><img src="assets/brand/tasks-light.svg" height="44" alt="Open work"></picture></a><a href="docs/design/design-language.md"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/brand/design-dark.svg"><img src="assets/brand/design-light.svg" height="44" alt="Design"></picture></a></p>
 
@@ -38,6 +41,8 @@ npm run app:dev      # the app; interface changes show at once
 npm run app:build    # installer: src-tauri/target/release/bundle/nsis
 ```
 
+If you used it while it was called Dinamic Island, quit the old one first. The first start copies your settings, notes and sign-ins; the old ones stay as a backup.
+
 To quit while it runs, right-click the tray icon and choose **Quit**.
 
 ## Keyboard
@@ -55,7 +60,7 @@ While the keyboard is on the island, it stays open even if the pointer leaves. U
 
 ## Settings
 
-Until the settings screen arrives, settings are changed in `%APPDATA%\com.dinamicisland.desktop\settings.json`. A change takes effect as soon as the file is saved. If the file cannot be read at start-up, it is kept as `settings.broken.json` and the default settings are used.
+Until the settings screen arrives, settings are changed in `%APPDATA%\com.knoll.desktop\settings.json`. A change takes effect as soon as the file is saved. If the file cannot be read at start-up, it is kept as `settings.broken.json` and the default settings are used.
 
 | Setting | Values |
 |---|---|

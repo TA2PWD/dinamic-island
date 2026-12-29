@@ -72,7 +72,7 @@ Sessions waiting for permission come first, then running, finished and idle ones
 
 The large request, opened from its card or its capsule. The tool and the full command are shown. Allow and Deny apply to this one time only.
 
-- The project and the time ("dinamic-island asks for permission, Terminal, 14.32").
+- The project and the time ("knoll asks for permission, Terminal, 14.32").
 - The tool (such as Bash), the full command, and the folder. For a file: its path and what is written into it. A long text scrolls in its own
   box, so that the buttons are always in view.
 - "Always allow is only in the terminal." Buttons: Deny and Allow.

@@ -19,7 +19,7 @@ use crate::music::Volume;
 use crate::playlists::{LIKED, NEXT, Playlist, Track, choose, is_picture, same_title};
 use crate::win32::{self, Answer, Request};
 use crate::sign_in::{self, Ask, NotGranted, redirect};
-use crate::{files, trace, web};
+use crate::{files, old_name, trace, web};
 
 const ACCOUNTS: &str = "https://accounts.spotify.com";
 const API: &str = "https://api.spotify.com/v1";
@@ -27,7 +27,7 @@ const API: &str = "https://api.spotify.com/v1";
 const SCOPES: &str = "user-read-playback-state user-modify-playback-state playlist-read-private playlist-read-collaborative user-library-read user-library-modify";
 /// The page where the user makes the app.
 const DASHBOARD: &str = "https://developer.spotify.com/dashboard";
-const SECRET: &str = "Dinamic Island/Spotify";
+const SECRET: &str = "Knoll/Spotify";
 /// The port in the address the user registers; Spotify asks for one, and then takes any.
 const REGISTERED_PORT: u16 = 8000;
 const PAGE: usize = 50;
@@ -487,7 +487,7 @@ impl Keeper {
         let client = self.kept.lock().unwrap().client.clone();
         let result = self.ask_token(&[("grant_type", "refresh_token"), ("refresh_token", &refresh), ("client_id", &client)]);
         if result == Err(Fail::Ended) {
-            let _ = win32::forget_secret(SECRET);
+            let _ = old_name::forget_secret(SECRET);
         }
         result?;
         valid(&self.access.lock().unwrap()).ok_or(Fail::Service)
@@ -719,7 +719,7 @@ impl Keeper {
         // What is being read now is not shown any more.
         self.looked.fetch_add(1, Ordering::Relaxed);
         let _alone = self.renewing.lock().unwrap();
-        if let Err(error) = win32::forget_secret(SECRET) {
+        if let Err(error) = old_name::forget_secret(SECRET) {
             eprintln!("the permission of Spotify could not be deleted: {error}");
             self.change(app, |spotify| spotify.problem = Some(Problem::Service));
             return;
@@ -816,7 +816,7 @@ mod tests {
 
     #[test]
     fn a_secret_there_and_back() {
-        let name = format!("Dinamic Island/test {}", std::process::id());
+        let name = format!("Knoll/test {}", std::process::id());
         assert_eq!(win32::secret(&name), None);
         win32::keep_secret(&name, "gizli").unwrap();
         assert_eq!(win32::secret(&name).as_deref(), Some("gizli"));
@@ -829,7 +829,7 @@ mod tests {
     #[test]
     #[ignore = "asks the real service"]
     fn the_service_refuses_a_made_up_client() {
-        let keeper = Keeper::new(std::env::temp_dir().join("dinamic-island-no-spotify"));
+        let keeper = Keeper::new(std::env::temp_dir().join("knoll-no-spotify"));
         let values = [("grant_type", "refresh_token"), ("refresh_token", "x"), ("client_id", "0123456789abcdef0123456789abcdef")];
         assert_eq!(keeper.ask_token(&values), Err(Fail::Ended));
         let refused = win32::request(Request { method: "PUT", address: &format!("{API}/me/library?uris=x"), ..Request::default() });

@@ -1,11 +1,11 @@
 # Figma
 
-Every screen of Dinamic Island is designed in Figma before it is coded. This document explains how the
+Every screen of Knoll is designed in Figma before it is coded. This document explains how the
 Figma file is organised, how to find a screen in it, how it maps to the code, and the rules for changing
 it. What the design looks like, its colours, type and motion, is in
 [design-language.md](design-language.md).
 
-- **File:** [Dinamic Island](https://www.figma.com/design/E8yxhHnT8YtPdW48F7XLj6/Dinamic-Island)
+- **File:** [Knoll](https://www.figma.com/design/E8yxhHnT8YtPdW48F7XLj6/Dinamic-Island)
 - **File key:** `E8yxhHnT8YtPdW48F7XLj6`
 
 Inside the file, page, frame and layer names, labels and descriptions are in Turkish. The documents name
@@ -27,6 +27,7 @@ Pages are in this order, grouped under divider pages. The ids open a page direct
 | | Cover | `177:29024` | The file's cover |
 | | Foundations and components | `9:266` | Variables, text styles, icons and every shared component |
 | | Tab icons | `135:1670` | Every tab icon, normal and selected, in bar order |
+| | Logo | `507:345` | The logo: the mark, the wordmark, the slogan in both languages, its two motions (the intro for outside the app, the short one for inside it), and where the logo is used |
 | Island | Closed island | `0:1` | Every closed state, every event, the priority rules, and their transitions |
 | Island | Open island | `17:703` | The open island's shell, tab bar, and its transitions and timings |
 | Island | Backgrounds | `192:35870` | The island on white, black, dark and colourful backgrounds |

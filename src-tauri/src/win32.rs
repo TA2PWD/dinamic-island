@@ -40,7 +40,7 @@ use windows::Win32::Devices::DeviceAndDriverInstallation::{
 };
 use windows::Win32::Devices::Properties::{DEVPKEY_Device_ContainerId, DEVPKEY_NAME, DEVPROPTYPE};
 use windows::Win32::Foundation::{
-    COLORREF, CloseHandle, DEVPROPKEY, DRAGDROP_S_CANCEL, DRAGDROP_S_DROP, DRAGDROP_S_USEDEFAULTCURSORS, E_ABORT, E_FAIL, ERROR_FILE_NOT_FOUND, ERROR_NOT_FOUND, ERROR_PIPE_CONNECTED, GlobalFree, HANDLE,
+    COLORREF, CloseHandle, DEVPROPKEY, DRAGDROP_S_CANCEL, DRAGDROP_S_DROP, DRAGDROP_S_USEDEFAULTCURSORS, E_ABORT, E_FAIL, ERROR_ALREADY_EXISTS, ERROR_FILE_NOT_FOUND, GetLastError, ERROR_NOT_FOUND, ERROR_PIPE_CONNECTED, GlobalFree, HANDLE,
     HGLOBAL, HLOCAL, HWND, LPARAM, LRESULT, LocalFree, POINT, POINTL, RECT, S_OK, STATUS_INFO_LENGTH_MISMATCH, UNICODE_STRING, WAIT_OBJECT_0,
     WPARAM,
 };
@@ -75,7 +75,7 @@ use windows::Win32::Networking::WinHttp::{
 };
 use windows::Win32::Networking::WinSock::{AF_INET, AF_INET6};
 use windows::Win32::Security::Credentials::{
-    CRED_PERSIST_LOCAL_MACHINE, CRED_TYPE_GENERIC, CREDENTIALW, CredDeleteW, CredFree, CredReadW, CredWriteW,
+    CRED_PERSIST_LOCAL_MACHINE, CRED_TYPE_GENERIC, CREDENTIALW, CredDeleteW, CredEnumerateW, CredFree, CredReadW, CredWriteW,
 };
 use windows::Win32::Security::Cryptography::{
     BCRYPT_SHA256_ALG_HANDLE, BCRYPT_USE_SYSTEM_PREFERRED_RNG, BCryptGenRandom, BCryptHash, CRYPT_INTEGER_BLOB, CRYPTPROTECT_UI_FORBIDDEN,
@@ -120,13 +120,13 @@ use windows::Win32::System::Power::{
     SYSTEM_POWER_STATUS,
 };
 use windows::Win32::System::Registry::{
-    HKEY_CURRENT_USER, REG_SZ, RRF_RT_REG_BINARY, RRF_RT_REG_SZ, RegDeleteKeyValueW, RegGetValueW, RegSetKeyValueW,
+    HKEY_CURRENT_USER, REG_BINARY, REG_SZ, RRF_RT_REG_BINARY, RRF_RT_REG_SZ, RegDeleteKeyValueW, RegGetValueW, RegSetKeyValueW,
 };
 use windows::Win32::System::SystemInformation::{GetLocalTime, GlobalMemoryStatusEx, MEMORYSTATUSEX};
 use windows::Win32::System::SystemServices::{GUID_ACDC_POWER_SOURCE, GUID_BATTERY_PERCENTAGE_REMAINING, MK_LBUTTON, MODIFIERKEYS_FLAGS};
 use windows::Win32::System::Threading::{
-    GetCurrentProcess, GetCurrentThreadId, GetProcessTimes, INFINITE, OpenProcess, OpenProcessToken, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
-    PROCESS_TERMINATE, QueryFullProcessImageNameW, TerminateProcess, WaitForSingleObject,
+    CreateMutexW, GetCurrentProcess, GetCurrentThreadId, GetProcessTimes, INFINITE, OpenProcess, OpenProcessToken, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
+    OpenMutexW, PROCESS_TERMINATE, QueryFullProcessImageNameW, SYNCHRONIZATION_SYNCHRONIZE, TerminateProcess, WaitForSingleObject,
 };
 use windows::Win32::UI::Accessibility::{HWINEVENTHOOK, SetWinEventHook};
 use windows::Win32::UI::HiDpi::{GetDpiForMonitor, MDT_EFFECTIVE_DPI};
@@ -140,7 +140,7 @@ use windows::Win32::UI::Shell::{
     ASSOCF_NONE, ASSOCSTR_EXECUTABLE, AssocIsDangerous, AssocQueryStringW, DragQueryFileW, HDROP, FOS_ALLOWMULTISELECT, FOS_FILEMUSTEXIST, FOS_FORCEFILESYSTEM, FOS_PICKFOLDERS, FILEOPENDIALOGOPTIONS, FileOpenDialog, IFileOpenDialog, IShellItem,
     FOF_ALLOWUNDO, FOF_NO_UI, FOFX_EARLYFAILURE, FOFX_RECYCLEONDELETE, FileOperation, IFileOperation, IFileOperationProgressSink, IFileOperationProgressSink_Impl,
     TSF_DELETE_RECYCLE_IF_POSSIBLE, SHCreateItemFromParsingName, SHCreateDataObject,
-    SHCreateMemStream, SHERB_NOCONFIRMATION, SHERB_NOPROGRESSUI, SHERB_NOSOUND, SHEmptyRecycleBinW, SHOpenFolderAndSelectItems, SHParseDisplayName, SHQUERYRBINFO, SHQueryRecycleBinW, SIGDN_FILESYSPATH, ShellExecuteW,
+    FOLDERID_LocalAppData, FOLDERID_RoamingAppData, KF_FLAG_DEFAULT, SHCreateMemStream, SHGetKnownFolderPath, SHERB_NOCONFIRMATION, SHERB_NOPROGRESSUI, SHERB_NOSOUND, SHEmptyRecycleBinW, SHOpenFolderAndSelectItems, SHParseDisplayName, SHQUERYRBINFO, SHQueryRecycleBinW, SIGDN_FILESYSPATH, ShellExecuteW,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     CHILDID_SELF, DEVICE_NOTIFY_CALLBACK, DispatchMessageW, EVENT_OBJECT_CLOAKED, EVENT_OBJECT_HIDE, EVENT_OBJECT_SHOW,
@@ -156,7 +156,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
     GetShellWindow, GetWindowLongW, GetWindowRect, HWND_TOPMOST, IsIconic, IsWindowVisible, IsZoomed, MSG, RegisterClassW, SWP_NOACTIVATE,
     SWP_NOMOVE, SWP_NOSIZE, SetForegroundWindow, SetWindowPos, WM_DISPLAYCHANGE, WM_DPICHANGED, WM_HOTKEY, WNDCLASSW, WS_CAPTION,
     LWA_ALPHA, SW_HIDE, SW_RESTORE, SWP_ASYNCWINDOWPOS, SWP_SHOWWINDOW, SetLayeredWindowAttributes, ShowWindowAsync, WS_EX_LAYERED, WS_EX_NOACTIVATE,
-    WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP, WS_THICKFRAME,
+    WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP, WS_THICKFRAME, IDRETRY, MB_ICONINFORMATION, MB_RETRYCANCEL, MB_SETFOREGROUND, MB_TOPMOST, MessageBoxW,
 };
 use windows::core::{BOOL, GUID, HRESULT, HSTRING, Interface, PCWSTR, PWSTR, Ref, implement, w};
 
@@ -773,7 +773,7 @@ fn number_of(format: Format) -> u32 {
 
 /// Marks what the island itself put there.
 fn own_format() -> u32 {
-    named_format(w!("Dinamic Island"))
+    named_format(w!("Knoll"))
 }
 
 /// Memory as the clipboard and a drag take it. Whoever is given it frees it.
@@ -996,6 +996,23 @@ pub fn start_with_windows(name: &str, command: Option<&str>) -> Result<(), Strin
 pub fn allow_start(name: &str) -> Result<(), String> {
     let done = unsafe { RegDeleteKeyValueW(HKEY_CURRENT_USER, APPROVED, &HSTRING::from(name)) };
     if done == ERROR_FILE_NOT_FOUND { Ok(()) } else { done.ok().map_err(|error| error.to_string()) }
+}
+
+/// Has what Windows starts as `old` out of its way, and keeps for `new` what the user turned off there.
+pub fn rename_start(old: &str, new: &str) -> Result<(), String> {
+    let (from, to) = (HSTRING::from(old), HSTRING::from(new));
+    let mut approved = [0u8; 12];
+    let read = |name: &HSTRING, into: &mut [u8; 12]| {
+        let mut size = into.len() as u32;
+        let place = Some(into.as_mut_ptr() as *mut c_void);
+        unsafe { RegGetValueW(HKEY_CURRENT_USER, APPROVED, name, RRF_RT_REG_BINARY, None, place, Some(&mut size)) }.is_ok()
+    };
+    if read(&from, &mut approved) && !read(&to, &mut [0; 12]) {
+        let bytes = Some(approved.as_ptr() as *const c_void);
+        unsafe { RegSetKeyValueW(HKEY_CURRENT_USER, APPROVED, &to, REG_BINARY.0, bytes, approved.len() as u32) }.ok().map_err(|error| error.to_string())?;
+    }
+    allow_start(old)?;
+    start_with_windows(old, None)
 }
 
 fn path_of_window(window: isize) -> Option<String> {
@@ -1295,7 +1312,7 @@ impl IDropTarget_Impl for Catcher_Impl {
 /// belong to another process, and Windows does not ask them about files dragged from the desktop.
 /// Keeps the calling thread for it, until the app ends.
 pub fn catch_files(tell: impl Fn(Dragged) -> bool + 'static, made: impl FnOnce(isize)) -> windows::core::Result<()> {
-    let name = w!("DinamicIslandCatcher");
+    let name = w!("KnollCatcher");
     let class = WNDCLASSW { lpfnWndProc: Some(on_catcher_message), lpszClassName: name, ..Default::default() };
     let style = WS_EX_LAYERED | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW | WS_EX_TOPMOST;
     let hwnd = unsafe {
@@ -1780,6 +1797,58 @@ pub fn forget_secret(name: &str) -> Result<(), String> {
     }
 }
 
+/// The names of the secrets like `filter`, which ends in `*`.
+pub fn secrets(filter: &str) -> Vec<String> {
+    let (mut count, mut found) = (0, std::ptr::null_mut());
+    unsafe {
+        // Without any, Windows says that it found nothing.
+        if CredEnumerateW(&HSTRING::from(filter), None, &mut count, &mut found).is_err() {
+            return Vec::new();
+        }
+        let all = std::slice::from_raw_parts(found, count as usize);
+        let names = all.iter().filter(|one| (***one).Type == CRED_TYPE_GENERIC).filter_map(|one| (**one).TargetName.to_string().ok()).collect();
+        CredFree(found.cast());
+        names
+    }
+}
+
+/// Where Windows keeps the data of apps: what goes with the user to other computers, and what stays on this one.
+pub fn data_folders() -> Option<[PathBuf; 2]> {
+    let find = |id: &GUID| unsafe {
+        let path = SHGetKnownFolderPath(id, KF_FLAG_DEFAULT, None).ok()?;
+        let text = path.to_string().ok();
+        CoTaskMemFree(Some(path.0.cast()));
+        text.map(PathBuf::from)
+    };
+    Some([find(&FOLDERID_RoamingAppData)?, find(&FOLDERID_LocalAppData)?])
+}
+
+/// Takes a name that only one program of the user can have, and keeps it until this one ends. `false`: another has it.
+pub fn is_first(name: &str) -> bool {
+    match unsafe { CreateMutexW(None, false, &HSTRING::from(name)) } {
+        Ok(_) => (unsafe { GetLastError() }) != ERROR_ALREADY_EXISTS,
+        Err(_) => false,
+    }
+}
+
+/// Whether a program has such a name.
+pub fn is_held(name: &str) -> bool {
+    match unsafe { OpenMutexW(SYNCHRONIZATION_SYNCHRONIZE, false, &HSTRING::from(name)) } {
+        Ok(mutex) => {
+            let _ = unsafe { CloseHandle(mutex) };
+            true
+        }
+        // One that may not be opened is there, too.
+        Err(error) => error.code() != ERROR_FILE_NOT_FOUND.to_hresult(),
+    }
+}
+
+/// Before the island can ask anything itself. `false` when the user gives up.
+pub fn ask_to_try_again(title: &str, text: &str) -> bool {
+    let look = MB_RETRYCANCEL | MB_ICONINFORMATION | MB_SETFOREGROUND | MB_TOPMOST;
+    unsafe { MessageBoxW(None, &HSTRING::from(text), &HSTRING::from(title), look) == IDRETRY }
+}
+
 /// What a player told of.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum MediaNews {
@@ -2113,7 +2182,7 @@ pub fn follow_windows(changed: impl Fn() + 'static) {
 /// A hidden window of this thread, only to be told that the resolution, the main monitor or the scale
 /// changed. Windows tells that to top-level windows, not to threads.
 fn listen_for_display() {
-    let name = w!("DinamicIslandDisplay");
+    let name = w!("KnollDisplay");
     let class = WNDCLASSW { lpfnWndProc: Some(on_display_message), lpszClassName: name, ..Default::default() };
     unsafe {
         RegisterClassW(&class);
@@ -2588,7 +2657,7 @@ mod tests {
     #[test]
     #[ignore = "leaves two things in the real Recycle Bin"]
     fn the_recycle_bin_takes_a_file_and_a_folder() {
-        let folder = std::env::temp_dir().join(format!("dinamic-island-{}-recycle", std::process::id()));
+        let folder = std::env::temp_dir().join(format!("knoll-{}-recycle", std::process::id()));
         std::fs::create_dir_all(folder.join("island-test/inside")).unwrap();
         std::fs::write(folder.join("island-test.jsonl"), "one").unwrap();
         let files = [folder.join("island-test.jsonl"), folder.join("island-test")];

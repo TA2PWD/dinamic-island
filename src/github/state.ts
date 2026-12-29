@@ -233,6 +233,6 @@ export const pageOfReview = (pull: { repo: string; number: number }) => `${pageO
 export const pageOfIssue = ({ repo, number }: { repo: string; number: number }) => `${SITE}/${repo}/issues/${number}`;
 export const pageOfRun = ({ repo, id }: { repo: string; id: number }) => `${SITE}/${repo}/actions/runs/${id}`;
 /** Where a token is made, with the permission it needs ticked. */
-export const TOKEN_PAGE = `${SITE}/settings/tokens/new?scopes=repo&description=Dinamic%20Island`;
+export const TOKEN_PAGE = `${SITE}/settings/tokens/new?scopes=repo&description=Knoll`;
 /** Where an organisation is asked to approve the island. The client is the same as in src-tauri/src/github_api.rs. */
 export const APPROVAL_PAGE = `${SITE}/settings/connections/applications/Ov23lixlhDT1M4ZK5srV`;

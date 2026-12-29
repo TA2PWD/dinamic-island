@@ -16,13 +16,13 @@ use tauri::{AppHandle, Emitter, Manager};
 
 use crate::sign_in::{self, Ask, NotGranted};
 use crate::win32::{self, Answer, Request};
-use crate::{files, trace, web};
+use crate::{files, old_name, trace, web};
 
 const SIGN_IN: &str = "https://accounts.google.com/o/oauth2/v2/auth";
 const TOKEN: &str = "https://oauth2.googleapis.com/token";
 const REVOKE: &str = "https://oauth2.googleapis.com/revoke";
 const ME: &str = "https://openidconnect.googleapis.com/v1/userinfo";
-const CLIENT_SECRET: &str = "Dinamic Island/Google";
+const CLIENT_SECRET: &str = "Knoll/Google";
 
 fn secret_of(account: &str) -> String {
     format!("{CLIENT_SECRET}/{account}")
@@ -479,7 +479,7 @@ impl Keeper {
                 Ok(token)
             }
             Err(Problem::Refused) => {
-                let _ = win32::forget_secret(&name);
+                let _ = old_name::forget_secret(&name);
                 Err(Fail::Ended)
             }
             Err(_) => Err(Fail::Service),
@@ -521,7 +521,7 @@ impl Keeper {
         let refresh = {
             let _alone = self.renewing.lock().unwrap();
             let refresh = win32::secret(&name);
-            if let Err(error) = win32::forget_secret(&name) {
+            if let Err(error) = old_name::forget_secret(&name) {
                 eprintln!("the permission of Google could not be deleted: {error}");
                 return self.change(app, |google| google.problem = Some(Problem::Service));
             }

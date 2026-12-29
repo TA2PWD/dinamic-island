@@ -691,7 +691,7 @@ mod tests {
 
     #[test]
     fn what_is_kept_is_read_and_a_broken_file_is_set_aside() {
-        let dir = std::env::temp_dir().join(format!("dinamic-island-{}-timers", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("knoll-{}-timers", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         let first = || Timers::first("Tea".into(), "Pasta".into());
         assert_eq!(load(&dir, first), first());

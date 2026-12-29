@@ -17,7 +17,7 @@ use tauri::{AppHandle, Emitter, Manager, WebviewWindow, include_image};
 use crate::geometry::Rect;
 use crate::keyboard::Ask;
 use crate::settings::Settings;
-use crate::{Island, ask_keyboard, language, menu, settings, texts, win32};
+use crate::{Island, ask_keyboard, language, menu, old_name, settings, texts, win32};
 
 const DAY: i64 = 24 * 60;
 
@@ -210,7 +210,7 @@ impl Shown {
         } else if let Some(end) = self.muted_until {
             text("tray.mutedTip").replace("{{time}}", &until(end, language, settings.hour12))
         } else {
-            "Dinamic Island".into()
+            "Knoll".into()
         }
     }
 
@@ -398,6 +398,11 @@ fn installed_at() -> Option<String> {
     exe.with_file_name("uninstall.exe").exists().then(|| format!("\"{}\"", exe.display()))
 }
 
+/// Whether this is the copy the user has installed.
+pub fn is_installed() -> bool {
+    installed_at().is_some()
+}
+
 /// The user's choice goes to the settings, which `keep_start` follows, and at once to Windows: it may have been turned off
 /// there, and only the user turns it on again.
 fn set_start_with_windows(app: &AppHandle, on: bool) -> Result<(), String> {
@@ -414,6 +419,9 @@ fn set_start_with_windows(app: &AppHandle, on: bool) -> Result<(), String> {
 pub fn keep_start(app: &AppHandle) {
     let Some(command) = installed_at() else { return };
     let on = app.state::<Island>().settings.lock().unwrap().start_with_windows;
+    if let Err(error) = win32::rename_start(old_name::NAME, &app.package_info().name) {
+        eprintln!("Windows still starts the island by its old name: {error}");
+    }
     if let Err(error) = win32::start_with_windows(&app.package_info().name, on.then_some(&command)) {
         eprintln!("Windows does not start the island: {error}");
     }
@@ -447,7 +455,7 @@ fn refresh(app: &AppHandle, window: &WebviewWindow) {
 pub fn show(app: &AppHandle) -> tauri::Result<TrayIcon> {
     TrayIconBuilder::new()
         .icon(Picture::Normal.drawn(icon_size()))
-        .tooltip("Dinamic Island")
+        .tooltip("Knoll")
         .show_menu_on_left_click(false)
         .show_menu_on_right_click(false)
         .on_tray_icon_event(|icon, event| {
@@ -634,7 +642,7 @@ mod tests {
     fn the_tooltip_tells_what_matters_most() {
         let settings = Settings::default();
         let mut shown = Shown::default();
-        assert_eq!(shown.tooltip(&settings, "tr"), "Dinamic Island");
+        assert_eq!(shown.tooltip(&settings, "tr"), "Knoll");
         shown.muted_until = Some(21 * 60 + 9);
         assert_eq!(shown.tooltip(&settings, "tr"), "Sessiz, 21.09'a kadar");
         assert_eq!(shown.tooltip(&settings, "en"), "Muted until 21:09");
@@ -676,7 +684,7 @@ mod tests {
     #[test]
     #[ignore = "writes to what Windows starts, and takes it out again"]
     fn windows_starts_what_it_is_told() {
-        const NAME: &str = "Dinamic Island Test";
+        const NAME: &str = "Knoll Test";
         assert!(!win32::starts_with_windows(NAME));
         win32::start_with_windows(NAME, Some(r#""C:\nowhere\island.exe""#)).unwrap();
         assert!(win32::starts_with_windows(NAME));
@@ -685,6 +693,27 @@ mod tests {
         assert!(!win32::starts_with_windows(NAME));
         // Out already.
         win32::start_with_windows(NAME, None).unwrap();
+    }
+
+    #[test]
+    #[ignore = "writes to what Windows starts, and takes it out again"]
+    fn a_new_name_takes_the_place_of_the_old() {
+        const OLD: &str = "Knoll Test, old";
+        const NEW: &str = "Knoll Test, new";
+        win32::start_with_windows(OLD, Some(r#""C:\nowhere\island.exe""#)).unwrap();
+        win32::rename_start(OLD, NEW).unwrap();
+        assert!(!win32::starts_with_windows(OLD) && !win32::starts_with_windows(NEW));
+        // Turned off in Windows, it stays off.
+        let off = ["add", r"HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run", "/v", OLD, "/t", "REG_BINARY", "/d", "030000000000000000000000", "/f"];
+        assert!(std::process::Command::new("reg").args(off).status().unwrap().success());
+        win32::rename_start(OLD, NEW).unwrap();
+        win32::start_with_windows(NEW, Some(r#""C:\nowhere\island.exe""#)).unwrap();
+        assert!(!win32::starts_with_windows(NEW));
+        win32::allow_start(NEW).unwrap();
+        assert!(win32::starts_with_windows(NEW));
+        win32::start_with_windows(NEW, None).unwrap();
+        // Nothing of the old one any more.
+        win32::rename_start(OLD, NEW).unwrap();
     }
 
     #[test]

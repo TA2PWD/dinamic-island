@@ -1,6 +1,6 @@
 # Design language
 
-How Dinamic Island looks, moves and speaks. These are the rules every screen follows, in Figma and in
+How Knoll looks, moves and speaks. These are the rules every screen follows, in Figma and in
 code. The values live in Figma (the Foundations and components page, `9:266`) and in
 [`src/assets/theme/`](../../src/assets/theme/); this document gives their meaning and when to use each. How
 the Figma file is organised is in [figma.md](figma.md); how the values reach the code is in
@@ -123,6 +123,15 @@ In it, a header row is 32 high and a list row 44.
 | `size/space/md` | Inside a row |
 | `size/space/lg` | Inside a card, and from the island's edge |
 | `size/space/xl` | Between sections |
+
+## Logo
+
+- **The mark** is a K: a light stem, and the notch of the island lying on its side as an orange hill. It is `icon.svg`; up to 24 px a K drawn for 16 px
+  takes its place.
+- **The wordmark** is the mark with "noll" beside it, in `assets/brand/logo-dark.svg` and `logo-light.svg`. On a light background the stem and the letters turn dark; the hill
+  stays orange.
+- **The slogan** is "Gerekince büyür" in Turkish and "Small until you need it" in English.
+- **Its two motions** are on the Logo page (`507:345`): the intro for outside the app, the short one for inside it.
 
 ## Icons
 

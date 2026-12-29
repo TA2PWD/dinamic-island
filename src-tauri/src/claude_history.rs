@@ -267,7 +267,7 @@ mod tests {
 
     #[test]
     fn the_recent_sessions_are_read_from_both_ends() {
-        let folder = std::env::temp_dir().join(format!("dinamic-island-{}-history", std::process::id()));
+        let folder = std::env::temp_dir().join(format!("knoll-{}-history", std::process::id()));
         let _ = fs::remove_dir_all(&folder);
         let project = folder.join("C--x-ssh-control");
         fs::create_dir_all(project.join("a/subagents")).unwrap();
@@ -292,7 +292,7 @@ mod tests {
 
     #[test]
     fn a_pinned_session_outlives_its_record() {
-        let folder = std::env::temp_dir().join(format!("dinamic-island-{}-pins", std::process::id()));
+        let folder = std::env::temp_dir().join(format!("knoll-{}-pins", std::process::id()));
         let _ = fs::remove_dir_all(&folder);
         let (own, projects) = (folder.join("own"), folder.join("projects"));
         let record = |id: &str| projects.join("C--x-shop").join(format!("{id}.jsonl"));
@@ -334,7 +334,7 @@ mod tests {
 
     #[test]
     fn a_deleted_session_can_come_back_until_it_leaves() {
-        let folder = std::env::temp_dir().join(format!("dinamic-island-{}-deleted", std::process::id()));
+        let folder = std::env::temp_dir().join(format!("knoll-{}-deleted", std::process::id()));
         let _ = fs::remove_dir_all(&folder);
         let projects = folder.join("projects");
         let project = projects.join("C--x-shop");

@@ -222,7 +222,7 @@ mod tests {
 
     #[test]
     fn found_and_not_found_are_kept() {
-        let dir = std::env::temp_dir().join(format!("dinamic-island-lyrics-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("knoll-lyrics-{}", std::process::id()));
         let name = file_name(&song());
         assert_eq!(read(&dir, &name), None);
         keep(&dir, &name, &None).unwrap();
@@ -237,7 +237,7 @@ mod tests {
     #[test]
     #[ignore = "asks the real service"]
     fn the_lyrics_answer() {
-        let dir = std::env::temp_dir().join(format!("dinamic-island-lyrics-real-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("knoll-lyrics-real-{}", std::process::id()));
         let known = |title: &str, artist: &str, length| Song { title: title.into(), artist: artist.into(), album: String::new(), length };
         assert!(find(&dir, &known("Bohemian Rhapsody", "Queen", 354_000)).unwrap().is_some_and(|lines| lines.len() > 20));
         // As YouTube Music, a clip on YouTube and a file without details tell them.

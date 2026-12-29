@@ -97,7 +97,7 @@ add person and new folder.
 | The folders used last | For the drop targets |
 | Storage: used, plan, split into Drive, Gmail and Photos | |
 
-The [Notes tab](notes.md) also keeps its files in a "Dinamic Island" folder in Drive.
+The [Notes tab](notes.md) also keeps its files in a "Knoll" folder in Drive.
 
 ## Actions
 

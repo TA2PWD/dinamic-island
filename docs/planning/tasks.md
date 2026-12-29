@@ -40,6 +40,11 @@ are done; see [performance.md](performance.md) and [language.md](../systems/lang
 - [ ] The icon's menu (issue #10): the menu, the icon, the motion and the question before quitting are written. Left:
   [what is still to try by hand](../systems/tray.md#to-try-by-hand). See [tray.md](../systems/tray.md#status). Its update row waits for releases (issue #9), its row Settings for the Settings tab.
 
+## The new name
+
+- [ ] GitHub: the name and the logo on the profile, the organisation and the repo.
+- [ ] When everyone has moved, take out `old_name.rs`, the old marks in `git.rs` and `notes_sync.rs`, and the step in `hooks.nsh`.
+
 ## Installer
 
 - [ ] The setup that looks like the island: drawn in Figma. Decide what draws it and the other open questions, then write it. See

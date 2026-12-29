@@ -203,7 +203,7 @@ mod tests {
 
     impl Place {
         fn new(name: &str) -> Self {
-            let place = Self(std::env::temp_dir().join(format!("dinamic-island-space-{name}-{}", std::process::id())));
+            let place = Self(std::env::temp_dir().join(format!("knoll-space-{name}-{}", std::process::id())));
             let _ = fs::remove_dir_all(&place.0);
             fs::create_dir_all(&place.0).unwrap();
             place

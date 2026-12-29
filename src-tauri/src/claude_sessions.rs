@@ -677,7 +677,7 @@ mod tests {
 
     #[test]
     fn a_background_command_ends_as_its_record_tells() {
-        let folder = std::env::temp_dir().join(format!("dinamic-island-{}-behind", std::process::id()));
+        let folder = std::env::temp_dir().join(format!("knoll-{}-behind", std::process::id()));
         let _ = fs::remove_dir_all(&folder);
         fs::create_dir_all(&folder).unwrap();
         let (record, output) = (folder.join("a.jsonl"), folder.join("one.output"));

@@ -725,7 +725,7 @@ mod tests {
 
     #[test]
     fn repos_are_found_in_folders() {
-        let place = std::env::temp_dir().join(format!("dinamic-island-repos-{}", std::process::id()));
+        let place = std::env::temp_dir().join(format!("knoll-repos-{}", std::process::id()));
         let _ = fs::remove_dir_all(&place);
         for folder in ["b/.git", "a/.git", "a/inner/.git", "is/api/.git", "node_modules/x/.git", ".gizli/y/.git", "1/2/3/.git", "1/2/3/4/.git", "x/2/3/4/.git"] {
             fs::create_dir_all(place.join(folder)).unwrap();

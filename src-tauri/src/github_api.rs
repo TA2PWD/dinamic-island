@@ -313,7 +313,7 @@ impl Api {
             "Accept: application/vnd.github+json".into(),
             "X-GitHub-Api-Version: 2022-11-28".into(),
             // GitHub answers nobody without a name.
-            "User-Agent: Dinamic-Island".into(),
+            "User-Agent: Knoll".into(),
         ];
         headers.extend(etag.map(|etag| format!("If-None-Match: {etag}")));
         let body = body.map(Value::to_string).unwrap_or_default();
@@ -457,7 +457,7 @@ impl Api {
 
 fn ask_sign_in(address: &str, values: &[(&str, &str)]) -> Got<Value> {
     let headers =
-        ["Accept: application/json".to_string(), "Content-Type: application/x-www-form-urlencoded".into(), "User-Agent: Dinamic-Island".into()];
+        ["Accept: application/json".to_string(), "Content-Type: application/x-www-form-urlencoded".into(), "User-Agent: Knoll".into()];
     let answer = win32::request(Request { method: "POST", address, headers: &headers, body: web::form(values).as_bytes(), stay: true });
     let answer = answer.map_err(|_| Fail::Offline)?;
     if answer.status == 200 { parse(&answer.body) } else { Err(Fail::Service.into()) }
@@ -904,7 +904,7 @@ mod tests {
             "headRefName": "ozellik/animasyon", "baseRefName": "main", "headRefOid": "abc", "isCrossRepository": false,
             "additions": 248, "deletions": 91, "changedFiles": 12, "mergeable": "MERGEABLE", "mergeStateStatus": "CLEAN", "reviewDecision": "APPROVED",
             "latestOpinionatedReviews": { "nodes": [{ "state": "APPROVED" }, { "state": "APPROVED" }, { "state": "DISMISSED" }] },
-            "repository": { "nameWithOwner": "deniz/dinamic-island", "viewerPermission": "ADMIN", "mergeCommitAllowed": false, "squashMergeAllowed": true, "rebaseMergeAllowed": true },
+            "repository": { "nameWithOwner": "deniz/knoll", "viewerPermission": "ADMIN", "mergeCommitAllowed": false, "squashMergeAllowed": true, "rebaseMergeAllowed": true },
             "commits": { "nodes": [{ "commit": { "statusCheckRollup": { "contexts": {
                 "checkRunCountsByState": [{ "state": "SUCCESS", "count": 4 }, { "state": "SKIPPED", "count": 2 }],
                 "statusContextCountsByState": [{ "state": "SUCCESS", "count": 1 }]
@@ -939,7 +939,7 @@ mod tests {
     #[test]
     fn an_issue_in_two_lists_is_there_once() {
         let issue = json!({ "number": 38, "title": "Pil yüzdesi", "state": "OPEN", "createdAt": "2026-12-20T18:48:46Z", "updatedAt": "2026-12-20T18:48:46Z",
-            "author": { "login": "deniz" }, "repository": { "nameWithOwner": "deniz/dinamic-island" }, "labels": { "nodes": [{ "name": "hata" }] }, "assignees": { "nodes": [{ "login": "ali" }, { "login": "Deniz" }] } });
+            "author": { "login": "deniz" }, "repository": { "nameWithOwner": "deniz/knoll" }, "labels": { "nodes": [{ "name": "hata" }] }, "assignees": { "nodes": [{ "login": "ali" }, { "login": "Deniz" }] } });
         let mut other = issue.clone();
         (other["number"], other["author"]["login"], other["assignees"]) = (json!(39), json!("ali"), Value::Null);
         let data = json!({ "assigned": { "nodes": [issue] }, "written": { "nodes": [issue, null] }, "review": null, "other0": { "issues": { "nodes": [other, issue] } }, "other1": null });

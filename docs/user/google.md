@@ -49,7 +49,7 @@ A company or a school may forbid apps it does not know. Then its administrator h
 
 - The client ID and the addresses of your accounts are in the island's folder on your computer, and so are the events that
   were read last, so that they show without internet.
-- The client secret and the permission of each account are in Windows Credential Manager, under `Dinamic Island/Google`.
+- The client secret and the permission of each account are in Windows Credential Manager, under `Knoll/Google`.
 - **Remove**, in an account's calendars, deletes its permission here and takes it back at Google, for the Notes tab too. Your events and notes stay in Google; the notes are on this computer as well.
 
 ## When it does not work

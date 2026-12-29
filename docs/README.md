@@ -1,6 +1,6 @@
 # Documentation
 
-This folder explains how Dinamic Island works and how it is planned. It is written for two readers:
+This folder explains how Knoll works and how it is planned. It is written for two readers:
 developers working on the code, and AI agents working on it with them. Both follow the same rules.
 
 This file explains how the documentation is organised and how to write it. For commands, see the

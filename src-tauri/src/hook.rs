@@ -33,7 +33,7 @@ const NO_WINDOW: u32 = 0x0800_0000;
 
 /// The pipe of this user's island.
 pub fn pipe() -> String {
-    format!(r"\\.\pipe\dinamic-island-claude-{}", std::env::var("USERNAME").unwrap_or_default())
+    format!(r"\\.\pipe\knoll-claude-{}", std::env::var("USERNAME").unwrap_or_default())
 }
 
 fn open(pipe: &str) -> Option<File> {
@@ -132,7 +132,7 @@ mod tests {
     use std::sync::mpsc;
 
     fn name(of: &str) -> String {
-        format!(r"\\.\pipe\dinamic-island-test-{}-{of}", std::process::id())
+        format!(r"\\.\pipe\knoll-test-{}-{of}", std::process::id())
     }
 
     #[test]

@@ -76,7 +76,7 @@ The last seven days, today in a light colour. Focus time comes from the [Timer t
 
 | Screen | What shows |
 |---|---|
-| App detail | Opened by clicking a row. The title gives the app and today's time ("VS Code, today 2 h 10 min"), with Set limit. Below: its projects ("dinamic-island 1 h 20 min, eas-app 35 min, ssh-control 15 min"), its daily average, and its first and last use today ("09:12, 16:40") |
+| App detail | Opened by clicking a row. The title gives the app and today's time ("VS Code, today 2 h 10 min"), with Set limit. Below: its projects ("knoll 1 h 20 min, eas-app 35 min, ssh-control 15 min"), its daily average, and its first and last use today ("09:12, 16:40") |
 | Set limit | A daily time for an app or a site. The title is "Limit for YouTube", with Save. Time: 1 hour or 2 hours. Days: Every day or Weekdays. When reached: "The island tells you; it does not close the app or the site." 1 hour and Every day are drawn selected |
 | Limit reached | Opened by clicking the capsule. The title gives the site, in yellow "limit reached, 16:20", with 15 min more. Today: "1 hour, the whole limit". Then: "The island tells you once and does not close the site. If you ignore it, it does not ask again today; tomorrow it counts again." |
 | Privacy | Says plainly what is counted. "Records stay only on this computer." Saved: app name, time, project folder, site name. Not saved: what you type, screenshots, private windows. "With no movement for 5 minutes the counter stops; it does not stop while a video plays." "Site names can be turned off in the settings." "Records older than 90 days are deleted by themselves." Button: Delete records |

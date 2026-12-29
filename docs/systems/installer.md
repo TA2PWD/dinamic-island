@@ -16,6 +16,13 @@ Drawn in Figma, not built. `npm run app:build` still makes the standard installe
 [`tauri.conf.json`](../../src-tauri/tauri.conf.json)), with its usual windows. Everything below describes the design;
 what is not decided is under [Open questions](#open-questions).
 
+### The old name
+
+The app was called Dinamic Island until 2026-12-29, which Windows takes for another app. So [`hooks.nsh`](../../src-tauri/windows/hooks.nsh) has the old
+one's own uninstaller remove it, silently, before the new files are written: that closes the island and leaves its data, which the new app copies at
+its first start ([settings.md](settings.md#the-move-from-dinamic-island)). When the old one cannot be removed, the installation goes on, and the new app asks to
+close it. The new setup needs the same step.
+
 ## Figma
 
 | Page | Id | Holds |
@@ -53,7 +60,7 @@ The options:
 
 | Option | Default | Later in Settings |
 |---|---|---|
-| Where to install, with Change | `AppData\Local\Programs\Dinamic Island` | No |
+| Where to install, with Change | `AppData\Local\Programs\Knoll` | No |
 | Start when the computer starts | On | Yes, in General |
 | Update by itself, when the computer is idle | On | Yes, in About |
 | Put a shortcut on the desktop. The Start menu gets one either way | Off | No |
@@ -63,7 +70,7 @@ The options:
 | State | Shape | What shows |
 |---|---|---|
 | Installing | Notch | A ring, the percentage and "Installing". The panel opens again under the pointer |
-| Installed | Capsule | "Dinamic Island installed" and "Hover over it to open it" |
+| Installed | Capsule | "Knoll installed" and "Hover over it to open it" |
 | Could not install | Capsule | The reason in two or three words, and Try again. Stays until it is answered |
 
 ### When something is already installed
@@ -106,6 +113,7 @@ What each choice deletes:
 | Settings | `app_config_dir`; see [settings.md](settings.md#the-file) | No | Yes |
 | Notes, shelf copies, clipboard, timers and what the tabs keep | `app_local_data_dir` | No | Yes |
 | Sign-ins | Windows Credential Manager | No | Yes |
+| What is left from before the new name, as a backup | The folders and sign-ins in [settings.md](settings.md#the-move-from-dinamic-island) | No | Yes |
 | Notes in Google | The user's calendar and Drive | No | No |
 
 ## Parts

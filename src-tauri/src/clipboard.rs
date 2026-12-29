@@ -467,7 +467,7 @@ impl All {
 const FOLDER: &str = "clipboard";
 const LIST: &str = "copies";
 /// Where a picture lies as a file while it is dragged; see `drag`.
-const DRAGGED: &str = "Dinamic Island";
+const DRAGGED: &str = "Knoll";
 
 fn whole(id: u32) -> String {
     format!("{id}.whole")
@@ -901,7 +901,7 @@ mod tests {
 
     impl Disk {
         fn new(name: &str) -> Self {
-            let place = std::env::temp_dir().join(format!("dinamic-island-{}-copies-{name}", std::process::id()));
+            let place = std::env::temp_dir().join(format!("knoll-{}-copies-{name}", std::process::id()));
             let _ = fs::remove_dir_all(&place);
             let mut kept = all(&["geheim"]).kept;
             (kept.copies[0].id, kept.next_id) = (7, 8);
@@ -990,7 +990,7 @@ mod tests {
 
     #[test]
     fn a_picture_file_is_a_picture() {
-        let folder = std::env::temp_dir().join(format!("dinamic-island-{}-picture", std::process::id()));
+        let folder = std::env::temp_dir().join(format!("knoll-{}-picture", std::process::id()));
         fs::create_dir_all(&folder).unwrap();
         let mut bitmap = Vec::new();
         for number in [40u32, 4, 2, 1 | 24 << 16, 0, 0, 0, 0, 0, 0] {

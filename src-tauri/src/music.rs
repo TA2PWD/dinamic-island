@@ -698,7 +698,7 @@ mod tests {
 
     const NOW: u64 = 1_800_000_000_000;
 
-    const ID: &str = "com.dinamicisland.desktop";
+    const ID: &str = "com.knoll.desktop";
 
     fn player(id: &str, playing: bool) -> Reading {
         Reading {

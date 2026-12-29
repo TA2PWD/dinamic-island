@@ -480,7 +480,7 @@ const LIST: &str = "items";
 /// Each item's own folder is in here, by its id.
 const FILES: &str = "files";
 /// Where texts and links lie as files while they are dragged together with files.
-const DRAGGED: &str = "Dinamic Island shelf";
+const DRAGGED: &str = "Knoll shelf";
 
 fn now() -> u64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |since| since.as_millis() as u64)
@@ -904,7 +904,7 @@ mod tests {
 
     impl Place {
         fn new(name: &str) -> Self {
-            let place = std::env::temp_dir().join(format!("dinamic-island-shelf-{name}-{}", std::process::id()));
+            let place = std::env::temp_dir().join(format!("knoll-shelf-{name}-{}", std::process::id()));
             let _ = fs::remove_dir_all(&place);
             fs::create_dir_all(place.join("Raporlar/Aralık")).unwrap();
             fs::write(place.join("Raporlar/özet.txt"), "özet").unwrap();

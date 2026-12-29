@@ -17,10 +17,10 @@ use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager};
 
 use crate::github_api::{self as api, Api, Broken, Fail, Failed, Issue, Lists, Mention, More, Pull, Repo, Run, Said, Scope, State};
-use crate::{files, trace, win32};
+use crate::{files, old_name, trace, win32};
 
 const FILE: &str = "github.json";
-const SECRET: &str = "Dinamic Island/GitHub";
+const SECRET: &str = "Knoll/GitHub";
 const NO_WINDOW: u32 = 0x0800_0000;
 
 /// How often the lists are read, and the runs of a repo in which one is going.
@@ -626,7 +626,7 @@ impl Keeper {
                 eprintln!("the GitHub token could not be kept: {error}");
                 Problem::Service
             })?;
-        } else if let Err(error) = win32::forget_secret(SECRET) {
+        } else if let Err(error) = old_name::forget_secret(SECRET) {
             eprintln!("the older GitHub token could not be removed: {error}");
         }
         *self.token.lock().unwrap() = Some((token, Instant::now()));
@@ -684,7 +684,7 @@ impl Keeper {
     fn disconnect(&self, app: &AppHandle) {
         self.next_turn();
         *self.token.lock().unwrap() = None;
-        if let Err(error) = win32::forget_secret(SECRET) {
+        if let Err(error) = old_name::forget_secret(SECRET) {
             // It stays connected, so that the user sees that the token is still there.
             eprintln!("the GitHub token could not be removed: {error}");
             self.change(app, |all| all.failed = Some(Fail::Service));
@@ -1288,7 +1288,7 @@ mod tests {
     #[test]
     fn only_pages_of_github_are_opened() {
         assert!(is_page("https://github.com/sirket/api/pull/42"));
-        assert!(is_page("https://github.com/settings/tokens/new?scopes=repo&description=Dinamic%20Island"));
+        assert!(is_page("https://github.com/settings/tokens/new?scopes=repo&description=Knoll"));
         assert!(!is_page("https://github.com.ornek.com/") && !is_page("http://github.com/") && !is_page("https://github.com/ \" x"));
     }
 

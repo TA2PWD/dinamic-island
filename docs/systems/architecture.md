@@ -1,6 +1,6 @@
 # Architecture
 
-Dinamic Island is one transparent window with two halves. The Rust side owns the window and everything
+Knoll is one transparent window with two halves. The Rust side owns the window and everything
 Windows can tell. The web side draws the island and decides what it shows. This document is the map:
 who owns what, how the halves talk, and what must stay the same on both sides. Each part has its own
 document, linked below.
@@ -65,6 +65,7 @@ with CSS. Rust does not know the island's shapes; it only knows the boxes the we
 | [`src-tauri/src/space.rs`](../../src-tauri/src/space.rs) | What can be deleted from the disk | [system.md](../tabs/system.md#what-can-be-deleted) |
 | [`src-tauri/src/files.rs`](../../src-tauri/src/files.rs) | Replacing a file in one step, and the sealed lists of the notes, the clipboard and the shelf | [settings.md](settings.md#writing), [Sealed lists](#sealed-lists) |
 | [`src-tauri/src/settings.rs`](../../src-tauri/src/settings.rs) | The settings file | [settings.md](settings.md) |
+| [`src-tauri/src/old_name.rs`](../../src-tauri/src/old_name.rs) | Copies what the app had while it was called Dinamic Island | [settings.md](settings.md#the-move-from-dinamic-island) |
 | [`src-tauri/src/texts.rs`](../../src-tauri/src/texts.rs) | The tray's text in the chosen language | [language.md](language.md) |
 | [`src-tauri/src/win32.rs`](../../src-tauri/src/win32.rs) | Every Windows API call | The document of the part that uses it |
 | [`src-tauri/src/trace.rs`](../../src-tauri/src/trace.rs) | Timing marks, written only when `ISLAND_TRACE` names a file | This one |
@@ -103,7 +104,7 @@ with CSS. Rust does not know the island's shapes; it only knows the boxes the we
 
 ### Start-up
 
-1. `run()` in `lib.rs` loads `settings.json`, keeps the shared state (`Island`) and adds the tray icon.
+1. `run()` in `lib.rs` first copies what is left under the [old name](settings.md#the-move-from-dinamic-island), if anything is. It loads `settings.json`, keeps the shared state (`Island`) and adds the tray icon.
 2. It starts these threads, each running until the app ends; the window thread starts one more that only
    keeps its pace, and the signals thread one for the lock keys:
 

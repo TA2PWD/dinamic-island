@@ -146,7 +146,7 @@ With them are the tab's icons: plus, and computer (for the events of this comput
   [google.md](../user/google.md), and the tab shows them the first time.
 - The project gives a client ID and a client secret. One pair serves all of the user's accounts, and every tab that uses
   Google. The ID is in `google.json`; the secret and each account's permission are in Windows Credential Manager, under
-  `Dinamic Island/Google`.
+  `Knoll/Google`.
 - Signing in is Google's page in the browser, with PKCE. Its answer comes to a port of this computer that is open only
   meanwhile.
 - An account is connected once, for every part of the island that uses Google

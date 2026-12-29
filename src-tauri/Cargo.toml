@@ -1,10 +1,10 @@
 [package]
-name = "dinamic-island"
+name = "knoll"
 version = "0.1.0"
 edition = "2024"
 
 [lib]
-name = "dinamic_island_lib"
+name = "knoll_lib"
 crate-type = ["rlib"]
 
 [build-dependencies]

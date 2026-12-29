@@ -1,4 +1,4 @@
-# Dinamic Island
+# Knoll
 
 A bar for Windows 11 that sits at the top centre of the screen, the Windows counterpart of the
 Dynamic Island on macOS. Closed, it is a small notch with the time and date; events briefly turn it

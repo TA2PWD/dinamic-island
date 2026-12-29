@@ -1,6 +1,6 @@
 # Decisions
 
-The decisions that shape Dinamic Island, and why they were taken. Read this before changing something
+The decisions that shape Knoll, and why they were taken. Read this before changing something
 that looks odd: it may be on purpose.
 
 Each decision has a number that is never reused, its date, the situation, the decision and the reason.
@@ -677,3 +677,13 @@ Decisions taken before this file existed carry the date it was written, 2026-12-
 - **Reason:** One sign-in is what the user expects. The price: Google's page also asks for the notes' two permissions when only the calendar is wanted; they
   reach only what the island made itself. YouTube Music lives by the session of its page, which a permission for Google's API does not open.
 - **See:** [calendar.md](../tabs/calendar.md#the-connection), [notes.md](../tabs/notes.md#in-google)
+
+## 059: The app is called Knoll
+
+- **Date:** 2026-12-29
+- **Situation:** "Dinamic Island" was a working name: it is almost the name of Apple's own, and the icon was only a drawing of the notch.
+- **Decision:** The app is called Knoll, with the slogan "Small until you need it", "Gerekince büyür" in Turkish. Its logo is a K whose arms are the notch lying on its side. The
+  identifier, the folders and the names of the sign-ins change too. The first start copies what the user had and leaves the old as a backup.
+- **Reason:** The user wanted an English name. A knoll is a small hill, the shape the island has at the top of the screen. Keeping the old identifier would have needed no move, but
+  the old name would have stayed in the user's folders and in Windows for good. The price is `old_name.rs`, which can go once everyone has moved.
+- **See:** [settings.md](../systems/settings.md#the-move-from-dinamic-island), [design-language.md](../design/design-language.md#logo)

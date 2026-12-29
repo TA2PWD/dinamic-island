@@ -158,7 +158,7 @@ mod tests {
 
     impl Folder {
         fn new(name: &str) -> Self {
-            let dir = std::env::temp_dir().join(format!("dinamic-island-{}-{name}", std::process::id()));
+            let dir = std::env::temp_dir().join(format!("knoll-{}-{name}", std::process::id()));
             let _ = fs::remove_dir_all(&dir);
             Self(dir)
         }

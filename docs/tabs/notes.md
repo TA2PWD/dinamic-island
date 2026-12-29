@@ -117,7 +117,7 @@ are ready here.
 
 | Scene | What shows |
 |---|---|
-| First connection | "Where should the notes live?" The notes live in one place, chosen here: a Google account, or this computer (then they do not show on the phone). A row adds a Google account in the browser. A side panel says what is used: a "Notes" calendar in Google Calendar for timed notes and their tags, and a "Dinamic Island" folder in Drive for plain notes and files. It says the app cannot see the rest of Drive. A Connect button |
+| First connection | "Where should the notes live?" The notes live in one place, chosen here: a Google account, or this computer (then they do not show on the phone). A row adds a Google account in the browser. A side panel says what is used: a "Notes" calendar in Google Calendar for timed notes and their tags, and a "Knoll" folder in Drive for plain notes and files. It says the app cannot see the rest of Drive. A Connect button |
 | Only on this computer | The computer is chosen. The side panel says that reminders ring here and do not show on the phone. Choosing an account brings the Connect button |
 | Connected | The same choice, with when it last synced, and a switch to also show timed notes in the Calendar tab |
 | Drive is full | A warning under what is used says what waits for room. No button: the connection is fine |
@@ -210,7 +210,7 @@ zone. `wallOf` and `dateOf` in `state.ts` change it to a date and back.
 | What | Where |
 |---|---|
 | A note with a time | An event in a "Notes" calendar, its text in the description. The phone reminds at its time too |
-| A note without a time, and all files | The "Dinamic Island" folder in Drive |
+| A note without a time, and all files | The "Knoll" folder in Drive |
 
 - A note moves between the two when its time is added or removed.
 - Changes go both ways: a title, text or time changed on the phone, or a note deleted there, changes here too. An event added

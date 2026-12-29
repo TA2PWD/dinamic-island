@@ -29,7 +29,9 @@ const COUNTED_SIZE: u64 = 1024 * 1024;
 /// The longest that is shown of what `git` said, in letters.
 const SAID: usize = 160;
 /// What the island sets aside carries this and the branch it belongs to.
-const MARK: &str = "Dinamic Island: ";
+const MARK: &str = "Knoll: ";
+/// What was set aside before the app was renamed.
+const OLD_MARK: &str = "Dinamic Island: ";
 
 /// Why something was not done; the same as in src/repos/state.ts.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
@@ -449,8 +451,8 @@ pub fn switch(folder: &Path, to: &str) -> Got<()> {
 /// Puts back what was set aside for this branch, but only where that is sure to work: half of it with marks in the files would be worse.
 fn bring_back(folder: &Path, branch: &str) -> Got<()> {
     let list = look(folder, &["stash", "list", "--format=%gs"])?;
-    let wanted = format!("On {branch}: {MARK}{branch}");
-    let Some(at) = list.lines().position(|about| about == wanted) else { return Ok(()) };
+    let wanted = [MARK, OLD_MARK].map(|mark| format!("On {branch}: {mark}{branch}"));
+    let Some(at) = list.lines().position(|about| wanted.iter().any(|one| one == about)) else { return Ok(()) };
     let stash = &format!("stash@{{{at}}}");
     let names = |args: &[&str]| look(folder, args).map(|text| text.split('\0').filter(|name| !name.is_empty()).map(String::from).collect::<HashSet<_>>());
     let (base, new) = (format!("{stash}^1"), format!("{stash}^3"));
@@ -584,7 +586,7 @@ mod tests {
                 eprintln!("skipped: there is no git on this computer");
                 return None;
             }
-            let place = Self(std::env::temp_dir().join(format!("dinamic-island-git-{name}-{}", std::process::id())));
+            let place = Self(std::env::temp_dir().join(format!("knoll-git-{name}-{}", std::process::id())));
             let _ = fs::remove_dir_all(&place.0);
             fs::create_dir_all(&place.0).unwrap();
             ask(&place.0, &["init", "--quiet", "--bare", "--initial-branch=main", "side.git"]).unwrap();
@@ -722,6 +724,18 @@ mod tests {
         assert_eq!((place.read("ours", "a.txt").as_deref(), place.read("ours", "yeni.txt").as_deref()), (Some("yarım\n"), Some("x\n")));
         assert_eq!(look(&ours, &["stash", "list"]).unwrap(), "");
         assert_eq!(why(switch(&ours, "yok")), Why::Gone);
+    }
+
+    #[test]
+    fn what_was_set_aside_before_the_new_name_comes_back() {
+        let Some(place) = Place::new("old-name") else { return };
+        let ours = place.at("ours");
+        ask(&ours, &["branch", "diger"]).unwrap();
+        place.write("ours", "a.txt", "yarım\n");
+        ask(&ours, &["stash", "push", "--message", &format!("{OLD_MARK}main")]).unwrap();
+        ask(&ours, &["switch", "diger"]).unwrap();
+        switch(&ours, "main").unwrap();
+        assert_eq!(place.read("ours", "a.txt").as_deref(), Some("yarım\n"));
     }
 
     #[test]

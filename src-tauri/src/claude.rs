@@ -21,7 +21,7 @@ use crate::claude_setup::{Place, Setup};
 use crate::claude_start::{self, With};
 use crate::hook::Kind;
 use crate::win32::{self, Caller};
-use crate::{files, hook, trace};
+use crate::{files, hook, old_name, trace, tray};
 
 /// Letters; a longer text is cut, and can then not be allowed here.
 const LONGEST_TEXT: usize = 50_000;
@@ -41,7 +41,7 @@ const UNDO: Duration = Duration::from_secs(5);
 /// In percent.
 const FULL: f64 = 100.0;
 /// Claude reads it.
-const DENIED: &str = "The user denied this in Dinamic Island.";
+const DENIED: &str = "The user denied this in Knoll.";
 
 /// What a hook is given; what the island does not read is left out.
 #[derive(Clone, Debug, Default, Deserialize)]
@@ -505,6 +505,9 @@ pub struct Keeper {
 impl Keeper {
     pub fn new(folder: PathBuf) -> Self {
         let place = Place::find();
+        if tray::is_installed() && let Err(error) = place.renew_from(old_name::PROGRAM) {
+            eprintln!("Claude Code still tells the old app: {error}");
+        }
         let (setup, off) = place.look();
         let choices = fs::read(folder.join(FILE)).ok().and_then(|text| serde_json::from_slice(&text).ok()).unwrap_or_default();
         let projects = place.folder().map(|folder| folder.join("projects")).unwrap_or_default();
@@ -993,7 +996,7 @@ mod tests {
 
     #[test]
     fn the_state_of_a_session_is_found_by_its_name() {
-        let folder = std::env::temp_dir().join(format!("dinamic-island-{}-claude", std::process::id()));
+        let folder = std::env::temp_dir().join(format!("knoll-{}-claude", std::process::id()));
         let _ = fs::remove_dir_all(&folder);
         fs::create_dir_all(folder.join("sessions")).unwrap();
         fs::write(folder.join("sessions/1.json"), r#"{"sessionId":"b","status":"busy"}"#).unwrap();

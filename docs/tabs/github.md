@@ -287,7 +287,7 @@ Drawn on the Closed island page (`0:1`); how they are shown is in [events.md](..
   The user chose this on 2026-12-28 after it was measured: one that brings nothing new takes 0.8 s and 1.5 KB. It never opens a window to sign in, runs no hook, and is ended after 20 s. A repo whose own
   settings name a program to reach the other side, such as `core.sshCommand`, is not asked; Pull still works there. What the user asks for meanwhile
   waits for it.
-- **Stashes:** what is set aside while switching is a stash whose name says the island and the branch. Only such a one is brought back.
+- **Stashes:** what is set aside while switching is a stash whose name says the island and the branch. Only such a one is brought back, also one from before the app was renamed.
 - **The package manager** is the one `package.json` names or whose lock file is there: npm, pnpm, yarn or bun. It is started by its full path.
 - **A command** and all it starts are in one job of Windows, which ends them when it is stopped and when the island ends. Its last lines are kept; the port
   comes from the first address of this computer it writes.
@@ -334,5 +334,5 @@ command with its port and output, one that broke, stopping, running again, and t
 
 ## Open questions
 
-- The capsules name a repo with its owner (`deniz/dinamic-island`); Figma leaves the user's own name out, as the lists do.
+- The capsules name a repo with its owner (`deniz/knoll`); Figma leaves the user's own name out, as the lists do.
 - Whether every list works with a fine-grained personal access token; to be tried.

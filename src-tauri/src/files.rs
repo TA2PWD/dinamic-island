@@ -171,7 +171,7 @@ mod tests {
 
     impl Place {
         fn new(name: &str) -> Self {
-            let place = std::env::temp_dir().join(format!("dinamic-island-files-{name}-{}", std::process::id()));
+            let place = std::env::temp_dir().join(format!("knoll-files-{name}-{}", std::process::id()));
             let _ = fs::remove_dir_all(&place);
             fs::create_dir_all(&place).unwrap();
             Self(place)

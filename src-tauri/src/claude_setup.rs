@@ -165,6 +165,11 @@ fn entries(settings: &Map<String, Value>) -> Vec<String> {
     all
 }
 
+/// Whether the entries name another program of the island, such as the one of its old name.
+fn names(settings: &Map<String, Value>, program: &str) -> bool {
+    entries(settings).iter().any(|entry| entry.contains(program))
+}
+
 fn renewed(settings: &Map<String, Value>, exe: &str, shell: Shell) -> Option<Map<String, Value>> {
     let mut new = settings.clone();
     (take_out(&mut new) && put_in(&mut new, exe, shell)).then_some(new)
@@ -259,6 +264,12 @@ impl Place {
         self.change(|settings| renewed(settings, &self.exe, self.shell))
     }
 
+    /// Has the entries of `program` tell this one instead. Without any, nothing is written.
+    pub fn renew_from(&self, program: &str) -> io::Result<()> {
+        let Some(folder) = &self.folder else { return Ok(()) };
+        if read(folder)?.is_some_and(|settings| names(&settings, program)) { self.add() } else { Ok(()) }
+    }
+
     pub fn remove(&self) -> io::Result<()> {
         self.change(|settings| {
             let mut new = settings.clone();
@@ -271,7 +282,7 @@ impl Place {
 mod tests {
     use super::*;
 
-    const EXE: &str = r"C:\Users\deniz\Dinamic Island\dinamic-island.exe";
+    const EXE: &str = r"C:\Users\deniz\Knoll\knoll.exe";
 
     fn map(value: Value) -> Map<String, Value> {
         value.as_object().unwrap().clone()
@@ -330,6 +341,17 @@ mod tests {
     }
 
     #[test]
+    fn entries_of_the_old_name_are_made_anew() {
+        const OLD: &str = r"C:\Users\deniz\Dinamic Island\dinamic-island.exe";
+        let old = renewed(&with_own(), OLD, Shell::Bash).unwrap();
+        assert!(names(&old, "dinamic-island.exe"));
+        assert_eq!(look(&old, EXE, Shell::Bash), Setup::Old);
+        let new = added(&old);
+        assert_eq!(entries(&new), entries(&added(&with_own())));
+        assert!(!names(&new, "dinamic-island.exe") && !names(&with_own(), "dinamic-island.exe"));
+    }
+
+    #[test]
     fn a_permission_waits_long_and_the_others_do_not() {
         let settings = added(&Map::new());
         let time = |event: &str| settings["hooks"][event][0]["hooks"][0]["timeout"].as_u64().unwrap();
@@ -340,9 +362,9 @@ mod tests {
     fn the_status_line_of_the_user_goes_on() {
         let line = |settings: &Map<String, Value>| settings["statusLine"]["command"].as_str().unwrap().to_string();
         let settings = added(&with_own());
-        assert_eq!(line(&settings), "'C:/Users/deniz/Dinamic Island/dinamic-island.exe' --claude-status --pass-on | (\ncat; echo 'a # b'\n)");
+        assert_eq!(line(&settings), "'C:/Users/deniz/Knoll/knoll.exe' --claude-status --pass-on | (\ncat; echo 'a # b'\n)");
         assert_eq!(settings["statusLine"]["padding"], 2);
-        assert_eq!(line(&added(&Map::new())), "'C:/Users/deniz/Dinamic Island/dinamic-island.exe' --claude-status");
+        assert_eq!(line(&added(&Map::new())), "'C:/Users/deniz/Knoll/knoll.exe' --claude-status");
         // In PowerShell the user's own one is left as it is, and so is all set up.
         let settings = renewed(&with_own(), EXE, Shell::PowerShell).unwrap();
         assert_eq!(line(&settings), "cat; echo 'a # b'");
@@ -353,7 +375,7 @@ mod tests {
 
     #[test]
     fn the_file_is_copied_first_and_a_broken_one_is_left_alone() {
-        let folder = std::env::temp_dir().join(format!("dinamic-island-{}-claude-setup", std::process::id()));
+        let folder = std::env::temp_dir().join(format!("knoll-{}-claude-setup", std::process::id()));
         let _ = fs::remove_dir_all(&folder);
         fs::create_dir_all(&folder).unwrap();
         let place = Place { folder: Some(folder.clone()), exe: EXE.into(), shell: Shell::Bash };

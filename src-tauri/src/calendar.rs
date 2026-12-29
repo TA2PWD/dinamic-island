@@ -1212,7 +1212,7 @@ mod tests {
 
     #[test]
     fn a_broken_file_is_set_aside() {
-        let dir = std::env::temp_dir().join(format!("dinamic-island-calendar-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("knoll-calendar-{}", std::process::id()));
         files::replace(&dir, FILE, "{ half").unwrap();
         assert_eq!(load::<Own>(&dir, FILE, Some(BROKEN)), Own::default());
         assert!(dir.join(BROKEN).exists());

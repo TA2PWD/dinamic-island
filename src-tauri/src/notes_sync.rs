@@ -17,7 +17,7 @@ use tauri::{AppHandle, Manager};
 use crate::calendar::{date_of, parse_date, parse_moment};
 use crate::google::{self, Fail, Message, Service};
 use crate::notes::{self, All, Home, Keeper, Kept, Note, Problem, Repeat, weekday};
-use crate::{trace, web, win32};
+use crate::{old_name, trace, web, win32};
 
 const EVERY: Duration = Duration::from_secs(5 * 60);
 const AFTER_FAILURE: Duration = Duration::from_secs(60);
@@ -28,9 +28,11 @@ const CALENDARS: &str = "https://www.googleapis.com/calendar/v3";
 const DRIVE: &str = "https://www.googleapis.com/drive/v3/files";
 const UPLOAD: &str = "https://www.googleapis.com/upload/drive/v3/files";
 const FOLDER_TYPE: &str = "application/vnd.google-apps.folder";
-const FOLDER_NAME: &str = "Dinamic Island";
+const FOLDER_NAME: &str = "Knoll";
 /// In the calendar's description, to find it again from another computer.
-const MARK: &str = "Dinamic Island: notes";
+const MARK: &str = "Knoll: notes";
+/// In a calendar made before the app was renamed.
+const OLD_MARK: &str = "Dinamic Island: notes";
 /// Before the title of a done note.
 const DONE: &str = "✓ ";
 /// In minutes, for the calendar.
@@ -38,6 +40,11 @@ const LENGTH: i64 = 15;
 /// A day without a time.
 const MORNING: i64 = 9 * 60;
 const DAYS: [&str; 7] = ["MO", "TU", "WE", "TH", "FR", "SA", "SU"];
+
+/// By what a calendar says of itself.
+fn is_our_calendar(description: &str) -> bool {
+    [MARK, OLD_MARK].iter().any(|mark| description.starts_with(mark))
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -423,7 +430,7 @@ impl Round<'_> {
             return Ok(known);
         }
         let all = self.list(&format!("{CALENDARS}/users/me/calendarList?maxResults=250"), "items")?;
-        let is_ours = |one: &&Value| one["accessRole"] == "owner" && one["description"].as_str().is_some_and(|text| text.starts_with(MARK));
+        let is_ours = |one: &&Value| one["accessRole"] == "owner" && one["description"].as_str().is_some_and(is_our_calendar);
         let found = all.iter().find(is_ours).and_then(|one| one["id"].as_str()).map(String::from);
         let id = match found {
             Some(id) => id,
@@ -440,8 +447,13 @@ impl Round<'_> {
 
     fn folder(&self) -> Result<String, Fail> {
         if let Some(known) = self.home().and_then(|home| home.folder) {
-            match self.call("GET", &format!("{DRIVE}/{}?fields=trashed", web::escape(&known)), None) {
-                Ok(about) if about["trashed"] != true => return Ok(known),
+            match self.call("GET", &format!("{DRIVE}/{}?fields=trashed,name", web::escape(&known)), None) {
+                Ok(about) if about["trashed"] != true => {
+                    if about["name"] == old_name::NAME {
+                        self.rename_folder(&known);
+                    }
+                    return Ok(known);
+                }
                 // In the bin, everything in it counts as deleted; the notes are not.
                 Ok(_) | Err(Fail::NotFound) => self.keeper.change(self.app, |all| start_again(all, Kind::Drive)),
                 Err(fail) => return Err(fail),
@@ -450,6 +462,7 @@ impl Round<'_> {
         let wanted = format!("mimeType='{FOLDER_TYPE}' and trashed=false and appProperties has {{ key='island' and value='notes' }}");
         let found = self.list(&format!("{DRIVE}?{}", web::form(&[("q", &wanted), ("fields", "nextPageToken,files(id)")])), "files")?;
         let id: String = match found.first().and_then(|one| one["id"].as_str()) {
+            // One of the old name gets the new one the next time.
             Some(id) => id.into(),
             None => {
                 let new = json!({ "name": FOLDER_NAME, "mimeType": FOLDER_TYPE, "appProperties": { "island": "notes" } });
@@ -458,6 +471,13 @@ impl Round<'_> {
         };
         self.set_home(|home| home.folder = Some(id.clone()));
         Ok(id)
+    }
+
+    /// Only one that still has the name the island gave it: the user may have chosen another. Without it all goes on as before.
+    fn rename_folder(&self, id: &str) {
+        if self.call("PATCH", &format!("{DRIVE}/{}?fields=id", web::escape(id)), Some(&json!({ "name": FOLDER_NAME }))).is_err() {
+            eprintln!("the folder in Drive keeps its old name");
+        }
     }
 
     fn events_address(calendar: &str, event: &str) -> String {
@@ -803,6 +823,12 @@ mod tests {
     use super::*;
     use crate::calendar::days_to;
     use crate::notes::{Gone, Tag};
+
+    #[test]
+    fn a_calendar_of_the_old_name_is_found_too() {
+        assert!(is_our_calendar("Knoll: notes") && is_our_calendar("Dinamic Island: notes"));
+        assert!(!is_our_calendar("") && !is_our_calendar("My notes"));
+    }
 
     fn at(year: i64, month: i64, day: i64, hour: i64, minute: i64) -> i64 {
         (days_to(year, month, day) * 24 + hour) * 60 + minute

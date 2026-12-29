@@ -12,7 +12,7 @@ import { wantedOf } from "./wanted.ts";
 const DAY = 24 * 60 * 60_000;
 
 const pull: Pull = {
-  repo: "deniz/dinamic-island",
+  repo: "deniz/knoll",
   number: 42,
   title: "Ada animasyonları",
   author: "deniz",
@@ -43,7 +43,7 @@ test("what waits for the user, the reviews first and then the newest", () => {
   // The Rust side knows them by these.
   assert.deepEqual(
     todosOf(github).map(({ key }) => key),
-    ["review:deniz/dinamic-island#42", "mention:c1", "run:7/2", "issue:sirket/api#38"],
+    ["review:deniz/knoll#42", "mention:c1", "run:7/2", "issue:sirket/api#38"],
   );
 });
 
@@ -93,9 +93,9 @@ test("texts", () => {
   assert.deepEqual([48_000, 120_000, 134_400].map(tookText), ["48 s", "2 min", "2 min 14 s"]);
   assert.equal(checksText({ passed: 0, broken: 0, running: 0 }), null);
   assert.equal(checksText({ passed: 3, broken: 0, running: 2 }), "tests running 3/5");
-  assert.equal(pullText(pull, "deniz"), "dinamic-island, 5/5 tests passed, 2 approvals");
-  assert.equal(pullText({ ...pull, checks: { passed: 4, broken: 1, running: 0 }, unapproved: true }, "deniz"), "dinamic-island, 1 test broke, waiting for approval");
-  assert.equal(pullText({ ...pull, merged: 1 }, "deniz"), "dinamic-island, merged");
+  assert.equal(pullText(pull, "deniz"), "knoll, 5/5 tests passed, 2 approvals");
+  assert.equal(pullText({ ...pull, checks: { passed: 4, broken: 1, running: 0 }, unapproved: true }, "deniz"), "knoll, 1 test broke, waiting for approval");
+  assert.equal(pullText({ ...pull, merged: 1 }, "deniz"), "knoll, merged");
   assert.equal(pullText({ ...pull, repo: "sirket/api", author: "ali", approvals: 1 }, "deniz"), "sirket/api, opened by ali, 5/5 tests passed, 1 approval");
   assert.equal(readyText(pull), "5/5 tests passed, 2 approvals, no conflicts");
   assert.equal(runText(run, "deniz"), "sirket/api, main, broke in the step Testler");

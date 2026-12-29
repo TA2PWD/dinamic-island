@@ -23,8 +23,8 @@ from ctypes import wintypes
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-EXE = ROOT / "src-tauri" / "target" / "release" / "dinamic-island.exe"
-NAME = "dinamic-island.exe"
+EXE = ROOT / "src-tauri" / "target" / "release" / "knoll.exe"
+NAME = "knoll.exe"
 # Long enough for the slowest opening or closing, with its delay and animation, to end.
 SETTLE = 1.5
 

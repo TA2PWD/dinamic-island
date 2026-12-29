@@ -49,8 +49,8 @@
   /** The account and the playlists, read by the page itself. It takes a moment: the state has them once they are there. */
   const read = async () => {
     const net = one("ytmusic-app")?.networkManager;
-    if (!net || window.dinamicIsland) return;
-    window.dinamicIsland = { done: false };
+    if (!net || window.knoll) return;
+    window.knoll = { done: false };
     const playlists = [];
     let failed = false;
     try {
@@ -71,7 +71,7 @@
     }
     const liked = await net.fetch("/browse", { browseId: "VLLM" }).catch(() => null);
     const menu = await net.fetch("/account/account_menu", {}).catch(() => null);
-    window.dinamicIsland = {
+    window.knoll = {
       done: true,
       failed,
       playlists,
@@ -126,7 +126,7 @@
     volume: attempt(() => player.getVolume()),
     now: items[at] ?? null,
     next: at < 0 ? [] : items.slice(at + 1, at + 1 + NEXT),
-    reading: !!window.dinamicIsland,
-    library: window.dinamicIsland?.done ? window.dinamicIsland : null,
+    reading: !!window.knoll,
+    library: window.knoll?.done ? window.knoll : null,
   };
 }

@@ -20,7 +20,7 @@ The island has no access of its own to Spotify: you register a small app under y
 ## What is kept, and where
 
 - The client ID is in the island's folder on your computer. The permission is in Windows Credential Manager, under
-  `Dinamic Island/Spotify`.
+  `Knoll/Spotify`.
 - **Disconnect** deletes the permission. To take it back at Spotify too, remove the app under "Apps" in your account
   page.
 - The permission lasts six months. Then the island shows **Connect again**.

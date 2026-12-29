@@ -1,4 +1,8 @@
 {
+  "oldName": {
+    "running": "Dinamic Island'ın yeni adı Knoll. Eski sürüm hâlâ açık. Saatin yanındaki simgesinden çık, sonra yeniden dene. Ayarların, notların ve hesapların Knoll'a taşınacak.",
+    "failed": "Ayarların ve notların Knoll'a taşınamadı. Silinen bir şey yok, hepsi eski yerinde duruyor. Diskte yer olduğuna bak ve yeniden dene."
+  },
   "tray": {
     "open": "Adayı aç",
     "mute": "Sessize al",
@@ -765,7 +769,7 @@
       "addDetail": "Tarayıcıda açılır",
       "calendar": "Google Takvim, “Notlar” takvimi",
       "calendarDetail": "Saatli notlar ve etiketleri",
-      "drive": "Drive, “Dinamic Island” klasörü",
+      "drive": "Drive, “Knoll” klasörü",
       "driveDetail": "Düz notlar ve dosyalar",
       "privacy": "Drive'ının geri kalanını göremez. İzin sayfası tarayıcıda açılır.",
       "ready": "Drive'ının geri kalanını göremez. Bu hesap zaten bağlı.",
