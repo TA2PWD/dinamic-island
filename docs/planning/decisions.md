@@ -687,3 +687,20 @@ Decisions taken before this file existed carry the date it was written, 2026-12-
 - **Reason:** The user wanted an English name. A knoll is a small hill, the shape the island has at the top of the screen. Keeping the old identifier would have needed no move, but
   the old name would have stayed in the user's folders and in Windows for good. The price is `old_name.rs`, which can go once everyone has moved.
 - **See:** [settings.md](../systems/settings.md#the-move-from-dinamic-island), [design-language.md](../design/design-language.md#logo)
+
+## 060: The setup file is not signed
+
+- **Date:** 2026-12-29
+- **Situation:** Windows can warn before it opens an unsigned file from the internet, and a certificate that prevents this costs money.
+- **Decision:** The setup file is not signed. The download window of the website and the user documents explain the warning and how to go on.
+- **Reason:** The user ruled signing out. The price is a warning at the first start, which can put off people who do not know the app.
+- **See:** [installer.md](../systems/installer.md#open-questions)
+
+## 061: One Google project for everybody is applied for
+
+- **Date:** 2026-12-29
+- **Situation:** Since [038](#038-each-user-brings-their-own-google-project) every user sets up a Google project of their own, which takes about ten minutes. One shared project
+  needs Google's verification, and that needs public pages, which the website brings.
+- **Decision:** The user applies for the verification of one shared project once the website is up. Until Google approves, and if it does not, 038 stays as it is.
+- **Reason:** Connecting becomes one press for everybody. Nothing is taken out before the approval, so a refusal costs nothing.
+- **See:** [calendar.md](../tabs/calendar.md#google)

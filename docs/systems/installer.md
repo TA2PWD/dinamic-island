@@ -148,7 +148,8 @@ The rest are the shared components of the Foundations page, and `Setting Row` of
   - A small program draws the screens and runs the NSIS installer silently inside. Windows' side is ready-made, but there
     are two programs to build, and the percentage is only a guess.
 - **The warning of Windows.** An unsigned file downloaded from the internet first gets the SmartScreen warning, before
-  the island can show. Whether to sign it, or to explain the warning in [install.md](../user/install.md).
+  the island can show. It will not be signed ([decision 060](../planning/decisions.md#060-the-setup-file-is-not-signed)); the warning is still to be
+  explained in [install.md](../user/install.md).
 - **How long it takes.** Copying a few megabytes may be over before the percentage can be read. Whether the working state
   gets a shortest time, or is skipped.
 - **The keyboard.** The island's window does not take the focus; see [input.md](input.md). How the setup gets Enter and Esc.

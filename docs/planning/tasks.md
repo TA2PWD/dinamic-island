@@ -14,9 +14,8 @@ are done; see [performance.md](performance.md) and [language.md](../systems/lang
   [not drawn](../tabs/github.md#not-in-figma).
 - [ ] System: use what is not tried yet ([list](../tabs/system.md#to-try)), and draw what is [not in Figma](../tabs/system.md#not-in-figma).
 - [ ] Home: its sizes as variables in Figma.
-- [ ] Calendar: decide on
-  public pages, so that the Google project can be published and the permission does not end every seven days. Draw the steps to a Google project in Figma,
-  and add its sizes as variables. See [calendar.md](../tabs/calendar.md#known-gaps).
+- [ ] Calendar: when the website is up, apply to Google for one shared project
+  ([decision 061](decisions.md#061-one-google-project-for-everybody-is-applied-for)). Draw the steps to a Google project in Figma, and add its sizes as variables. See [calendar.md](../tabs/calendar.md#known-gaps).
 - [ ] Music: see whether Liked Songs can be played as a whole, with an account that has some, and measure the bars in the notch. See [music.md](../tabs/music.md#known-gaps).
 - [ ] YouTube Music in the Music tab: written, with its motion. Use it with a real account (its playlists, the heart, Liked Songs, hours of
   playing), and look at the motion there. See [music.md](../tabs/music.md#tried).
@@ -42,7 +41,6 @@ are done; see [performance.md](performance.md) and [language.md](../systems/lang
 
 ## The new name
 
-- [ ] GitHub: upload `assets/brand/social-preview.png` as the social preview, in the settings of the repo. Only the site can do it.
 - [ ] When everyone has moved, take out `old_name.rs`, the old marks in `git.rs` and `notes_sync.rs`, and the step in `hooks.nsh`.
 
 ## Installer
