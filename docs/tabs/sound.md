@@ -200,12 +200,13 @@ silence from programs started for the trial:
 The ignored test `the_sound_of_an_app_and_the_devices` in `win32.rs` asks the real devices the same things and puts everything back:
 `cargo test --lib the_sound_of_an_app -- --ignored`.
 
+On 2026-12-30 the user tried the installed app, and all of it worked: the side island coming and going, also beside the thin line; other sounds
+lowered in a real meeting, and back after; `Ctrl+Alt+M`; the microphone test; headphones plugged in and out, with the music that stops and
+the speaker that starts muted.
+
 ### To try
 
-- The motion in the app itself: the side island, also beside the thin line, and the wave with a real microphone.
 - Switching the output for everything to another device, and back.
-- Headphones: plugging in and out, Bluetooth ones with their battery, the speaker that starts muted, the music that stops, and the warning.
-- A real meeting, in an app and in a browser.
-- The shortcut `Ctrl+Alt+M` in the installed app.
+- Bluetooth headphones with their battery, and the warning of loud headphones.
 - A computer whose microphone is forbidden to desktop apps.
 - Windows can lower other sounds during a call by itself (Communications, in its sound settings). Whether the two add up is to be tried.

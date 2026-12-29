@@ -6,7 +6,7 @@ What was done, newest first. One heading per date, a short line for each thing d
 ## 2026-12-30
 
 - The motion of the Sound tab and of the side island, chosen by the user and drawn in Figma first ([sound.md](../tabs/sound.md#motion), [island.md](../systems/island.md#animation)).
-  The side island now also stands beside the open island, as it is drawn. Looked at frame by frame in a browser; not yet in the app.
+  The side island now also stands beside the open island, as it is drawn. Looked at frame by frame in a browser, then tried by the user in the installed app.
 
 ## 2026-12-29
 
