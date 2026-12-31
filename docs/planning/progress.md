@@ -5,6 +5,7 @@ What was done, newest first. One heading per date, a short line for each thing d
 
 ## 2026-12-31
 
+- The queue of Spotify is read again when it comes short, as it does at times just after the music has begun ([music.md](../tabs/music.md#spotify)). Not tried with a real account yet.
 - The app starts itself again when the main process of WebView2 ends. Until now the island's window stayed with nothing in it until the user restarted the app
   ([tray.md](../systems/tray.md#when-webview2-itself-ends), [decision 066](decisions.md#066-the-app-starts-itself-again-when-webview2-ends)). Tried in a copy of the app by ending that process.
 

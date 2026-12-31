@@ -9,7 +9,9 @@ use crate::win32::{self, Request};
 pub const LIKED: &str = "liked";
 /// The playlists shown in the tab.
 const SHOWN: usize = 6;
-/// The songs kept of the queue: those shown, and a few to move up when the first ones have played.
+/// The songs shown of the queue; the same as `MOST_SONGS` in src/music/services.ts.
+pub const SONGS: usize = 6;
+/// The songs kept of it: those shown, and a few to move up when the first ones have played.
 pub const NEXT: usize = 9;
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

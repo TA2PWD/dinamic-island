@@ -16,7 +16,7 @@ use serde_json::{Value, json};
 use tauri::{AppHandle, Emitter, Manager};
 
 use crate::music::Volume;
-use crate::playlists::{LIKED, NEXT, Playlist, Track, choose, is_picture, same_title};
+use crate::playlists::{LIKED, NEXT, Playlist, SONGS, Track, choose, is_picture, same_title};
 use crate::win32::{self, Answer, Request};
 use crate::sign_in::{self, Ask, NotGranted, redirect};
 use crate::{files, old_name, trace, web};
@@ -36,6 +36,8 @@ const MOST: usize = 200;
 /// Spotify's servers may learn of a new song a moment after Windows: how long to wait before asking again.
 const ASK_AGAIN: [Duration; 4] =
     [Duration::from_millis(300), Duration::from_millis(600), Duration::from_millis(1200), Duration::from_millis(2000)];
+/// Just after the music has begun the queue may come with only some of its songs: how long to wait before reading it again.
+const FILL_AGAIN: [Duration; 4] = [Duration::from_secs(1), Duration::from_secs(2), Duration::from_secs(4), Duration::from_secs(8)];
 
 /// At least this long between two changes of the volume: too many requests, and Spotify answers none for a while.
 const TURNS: Duration = Duration::from_millis(250);
@@ -176,6 +178,11 @@ fn parse_track(track: &Value) -> Option<Track> {
 
 fn parse_queue(answer: &Value) -> Vec<Track> {
     answer["queue"].as_array().into_iter().flatten().filter_map(parse_track).take(NEXT).collect()
+}
+
+/// Tells whether the answer is of the song `title`.
+fn is_at(answer: &Value, title: &str) -> bool {
+    answer["currently_playing"]["name"].as_str().is_some_and(|name| same_title(name, title))
 }
 
 /// The queue once `title` plays: what comes after it, if it was among the next ones.
@@ -578,15 +585,38 @@ impl Keeper {
             result = self.look_once(app, title, turn);
         }
         self.told(app, result.map(|_| ()));
+        if result == Ok(true) {
+            self.fill(app, title, turn);
+        }
+    }
+
+    /// Reads the queue again while it is shorter than what is shown of it. A playlist near its end stays short.
+    fn fill(&self, app: &AppHandle, title: &str, turn: u32) {
+        let is_newest = || self.looked.load(Ordering::Relaxed) == turn;
+        for rest in FILL_AGAIN {
+            if self.spotify().queue.len() >= SONGS {
+                return;
+            }
+            thread::sleep(rest);
+            if !is_newest() {
+                return;
+            }
+            // What is there already stays when Spotify does not answer.
+            let Ok(answer) = self.call("GET", "/me/player/queue", None) else { return };
+            let queue = parse_queue(&answer);
+            if is_newest() && is_at(&answer, title) && queue.len() > self.spotify().queue.len() {
+                self.change(app, |spotify| spotify.queue = queue);
+            }
+        }
     }
 
     /// Tells whether Spotify was at this song.
     fn look_once(&self, app: &AppHandle, title: &str, turn: u32) -> Result<bool, Fail> {
         let answer = self.call("GET", "/me/player/queue", None)?;
-        let playing = &answer["currently_playing"];
-        if !playing["name"].as_str().is_some_and(|name| same_title(name, title)) {
+        if !is_at(&answer, title) {
             return Ok(false);
         }
+        let playing = &answer["currently_playing"];
         let newest = || self.looked.load(Ordering::Relaxed) == turn;
         if !newest() {
             return Ok(true);
@@ -768,6 +798,8 @@ mod tests {
         let episode = json!({ "name": "Bölüm", "duration_ms": 1, "show": { "name": "Yayın" }, "images": [] });
         assert_eq!(parse_track(&episode).unwrap().artist, "Yayın");
         assert_eq!(parse_queue(&Value::Null), []);
+        let answer = json!({ "currently_playing": song("Şarkı 0"), "queue": [] });
+        assert!(is_at(&answer, "şarkı 0") && !is_at(&answer, "Şarkı 1") && !is_at(&Value::Null, "Şarkı 0"));
         // The third one plays now: skipped twice.
         assert_eq!(moved_on(&queue, "şarkı 2").unwrap()[0].title, "Şarkı 3");
         assert_eq!(moved_on(&queue, "Başka"), None);

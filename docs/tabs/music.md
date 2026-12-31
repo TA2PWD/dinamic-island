@@ -255,6 +255,8 @@ The volume in Spotify and the volume Windows gives Spotify are two different thi
   among the next ones, the rows move up at once, before Spotify answers; Rust keeps three songs more than are shown for
   this. The queue shows as soon as it comes, and the heart and the playlist's name after it. Spotify may learn of a song
   later than Windows, and is asked again after 0.3, 0.6, 1.2 and 2 s.
+- **A short queue.** Just after the music has begun, Spotify may tell only two or three of the next songs. While fewer than six are known, the queue is
+  read again after 1, 2, 4 and 8 s, and a longer one takes its place. A playlist near its end stays short.
 - **Playing a playlist** through the API needs Premium. Without it, the playlist opens in the Spotify app.
 - **Liked Songs** has no documented address for playing. The island tries `spotify:user:<id>:collection`; if Spotify
   refuses it, the first 50 songs play one by one. Spotify does not say then where they come from, so the island remembers.
@@ -405,7 +407,7 @@ folder. The permission and the session are in none of them.
 - `lyrics.rs`: reading the times, what is sent, the artist in a title, the length, what is kept.
 - `youtube.rs`: reading the page's answers, what goes into an address, when a window is closed, going on after an advertisement.
 - `playlists.rs`: the chosen playlists, whose pictures are fetched.
-- `spotify.rs`: the sign-in address and its answer, reading Spotify's answers, the device and its volume, the secret.
+- `spotify.rs`: the sign-in address and its answer, reading Spotify's answers, whose queue it is, the device and its volume, the secret.
 - `music.test.ts`: which service shows, the position, the lines and silences, the trace, how much a cover is dimmed. `queue.test.ts`: the two events.
 - `views.test.ts`: which views are offered, turns of the volume that become one, when the song shows in large, the 10 s jump, what shows in place of the song.
 - By hand, with the real players and services: `cargo test --lib -- --ignored`.
@@ -424,5 +426,7 @@ folder. The permission and the session are in none of them.
   account and Premium, nor on a device that does not allow it.
 - The volume inside Spotify and YouTube Music was tried with made-up answers only, not yet with a real account.
 - The line of the volume only fades in and out; its motion was not talked over yet.
+- Developers tell of queues that Spotify keeps short for as long as a song plays. Then the tab shows only those songs. That the ones read again are
+  longer was not seen with a real account yet.
 - Playing a song from the queue: Spotify's API cannot.
 - An advertisement of YouTube Music cannot be skipped from the island.
