@@ -1,7 +1,8 @@
 import { useLayoutEffect, useRef, type KeyboardEvent } from "react";
+import { SEARCH } from "../../assets/theme/island.ts";
 import { t, useLanguage } from "../../i18n/index.ts";
 import { Button } from "../../ui/Button.tsx";
-import { Digits } from "./Digits.tsx";
+import { Digits } from "../../ui/Digits.tsx";
 import { AnIcon, Tile, Title } from "./parts.tsx";
 import type { Shown, Step } from "./shown.ts";
 
@@ -41,7 +42,7 @@ export function Card({ shown, typed, onMain }: { shown: Shown; typed: string; on
       ) : (
         <div className="words">
           <span>{shown.title}</span>
-          <Digits text={answer} long={longness(answer)} />
+          <Digits text={answer} long={longness(answer)} timing={SEARCH.digits} />
           {detail}
         </div>
       )}

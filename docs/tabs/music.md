@@ -19,6 +19,7 @@ real account it still has to be used.
 ## Figma
 
 - **Page:** Music, `27:703`.
+- **Motion:** the "Geçişler" section, `592:2968`.
 - **Tab icon:** a note; it fills when selected. See the Tab icons page (`135:1670`), number 2.
 - **Accent colour:** `color/accent/music` (`--color-accent-music` in [`dark.css`](../../src/assets/theme/themes/dark.css)).
   It colours the played part of the progress bar, the shuffle button when it is on, and the playing
@@ -139,18 +140,22 @@ The settings button opens the settings; the back button returns to the player.
 
 ### Motion
 
-Chosen by the user. What a view, the lyrics and the queue do is told with [them](#the-three-views).
+Chosen by the user. The scenes and their timings are in the "Geçişler" section of the page (`592:2968`). What a view, the lyrics and the queue do is told
+with [them](#the-three-views).
 
 - **While a playlist starts**, a light in the accent colour runs along the empty progress bar, and fades when the song begins.
 - **When what plays changes** (another song, a playlist that starts, an advertisement), the cover before shrinks and fades, and the new one grows in
   with a slight spring; the title and the line under it fade. The cover waits for its picture. The same cover from another place, such as when a
   paused song goes on, takes its place unseen, and nothing moves for what changed while the tab was hidden
-  ([`useGiveWay`](../../src/tabs/music/useGiveWay.ts)).
+  ([`useGiveWay`](../../src/music/useGiveWay.ts)).
 - **The two services** lie side by side: the playlists of YouTube Music come from the right, those of Spotify from the left. So does the queue.
 - **The screens** slide: a deeper one comes from the right, going back from the left, and so does the wait for the user
   ([`Swap`](../systems/ui.md#components)). The glow fades with the player.
 - **Choosing playlists:** one that is added grows in, one that is removed shrinks away, and the others glide to their new places, also while one is
   dragged ([`useCardMoves`](../../src/ui/useCardMoves.ts)).
+- **The volume on the cover** comes up 6 px as it fades in, and only fades when it goes. Turned by the wheel or a key, its fill glides to the new
+  place; a drag is followed at once, and so is what was changed elsewhere. The line thickens under the pointer, and at nothing the speaker
+  gives way to the crossed-out one.
 - **The heart** swells a little as it fills; taken back, it only fades.
 - A playlist and a song of the queue give way a little while they are pressed, and the badge of the playing playlist grows in.
 
@@ -165,16 +170,16 @@ Chosen by the user. What a view, the lyrics and the queue do is told with [them]
 | `Volume` | [`Volume.tsx`](../../src/tabs/music/Volume.tsx), with [`useVolume.ts`](../../src/tabs/music/useVolume.ts), which the wheel uses too |
 | `Progress Bar` | [`Progress.tsx`](../../src/music/Progress.tsx), shared with the home page |
 | `Lyrics` | [`LyricsView.tsx`](../../src/tabs/music/LyricsView.tsx) |
-| What the player shows in place of the song: a playlist that starts, an advertisement | [`useHead.tsx`](../../src/tabs/music/useHead.tsx) |
+| What the player shows in place of the song: a playlist that starts, an advertisement | [`useHead.ts`](../../src/tabs/music/useHead.ts) |
 | `Playlist Card`, `Song Row`, for both services | [`ServiceViews.tsx`](../../src/tabs/music/ServiceViews.tsx) |
 | `Glow` | [`MusicPanel.tsx`](../../src/tabs/music/MusicPanel.tsx), with the three views |
 | The cover and the rest gliding between the two | [`useGlide.ts`](../../src/tabs/music/useGlide.ts) |
-| The cover, the words and the heart giving way to the next | [`useGiveWay.ts`](../../src/tabs/music/useGiveWay.ts) |
+| The cover, the words and the heart giving way to the next | [`useGiveWay.ts`](../../src/music/useGiveWay.ts), shared with the home page |
 | The queue's movement | [`useMoves.ts`](../../src/tabs/music/useMoves.ts) |
 | The settings, connecting | [`MusicSettings.tsx`](../../src/tabs/music/MusicSettings.tsx) |
 | Choosing playlists | [`Choose.tsx`](../../src/tabs/music/Choose.tsx) |
 
-Outside the tab, in [`src/music/`](../../src/music/), because the closed island uses them too:
+Outside the tab, in [`src/music/`](../../src/music/), because the closed island or the home page uses them too:
 
 | File | Role |
 |---|---|
@@ -183,6 +188,8 @@ Outside the tab, in [`src/music/`](../../src/music/), because the closed island 
 | `spotify.ts`, `youtube.ts` | What each of them tells besides. Pure |
 | `store.ts` | All of them as they are now; the cover, the pictures, the lyrics and the volume from Rust |
 | `Progress.tsx` | The progress bar |
+| `Head.tsx` | The cover and the words of what plays |
+| `useGiveWay.ts` | How they give way to the next |
 | `Live.tsx` | The cover, the cover with its ring, and the moving bars |
 
 In Rust: [`music.rs`](../../src-tauri/src/music.rs) (the players), [`lyrics.rs`](../../src-tauri/src/lyrics.rs),
@@ -425,7 +432,6 @@ folder. The permission and the session are in none of them.
 - The volume of a player that Windows cannot match to a program, and of one that is silent, cannot be turned. Neither can Spotify's without a connected
   account and Premium, nor on a device that does not allow it.
 - The volume inside Spotify and YouTube Music was tried with made-up answers only, not yet with a real account.
-- The line of the volume only fades in and out; its motion was not talked over yet.
 - Developers tell of queues that Spotify keeps short for as long as a song plays. Then the tab shows only those songs. That the ones read again are
   longer was not seen with a real account yet.
 - Playing a song from the queue: Spotify's API cannot.

@@ -1,5 +1,6 @@
-import type { Batteries } from "../../batteries/state.ts";
 import { useState } from "react";
+import { HOME } from "../../assets/theme/island.ts";
+import type { Batteries } from "../../batteries/state.ts";
 import { colourOf } from "../../calendar/colour.ts";
 import { entriesOf, eventsOn, isSameDay, nextToday, type Entry } from "../../calendar/state.ts";
 import { showDay, useCalendars } from "../../calendar/store.ts";
@@ -11,8 +12,10 @@ import { Left, Ring } from "../../timers/Live.tsx";
 import { isBreak, soonest, type Timer } from "../../timers/state.ts";
 import { useTimers } from "../../timers/store.ts";
 import { nameOf, span } from "../../timers/text.ts";
+import { Digits } from "../../ui/Digits.tsx";
 import { Icon } from "../../ui/Icon.tsx";
 import { Swap } from "../../ui/Swap.tsx";
+import { useJustShown } from "../../ui/useJustShown.ts";
 import { useOpenTab } from "../open.ts";
 
 const WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
@@ -129,13 +132,15 @@ export function BigClock({ now, computer }: { now: Date; computer: Batteries["co
   const { hour12 } = useSettings();
   const entries = entriesOf(useCalendars());
   const [pointed, setPointed] = useState<Date | null>(null);
+  const isQuiet = useJustShown();
+  const digits = (time: string) => <Digits key="time" text={time} timing={HOME.clock} fromEnd isQuiet={isQuiet} />;
   return (
     <div className="clock">
       <div>
         <time dateTime={now.toISOString()}>
           {hour12
-            ? clockPieces(now, language).map(({ text, sign }) => (sign ? <small key="sign">{text}</small> : <span key="time">{text}</span>))
-            : clockTime(now, language, false)}
+            ? clockPieces(now, language).map(({ text, sign }) => (sign ? <small key="sign">{text}</small> : digits(text)))
+            : digits(clockTime(now, language, false))}
         </time>
         <p>
           {clockDate(now, language)}

@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef } from "react";
-import { SONG } from "../../assets/theme/island.ts";
-import { curve, isStill } from "../../ui/motion.ts";
+import { SONG } from "../assets/theme/island.ts";
+import { curve, isStill } from "../ui/motion.ts";
+import { useJustShown } from "../ui/useJustShown.ts";
 
 type Way = "cover" | "words" | "liked" | "unliked";
 
@@ -45,6 +46,7 @@ function copyOf(element: HTMLElement): HTMLElement {
 export function useGiveWay<Element extends HTMLElement>(id: string | number, way: Way, of = "") {
   const shown = useRef<Element>(null);
   const last = useRef<{ id: string | number; of: string; copy: HTMLElement; coming: Animation | null } | null>(null);
+  const isJustShown = useJustShown();
 
   useLayoutEffect(() => {
     const element = shown.current;
@@ -53,7 +55,7 @@ export function useGiveWay<Element extends HTMLElement>(id: string | number, way
     if (before?.id === id && before.of === of) return;
     const now = { id, of, copy: copyOf(element), coming: null as Animation | null };
     last.current = now;
-    if (!before || before.of !== of || isStill()) return;
+    if (!before || before.of !== of || isJustShown() || isStill()) return;
 
     // It may not have fully come yet.
     const come = before.coming?.effect?.getComputedTiming().progress ?? 1;

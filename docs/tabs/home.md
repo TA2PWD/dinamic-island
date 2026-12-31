@@ -25,6 +25,7 @@ Built. The parts:
 ## Figma
 
 - **Page:** Home, `23:703`.
+- **Motion:** the "Geçişler" section, `581:1434`.
 - **Tab icon:** a house; it fills when selected. See the Tab icons page (`135:1670`), number 1.
 - **Place in the bar:** always first, fixed on the left; see [tab-framework.md](../systems/tab-framework.md).
 
@@ -80,6 +81,24 @@ a low battery, leads nowhere.
 
 The rule behind them: each card is a shortcut to its tab. The clock and the batteries have none, so a click on them does
 nothing.
+
+## Motion
+
+Chosen by the user on 2026-12-31. The scenes and their timings are in the "Geçişler" section of the page (`581:1434`).
+
+- **When the song changes**, the music card moves as the Music tab does: the cover before shrinks and fades, the new one grows in with a slight spring once
+  its picture is there, and the title and the line under it fade ([`useGiveWay`](../../src/music/useGiveWay.ts)).
+- **When the batteries take the place of the music**, the card itself stays and only what is in it changes ([`Swap`](../systems/ui.md#components)). The cover
+  shrinks and fades with the rest in 140 ms; then the rings grow in from the left, 60 ms apart, each filling from nothing to its percentage in 600 ms.
+  When a song starts, the rings shrink and fade, and the cover grows back with a slight spring.
+- **A battery's ring** glides to its new percentage in 600 ms. The number changes at once.
+- **The "up next" row** slides when the pointer goes to a day, as told [above](#with-the-pointer).
+- **Under the pointer**, the light of the weather card, the icon on the cover and the time of the song fade in 120 ms.
+- **When the minute changes**, only the digits of the large clock that are others roll: the old one leaves upwards and the new one comes from below in
+  300 ms. From 20:59 to 21:00 they go one after the other from the right, 40 ms apart ([`Digits`](../systems/ui.md#components)). The sign for the half of
+  the day changes at once.
+- What changed while the island was closed or another tab was open does not move when Home is shown: a new song, a new percentage, the other card
+  and the time are there already ([`useJustShown`](../../src/ui/useJustShown.ts), and the same time in `BatteryCard` for a new percentage).
 
 ## Parts
 

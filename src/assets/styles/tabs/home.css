@@ -45,6 +45,10 @@
       font-variant-numeric: tabular-nums;
       letter-spacing: var(--text-display-large-spacing);
 
+      .digits {
+        font: inherit;
+      }
+
       small {
         font: var(--text-heading-large);
         letter-spacing: normal;
@@ -197,6 +201,20 @@
     background: var(--color-background-card);
   }
 
+  /* The card stays while what is in it changes. */
+  .lower {
+    border-radius: var(--size-radius-lg);
+    background: var(--color-background-card);
+
+    .card {
+      background: none;
+    }
+
+    > [inert] :is(.to-music, li) {
+      animation: home-leave var(--motion-home-leave) forwards;
+    }
+  }
+
   .nothing {
     justify-content: center;
     margin-inline: auto;
@@ -310,6 +328,10 @@
       justify-content: space-between;
     }
 
+    .words {
+      position: relative;
+    }
+
     .words > * {
       overflow: hidden;
       text-overflow: ellipsis;
@@ -417,8 +439,19 @@
       }
     }
 
+    &[data-glides] .ring circle + circle {
+      transition: stroke-dasharray var(--motion-home-ring);
+    }
+
     strong {
       color: var(--tone);
     }
+  }
+}
+
+/* As small as `HOME.small`. */
+@keyframes home-leave {
+  to {
+    scale: 0.85;
   }
 }

@@ -45,6 +45,12 @@
   --motion-press: 90ms ease-out;
   --motion-pin-in: 320ms var(--motion-spring);
 
+  /* The volume on the cover: the line comes up, and only fades when it goes, so it sinks once it is unseen; its fill, its thickness and the speaker. */
+  --motion-music-volume-in: 160ms ease-out;
+  --motion-music-volume-out: 120ms ease-out;
+  --motion-music-volume-sink: 0s 120ms;
+  --motion-music-volume: 120ms ease-out;
+
   /* The light that runs along the progress bar until the song begins. */
   --motion-wait: 1.4s ease-in-out infinite;
 
@@ -53,6 +59,12 @@
 
   /* The dot of a locked list lights up once, when its row has come. */
   --motion-shine: 700ms ease-out 220ms;
+
+  /* A battery on the home page whose charge has changed. */
+  --motion-home-curve: cubic-bezier(0.2, 0, 0, 1);
+  --motion-home-ring: 600ms var(--motion-home-curve);
+  /* What leaves the card under the weather shrinks while Swap fades it. */
+  --motion-home-leave: 140ms ease-out;
 
   /* The System tab: the bars taking a new length, the light over the disk while it is scanned, and what comes of it. */
   --motion-system-bar: 600ms cubic-bezier(0.2, 0, 0, 1);
@@ -81,6 +93,9 @@
   --motion-tools-tick: 240ms cubic-bezier(0.2, 0, 0, 1) 60ms backwards;
   --motion-tools-mended: 1300ms ease-out;
   --motion-tools-lines: 280ms cubic-bezier(0.2, 0, 0, 1);
+
+  /* A digit giving way to another (`Digits`). */
+  --motion-digits-curve: cubic-bezier(0.2, 0, 0, 1);
 
   /* The Search tab: what is found rises a little at the first letter, and sinks once the field is empty; Swap fades it. One background glides to what is chosen. What the code moves has its times in island.ts. */
   --motion-search-curve: cubic-bezier(0.2, 0, 0, 1);

@@ -21,7 +21,7 @@ Built, with its [motion](#motion). How it was tried is under [Tried](#tried).
 | [`src-tauri/src/index.rs`](../../src-tauri/src/index.rs) | The names of the files: what is left out, reading the disk, finding, packing for the disk |
 | [`src-tauri/src/search.rs`](../../src-tauri/src/search.rs) | The apps, what was opened last and how often, the rates, the small jobs; keeps the index up to date |
 | [`src/search/`](../../src/search/) | Reading a text (`answer.ts` asks `sums.ts`, `units.ts`, `money.ts`, `timer.ts` and `commands.ts`), what fits it and in which order (`rank.ts`), the texts of times (`text.ts`) |
-| [`src/tabs/search/`](../../src/tabs/search/) | The tab. `shown.ts` makes one kind of thing out of everything found, with its texts and what Enter does; `list.ts` puts them in order; `useResults.ts` asks Rust; `Rows.tsx`, `Ground.tsx` and `Digits.tsx` hold what moves |
+| [`src/tabs/search/`](../../src/tabs/search/) | The tab. `shown.ts` makes one kind of thing out of everything found, with its texts and what Enter does; `list.ts` puts them in order; `useResults.ts` asks Rust; `Rows.tsx` and `Ground.tsx` hold what moves, and [`Digits`](../systems/ui.md#components) the answer |
 | [`src/assets/styles/tabs/search.css`](../../src/assets/styles/tabs/search.css) | Its styles |
 
 The notes, the copies and the events are read from where they are kept for every tab (`src/notes/`, `src/clipboard/`, `src/calendar/`), so nothing is

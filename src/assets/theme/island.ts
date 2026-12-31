@@ -78,6 +78,23 @@ export const GLOW = { ms: 48_000, frameMs: 100 } as const;
 /** The song in large becoming the player bar, and the other way round. */
 export const GLIDE_MS = 450;
 
+/**
+ * The Home tab. The music and the batteries give way to each other on a ground that stays (`Swap`): what was there shrinks to `small`
+ * as it fades, the cover grows back as in `SONG`, and the rings come `nextMs` after each other, each growing in `ringMs` while it fills
+ * in `fillMs`. `clock`: the digits of the large clock that change, from the last one (`Digits`).
+ */
+export const HOME = {
+  card: { ms: 180, outMs: 140, waitMs: 80 },
+  small: "0.85",
+  ringMs: 320,
+  fillMs: 600,
+  nextMs: 60,
+  clock: { ms: 300, nextMs: 40 },
+} as const;
+
+/** For so long after a tab comes on show, what changed while it was hidden takes its place without moving (`useJustShown`). */
+export const JUST_SHOWN_MS = 400;
+
 /** One thing giving way to another in its place, such as a day of the calendar to the next (`Swap`). `step`: how far they slide, in pixels. */
 export const SWAP = { ms: 220, outMs: 140, step: 16 } as const;
 
@@ -115,10 +132,10 @@ export const TOOLS = {
 
 /**
  * The Search tab after a letter, with `--motion-search-curve`: the rows take their new places in `rowsMs` (`useCardMoves`), those that no
- * longer fit fade in `outMs`, and new ones come after `waitMs`. `card`: the best result giving way to another (`Swap`). `digitMs`: a
- * digit of an answer being renewed.
+ * longer fit fade in `outMs`, and new ones come after `waitMs`. `card`: the best result giving way to another (`Swap`). `digits`: a
+ * digit of an answer being renewed (`Digits`).
  */
-export const SEARCH = { rowsMs: 160, outMs: 90, waitMs: 60, card: { ms: 100, outMs: 60, waitMs: 60 }, digitMs: 180 } as const;
+export const SEARCH = { rowsMs: 160, outMs: 90, waitMs: 60, card: { ms: 100, outMs: 60, waitMs: 60 }, digits: { ms: 180 } } as const;
 
 /** The cards of a grid, or the rows of a list, taking new places (`useCardMoves`); one comes from this size and leaves to it. `step`: for one whose height is not known. `nextMs`: how long after the one before it, when they come one by one. */
 export const CARDS = { ms: 380, outMs: 140, small: "0.9", step: 88, nextMs: 45 } as const;

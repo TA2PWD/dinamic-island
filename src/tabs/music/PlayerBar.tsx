@@ -1,11 +1,12 @@
 import { useRef } from "react";
 import { t, useLanguage } from "../../i18n/index.ts";
+import { HeadCover, HeadWords } from "../../music/Head.tsx";
 import { Progress } from "../../music/Progress.tsx";
 import { digits } from "../../music/state.ts";
 import { useMusic, usePosition } from "../../music/store.ts";
 import { Controls, Heart, ViewButtons, type ViewsProps } from "./controls.tsx";
 import { useGlide } from "./useGlide.ts";
-import { HeadCover, HeadWords, isWaiting, useHead } from "./useHead.tsx";
+import { isWaiting, useHead } from "./useHead.ts";
 import { useVolume } from "./useVolume.ts";
 
 function Time() {

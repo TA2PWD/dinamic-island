@@ -1,3 +1,10 @@
+/* How far the line of the volume is filled. */
+@property --music-volume {
+  inherits: true;
+  initial-value: 0;
+  syntax: "<number>";
+}
+
 /* The song in large; or a view on top, the progress bar, and the player bar at the bottom; or a screen of settings. */
 .music {
   --size-icon-button-size: var(--size-button-height);
@@ -209,8 +216,10 @@
     background: var(--color-background-surface);
     color: var(--color-text-secondary);
     opacity: 0;
-    transition: opacity var(--motion-hover);
-    translate: -50%;
+    transition:
+      opacity var(--motion-music-volume-out),
+      translate var(--motion-music-volume-sink);
+    translate: -50% var(--size-music-volume-rise);
 
     [data-video] > & {
       --cover: var(--size-music-cover-wide);
@@ -222,8 +231,32 @@
     }
 
     .cover:hover + &:not([data-unknown]),
-    &:is(:hover, :focus-within, [data-held]):not([data-unknown]) {
+    &:is(:hover, :has(:focus-visible), [data-held]):not([data-unknown]) {
       opacity: 1;
+      transition:
+        opacity var(--motion-music-volume-in),
+        translate var(--motion-music-volume-in);
+      translate: -50% 0;
+    }
+
+    /* The one gives way to the other in the same place. */
+    .speaker {
+      display: grid;
+
+      > .icon {
+        grid-area: 1 / 1;
+        transition: opacity var(--motion-music-volume);
+      }
+
+      &[data-off] > :first-child,
+      &:not([data-off]) > :last-child {
+        opacity: 0;
+      }
+    }
+
+    /* A drag is followed at once. */
+    &[data-glides]:not([data-held]) > [role="slider"] {
+      transition: --music-volume var(--motion-music-volume);
     }
 
     > [role="slider"] {
@@ -238,8 +271,9 @@
         width: 100%;
         height: var(--size-music-track);
         border-radius: var(--size-radius-full);
-        background: linear-gradient(var(--color-text-primary) 0 0) 0 / calc(var(--level) * 100%) 100% no-repeat var(--color-fill-selected);
+        background: linear-gradient(var(--color-text-primary) 0 0) 0 / calc(var(--music-volume) * 100%) 100% no-repeat var(--color-fill-selected);
         content: "";
+        transition: height var(--motion-music-volume);
       }
 
       &:is(:hover, :focus-visible, :active)::before {

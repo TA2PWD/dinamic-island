@@ -257,7 +257,6 @@
       }
 
       strong {
-        position: relative;
         margin-block: var(--size-space-sm) var(--size-space-2xs);
         font: var(--text-display-medium);
         letter-spacing: var(--text-display-medium-spacing);
@@ -271,17 +270,6 @@
         &[data-long="very"] {
           font: var(--text-heading-medium);
           line-height: var(--size-search-answer);
-        }
-
-        /* Each letter moves on its own; the line cuts them off. */
-        > span {
-          display: inline-block;
-          white-space: pre;
-
-          &[inert] {
-            position: absolute;
-            inset-block-start: 0;
-          }
         }
       }
     }

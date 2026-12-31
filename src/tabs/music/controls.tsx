@@ -2,9 +2,9 @@ import type { CSSProperties } from "react";
 import { t, useLanguage } from "../../i18n/index.ts";
 import { nextRepeat } from "../../music/state.ts";
 import { act, askService, askYouTube, useMusic, useServices, useYouTube, useResumes, type Lyrics } from "../../music/store.ts";
+import { useGiveWay } from "../../music/useGiveWay.ts";
 import { Icon } from "../../ui/Icon.tsx";
 import { Plain } from "./parts.tsx";
-import { useGiveWay } from "./useGiveWay.ts";
 import { SKIP_MS, skipTo, type View } from "./views.ts";
 
 /** Why there are no lyrics. */

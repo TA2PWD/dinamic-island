@@ -13,13 +13,17 @@ are done; see [performance.md](performance.md) and [language.md](../systems/lang
 - [ ] GitHub: use what is not tried yet with a real account and with the repos on the computer ([list](../tabs/github.md#to-try)). Its sizes as variables in Figma, and the screens that are
   [not drawn](../tabs/github.md#not-in-figma).
 - [ ] System: use what is not tried yet ([list](../tabs/system.md#to-try)), and draw what is [not in Figma](../tabs/system.md#not-in-figma).
+- [ ] The motion of the built tabs, gone over one by one with the user: what is only in the code is drawn in Figma, what is only in Figma is written, and what
+  is in neither is talked over first. Home, Music, Sound, Search and Tools are done. Left: Calendar, Timer, Notes, Clipboard, Shelf, Weather, System,
+  Claude Code, GitHub, and changing tabs in the open island.
 - [ ] Home: its sizes as variables in Figma.
 - [ ] Calendar: when the website is up, apply to Google for one shared project
   ([decision 061](decisions.md#061-one-google-project-for-everybody-is-applied-for)). Draw the steps to a Google project in Figma, and add its sizes as variables. See [calendar.md](../tabs/calendar.md#known-gaps).
 - [ ] Music: see whether Liked Songs can be played as a whole, with an account that has some, and measure the bars in the notch. See [music.md](../tabs/music.md#known-gaps).
 - [ ] YouTube Music in the Music tab: written, with its motion. Use it with a real account (its playlists, the heart, Liked Songs, hours of
   playing), and look at the motion there. See [music.md](../tabs/music.md#tried).
-- [ ] Music: try the volume inside Spotify and YouTube Music with real accounts, and talk over the motion of its line on the cover (issue #4).
+- [ ] Music: try the volume inside Spotify and YouTube Music with real accounts (issue #4), and see whether the queue of Spotify fills up when
+  only three songs come at first.
   See [music.md](../tabs/music.md#the-volume).
 - [ ] Timer: draw in Figma what was added while writing it (the chips under the mode picker, the break-finished capsule),
   and add its sizes as variables.

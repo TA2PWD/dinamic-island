@@ -5,7 +5,12 @@ What was done, newest first. One heading per date, a short line for each thing d
 
 ## 2026-12-31
 
+- The motion of the Music tab is drawn in Figma, sixteen scenes with their timings ([music.md](../tabs/music.md#motion)). The motion of the volume's line was chosen by the user, drawn
+  there and written; measured in a browser with a made-up volume.
 - The queue of Spotify is read again when it comes short, as it does at times just after the music has begun ([music.md](../tabs/music.md#spotify)). Not tried with a real account yet.
+- The motion of Home, chosen by the user and drawn in Figma: a new song, the rings that come and fill when the music stops, a new percentage, the
+  digits of the large clock ([home.md](../tabs/home.md#motion)). What
+  changed while the tab was hidden no longer moves when it is shown, here and in the Music tab. Measured in a browser with made-up songs and batteries.
 - The app starts itself again when the main process of WebView2 ends. Until now the island's window stayed with nothing in it until the user restarted the app
   ([tray.md](../systems/tray.md#when-webview2-itself-ends), [decision 066](decisions.md#066-the-app-starts-itself-again-when-webview2-ends)). Tried in a copy of the app by ending that process.
 

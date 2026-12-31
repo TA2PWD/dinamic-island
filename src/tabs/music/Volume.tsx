@@ -6,7 +6,7 @@ import type { Loudness } from "./useVolume.ts";
 const KEY_STEP = 5;
 
 /** `Volume` in Figma: on the cover of the song in large, while the pointer is over it. */
-export function Volume({ level, change, look }: Loudness) {
+export function Volume({ level, glides, change, look }: Loudness) {
   useLanguage();
   const [held, setHeld] = useState(false);
   const to = (event: PointerEvent<HTMLElement>) => {
@@ -14,8 +14,11 @@ export function Volume({ level, change, look }: Loudness) {
     change({ to: Math.round(Math.min(1, Math.max(0, (event.clientX - left) / width)) * 100) });
   };
   return (
-    <span className="volume" data-unknown={level === null || undefined} data-held={held || undefined}>
-      <Icon name={level === 0 ? "sound-off" : "sound"} />
+    <span className="volume" data-unknown={level === null || undefined} data-held={held || undefined} data-glides={glides || undefined}>
+      <span className="speaker" data-off={level === 0 || undefined}>
+        <Icon name="sound" />
+        <Icon name="sound-off" />
+      </span>
       <span
         role="slider"
         tabIndex={0}
@@ -23,7 +26,7 @@ export function Volume({ level, change, look }: Loudness) {
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={level ?? 0}
-        style={{ "--level": (level ?? 0) / 100 } as CSSProperties}
+        style={{ "--music-volume": (level ?? 0) / 100 } as CSSProperties}
         onFocus={look}
         onPointerDown={(event) => {
           if (event.button) return;

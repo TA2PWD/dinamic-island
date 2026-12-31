@@ -21,6 +21,8 @@ interface Props {
   step?: number;
   /** In milliseconds: how long the new one comes and the old one goes, and how much later the new one starts. */
   timing?: { ms: number; outMs: number; waitMs?: number };
+  /** Asked when the `id` changes: whether the new one takes its place without moving (`useJustShown`). */
+  isQuiet?: () => boolean;
   /** Only one element. */
   children: ReactNode;
 }
@@ -28,7 +30,7 @@ interface Props {
 const within = (element: Element) => [element, ...element.querySelectorAll("*")];
 
 /** Shows one thing at a time: the new one slides in while a copy of the old one slides out. */
-export function Swap({ id, place, className = "", step = SWAP.step, timing = SWAP, children }: Props) {
+export function Swap({ id, place, className = "", step = SWAP.step, timing = SWAP, isQuiet, children }: Props) {
   const key = String(id);
   const stage = useRef<HTMLDivElement>(null);
   const last = useRef<Shown | null>(null);
@@ -50,6 +52,7 @@ export function Swap({ id, place, className = "", step = SWAP.step, timing = SWA
 
     // One is on its way out at a time: a pointer that runs over the week leaves no pile of them.
     for (const old of stage.current?.querySelectorAll(":scope > [inert]") ?? []) old.remove();
+    if (isQuiet?.()) return;
     if (before.element?.childElementCount) {
       const copy = before.element.cloneNode(true) as HTMLElement;
       copy.inert = true;

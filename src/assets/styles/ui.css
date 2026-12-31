@@ -330,6 +330,23 @@
   }
 }
 
+/* `Digits`: each letter moves on its own; the line cuts them off above and below. */
+.digits {
+  position: relative;
+  overflow-y: clip;
+  white-space: nowrap;
+
+  > span {
+    display: inline-block;
+    white-space: pre;
+
+    &[inert] {
+      position: absolute;
+      inset-block-start: 0;
+    }
+  }
+}
+
 /* `Swap`: one lies over the other while they change. */
 .swap {
   display: grid;
