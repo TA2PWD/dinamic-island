@@ -50,6 +50,40 @@
   overflow: visible;
 }
 
+/* `sound-switch` and `microphone-switch`: under `data-off`, what crosses the icon out is drawn line by line. */
+.icon > .wave {
+  transition: opacity var(--motion-sound-wave-in);
+
+  ~ .wave {
+    transition: opacity var(--motion-sound-wave-next-in);
+  }
+
+  [data-off] & {
+    opacity: 0;
+    transition: opacity var(--motion-sound-wave-out);
+  }
+}
+
+.icon > .line {
+  /* A little past its end, or the round cap would stay as a dot. */
+  stroke-dasharray: 1 2;
+  stroke-dashoffset: 1.01;
+  transition: stroke-dashoffset var(--motion-sound-cross-out);
+
+  ~ .line {
+    transition: stroke-dashoffset var(--motion-sound-cross-next-out);
+  }
+
+  [data-off] & {
+    stroke-dashoffset: 0;
+    transition: stroke-dashoffset var(--motion-sound-cross-in);
+
+    ~ .line {
+      transition: stroke-dashoffset var(--motion-sound-cross-next-in);
+    }
+  }
+}
+
 /* The time left of a timer: a pale ring, and the part left over it. */
 .ring {
   display: block;
@@ -216,6 +250,10 @@
   &:focus-visible {
     outline: var(--size-border-focus) solid var(--color-border-focus);
     outline-offset: calc(-1 * var(--size-border-focus));
+  }
+
+  &:disabled {
+    opacity: 0.4;
   }
 
   span {

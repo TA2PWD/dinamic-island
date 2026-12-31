@@ -33,6 +33,7 @@ with CSS. Rust does not know the island's shapes; it only knows the boxes the we
 | [`src-tauri/src/signals.rs`](../../src-tauri/src/signals.rs) | The computer's events | [events.md](events.md) |
 | [`src-tauri/src/batteries.rs`](../../src-tauri/src/batteries.rs) | The batteries of the computer and the connected devices | [home.md](../tabs/home.md) |
 | [`src-tauri/src/timers.rs`](../../src-tauri/src/timers.rs) | The timers, the focus session and the stopwatch | [timer.md](../tabs/timer.md) |
+| [`src-tauri/src/hush.rs`](../../src-tauri/src/hush.rs) | When Windows' do-not-disturb is on for a focus round | [timer.md](../tabs/timer.md#windows-notifications) |
 | [`src-tauri/src/music.rs`](../../src-tauri/src/music.rs) | Which player is shown, its song and cover, and what is told of them | [music.md](../tabs/music.md) |
 | [`src-tauri/src/lyrics.rs`](../../src-tauri/src/lyrics.rs) | The lyrics from LRCLIB, and those kept on disk | [music.md](../tabs/music.md) |
 | [`src-tauri/src/spotify.rs`](../../src-tauri/src/spotify.rs) | The Spotify account: signing in, the queue, the playlists, the heart | [music.md](../tabs/music.md) |
@@ -160,6 +161,7 @@ The web side calls Rust through commands; Rust tells the web side through events
 | Web → Rust | `status` | The current `Status` | Before the first drawing (`loadStatus`), and again after listening to `island://status` |
 | Web → Rust | `timers` | The timers | Before the first drawing (`startTimers`), and again after listening to `island://timers` |
 | Web → Rust | `act_on_timers` | One `Action`, such as start or pause | The user does something with a timer |
+| Web → Rust | `quiet_while_focusing` | `on` | The user turns the island's quiet in a focus round on or off, in the Timer tab |
 | Web → Rust | `music`, `spotify`, `youtube` | What is playing; the accounts and what they show | Before the first drawing, and again after listening to their events |
 | Web → Rust | `act_on_music`, `act_on_spotify`, `act_on_youtube` | One `Action`, such as pause or like | The user does something in the Music tab |
 | Web → Rust | `music_cover`, `service_picture` | A picture as bytes, empty without one | The cover changes; a playlist or a queued song is drawn |
@@ -321,7 +323,7 @@ events set `pointer`, and `Ctrl+Alt+Space` toggles `keyboard`. The settings are 
 - **Rust knows boxes, not shapes.** The web side reports what it draws with `set_regions`; Rust tests the
   pointer against those boxes and nothing else. Outside the window, nothing counts as hit.
 - **Windows API calls only in `win32.rs`.** Rules live in Rust files without Windows calls, so they can
-  be tested: `geometry.rs`, `visibility.rs`, `on_top.rs`, `keyboard.rs`, `shortcuts.rs`, `settings.rs`, `batteries.rs`, `timers.rs`, `weather.rs`, `system.rs`, `apps.rs`, `space.rs`, `sound.rs`, `tools.rs`, `music.rs`, `lyrics.rs`, `playlists.rs`, `spotify.rs`, `youtube.rs`, `sign_in.rs`, `google.rs`, `calendar.rs`, `notes.rs`, `notes_sync.rs`, `clipboard.rs`, `shelf.rs`, `search.rs`, `index.rs`, `formats.rs`, `web.rs`, `tray.rs`, `menu.rs`, `losses.rs`,
+  be tested: `geometry.rs`, `visibility.rs`, `on_top.rs`, `keyboard.rs`, `shortcuts.rs`, `settings.rs`, `batteries.rs`, `timers.rs`, `hush.rs`, `weather.rs`, `system.rs`, `apps.rs`, `space.rs`, `sound.rs`, `tools.rs`, `music.rs`, `lyrics.rs`, `playlists.rs`, `spotify.rs`, `youtube.rs`, `sign_in.rs`, `google.rs`, `calendar.rs`, `notes.rs`, `notes_sync.rs`, `clipboard.rs`, `shelf.rs`, `search.rs`, `index.rs`, `formats.rs`, `web.rs`, `tray.rs`, `menu.rs`, `losses.rs`,
   and `events` in `signals.rs`. `window.rs` ties them to Windows.
 - **The island never takes the keyboard by itself.** See [input.md](input.md).
 - **Fixed dev port.** Vite serves on port 1430, which `devUrl` in `tauri.conf.json` points to.

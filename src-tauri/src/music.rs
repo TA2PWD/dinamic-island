@@ -227,6 +227,12 @@ pub struct Music {
     choices: Choices,
 }
 
+impl Music {
+    pub fn plays(&self) -> bool {
+        self.here && self.playing
+    }
+}
+
 /// What a player is asked to do.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 #[serde(tag = "do", rename_all = "kebab-case")]

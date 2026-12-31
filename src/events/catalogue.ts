@@ -10,6 +10,8 @@ export type IslandEvent =
   | { kind: "timer-set"; id: number; timer: Timer }
   /** `late`: how long ago it ended, in milliseconds, if the computer slept or the app was closed then; else 0. */
   | { kind: "time-up" | "focus-over"; id: number; timer: Timer; late: number }
+  /** By itself, as the user chose; and a timer that has a minute left. */
+  | { kind: "break-began" | "round-began" | "last-minute"; id: number; timer: Timer }
   /** Of the primary place, whose name may be unknown. Times are in seconds since the Unix epoch, `offset` is the place's. */
   | { kind: "rain"; place: string | null; offset: number; snow: boolean; start: number; end: number | null }
   | { kind: "strong-wind"; place: string | null; offset: number; at: number; speed: number }
@@ -89,6 +91,9 @@ export const RULES: Record<Kind, Rule> = {
   "timer-set": { seconds: 4 },
   "time-up": { seconds: 30, kept: true },
   "focus-over": { seconds: 30, kept: true },
+  "break-began": { seconds: 4 },
+  "round-began": { seconds: 4 },
+  "last-minute": { seconds: 4, passing: true },
   rain: { seconds: 6, kept: true },
   "strong-wind": { seconds: 6, kept: true },
   frost: { seconds: 6, kept: true },
@@ -126,7 +131,8 @@ export const CRITICAL_BATTERY = 10;
 
 export const isLasting = (event: IslandEvent) => RULES[event.kind].seconds === Infinity;
 
-const isTimer = (event: IslandEvent) => event.kind === "timer-set" || event.kind === "time-up" || event.kind === "focus-over";
+const TIMER_KINDS = ["timer-set", "time-up", "focus-over", "break-began", "round-began", "last-minute"] as const satisfies Kind[];
+const isTimer = (event: IslandEvent) => TIMER_KINDS.some((kind) => kind === event.kind);
 
 /** Shown in quiet hours too. */
 export function isImportant(event: IslandEvent): boolean {
@@ -145,6 +151,9 @@ export function rank(event: IslandEvent): number {
     case "timer-set":
     case "time-up":
     case "focus-over":
+    case "break-began":
+    case "round-began":
+    case "last-minute":
     case "note-due":
       return 2;
     case "event-soon":

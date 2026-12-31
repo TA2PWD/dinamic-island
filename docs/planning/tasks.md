@@ -14,7 +14,7 @@ are done; see [performance.md](performance.md) and [language.md](../systems/lang
   [not drawn](../tabs/github.md#not-in-figma).
 - [ ] System: use what is not tried yet ([list](../tabs/system.md#to-try)), and draw what is [not in Figma](../tabs/system.md#not-in-figma).
 - [ ] The motion of the built tabs, gone over one by one with the user: what is only in the code is drawn in Figma, what is only in Figma is written, and what
-  is in neither is talked over first. Home, Music, Calendar, Sound, Search and Tools are done. Left: Timer, Notes, Clipboard, Shelf, Weather, System,
+  is in neither is talked over first. Home, Music, Calendar, Timer, Sound, Search and Tools are done. Left: Notes, Clipboard, Shelf, Weather, System,
   Claude Code, GitHub, and changing tabs in the open island.
 - [ ] Home: its sizes as variables in Figma.
 - [ ] Calendar: when the website is up, apply to Google for one shared project
@@ -26,7 +26,7 @@ are done; see [performance.md](performance.md) and [language.md](../systems/lang
   only three songs come at first.
   See [music.md](../tabs/music.md#the-volume).
 - [ ] Timer: draw in Figma what was added while writing it (the chips under the mode picker, the break-finished capsule),
-  and add its sizes as variables.
+  and add its sizes as variables. Try in the installed app whether a notification of Windows stays silent in a round, and whether the music stops for a break and goes on.
 - [ ] Network (issue #1): drawn in Figma. Go over the screens with the user, then take the decisions about the code. See [network.md](../tabs/network.md#open-questions).
 - [ ] Sound: use what is not tried yet ([list](../tabs/sound.md#to-try)), and add its sizes as variables in Figma.
 - [ ] Tools: use what is not tried yet ([list](../tabs/tools.md#to-try)), draw what is

@@ -48,12 +48,24 @@ export interface Preset {
   minutes: number;
 }
 
+/** What the timers do by themselves. The first two are for focus rounds, as is the island's own quiet, which is in the settings. */
+export interface Choices {
+  hushWindows: boolean;
+  pauseMusic: boolean;
+  autoBreak: boolean;
+  autoRound: boolean;
+  lastMinute: boolean;
+}
+
 export interface Timers {
   timers: Timer[];
   stopwatch: Stopwatch;
   presets: Preset[];
   focus: FocusSetup;
   sound: boolean;
+  choices: Choices;
+  /** Whether the notifications of this Windows can be silenced; known once it was tried. */
+  canHush: boolean;
 }
 
 export type Action =
@@ -63,7 +75,8 @@ export type Action =
   | { do: "start-focus" | "start-stopwatch" | "pause-stopwatch" | "reset-stopwatch" | "lap" }
   | { do: "save-preset"; name: string | null; minutes: number }
   | { do: "set-focus"; setup: FocusSetup }
-  | { do: "set-sound"; on: boolean };
+  | { do: "set-sound"; on: boolean }
+  | { do: "choose"; choices: Choices };
 
 /** Until the Rust side has told, and in a plain browser. */
 export const NONE: Timers = {
@@ -72,6 +85,8 @@ export const NONE: Timers = {
   presets: [],
   focus: { focus: 25, shortBreak: 5, longBreak: 15, rounds: 4 },
   sound: true,
+  choices: { hushWindows: true, pauseMusic: false, autoBreak: false, autoRound: false, lastMinute: false },
+  canHush: true,
 };
 
 export function leftOf({ run }: Timer, now: number): number {

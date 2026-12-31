@@ -1,25 +1,80 @@
+.timer-tab {
+  height: 100%;
+}
+
+/* The tone of the ruler, and what lies over a button under the pointer: registered, so that they pass softly. */
+@property --timer-tone {
+  inherits: true;
+  initial-value: transparent;
+  syntax: "<color>";
+}
+
+@property --timer-tone-soft {
+  inherits: true;
+  initial-value: transparent;
+  syntax: "<color>";
+}
+
+@property --timer-over {
+  inherits: false;
+  initial-value: transparent;
+  syntax: "<color>";
+}
+
 /* Three rows: the large number, the ruler or the laps, the buttons. They stay where they are in every state. */
 .timer {
+  position: relative;
   display: grid;
   height: 100%;
   grid-template-rows: 82px 62px auto;
   align-content: start;
   padding: var(--size-space-sm) var(--size-timer-inset) 0;
 
-  button:not(.icon-button, .button) {
-    border: 0;
-    border-radius: var(--size-radius-full);
-    background: var(--color-background-card);
-    color: var(--color-text-primary);
-    white-space: nowrap;
+  button {
+    background-image: linear-gradient(var(--timer-over), var(--timer-over));
+    transition: --timer-over var(--motion-hover);
 
     &:hover {
-      background-image: linear-gradient(var(--color-state-hover), var(--color-state-hover));
+      --timer-over: var(--color-state-hover);
+
+      background-image: linear-gradient(var(--timer-over), var(--timer-over));
     }
 
     &:active {
-      background-image: linear-gradient(var(--color-state-pressed), var(--color-state-pressed));
+      --timer-over: var(--color-state-pressed);
+
+      background-image: linear-gradient(var(--timer-over), var(--timer-over));
     }
+
+    &[data-primary]:hover {
+      --timer-over: var(--color-state-hover-inverse);
+
+      background-image: linear-gradient(var(--timer-over), var(--timer-over));
+    }
+
+    &[data-primary]:active {
+      --timer-over: var(--color-state-pressed-inverse);
+
+      background-image: linear-gradient(var(--timer-over), var(--timer-over));
+    }
+
+    /* It keeps its place while there is nothing to press. */
+    &:is(.button, .icon-button) {
+      transition: --timer-over var(--motion-hover), opacity var(--motion-timer-away), scale var(--motion-timer-away);
+
+      &[data-away] {
+        opacity: 0;
+        scale: 0.9;
+      }
+    }
+  }
+
+  button:not(.icon-button, .button) {
+    border: 0;
+    border-radius: var(--size-radius-full);
+    background-color: var(--color-background-card);
+    color: var(--color-text-primary);
+    white-space: nowrap;
 
     &:focus-visible {
       outline: var(--size-border-focus) solid var(--color-border-focus);
@@ -38,36 +93,87 @@
   }
 
   .number {
+    position: relative;
     flex: none;
-    max-width: 420px;
     height: 80px;
-    padding: 0;
-    border: 0;
-    outline: 0;
-    background: none;
     color: var(--color-text-primary);
     font: var(--text-display-large);
     font-variant-numeric: tabular-nums;
     letter-spacing: var(--text-display-large-spacing);
     white-space: nowrap;
-    /* An input as wide as its text. */
-    field-sizing: content;
-
-    &::placeholder {
-      color: var(--color-fill-selected);
-    }
+    transition: color var(--motion-timer-colour);
 
     &[data-tone] {
       color: var(--tone);
     }
 
-    &[data-paused] {
+    &[data-look="paused"] {
       color: var(--color-text-secondary);
     }
 
-    &[data-over] {
-      animation: blink var(--motion-blink);
+    &[data-look="over"] {
+      animation: pulse var(--motion-timer-pulse);
     }
+
+    /* On its way into a chip it neither pulses nor passes to another colour. */
+    &[inert] {
+      animation: none;
+    }
+
+    > span {
+      display: block;
+    }
+
+    .digits {
+      display: block;
+      width: max-content;
+      font: inherit;
+    }
+
+    /* Over the digits, and seen in their place while a time is typed. */
+    input {
+      position: absolute;
+      inset-block-start: 0;
+      inset-inline-start: 0;
+      min-width: 100%;
+      max-width: 420px;
+      height: 80px;
+      padding: 0;
+      border: 0;
+      outline: 0;
+      background: none;
+      color: transparent;
+      font: inherit;
+      letter-spacing: inherit;
+      /* An input as wide as its text. */
+      field-sizing: content;
+
+      &::placeholder {
+        color: transparent;
+      }
+    }
+
+    &[data-typed] {
+      > span {
+        visibility: hidden;
+      }
+
+      input {
+        color: var(--color-text-primary);
+        caret-color: var(--color-text-primary);
+
+        &::placeholder {
+          color: var(--color-fill-selected);
+        }
+      }
+    }
+  }
+
+  .corner {
+    flex: none;
+    align-items: start;
+    justify-items: end;
+    margin-inline-start: auto;
   }
 
   .head {
@@ -75,21 +181,33 @@
     align-content: start;
     justify-items: end;
     gap: var(--size-space-sm);
-    margin-inline-start: auto;
   }
 
+  /* The ground lies over the buttons and under their words. */
   .modes {
+    position: relative;
     display: flex;
+    isolation: isolate;
     gap: var(--size-space-sm);
 
     button {
       height: var(--size-button-height);
       padding-inline: var(--size-space-md);
       font: var(--text-label-medium);
+    }
 
-      &[aria-pressed="true"] {
-        background-color: var(--color-fill-selected);
-      }
+    button > span {
+      position: relative;
+      z-index: 2;
+    }
+
+    .ground {
+      position: absolute;
+      z-index: 1;
+      height: 100%;
+      border-radius: var(--size-radius-full);
+      background: var(--color-fill-selected);
+      pointer-events: none;
     }
   }
 
@@ -99,13 +217,13 @@
     align-content: start;
     justify-items: end;
     gap: var(--size-space-2xs);
-    margin-inline-start: auto;
 
     strong {
       font: var(--text-heading-medium);
     }
 
-    > span {
+    .detail {
+      justify-items: end;
       color: var(--color-text-secondary);
     }
   }
@@ -134,18 +252,29 @@
     }
   }
 
+  .others-place {
+    position: relative;
+
+    .head & .others {
+      height: var(--size-timer-chip-height);
+      flex-flow: row;
+    }
+  }
+
+  .gone {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
   /* Two rows of small chips, then a second column. */
   .others {
     display: flex;
-    max-height: calc(2 * var(--size-timer-chip-height) + var(--size-space-xs));
+    height: calc(2 * var(--size-timer-chip-height) + var(--size-space-xs));
     flex-flow: column wrap;
     align-content: start;
     align-items: start;
     gap: var(--size-space-xs);
-
-    .head & {
-      flex-flow: row;
-    }
   }
 
   .small-chip {
@@ -167,13 +296,14 @@
       color: var(--tone);
       font: var(--text-label-medium);
       font-variant-numeric: tabular-nums;
+      transition: color var(--motion-timer-colour);
     }
 
     &[data-new] {
       gap: var(--size-space-xs);
       outline: 1px dashed var(--color-fill-selected);
       outline-offset: -1px;
-      background: none;
+      background-color: transparent;
     }
   }
 
@@ -183,6 +313,10 @@
     height: 62px;
     outline: 0;
     touch-action: none;
+    transition: --timer-tone var(--motion-timer-colour), --timer-tone-soft var(--motion-timer-colour);
+
+    --timer-tone: var(--tone);
+    --timer-tone-soft: var(--tone-soft);
 
     &[role="slider"] {
       cursor: grab;
@@ -197,11 +331,11 @@
     }
 
     [data-part="on"] rect {
-      fill: var(--tone);
+      fill: var(--timer-tone);
     }
 
     [data-part="past"] rect {
-      fill: var(--tone-soft);
+      fill: var(--timer-tone-soft);
     }
 
     [data-part="off"] rect {
@@ -216,15 +350,22 @@
       fill: var(--color-text-secondary);
       font: var(--text-caption-medium);
       text-anchor: middle;
+      transition: fill var(--motion-hover);
 
       &[data-chosen] {
-        fill: var(--tone);
+        fill: var(--timer-tone);
       }
     }
   }
 
+  .laps-place {
+    position: relative;
+    height: var(--size-timer-lap-height);
+  }
+
   .laps {
     display: grid;
+    height: 100%;
     grid-template-columns: repeat(3, 1fr);
     gap: var(--size-space-sm);
     padding: 0;
@@ -250,8 +391,21 @@
       font-variant-numeric: tabular-nums;
     }
 
+    strong {
+      transition: color var(--motion-timer-colour);
+    }
+
     [data-running] strong {
       color: var(--color-status-progress);
+    }
+
+    /* A card on its way out is as wide as it was in the row. */
+    &.gone {
+      display: block;
+
+      li {
+        width: calc((100% - 2 * var(--size-space-sm)) / 3);
+      }
     }
   }
 
@@ -276,7 +430,60 @@
     flex: none;
   }
 
+  .left {
+    flex: 1;
+  }
+
+  .right {
+    position: relative;
+    flex: none;
+
+    /* Buttons on their way out take no room from the chips. */
+    > [inert] {
+      position: absolute;
+      inset-inline-end: 0;
+    }
+  }
+
+  .presets {
+    position: relative;
+    min-width: 0;
+
+    > .chips {
+      transition: opacity var(--motion-timer-kept-in);
+
+      &[data-under] {
+        opacity: 0;
+        transition: opacity var(--motion-timer-kept-out);
+      }
+    }
+
+    > form.chips {
+      position: absolute;
+      inset-block: 0;
+      inset-inline-start: 0;
+    }
+  }
+
+  .main .swap {
+    position: relative;
+
+    /* The words on their way out do not keep the button wide. */
+    > [inert] {
+      position: absolute;
+      inset-inline-start: 0;
+    }
+  }
+
+  .face {
+    display: flex;
+    align-items: center;
+    gap: var(--size-space-sm);
+    white-space: nowrap;
+  }
+
   .chip {
+    position: relative;
     height: var(--size-button-height);
     min-width: 0;
     padding-inline: var(--size-space-md);
@@ -286,6 +493,18 @@
     line-height: var(--size-button-height);
     text-overflow: ellipsis;
     white-space: nowrap;
+
+    > span[inert] {
+      position: absolute;
+    }
+  }
+
+  button.chip {
+    transition: --timer-over var(--motion-hover), background-color var(--motion-hover);
+  }
+
+  .chip[data-short] {
+    flex: none;
   }
 
   button.chip[aria-pressed="true"],
@@ -318,8 +537,53 @@
   }
 }
 
-@keyframes blink {
+@keyframes pulse {
   50% {
-    opacity: 0.25;
+    opacity: 0.35;
+  }
+}
+
+/* The list scrolls under its title. */
+.timer-settings {
+  display: grid;
+  min-height: 0;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: var(--size-space-sm);
+
+  header {
+    display: flex;
+    height: var(--size-button-height);
+    align-items: center;
+    gap: var(--size-space-sm);
+  }
+
+  header .icon-button {
+    width: var(--size-button-height);
+    height: var(--size-button-height);
+  }
+
+  h2 {
+    margin-inline-start: var(--size-space-xs);
+    font: var(--text-heading-medium);
+  }
+
+  .settings {
+    display: flex;
+    flex-direction: column;
+    gap: var(--size-timer-setting-gap);
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
+
+  h3 {
+    height: 16px;
+    flex: none;
+    padding-inline-start: var(--size-timer-setting-inset);
+    color: var(--color-text-secondary);
+    font: var(--text-caption-medium);
+
+    ~ h3 {
+      margin-top: var(--size-space-sm);
+    }
   }
 }

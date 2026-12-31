@@ -141,6 +141,13 @@ test("a timer that was set is no news once it has stopped", () => {
   assert.equal(shown(changeMode(settle(state, [timer(1, { state: "paused", left: 5 })], [], [], 5), "show", 10)), null);
 });
 
+test("a last minute is told in quiet hours, and not once the island closes", () => {
+  const running = timer(1, { state: "running", ends: 60_000 });
+  const event: IslandEvent = { kind: "last-minute", id: 1, timer: running };
+  assert.equal(shown(get({ ...EMPTY, mode: "quiet" }, event, 0)), "last-minute");
+  assert.equal(shown(changeMode(get({ ...EMPTY, mode: "open" }, event, 0), "show", 10)), null);
+});
+
 test("a timer that ends is told in quiet hours, and kept when the island is hidden", () => {
   const over = upEvent(timer(1, { state: "over", at: 0 }));
   assert.equal(shown(get({ ...EMPTY, mode: "quiet" }, over, 0)), "time-up");

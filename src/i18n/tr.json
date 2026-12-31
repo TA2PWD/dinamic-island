@@ -113,6 +113,7 @@
     },
     "break": "Mola",
     "longBreak": "Uzun mola",
+    "longBreakShort": "Uzun mola",
     "seconds": "{{seconds}} sn",
     "minutes": "{{minutes}} dk",
     "hours": "{{hours}} sa",
@@ -170,7 +171,27 @@
     "progress": "{{round}}. tur, toplam {{rounds}}",
     "lap": "Tur",
     "lapRunning": "{{lap}}. tur, sürüyor",
-    "lapDone": "{{lap}}. tur"
+    "lapDone": "{{lap}}. tur",
+    "left": "{{length}} kaldı",
+    "breakBegan": "{{length}} mola başladı",
+    "roundBegan": "{{round}}. tur başladı",
+    "settings": {
+      "title": "Ayarlar",
+      "back": "Geri",
+      "focusing": "Odakta",
+      "every": "Bütün zamanlayıcılarda",
+      "hushWindows": "Windows bildirimlerini sustur",
+      "hushWindowsNote": "Bildirim merkezinde birikir",
+      "cannotHush": "Bu Windows'ta yapılamıyor",
+      "whileFocusing": "Adanın bildirimlerini sustur",
+      "whileFocusingNote": "Önemliler yine görünür",
+      "pauseMusic": "Molada müziği duraklat",
+      "pauseMusicNote": "Tur başlayınca sürer",
+      "autoBreak": "Molayı kendiliğinden başlat",
+      "autoRound": "Sonraki turu kendiliğinden başlat",
+      "lastMinute": "Son dakikada haber ver",
+      "lastMinuteNote": "2 dakika ve üzeri sürelerde"
+    }
   },
   "weather": {
     "now": "Şimdi",

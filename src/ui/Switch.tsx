@@ -7,12 +7,14 @@ interface Props {
   note?: string;
   on: boolean;
   onChange: (on: boolean) => void;
+  /** It cannot be turned here; the note says why. */
+  disabled?: boolean;
 }
 
 /** A setting that is on or off: a row with the `Switch` of Figma at its right end. The whole row turns it. */
-export function SwitchRow({ icon, label, note, on, onChange }: Props) {
+export function SwitchRow({ icon, label, note, on, onChange, disabled }: Props) {
   return (
-    <button type="button" role="switch" className="switch-row" aria-checked={on} aria-label={label} onClick={() => onChange(!on)}>
+    <button type="button" role="switch" className="switch-row" aria-checked={on} aria-label={label} disabled={disabled} onClick={() => onChange(!on)}>
       {icon && <Icon name={icon} />}
       <span>{label}</span>
       {note && <small>{note}</small>}

@@ -60,7 +60,9 @@ The timers have a source of their own, `timers.rs`, which sends these on the sam
 |---|---|---|
 | `timer-set` | `id`, `timer` | A timer, a round or a break starts |
 | `time-up` | `id`, `timer`, `late` | A timer or a break ends |
-| `focus-over` | `id`, `timer`, `late` | A focus round ends |
+| `focus-over` | `id`, `timer`, `late` | A focus round ends, and its break waits for an answer |
+| `break-began`, `round-began` | `id`, `timer` | A focus round or a break ends, and what comes after it has started by itself. In place of `focus-over` and `time-up` |
+| `last-minute` | `id`, `timer` | A minute is left, when the user chose to be told |
 
 `late` is how long ago it ended, in milliseconds, when the computer slept or the app was closed then; else 0.
 
@@ -173,7 +175,7 @@ Two readings are forgiving on purpose:
 |---|---|---|---|---|
 | `offline` | | Yes | | 0 |
 | `battery-low` | | Yes | | 1 if critical, else 4 |
-| `timer-set` | | | | 2 |
+| `timer-set`, `break-began`, `round-began`, `last-minute` | | | | 2 |
 | `time-up`, `focus-over` | | Yes | | 2 |
 | `claude-permission` | | | | 1.5 |
 | `note-due` | | Yes | | 2 |
@@ -202,7 +204,7 @@ Two readings are forgiving on purpose:
 - **Instant:** The answer to something the user just did, or the microphone going on. It shows at once, covers whatever is on show,
   and is never queued or covered itself. While the island is open it is dropped.
 - **Kept:** When it cannot be shown, it goes to the missed list. Others are simply dropped.
-- **Passing** (`music-started`, `music-paused`): Tells only of now, so while the island is open it is dropped instead of waiting.
+- **Passing** (`music-started`, `music-paused`, `last-minute`): Tells only of now, so while the island is open it is dropped instead of waiting.
 - **Lasting** (`claude-permission`, whose time is `Infinity`): Stays until it is answered. It waits as long as it has to, behind the open or the hidden
   island too, and is never missed.
 - **Ends:** Arriving removes that kind from the screen and the queue: coming back online takes away a

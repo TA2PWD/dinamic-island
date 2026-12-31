@@ -113,6 +113,7 @@
     },
     "break": "Break",
     "longBreak": "Long break",
+    "longBreakShort": "Long",
     "seconds": "{{seconds}} s",
     "minutes": "{{minutes}} min",
     "hours": "{{hours}} h",
@@ -170,7 +171,27 @@
     "progress": "Round {{round}} of {{rounds}}",
     "lap": "Lap",
     "lapRunning": "Lap {{lap}}, running",
-    "lapDone": "Lap {{lap}}"
+    "lapDone": "Lap {{lap}}",
+    "left": "{{length}} left",
+    "breakBegan": "{{length}} break started",
+    "roundBegan": "Round {{round}} started",
+    "settings": {
+      "title": "Settings",
+      "back": "Back",
+      "focusing": "While focusing",
+      "every": "For every timer",
+      "hushWindows": "Silence Windows notifications",
+      "hushWindowsNote": "They wait in the notification center",
+      "cannotHush": "Not possible on this Windows",
+      "whileFocusing": "Silence the island's events",
+      "whileFocusingNote": "Important ones still show",
+      "pauseMusic": "Pause the music during a break",
+      "pauseMusicNote": "It goes on with the next round",
+      "autoBreak": "Start the break by itself",
+      "autoRound": "Start the next round by itself",
+      "lastMinute": "Tell when a minute is left",
+      "lastMinuteNote": "For times of 2 minutes or more"
+    }
   },
   "weather": {
     "now": "Now",

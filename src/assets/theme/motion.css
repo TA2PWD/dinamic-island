@@ -134,8 +134,13 @@
   --motion-menu-part-out: 90ms ease-out;
   --motion-menu-part-in: 130ms ease-out 120ms;
 
-  /* The number of a timer whose time is up. */
-  --motion-blink: 1s steps(1) infinite;
+  /* The Timer tab: its colours, the number of a timer whose time is up, and the kept times giving way to the field for a name. What the code moves has its times in island.ts. */
+  --motion-timer-curve: cubic-bezier(0.2, 0, 0, 1);
+  --motion-timer-colour: 220ms ease-out;
+  --motion-timer-pulse: 1600ms ease-in-out infinite;
+  --motion-timer-kept-in: 220ms ease-out;
+  --motion-timer-kept-out: 140ms ease-out;
+  --motion-timer-away: 140ms ease-out;
 
   /* The ring while Google's page is open. */
   --motion-spin: 1s linear infinite;

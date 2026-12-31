@@ -77,3 +77,6 @@ export function step(value: number, lines: number, scale: Scale): number {
   // Down from 65 the ruler goes to 60, not past it.
   return Math.min(scale.max, Math.max(scale.min, 1, value + lines * scale.unit));
 }
+
+/** How long, in milliseconds, the ruler of a running timer may stand still: until it has gone `pixels`, or a second. */
+export const flowMs = ({ unit, gap }: Scale, pixels: number) => Math.min(1000, (pixels / gap) * unit * 60_000);

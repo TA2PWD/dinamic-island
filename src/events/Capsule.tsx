@@ -28,7 +28,8 @@ export const Capsule = memo(function Capsule({ event, seen, onAnswer }: Props) {
   const { icon, tone, title, detail, whole, buttons } = describe(event, useSettings().hour12);
   /** Each event has a capsule of its own, which may come under a pointer that was about to press another. */
   const [came] = useState(() => performance.now());
-  const timer = event.kind === "timer-set" ? event.timer : null;
+  /** Its medallion is a ring that empties; only of one that was just set is the time left told in large. */
+  const timer = event.kind === "timer-set" || event.kind === "last-minute" || event.kind === "break-began" || event.kind === "round-began" ? event.timer : null;
   const music = event.kind === "music-started" || event.kind === "music-paused";
   return (
     <>
@@ -38,7 +39,7 @@ export const Capsule = memo(function Capsule({ event, seen, onAnswer }: Props) {
         {!timer && !music && <Icon name={icon} />}
       </span>
       <span className="words">
-        <strong>{timer ? <Left timer={timer} seconds /> : title}</strong>
+        <strong>{timer && event.kind === "timer-set" ? <Left timer={timer} seconds /> : title}</strong>
         <span data-whole={whole || undefined}>{detail}</span>
       </span>
       {music && (

@@ -95,6 +95,12 @@ function minutes(time: string): number {
   return h * 60 + m;
 }
 
+/** Whether the island keeps quiet during a focus round: the one setting that a tab turns, since it is about that tab. */
+export function quietWhileFocusing(on: boolean): void {
+  if (isTauri()) invoke("quiet_while_focusing", { on }).catch(console.error);
+  else console.info("quiet_while_focusing", on);
+}
+
 export function isQuiet({ on, from, to, whileFocusing }: Settings["quiet"], now: Date, focusing: boolean): boolean {
   if (focusing && whileFocusing) return true;
   if (!on) return false;

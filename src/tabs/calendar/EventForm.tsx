@@ -9,10 +9,12 @@ import { t, useLanguage } from "../../i18n/index.ts";
 import { clockShortDate } from "../../island/clock.ts";
 import { useSettings } from "../../settings.ts";
 import { Button } from "../../ui/Button.tsx";
+import { ChipText } from "../../ui/ChipText.tsx";
 import { useComes } from "../../ui/useComes.ts";
-import { ChipText } from "./ChipText.tsx";
 import { nextReminder, type Form, type FormRead } from "./form.ts";
 import { Colour } from "./parts.tsx";
+
+const CHIP = { ms: CALENDAR.chipMs };
 
 /** The wheel moves a row of chips that is too long. */
 function sideways(event: WheelEvent<HTMLDivElement>) {
@@ -25,7 +27,7 @@ function TypedChip({ text, label, onType }: { text: string; label: string; onTyp
   if (typed === null)
     return (
       <button type="button" className="chip" data-asks-text title={label} onClick={() => setTyped(text)}>
-        <ChipText text={text} />
+        <ChipText text={text} timing={CHIP} />
       </button>
     );
   const done = () => {
@@ -159,7 +161,7 @@ export function EventForm({ now, form, read, onChange, onCancel, onDone }: Props
         />
         {hours && (
           <button ref={remind} type="button" className="chip" title={t("calendar.form.reminder")} onClick={() => change({ reminder: nextReminder(reminder) })}>
-            <ChipText text={reminderText(reminder)} />
+            <ChipText text={reminderText(reminder)} timing={CHIP} />
           </button>
         )}
       </div>

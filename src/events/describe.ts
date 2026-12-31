@@ -93,6 +93,17 @@ export function describe(event: IslandEvent, hour12 = false): Description {
       };
     case "focus-over":
       return focusOver(event.timer);
+    case "break-began":
+      return { icon: "bell", tone: "success", title: t("timer.over", { name: t("timer.modes.focus") }), detail: t("timer.breakBegan", { length: span(event.timer.length) }) };
+    case "round-began":
+      return { icon: "bell", tone: "progress", title: t("timer.over", { name: t("timer.break") }), detail: t("timer.roundBegan", { round: event.timer.focus?.round ?? 1 }) };
+    case "last-minute":
+      return {
+        icon: "bell",
+        tone: isBreak(event.timer) ? "success" : "progress",
+        title: t("timer.left", { length: span(60_000) }),
+        detail: t("timer.withLength", { name: nameOf(event.timer), length: span(event.timer.length) }),
+      };
     case "rain":
     case "strong-wind":
     case "frost":

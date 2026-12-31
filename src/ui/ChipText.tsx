@@ -1,6 +1,5 @@
 import { useLayoutEffect, useRef } from "react";
-import { CALENDAR } from "../../assets/theme/island.ts";
-import { isStill } from "../../ui/motion.ts";
+import { curve, isStill } from "./motion.ts";
 
 interface Drawn {
   text: string;
@@ -11,8 +10,16 @@ interface Drawn {
 
 const widthOf = (chip: HTMLElement) => parseFloat(getComputedStyle(chip).width);
 
-/** The words of a chip. Others fade in as these fade out, while the chip glides to its new width. */
-export function ChipText({ text }: { text: string }) {
+interface Props {
+  text: string;
+  /** In milliseconds: how long the words take, and the width if it takes another time. `curve`: of motion.css, for the width. */
+  timing: { ms: number; widthMs?: number; curve?: string };
+  /** What comes after the chip is moved by someone else, such as `useCardMoves`: it does not follow the width. */
+  alone?: boolean;
+}
+
+/** The words of a chip, which must be positioned. Others fade in as these fade out, while the chip glides to its new width. */
+export function ChipText({ text, timing: { ms, widthMs = ms, curve: name }, alone }: Props) {
   const words = useRef<HTMLSpanElement>(null);
   const drawn = useRef<Drawn | null>(null);
 
@@ -29,7 +36,7 @@ export function ChipText({ text }: { text: string }) {
     if (!before || from === undefined || isStill()) return;
 
     for (const old of chip.querySelectorAll(":scope > [inert]")) old.remove();
-    const timing = { duration: CALENDAR.chipMs, easing: "ease-out" };
+    const timing = { duration: ms, easing: "ease-out" };
     const copy = document.createElement("span");
     copy.textContent = before.text;
     copy.inert = true;
@@ -38,7 +45,8 @@ export function ChipText({ text }: { text: string }) {
     const leaving = copy.animate({ opacity: [1, 0] }, { ...timing, fill: "forwards" });
     leaving.onfinish = leaving.oncancel = () => copy.remove();
     element.animate({ opacity: [0, 1] }, timing);
-    drawn.current.gliding = chip.animate({ width: [`${from}px`, `${width}px`] }, timing);
+    const room = alone ? { marginInlineEnd: [`${width - from}px`, "0px"] } : {};
+    drawn.current.gliding = chip.animate({ width: [`${from}px`, `${width}px`], ...room }, { duration: widthMs, easing: name ? curve(name) : "ease-out" });
   }, [text]);
 
   return <span ref={words}>{text}</span>;

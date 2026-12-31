@@ -5,6 +5,10 @@ What was done, newest first. One heading per date, a short line for each thing d
 
 ## 2026-12-31
 
+- The motion of the Timer tab, chosen by the user, drawn in Figma (eighteen scenes with their timings) and written ([timer.md](../tabs/timer.md#motion)). A settings screen, also drawn
+  first: silence Windows and the island in a focus round, pause the music in a break, start the break and the next round by themselves, tell when a minute is left
+  ([timer.md](../tabs/timer.md#the-settings-screen), [decision 067](decisions.md#067-do-not-disturb-is-turned-on-through-an-undocumented-part-of-windows)). Three new capsules. Looked at frame by frame in a
+  browser with made-up timers; do-not-disturb was turned on and off on this computer. Not tried in the installed app yet.
 - The motion of the Calendar tab, chosen by the user, drawn in Figma (eleven scenes with their timings) and written ([calendar.md](../tabs/calendar.md#movement)). Looked at
   frame by frame in a browser with made-up events; not tried in the installed app yet.
 - The motion of the Music tab is drawn in Figma, sixteen scenes with their timings ([music.md](../tabs/music.md#motion)). The motion of the volume's line was chosen by the user, drawn

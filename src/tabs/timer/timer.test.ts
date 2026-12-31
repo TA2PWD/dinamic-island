@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { RULER } from "../../assets/theme/ruler.ts";
 import type { Timer } from "../../timers/state.ts";
-import { ROUNDS, linesAt, scaleForRunning, scaleForSetting, settleOn, step } from "./ruler.ts";
+import { ROUNDS, flowMs, linesAt, scaleForRunning, scaleForSetting, settleOn, step } from "./ruler.ts";
 import { isTooLong, readTime } from "../../timers/typed.ts";
-import { frontOf } from "./view.ts";
+import { frontOf, kindOf, placeOf, seenAfter } from "./view.ts";
 
 const NOW = new Date(2026, 11, 21, 20, 10, 30);
 const minutes = (typed: string) => {
@@ -84,4 +84,39 @@ test("the large number shows the chosen timer, and one that ends comes first", (
   assert.equal(frontOf([one, over], { show: "setting", at: 100 }), over);
   assert.equal(frontOf([one, over], { show: 1, at: 600 }), one);
   assert.equal(frontOf([], { show: 1, at: 0 }), null);
+});
+
+test("a timer that is being started comes once it is there, and no other in its place", () => {
+  const [one, two] = [timer(3, { state: "running", ends: 900 }), timer(4, { state: "running", ends: 500 })];
+  assert.equal(frontOf([one], { show: { after: 3 }, at: 0 }), null);
+  assert.equal(frontOf([one, two], { show: { after: 3 }, at: 0 }), two);
+});
+
+test("a timer that goes back to a chip takes the place of the chosen one", () => {
+  const all = [1, 2, 3].map((id) => timer(id, { state: "running", ends: id }));
+  const first = seenAfter({ front: null, chips: [], turn: 0 }, all, 3);
+  assert.deepEqual(first, { front: 3, chips: [1, 2], turn: 0 });
+  assert.equal(seenAfter(first, all, 3), first);
+  const chosen = seenAfter(first, all, 1);
+  assert.deepEqual(chosen, { front: 1, chips: [3, 2], turn: 1 });
+  assert.deepEqual(seenAfter(chosen, all.slice(0, 2), 1), { front: 1, chips: [2], turn: 1 });
+  // One that was just started was no chip.
+  assert.deepEqual(seenAfter({ front: 1, chips: [2], turn: 1 }, all, 3), { front: 3, chips: [2, 1], turn: 1 });
+});
+
+test("the texts of a session stand one after the other, each with its buttons", () => {
+  const setup = { focus: 25, shortBreak: 5, longBreak: 15, rounds: 4 };
+  const at = (phase: "work" | "shortBreak" | "longBreak", round: number, over = false): Timer => ({
+    ...timer(1, over ? { state: "over", at: 0 } : { state: "running", ends: 1 }),
+    focus: { phase, round, setup },
+  });
+  const session = [at("work", 1), at("work", 1, true), at("shortBreak", 1), at("shortBreak", 1, true), at("work", 2), at("longBreak", 4), at("longBreak", 4, true)];
+  assert.deepEqual(session.map(kindOf), ["run", "ask", "break", "ready", "run", "break", "over"]);
+  const places = [...session, timer(2, { state: "running", ends: 1 })].map(placeOf);
+  assert.deepEqual(places, places.toSorted((a, b) => a - b));
+  assert.equal(new Set(places).size, places.length);
+});
+
+test("the ruler of a running timer is drawn as often as it can be seen to move", () => {
+  assert.deepEqual([scaleForRunning(2, 3), scaleForRunning(12, 25), scaleForRunning(80, 90)].map((scale) => Math.round(flowMs(scale, 0.12))), [104, 626, 1000]);
 });

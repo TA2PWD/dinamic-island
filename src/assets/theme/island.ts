@@ -163,6 +163,26 @@ export const CALENDAR = {
   backMs: 280,
 } as const;
 
+/**
+ * The Timer tab. `digits`: those of the large number that change (`Digits`). `ruler`: how long it glides to another time, after a notch of
+ * the wheel and on being let go; and while time runs, how far it goes at a time, in pixels. `lines`: those of another scale. `choice`: a
+ * timer chosen from its chip, whose time grows from `small` into the large number while the one before shrinks into a chip, whose name
+ * comes after `waitMs`. `face`: the icon and the words of a button that says something else (`Swap`), and its width. `ground`: behind the
+ * chosen mode. `field`: for a name, opening from the plus, and what stands beside it. `ask`: a kept time that asks whether to delete it.
+ */
+export const TIMER = {
+  digits: { ms: 300 },
+  ruler: { ms: 420, wheelMs: 160, settleMs: 220, flow: 0.12 },
+  lines: { ms: 220, outMs: 140 },
+  choice: { ms: 420, waitMs: 200, outMs: 140, small: "0.18" },
+  face: { ms: 220, outMs: 140, step: 8 },
+  ground: { ms: 220 },
+  field: { ms: 280, partMs: 220, waitMs: 60, step: "16px" },
+  form: { ms: 0, outMs: 140, from: { opacity: 0 } },
+  ask: { ms: 140, widthMs: 220, curve: "--motion-timer-curve" },
+  lap: "-40px",
+} as const;
+
 /** A number running to another (`Countdown`). */
 export const COUNTDOWN = { ms: 900 } as const;
 

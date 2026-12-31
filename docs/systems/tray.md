@@ -60,7 +60,7 @@ chooses, Esc closes. At its top hangs the notch of the island in small, which sh
 | Check for updates | An update brings the notice with Update; without one, the row says that the app is up to date | Works | About |
 | Refresh the island | Draws only the island's screen anew. Timers and settings are not touched; unfinished text is lost | Comes forward | No |
 | Restart | Closes the app and opens it again, when refreshing is not enough. Asks first when a command or a clone would stop | Works | No |
-| Quit | Closes the app. Asks first when something would stop, or no longer ring | Works | About |
+| Quit | Closes the app, and turns off the do-not-disturb of Windows if a focus round had it on. Asks first when something would stop, or no longer ring | Works | About |
 
 Settings that are changed rarely are not here but in the [Settings tab](../tabs/settings.md).
 

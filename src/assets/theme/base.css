@@ -256,6 +256,8 @@
   --size-timer-round-height: 5px;
   --size-timer-lap-height: 53px;
   --size-timer-name-width: 150px;
+  --size-timer-setting-gap: 6px;
+  --size-timer-setting-inset: 14px;
 
   /* The Weather tab: its cards, the columns of hours and days, and its icons. */
   --size-weather-now-width: 196px;

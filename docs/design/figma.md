@@ -171,7 +171,7 @@ variables. The `Docs/` and `Illustration/` styles are for the Figma pages only, 
 | The `sekme/`, `sekme-dolu/` and `ikon/` icons | SVG files in [`src/assets/icons/`](../../src/assets/icons/) |
 | `Button`, `List Row`, `Icon` | [`src/ui/`](../../src/ui/) |
 | The "when an event arrives" rules on Closed island | [`queue.ts`](../../src/events/queue.ts), [`catalogue.ts`](../../src/events/catalogue.ts) |
-| The timings on Closed island, Open island, System tray, Home, Music, Calendar, Sound, Search and Tools | [`motion.css`](../../src/assets/theme/motion.css) |
+| The timings on Closed island, Open island, System tray, Home, Music, Calendar, Timer, Sound, Search and Tools | [`motion.css`](../../src/assets/theme/motion.css) |
 
 ## Changing the file
 

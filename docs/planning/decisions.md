@@ -754,3 +754,14 @@ Decisions taken before this file existed carry the date it was written, 2026-12-
 - **Reason:** Everything the app draws is lost at that moment anyway. Building only the windows again would change every part that holds on to them, for something rare.
   The price: muting ends, and YouTube Music stops.
 - **See:** [tray.md](../systems/tray.md#when-webview2-itself-ends)
+
+## 067: Do-not-disturb is turned on through an undocumented part of Windows
+
+- **Date:** 2026-12-31
+- **Situation:** The user wants the notifications of Windows silent during a focus round. The documented part for focus sessions (`FocusSessionManager`) is only for apps
+  that Microsoft has given access, and it starts a session of Windows' own, with its own clock.
+- **Decision:** The island uses the component that the settings of Windows use themselves (`IQuietHours` in `win32.rs`). The setting is on by default. When the component does not answer as expected,
+  the island writes nothing, and the setting says that it is not possible on this Windows.
+- **Reason:** There is no documented way, and nothing else depends on it: without it, only the notifications of Windows are not silenced.
+- **So:** An update of Windows may end it. The island turns off only what it turned on itself, and remembers that in `timers.json`, so a sudden end does not leave the computer silent.
+- **See:** [timer.md](../tabs/timer.md#windows-notifications)

@@ -17,7 +17,7 @@ use tauri::{AppHandle, Emitter, Manager, WebviewWindow, include_image};
 use crate::geometry::Rect;
 use crate::keyboard::Ask;
 use crate::settings::Settings;
-use crate::{Island, ask_keyboard, language, losses, menu, old_name, settings, texts, win32};
+use crate::{Island, ask_keyboard, language, losses, menu, old_name, settings, texts, timers, win32};
 
 const DAY: i64 = 24 * 60;
 
@@ -415,7 +415,10 @@ pub fn act(app: &AppHandle, action: Action) {
         }
         Action::Refresh => keeper.wake(Wake::Refresh),
         Action::Restart | Action::RestartAnyway => app.restart(),
-        Action::Quit | Action::QuitAnyway => app.exit(0),
+        Action::Quit | Action::QuitAnyway => {
+            app.state::<timers::Keeper>().leave(app);
+            app.exit(0);
+        }
     }
 }
 

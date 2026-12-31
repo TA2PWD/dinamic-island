@@ -100,7 +100,7 @@ writing it. Only the next start sets a broken file aside.
 
 The last two are `replace` in [`files.rs`](../../src-tauri/src/files.rs), which the files of the timers, the weather, the music, Spotify, YouTube Music, Google and the calendar use too.
 
-`save` runs when the file does not exist yet, when a shortcut is changed in the island (`change_shortcut`), and when starting with the computer is turned on or off
+`save` runs when the file does not exist yet, when a shortcut is changed in the island (`change_shortcut`), when `quiet.whileFocusing` is turned in the Timer tab (`quiet_while_focusing`), and when starting with the computer is turned on or off
 in the menu of the [tray](tray.md). `settings_changed` then takes the change up like one made by hand.
 
 ### The settings
@@ -115,7 +115,7 @@ in `settings.rs` and `DEFAULTS` in `settings.ts`.
 | `overMaximised` | `line`, `notch` or `hidden` | Rust, `as_wanted` | What the island becomes over a maximised window; see [window.md](window.md) |
 | `showDate` | `true` or `false` | Web, `Island` | The date beside the time in the notch |
 | `hour12` | `true` or `false` | Web, `clockTime` | A clock of 12 hours instead of 24 |
-| `quiet` | `{ on, from, to, whileFocusing }` | Web, `isQuiet` | Quiet hours, as `"22:00"`; only important events show; see [events.md](events.md). `whileFocusing` makes a running focus round quiet too, even with `on` off |
+| `quiet` | `{ on, from, to, whileFocusing }` | Web, `isQuiet` | Quiet hours, as `"22:00"`; only important events show; see [events.md](events.md). `whileFocusing` makes a running focus round quiet too, even with `on` off; the [Timer tab](../tabs/timer.md#the-settings-screen) turns it |
 | `eventsOff` | List of event kinds | Web, the event queue | Events turned off; see [events.md](events.md) |
 | `shortcuts` | `{ open, clipboard, search, microphone }` | Rust, the shortcut thread | The shortcuts that open the island, its Clipboard tab and its Search tab, and turn the microphone off and on, as `"Ctrl+Alt+Space"`; empty for none; see [input.md](input.md) |
 | `startWithWindows` | `true` or `false` | Rust, `tray::keep_start` | Windows starts the app when the user signs in; only an installed copy. See [tray.md](tray.md#starting-with-the-computer) |

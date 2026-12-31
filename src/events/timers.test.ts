@@ -17,6 +17,18 @@ test("a timer that ended tells its length, or how long ago it was", () => {
   assert.equal(timeUp(oven, 20_000).detail, "Fırın, az önce");
 });
 
+test("what began by itself tells of both, and the last minute of the whole length", () => {
+  setLanguage("tr");
+  const running = (length: number, focus: Timer["focus"], name: string | null = null): Timer => ({ id: 1, name, set: length, length, run: { state: "running", ends: 0 }, focus });
+  const told = (kind: "break-began" | "round-began" | "last-minute", timer: Timer) => {
+    const { title, detail, tone } = describe({ kind, id: 1, timer });
+    return [title, detail, tone];
+  };
+  assert.deepEqual(told("break-began", running(300_000, { phase: "shortBreak", round: 3, setup })), ["Odak bitti", "5 dk mola başladı", "success"]);
+  assert.deepEqual(told("round-began", running(1_500_000, { phase: "work", round: 4, setup })), ["Mola bitti", "4. tur başladı", "progress"]);
+  assert.deepEqual(told("last-minute", running(1_500_000, null, "Fırın")), ["1 dk kaldı", "Fırın, 25 dk", "progress"]);
+});
+
 test("the capsule's buttons follow the focus session", () => {
   const actions = (phase: "work" | "shortBreak", round: number) => doing(phase, round).buttons?.map((button) => button.act?.do);
   assert.deepEqual(actions("work", 3), ["next-round", "take-break"]);

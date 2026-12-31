@@ -1,47 +1,60 @@
-import type { ReactNode } from "react";
+import { TIMER } from "../../assets/theme/island.ts";
 import { t, useLanguage } from "../../i18n/index.ts";
 import { lastLaps, stopwatchAt, type Stopwatch } from "../../timers/state.ts";
 import { act } from "../../timers/store.ts";
 import { digits } from "../../timers/text.ts";
 import { Button, IconButton } from "../../ui/Button.tsx";
-import { useSecond } from "./useSecond.ts";
+import { useCardMoves } from "../../ui/useCardMoves.ts";
+import { MainButton } from "./parts.tsx";
 
-const seconds = (ms: number) => digits(Math.floor(ms / 1000));
+/** A time that runs up shows a second once it is over. */
+export const countUp = (ms: number) => digits(Math.floor(ms / 1000));
 
-export function StopwatchView({ stopwatch, children }: { stopwatch: Stopwatch; children: ReactNode }) {
+/** The last three laps: one after the other when they come on show, and a new one pushes the others to the right. */
+export function Laps({ stopwatch, now, isQuiet }: { stopwatch: Stopwatch; now: number; isQuiet: () => boolean }) {
   useLanguage();
+  const [cards, gone] = useCardMoves<HTMLOListElement, HTMLOListElement>("laps", { oneByOne: true, slide: TIMER.lap, isQuiet });
   const running = stopwatch.since !== null;
-  const now = useSecond(running, (stopwatch.since ?? 0) - stopwatch.before);
-  const shows = stopwatchAt(stopwatch, now);
   return (
-    <>
-      <div className="top">
-        <output className="number">{seconds(shows)}</output>
-        {children}
-      </div>
-      <ol className="laps">
+    <div className="laps-place">
+      <ol className="laps" ref={cards}>
         {lastLaps(stopwatch, now).map(({ lap, time, running: last }) => (
-          <li key={lap} data-running={(last && running) || undefined}>
+          <li key={lap} data-key={lap} data-running={(last && running) || undefined}>
             <span>{t(last && running ? "timer.lapRunning" : "timer.lapDone", { lap })}</span>
-            <strong>{seconds(time)}</strong>
+            <strong>{countUp(time)}</strong>
           </li>
         ))}
       </ol>
-      <div className="bottom">
-        <div className="chips">
-          {running && (
-            <Button icon="lap" onClick={() => act({ do: "lap" })}>
-              {t("timer.lap")}
-            </Button>
-          )}
-        </div>
-        <div className="controls">
-          {shows > 0 && <IconButton icon="restart" label={t("timer.restart")} onClick={() => act({ do: "reset-stopwatch" })} />}
-          <Button primary icon={running ? "pause" : "play"} onClick={() => act({ do: running ? "pause-stopwatch" : "start-stopwatch" })}>
-            {t(running ? "timer.pause" : shows > 0 ? "timer.resume" : "timer.start")}
-          </Button>
-        </div>
-      </div>
-    </>
+      <ol className="laps gone" ref={gone} inert aria-hidden />
+    </div>
+  );
+}
+
+export function LapButton({ stopwatch }: { stopwatch: Stopwatch }) {
+  useLanguage();
+  const away = stopwatch.since === null;
+  return (
+    <div className="chips">
+      <Button icon="lap" data-away={away || undefined} inert={away} onClick={() => act({ do: "lap" })}>
+        {t("timer.lap")}
+      </Button>
+    </div>
+  );
+}
+
+export function StopwatchControls({ stopwatch, now }: { stopwatch: Stopwatch; now: number }) {
+  useLanguage();
+  const running = stopwatch.since !== null;
+  const counted = stopwatchAt(stopwatch, now) > 0;
+  return (
+    <div className="controls">
+      <IconButton icon="restart" label={t("timer.restart")} data-away={!counted || undefined} inert={!counted} onClick={() => act({ do: "reset-stopwatch" })} />
+      <MainButton
+        icon={running ? "pause" : "play"}
+        label={t(running ? "timer.pause" : counted ? "timer.resume" : "timer.start")}
+        runs={running}
+        onClick={() => act({ do: running ? "pause-stopwatch" : "start-stopwatch" })}
+      />
+    </div>
   );
 }

@@ -2211,6 +2211,43 @@ unsafe trait IPolicyConfig: windows::core::IUnknown {
     fn set_default(&self, device: PCWSTR, role: ERole) -> HRESULT;
 }
 
+const QUIET_HOURS: GUID = GUID::from_u128(0xf53321fa_34f8_4b7f_b9a3_361877cb94cf);
+
+/// Not documented either: the do-not-disturb of Windows 10 and 11, as its own settings turn it on. Its documented way,
+/// `FocusSessionManager`, is only for apps that Microsoft has let in.
+#[windows::core::interface("6bff4732-81ec-4ffb-ae67-b6c1bc29631f")]
+unsafe trait IQuietHours: windows::core::IUnknown {
+    fn profile(&self, name: *mut PWSTR) -> HRESULT;
+    fn set_profile(&self, name: PCWSTR) -> HRESULT;
+}
+
+fn quiet_hours() -> windows::core::Result<IQuietHours> {
+    unsafe {
+        let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
+        CoCreateInstance(&QUIET_HOURS, None, CLSCTX_ALL)
+    }
+}
+
+/// Which notifications Windows lets through now, by its own name for it; `None` when this Windows does not tell.
+pub fn quiet_profile() -> Option<String> {
+    let mut name = PWSTR::null();
+    unsafe {
+        quiet_hours().ok()?.profile(&mut name).ok().ok()?;
+        if name.is_null() {
+            return None;
+        }
+        let text = name.to_string().ok();
+        CoTaskMemFree(Some(name.0.cast()));
+        text
+    }
+}
+
+/// Whether Windows took it.
+pub fn set_quiet_profile(name: &str) -> bool {
+    let name = HSTRING::from(name);
+    quiet_hours().is_ok_and(|quiet| unsafe { quiet.set_profile(PCWSTR(name.as_ptr())) }.is_ok())
+}
+
 /// Not documented either: the device a single app plays on. Since Windows 10 21H2.
 #[windows::core::interface("ab3d4648-e242-459f-b02f-541c70306324")]
 unsafe trait IAudioPolicyConfig: windows::core::IUnknown {

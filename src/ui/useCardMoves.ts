@@ -18,6 +18,8 @@ interface Ways {
   fromNone?: boolean;
   /** "1" for rows, which only fade. */
   small?: string;
+  /** Where a new one slides in from, such as "-40px", when others are there already; it does not grow then, and one that goes only fades. */
+  slide?: string;
   /**
    * For a list with a movement of its own, in which the one that goes the farthest passes over the others; with `waitMs` its new ones
    * come after so long, and all is over in `ms`.
@@ -39,7 +41,7 @@ function seenAt({ left, top, moving }: Place): [number, number] {
  * and a new one grows in. `cards` is the grid that scrolls, each card with a `data-key`; `gone` lies over it and holds
  * those on their way out. Another `list`, such as another filter, starts from the top.
  */
-export function useCardMoves<Cards extends HTMLElement, Gone extends HTMLElement>(list: string, { oneByOne = false, fromNone = false, small = CARDS.small, glide, isQuiet }: Ways = {}) {
+export function useCardMoves<Cards extends HTMLElement, Gone extends HTMLElement>(list: string, { oneByOne = false, fromNone = false, small = CARDS.small, slide, glide, isQuiet }: Ways = {}) {
   const cards = useRef<Cards>(null);
   const gone = useRef<Gone>(null);
   const places = useRef(new Map<string, Place>());
@@ -69,7 +71,7 @@ export function useCardMoves<Cards extends HTMLElement, Gone extends HTMLElement
       const copy = place.card.cloneNode(true) as HTMLElement;
       Object.assign(copy.style, { position: "absolute", left: `${left}px`, top: `${top}px` });
       gone.current.append(copy);
-      const leaving = copy.animate({ opacity: [1, 0], scale: ["1", small] }, { duration: glide?.outMs ?? CARDS.outMs, easing: "ease-out", fill: "forwards" });
+      const leaving = copy.animate({ opacity: [1, 0], scale: ["1", slide ? "1" : small] }, { duration: glide?.outMs ?? CARDS.outMs, easing: "ease-out", fill: "forwards" });
       leaving.onfinish = leaving.oncancel = () => copy.remove();
     }
     const easing = curve("--motion-spring");
@@ -84,7 +86,8 @@ export function useCardMoves<Cards extends HTMLElement, Gone extends HTMLElement
       if (!old) {
         if (!canBeSeen(top, card)) continue;
         const delay = (glide?.waitMs ?? 0) + (oneByOne ? come++ * CARDS.nextMs : 0);
-        card.animate({ opacity: [0, 1], scale: [small, "1"] }, { ...coming, delay, fill: "backwards" });
+        const from = slide && before.size ? { translate: [slide, "0px"] } : { scale: [small, "1"] };
+        card.animate({ opacity: [0, 1], ...from }, { ...coming, delay, fill: "backwards" });
         continue;
       }
       if (old.left === left && old.top === top) {

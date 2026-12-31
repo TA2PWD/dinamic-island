@@ -180,46 +180,13 @@
     transition: color var(--motion-sound-grey);
   }
 
-  /* `sound-switch` and `microphone-switch`: what crosses the icon out is drawn line by line. */
-  .wave {
-    transition: opacity var(--motion-sound-wave-in);
-
-    ~ .wave {
-      transition: opacity var(--motion-sound-wave-next-in);
-    }
-
-    [data-off] & {
-      opacity: 0;
-      transition: opacity var(--motion-sound-wave-out);
-    }
+  /* `microphone-switch` is crossed out by one line, which takes longer; see ui.css. */
+  .device .line {
+    transition: stroke-dashoffset var(--motion-sound-microphone-out);
   }
 
-  .line {
-    /* A little past its end, or the round cap would stay as a dot. */
-    stroke-dasharray: 1 2;
-    stroke-dashoffset: 1.01;
-    transition: stroke-dashoffset var(--motion-sound-cross-out);
-
-    ~ .line {
-      transition: stroke-dashoffset var(--motion-sound-cross-next-out);
-    }
-
-    .device & {
-      transition: stroke-dashoffset var(--motion-sound-microphone-out);
-    }
-
-    [data-off] & {
-      stroke-dashoffset: 0;
-      transition: stroke-dashoffset var(--motion-sound-cross-in);
-
-      ~ .line {
-        transition: stroke-dashoffset var(--motion-sound-cross-next-in);
-      }
-    }
-
-    .device[data-off] & {
-      transition: stroke-dashoffset var(--motion-sound-microphone-in);
-    }
+  .device[data-off] .line {
+    transition: stroke-dashoffset var(--motion-sound-microphone-in);
   }
 
   .mixer {

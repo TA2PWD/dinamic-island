@@ -21,6 +21,7 @@ mod github;
 mod github_api;
 mod google;
 mod hook;
+mod hush;
 mod index;
 mod keyboard;
 mod losses;
@@ -383,6 +384,15 @@ fn change_shortcut(name: String, keys: String, take: bool, app: AppHandle) -> Re
     new.shortcuts.set(&name, keys);
     let folder = app.path().app_config_dir().map_err(|_| Refused::Unwritten)?;
     settings::save(&folder, &new).map_err(|_| Refused::Unwritten)
+}
+
+/// Whether the island keeps quiet during a focus round, in the settings' file; `settings_changed` takes it up.
+#[tauri::command(async)]
+fn quiet_while_focusing(on: bool, app: AppHandle) -> Result<(), String> {
+    let mut new = app.state::<Island>().settings.lock().unwrap().clone();
+    new.quiet.while_focusing = on;
+    let folder = app.path().app_config_dir().map_err(|error| error.to_string())?;
+    settings::save(&folder, &new).map_err(|error| error.to_string())
 }
 
 #[tauri::command]
@@ -930,6 +940,7 @@ pub fn run() {
             paste_target,
             paste_text,
             pick_files,
+            quiet_while_focusing,
             rest_shortcuts,
             save_code,
             save_event,
