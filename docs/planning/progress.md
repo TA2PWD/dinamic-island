@@ -3,6 +3,11 @@
 What was done, newest first. One heading per date, a short line for each thing done. Open work is in
 [tasks.md](tasks.md); the reasons behind larger choices are in [decisions.md](decisions.md).
 
+## 2026-12-31
+
+- The app starts itself again when the main process of WebView2 ends. Until now the island's window stayed with nothing in it until the user restarted the app
+  ([tray.md](../systems/tray.md#when-webview2-itself-ends), [decision 066](decisions.md#066-the-app-starts-itself-again-when-webview2-ends)). Tried in a copy of the app by ending that process.
+
 ## 2026-12-30
 
 - The Search tab: apps, files, notes, copies, events and the settings of Windows from one field; sums, units and money; timers, notes and commands

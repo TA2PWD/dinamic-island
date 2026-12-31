@@ -36,7 +36,8 @@ are done; see [performance.md](performance.md) and [language.md](../systems/lang
 - [ ] More than one monitor: try plugging one in and out, and changing the main one, while the island runs. With the Settings tab, choose the monitor of the
   island, or several ([decision 057](decisions.md#057-the-island-is-on-the-main-monitor-until-the-settings-tab)).
 - [ ] On 2026-12-24 the island was gone after the computer had slept: its window was there and in front, but nothing was drawn. A restart brought it
-  back. Not reproduced yet; find out whether the page or only its drawing was lost, then draw it anew on waking.
+  back. The same was seen when WebView2's main process ends, and the app now starts itself again then ([tray.md](../systems/tray.md#when-webview2-itself-ends)).
+  Whether that was the cause is not known: if it happens again, look whether the processes of WebView2 are still there before restarting.
 
 ## System tray
 

@@ -18,7 +18,7 @@ the user chose.
 | Part | State |
 |---|---|
 | Muting, hiding, starting with the computer, refreshing, restarting | Built; see [How it works](#how-it-works) |
-| Noticing that the island is stuck | Built |
+| Noticing that the island is stuck, and starting again when WebView2 has ended | Built |
 | The menu in its own window, and the plain one for when it cannot be drawn | Built, and tried by the user |
 | The icon in its states, the tooltip, the left click | Built; see [To try by hand](#to-try-by-hand) |
 | The motion | Built as the user chose it; see [Motion](#motion). Seen and approved by the user in the installed app |
@@ -34,7 +34,7 @@ the user chose.
 | [`src-tauri/src/menu.rs`](../../src-tauri/src/menu.rs) | The window of the menu: making, opening and closing it |
 | [`src-tauri/src/losses.rs`](../../src-tauri/src/losses.rs) | What stops when the app closes, and so whether the menu asks |
 | [`src-tauri/src/geometry.rs`](../../src-tauri/src/geometry.rs) | `menu_at`: where the menu stands; `behind_menu`: what is behind it |
-| [`src-tauri/src/win32.rs`](../../src-tauri/src/win32.rs) | `end_page`; `monitor_at` and `picture_of_screen`; `starts_with_windows`, `start_with_windows` and `allow_start` |
+| [`src-tauri/src/win32.rs`](../../src-tauri/src/win32.rs) | `end_page`, `follow_engine`; `monitor_at` and `picture_of_screen`; `starts_with_windows`, `start_with_windows` and `allow_start` |
 | [`src-tauri/src/visibility.rs`](../../src-tauri/src/visibility.rs) | `as_wanted`: an island hidden from the tray |
 | [`menu.html`](../../menu.html), [`src/menu/`](../../src/menu/) | The page of the menu: `Menu.tsx`, its `Notch.tsx`, `move.ts` for the keys, `losses.ts` for the lines of the question, and `store.ts` for what Rust tells |
 | [`src/assets/styles/menu.css`](../../src/assets/styles/menu.css) | How it looks |
@@ -212,8 +212,25 @@ and plays on.
 
 In a development build the page is not watched, as it is often away.
 
-**What it does not notice:** a page that answers but whose drawing is lost, as perhaps on 2026-12-24 (see
-[tasks.md](../planning/tasks.md#foundation)). Refresh the island helps there.
+**What it does not notice:** a page that answers but whose drawing is lost. Refresh the island helps there. The end of the graphics
+process alone does not do that: ended once and five times in a row on 2026-12-31, the island was drawn again each time.
+
+### When WebView2 itself ends
+
+All pages of the island share one main process of WebView2. When it ends, the windows stay where they are with nothing in them, and no
+page can be loaded into them any more: refreshing fails. `win32::follow_engine` is told of it by WebView2, and the app starts itself again
+([decision 066](../planning/decisions.md#066-the-app-starts-itself-again-when-webview2-ends)).
+
+| What is going on | What happens |
+|---|---|
+| Nothing would be cut off | The app starts again at once |
+| A command runs or a repo is being cloned | It is waited for, looked at every 5 s. Until then the icon says that the island is stuck |
+| It ended within a minute after the app had started itself again | The app does not try again, and the icon says that the island is stuck |
+
+- Refresh, in the menu, starts the app again here, once nothing would be cut off.
+- Timers come back with the app. Muting and hiding end, and the hidden player of YouTube Music stops.
+- The mark that the app started itself is an environment variable, `KNOLL_STARTED_BY_ITSELF`, taken away again as it is read.
+- Not in a development build.
 
 ### Starting with the computer
 

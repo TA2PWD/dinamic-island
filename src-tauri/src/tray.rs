@@ -17,7 +17,7 @@ use tauri::{AppHandle, Emitter, Manager, WebviewWindow, include_image};
 use crate::geometry::Rect;
 use crate::keyboard::Ask;
 use crate::settings::Settings;
-use crate::{Island, ask_keyboard, language, menu, old_name, settings, texts, win32};
+use crate::{Island, ask_keyboard, language, losses, menu, old_name, settings, texts, win32};
 
 const DAY: i64 = 24 * 60;
 
@@ -141,6 +141,31 @@ impl Watch {
     fn refreshed(&mut self, now: Duration) {
         *self = Self { heard: now, looked: now, patience: SILENT, refreshed: Some(now), stuck: false };
     }
+}
+
+// --- When WebView2 itself is gone ----------------------------------------------------------
+
+/// Set for the next start when the app starts itself again.
+const BY_ITSELF: &str = "KNOLL_STARTED_BY_ITSELF";
+
+/// Whether the app started itself again, asked once: the programs it opens do not inherit the mark.
+fn started_by_itself() -> bool {
+    let is = std::env::var_os(BY_ITSELF).is_some();
+    // SAFETY: Windows lets several threads use the environment at once.
+    unsafe { std::env::remove_var(BY_ITSELF) };
+    is
+}
+
+fn start_again(app: &AppHandle) -> ! {
+    // SAFETY: as above.
+    unsafe { std::env::set_var(BY_ITSELF, "1") };
+    app.restart()
+}
+
+/// `up`: how long the app has run. Starting again did not help if WebView2 ended again this soon: the app does not go on
+/// trying for ever.
+fn in_vain(by_itself: bool, up: Duration) -> bool {
+    by_itself && up < HEALTHY
 }
 
 // --- The menu ------------------------------------------------------------------------------
@@ -330,6 +355,8 @@ pub enum Wake {
     Look,
     /// The user wants the page drawn anew.
     Refresh,
+    /// WebView2's main process has ended, and every page with it.
+    Gone,
 }
 
 /// Muting and hiding are not kept on the disk: both end with the app.
@@ -483,7 +510,19 @@ pub fn show(app: &AppHandle) -> tauri::Result<TrayIcon> {
 pub fn follow(app: &AppHandle, icon: &TrayIcon, window: &WebviewWindow, wakes: &Receiver<Wake>) {
     let keeper = app.state::<Keeper>();
     let started = Instant::now();
+    let by_itself = started_by_itself();
     let mut watch = Watch::new();
+    // Nothing can be drawn any more until the app starts again.
+    let mut gone = false;
+    let mut starts_again = false;
+    if !tauri::is_dev() {
+        let telling = app.clone();
+        let _ = window.with_webview(move |page| {
+            if let Err(error) = win32::follow_engine(&page, move || telling.state::<Keeper>().wake(Wake::Gone)) {
+                eprintln!("WebView2 does not tell when it ends: {error}");
+            }
+        });
+    }
     let answered = Arc::new(AtomicBool::new(false));
     let mut next = started;
     let mut drawn = None;
@@ -491,6 +530,12 @@ pub fn follow(app: &AppHandle, icon: &TrayIcon, window: &WebviewWindow, wakes: &
         match wakes.recv_timeout(next.saturating_duration_since(Instant::now())) {
             // Also when nothing changed: a switch that was pressed in vain has to go back.
             Ok(Wake::Look) => drawn = None,
+            Ok(Wake::Gone) => {
+                eprintln!("WebView2 has ended");
+                (gone, starts_again) = (true, !in_vain(by_itself, started.elapsed()));
+            }
+            // There is no page to refresh: only starting again helps.
+            Ok(Wake::Refresh) if gone => starts_again = true,
             Ok(Wake::Refresh) => {
                 refresh(app, window);
                 watch.refreshed(started.elapsed());
@@ -499,7 +544,7 @@ pub fn follow(app: &AppHandle, icon: &TrayIcon, window: &WebviewWindow, wakes: &
             Err(RecvTimeoutError::Timeout) => {
                 next = Instant::now() + ASK_EVERY;
                 // While the page is being written it is often away, and its server with it.
-                if !tauri::is_dev() {
+                if !tauri::is_dev() && !gone {
                     if watch.look(started.elapsed(), answered.swap(false, Ordering::Relaxed)) == Some(Verdict::Refresh) {
                         eprintln!("the island's page does not answer; it is drawn anew");
                         refresh(app, window);
@@ -515,12 +560,16 @@ pub fn follow(app: &AppHandle, icon: &TrayIcon, window: &WebviewWindow, wakes: &
                 }
             }
         }
+        // What would be cut off is waited for; until then the icon tells that the island is not there.
+        if starts_again && losses::of(app, Action::Restart).is_empty() {
+            start_again(app);
+        }
         let shown = {
             let mut shown = keeper.shown.lock().unwrap();
             if shown.muted_until.is_some_and(|end| end <= win32::local_minutes()) {
                 shown.muted_until = None;
             }
-            shown.stuck = watch.stuck;
+            shown.stuck = watch.stuck || gone;
             // It can be changed in the settings of Windows, too.
             shown.starts_with_windows = installed_at().map(|_| win32::starts_with_windows(&app.package_info().name));
             *shown
@@ -626,6 +675,13 @@ mod tests {
         assert_eq!(watch.look(S(10), false), None);
         assert_eq!(watch.look(S(8 * 3600), false), None);
         assert_eq!(silence(&mut watch, 8 * 3600), (8 * 3600 + 10, Verdict::Refresh));
+    }
+
+    #[test]
+    fn the_app_starts_itself_again_but_not_over_and_over() {
+        assert!(!in_vain(false, S(3)));
+        assert!(in_vain(true, S(3)));
+        assert!(!in_vain(true, HEALTHY));
     }
 
     #[test]

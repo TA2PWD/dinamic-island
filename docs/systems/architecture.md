@@ -122,7 +122,7 @@ with CSS. Rust does not know the island's shapes; it only knows the boxes the we
    | Window events | `win32::follow_windows` | Waits for Windows to tell of a change to another app's window or to the display |
    | Shortcut | `win32::follow_shortcuts` | Waits for Windows to report a shortcut, or for the settings to change them |
    | Settings | `win32::follow_folder` | Waits for Windows to tell of a change in the settings' folder |
-   | Tray | `tray::follow` | Asks the island's page every 5 s whether it is there; wakes when the menu is used or the settings change |
+   | Tray | `tray::follow` | Asks the island's page every 5 s whether it is there; wakes when the menu is used, the settings change or WebView2 ends |
    | Tray menu | `menu::follow` | Rests until a right click on the icon; while the menu is open it looks every 40 ms whether the user has turned to something else |
    | Signals | `signals::follow` | Waits for `News`: Windows tells of the battery and the connection, on threads of its own |
    | Timers | `timers::follow` | Waits for the first `announce`; then until a timer changes, looking at the clock at least every second while one runs |

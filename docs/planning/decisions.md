@@ -743,3 +743,14 @@ Decisions taken before this file existed carry the date it was written, 2026-12-
   search took 1.3 s. Reading those names took 1.7 s, partly from memory; with nothing left out there were 1.07 million files and the first reading took 32 s.
   The price: the text inside files is not searched.
 - **See:** [search.md](../tabs/search.md#the-index-of-files)
+
+## 066: The app starts itself again when WebView2 ends
+
+- **Date:** 2026-12-31
+- **Situation:** When the main process of WebView2 ends, the island's window stays with nothing in it. Refreshing ([054](#054-a-stuck-page-is-brought-back-by-ending-its-process))
+  fails, because there is no process left to load a page. It looks like the island that was gone after sleep on 2026-12-24, but whether that was the cause is not known.
+- **Decision:** The app starts itself again as soon as WebView2 tells that it has ended. It waits for commands and clones that would be cut off, and does not try again when
+  WebView2 ends within a minute after such a start; the icon says then that the island is stuck.
+- **Reason:** Everything the app draws is lost at that moment anyway. Building only the windows again would change every part that holds on to them, for something rare.
+  The price: muting ends, and YouTube Music stops.
+- **See:** [tray.md](../systems/tray.md#when-webview2-itself-ends)

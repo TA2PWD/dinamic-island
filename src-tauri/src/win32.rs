@@ -15,10 +15,11 @@ use std::sync::{Arc, mpsc};
 use std::thread;
 use std::time::Duration;
 
-use webview2_com::GetProcessExtendedInfosCompletedHandler;
 use webview2_com::Microsoft::Web::WebView2::Win32::{
-    COREWEBVIEW2_PROCESS_KIND, COREWEBVIEW2_PROCESS_KIND_RENDERER, ICoreWebView2Environment13, ICoreWebView2ProcessExtendedInfoCollection,
+    COREWEBVIEW2_PROCESS_FAILED_KIND, COREWEBVIEW2_PROCESS_FAILED_KIND_BROWSER_PROCESS_EXITED, COREWEBVIEW2_PROCESS_KIND,
+    COREWEBVIEW2_PROCESS_KIND_RENDERER, ICoreWebView2Environment13, ICoreWebView2ProcessExtendedInfoCollection,
 };
+use webview2_com::{GetProcessExtendedInfosCompletedHandler, ProcessFailedEventHandler};
 use windows::Data::Pdf::PdfDocument;
 use windows::Devices::Geolocation::{GeolocationAccessStatus, Geolocator};
 use windows::Foundation::{TimeSpan, TypedEventHandler};
@@ -955,6 +956,25 @@ pub fn name_player(page: &tauri::webview::PlatformWebview, id: &str) -> Result<(
         }
     }
     Ok(())
+}
+
+/// Calls `gone` when WebView2's main process has ended by itself. Every page of the app that shares it is lost then, and no
+/// page can be loaded into their windows any more. On the thread of the page's window.
+pub fn follow_engine(page: &tauri::webview::PlatformWebview, gone: impl Fn() + 'static) -> Result<(), String> {
+    let text = |error: windows::core::Error| error.to_string();
+    let failed = ProcessFailedEventHandler::create(Box::new(move |_, what| {
+        let mut kind = COREWEBVIEW2_PROCESS_FAILED_KIND::default();
+        if let Some(what) = what {
+            unsafe { what.ProcessFailedKind(&mut kind) }?;
+            if kind == COREWEBVIEW2_PROCESS_FAILED_KIND_BROWSER_PROCESS_EXITED {
+                gone();
+            }
+        }
+        Ok(())
+    }));
+    // Listened to until the app ends.
+    let mut token = 0;
+    unsafe { page.controller().CoreWebView2().and_then(|view| view.add_ProcessFailed(&failed, &mut token)) }.map_err(text)
 }
 
 /// Ends the process that draws a page, and calls `done` when it is ended or was not there. Other pages of WebView2 have
