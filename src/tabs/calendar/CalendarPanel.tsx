@@ -1,21 +1,20 @@
-import { useEffect, useEffectEvent, useState } from "react";
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { dayOf, entriesOf, isReachable, keyOf, movedTo, type Entry } from "../../calendar/state.ts";
 import { act, showDay, useCalendars, useShownDay } from "../../calendar/store.ts";
-import { hoursText } from "../../calendar/text.ts";
 import { askGoogle, useGoogle } from "../../google/store.ts";
-import { t, useLanguage } from "../../i18n/index.ts";
+import { useLanguage } from "../../i18n/index.ts";
 import { useNow } from "../../island/useNow.ts";
-import { useSettings } from "../../settings.ts";
 import { Swap } from "../../ui/Swap.tsx";
+import { useJustShown } from "../../ui/useJustShown.ts";
 import { AccountCalendars, Accounts, RemoveAccount } from "./Accounts.tsx";
+import { Carried } from "./Carried.tsx";
 import { NotConnected, Setup, Waiting } from "./Connect.tsx";
 import { DaySide } from "./DaySide.tsx";
 import { Details } from "./Details.tsx";
 import { EventForm } from "./EventForm.tsx";
 import { editForm, newForm, readForm, type Form } from "./form.ts";
 import { Month } from "./Month.tsx";
-import { Bar } from "./parts.tsx";
-import { useDrag, type Drag } from "./useDrag.ts";
+import { useDrag } from "./useDrag.ts";
 
 /** What the right side shows. */
 type View =
@@ -30,21 +29,6 @@ const DEPTH = { day: 0, first: 0, setup: 1, waiting: 1, event: 1, accounts: 1, f
 /** Opened again so soon, the tab does not ask Google again. */
 const FRESH_MS = 30_000;
 
-/** The event that is carried, beside the pointer. */
-function Carried({ drag }: { drag: Drag }) {
-  const language = useLanguage();
-  const { hour12 } = useSettings();
-  return (
-    <div className="event carried" style={{ left: drag.x, top: drag.y }}>
-      <Bar colours={drag.entry.colours} />
-      <span className="words">
-        <strong>{drag.entry.title || t("calendar.untitled")}</strong>
-        <span>{hoursText(drag.entry.when, language, hour12)}</span>
-      </span>
-    </div>
-  );
-}
-
 /** The month on the left; on the right the day, an event, the form or the accounts. */
 export function CalendarPanel() {
   const language = useLanguage();
@@ -56,6 +40,7 @@ export function CalendarPanel() {
   const [view, setView] = useState<View>(DAY);
   const entries = entriesOf(calendars);
   const { accounts } = google;
+  const isQuiet = useJustShown();
 
   const read = view.kind === "form" ? readForm(view.form, now, language) : null;
   const selected = read?.day ?? day;
@@ -100,7 +85,9 @@ export function CalendarPanel() {
     if (view.kind === "event") back();
   };
   const drag = useDrag((entry: Entry, to: Date) => {
-    if (isReachable(calendars, entry.calendar)) act({ do: "move", id: entry.id, when: movedTo(entry.when, to) });
+    const reachable = isReachable(calendars, entry.calendar);
+    if (reachable) act({ do: "move", id: entry.id, when: movedTo(entry.when, to) });
+    return reachable;
   });
 
   const entry = view.kind === "event" ? entries.find(({ id }) => id === view.id) : undefined;
@@ -120,6 +107,8 @@ export function CalendarPanel() {
     window.addEventListener("keydown", listener);
     return () => window.removeEventListener("keydown", listener);
   }, []);
+
+  const before = useRef<readonly Entry[] | null>(null);
 
   function side() {
     if (view.kind === "form" && read)
@@ -164,29 +153,45 @@ export function CalendarPanel() {
         now={now}
         day={day}
         entries={entries}
+        before={before.current}
         drag={drag}
         onOpen={({ id }) => setView({ kind: "event", id })}
         onAdd={() => add()}
         onAccounts={() => setView({ kind: "accounts" })}
+        isQuiet={isQuiet}
       />
     );
   }
 
   const shown = google.waiting && kind !== "form" ? "waiting" : kind === "day" && first ? "first" : kind;
   const setup = shown === "setup";
+  // An event's own screen and the form change events: the day begins with how it was, and then shows the change.
+  useLayoutEffect(() => {
+    if (shown === "day") before.current = entries;
+    else if (shown !== "event" && shown !== "form") before.current = null;
+  });
   return (
-    <Swap id={setup ? "setup" : "month"} place={setup ? 1 : 0} className="calendar-tab">
+    <Swap id={setup ? "setup" : "month"} place={setup ? 1 : 0} className="calendar-tab" isQuiet={isQuiet}>
       {setup ? (
         <div className="calendar">
           <Setup onBack={() => setView(first ? DAY : { kind: "accounts" })} />
         </div>
       ) : (
         <div className="calendar">
-          <Month now={now} shown={month} selected={selected} entries={entries} target={drag.drag?.day ?? null} onShow={setMonth} onSelect={select} />
-          <Swap id={shown} place={DEPTH[shown]}>
+          <Month
+            now={now}
+            shown={month}
+            selected={selected}
+            entries={entries}
+            target={drag.drag && !drag.drag.end ? drag.drag.day : null}
+            onShow={setMonth}
+            onSelect={select}
+            isQuiet={isQuiet}
+          />
+          <Swap id={shown} place={DEPTH[shown]} isQuiet={isQuiet}>
             {side()}
           </Swap>
-          {drag.drag && <Carried drag={drag.drag} />}
+          {drag.drag && <Carried key={drag.drag.entry.id} drag={drag.drag} onOver={drag.stop} />}
         </div>
       )}
     </Swap>

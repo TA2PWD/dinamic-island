@@ -166,7 +166,7 @@ In it, a header row is 32 high and a list row 44.
 - **Reduced motion.** With the system's reduced-motion setting, nothing animates.
 
 Every transition's timings and curves are in the Timings section of the Closed island (`0:1`), Open
-island (`17:703`), System tray (`391:338`), Home (`23:703`), Music (`27:703`), Sound (`118:1552`) and Search (`54:757`) pages.
+island (`17:703`), System tray (`391:338`), Home (`23:703`), Music (`27:703`), Calendar (`33:703`), Sound (`118:1552`) and Search (`54:757`) pages.
 
 ## Writing
 

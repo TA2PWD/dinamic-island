@@ -158,7 +158,7 @@
     }
 
     /* The connection is lost. */
-    &[data-lost]::after {
+    > i {
       position: absolute;
       top: calc(-1 * var(--size-space-2xs));
       right: calc(-1 * var(--size-space-2xs));
@@ -168,7 +168,13 @@
       border-radius: var(--size-radius-full);
       background: var(--color-status-warning);
       box-sizing: content-box;
-      content: "";
+      scale: 0;
+      transition: scale var(--motion-calendar-lost-out);
+
+      &[data-on] {
+        scale: 1;
+        transition: scale var(--motion-pin-in);
+      }
     }
   }
 
@@ -191,6 +197,7 @@
   /* The month. */
   .month {
     header {
+      position: relative;
       display: flex;
       height: var(--size-calendar-head);
       flex: none;
@@ -246,6 +253,7 @@
     .weeks {
       --day: var(--size-calendar-day);
 
+      position: relative;
       height: var(--size-calendar-weeks);
       flex: none;
       align-items: start;
@@ -280,8 +288,9 @@
           opacity: 0.7;
         }
 
+        /* The circle that glides is under it. */
         &[aria-pressed="true"] {
-          background: var(--color-fill-selected);
+          background: none;
         }
 
         &[aria-current] {
@@ -290,10 +299,32 @@
           font: var(--text-label-medium);
         }
 
-        &[data-target] {
-          outline: var(--size-border-focus) solid var(--color-status-info);
-          outline-offset: calc(-1 * var(--size-border-focus));
+        /* An event is carried over it. */
+        &::after {
+          position: absolute;
+          border: var(--size-border-focus) solid var(--color-status-info);
+          border-radius: inherit;
+          content: "";
+          inset: 0;
+          opacity: 0;
+          transition: opacity var(--motion-calendar-carry);
         }
+
+        &[data-target]::after {
+          opacity: 1;
+        }
+      }
+
+      /* The selected day. While that is today, it is hidden under today's own circle. */
+      .selected {
+        position: absolute;
+        top: calc(100% / var(--weeks) * var(--row));
+        left: calc((100% - var(--size-calendar-day)) / 6 * var(--column) + (var(--size-calendar-day) - var(--day)) / 2);
+        width: var(--day);
+        height: var(--day);
+        border-radius: var(--size-radius-full);
+        background: var(--color-fill-selected);
+        transition: top var(--motion-calendar-day), left var(--motion-calendar-day);
       }
 
       i {
@@ -314,6 +345,7 @@
 
   /* The day. */
   .day {
+    position: relative;
     display: flex;
     min-width: 0;
     flex-direction: column;
@@ -339,9 +371,41 @@
     .events {
       min-height: 0;
       flex: 1;
+    }
+
+    .stage {
+      position: relative;
+      display: grid;
+      min-width: 0;
+      min-height: 0;
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: minmax(0, 1fr);
+
+      > :is(ul, .none) {
+        grid-area: 1 / 1;
+      }
+    }
+
+    .none {
+      display: flex;
+      justify-content: center;
 
       .say {
-        justify-self: center;
+        flex: none;
+        align-self: stretch;
+      }
+    }
+
+    /* The rows on their way out, over the list. */
+    .gone {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      list-style: none;
+      pointer-events: none;
+
+      .event {
+        width: calc(100% - var(--size-calendar-inset));
       }
     }
 
@@ -417,13 +481,33 @@
     gap: var(--size-calendar-row-inner);
     padding-inline: var(--size-calendar-inset) var(--size-space-md);
     border-radius: var(--size-radius-md);
+    transition: background-color var(--motion-calendar-soon);
+
+    > :not(.press) {
+      transition: opacity var(--motion-calendar-over);
+    }
 
     &[data-over] > :not(.press) {
       opacity: 0.7;
     }
 
     &[data-soon] {
-      background: var(--color-background-card);
+      background-color: var(--color-background-card);
+    }
+
+    &[data-carried] > :not(.press) {
+      opacity: 0.35;
+      transition: opacity var(--motion-calendar-carry);
+    }
+
+    /* It lights up again while its card glides back. */
+    &[data-carried="back"] > :not(.press) {
+      opacity: 1;
+      transition: opacity var(--motion-calendar-back);
+    }
+
+    &[data-carried="back"][data-over] > :not(.press) {
+      opacity: 0.7;
     }
 
     b {
@@ -431,6 +515,10 @@
       color: var(--color-accent-notification);
       font: var(--text-label-medium);
       white-space: nowrap;
+    }
+
+    .digits {
+      font: inherit;
     }
 
     .join {
@@ -453,6 +541,7 @@
     z-index: 1;
     max-width: 50%;
     background: linear-gradient(var(--color-fill-selected), var(--color-fill-selected)), var(--color-background-surface);
+    animation: calendar-carry var(--motion-calendar-carry);
     filter: var(--elevation-capsule);
     pointer-events: none;
   }
@@ -664,6 +753,7 @@
   }
 
   .chips {
+    position: relative;
     display: flex;
     flex: none;
     gap: var(--size-calendar-chip-gap);
@@ -680,7 +770,9 @@
     margin-bottom: calc(-1 * var(--size-border-focus));
 
     .chip {
+      position: relative;
       display: flex;
+      overflow: clip;
       height: var(--size-calendar-chip);
       flex: none;
       align-items: center;
@@ -689,9 +781,19 @@
       border-radius: var(--size-radius-full);
       background: var(--color-background-card);
       font: var(--text-caption-medium);
+      transition: background-color var(--motion-hover), color var(--motion-hover);
+      white-space: nowrap;
 
       &:hover {
         background-image: linear-gradient(var(--color-state-hover), var(--color-state-hover));
+      }
+
+      > span {
+        flex: none;
+
+        &[inert] {
+          position: absolute;
+        }
       }
     }
 
@@ -838,6 +940,13 @@
         outline: var(--size-border-focus) solid var(--color-border-focus);
       }
     }
+  }
+}
+
+@keyframes calendar-carry {
+  from {
+    opacity: 0;
+    scale: 0.9;
   }
 }
 

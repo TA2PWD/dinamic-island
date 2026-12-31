@@ -11,13 +11,15 @@ export interface Drag {
   y: number;
   /** The day of the month under it. */
   day: string | null;
+  /** Let go: it goes into the day, or back to its row. */
+  end: "day" | "back" | null;
 }
 
 /**
  * Takes an event by its row and lets it go on a day of the month (`data-day`). With pointer events: Tauri keeps the
- * browser's own dragging for files.
+ * browser's own dragging for files. `onDrop` tells whether the event goes there. The one that is let go stays until `stop`.
  */
-export function useDrag(onDrop: (entry: Entry, day: Date) => void) {
+export function useDrag(onDrop: (entry: Entry, day: Date) => boolean) {
   const [drag, setDrag] = useState<Drag | null>(null);
   const from = useRef<{ x: number; y: number } | null>(null);
   /** The click that comes after letting go is not one. */
@@ -38,19 +40,18 @@ export function useDrag(onDrop: (entry: Entry, day: Date) => void) {
       }
       const tab = event.currentTarget.closest(".calendar")!.getBoundingClientRect();
       const under = document.elementFromPoint(event.clientX, event.clientY)?.closest<HTMLElement>("[data-day]");
-      setDrag({ entry, x: event.clientX - tab.left, y: event.clientY - tab.top, day: under?.dataset.day ?? null });
+      setDrag({ entry, x: event.clientX - tab.left, y: event.clientY - tab.top, day: under?.dataset.day ?? null, end: null });
     },
     onPointerUp: () => {
       from.current = null;
-      if (drag?.day) onDrop(drag.entry, dayOf(drag.day));
-      setDrag(null);
+      if (!drag || drag.end) return;
+      const goes = drag.day !== null && onDrop(drag.entry, dayOf(drag.day));
+      setDrag({ ...drag, end: goes ? "day" : "back" });
     },
     onPointerCancel: () => {
       from.current = null;
-      setDrag(null);
+      if (drag) setDrag({ ...drag, end: "back" });
     },
   });
-  return { drag, handlers, wasDragged: () => moved.current };
+  return { drag, handlers, wasDragged: () => moved.current, stop: () => setDrag(null) };
 }
-
-export type DragHandlers = ReturnType<typeof useDrag>["handlers"];

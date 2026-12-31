@@ -18,8 +18,9 @@ export function Bar({ colours }: { colours: readonly (string | null)[] }) {
 export const Colour = ({ colour }: { colour: string | null }) => <i className="colour" style={colourOf(colour)} aria-hidden />;
 
 export const Letter = ({ account }: { account: Account }) => (
-  <span className="letter" data-lost={account.ended || undefined}>
+  <span className="letter">
     {letterOf(account)}
+    <i data-on={account.ended || undefined} />
   </span>
 );
 

@@ -102,7 +102,7 @@ interface Props {
 
 export function Cards({ items, missing, chosen, made, back, onChoose, onGone, children }: Props) {
   useLanguage();
-  const [cards, gone] = useCardMoves<HTMLDivElement, HTMLDivElement>("shelf", back);
+  const [cards, gone] = useCardMoves<HTMLDivElement, HTMLDivElement>("shelf", { oneByOne: back });
   const [dragged, setDragged] = useState<readonly number[]>([]);
   const drag = (id: number) => {
     // One of the chosen ones takes all of them.

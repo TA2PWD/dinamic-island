@@ -23,13 +23,14 @@ changing and deleting events have been tried by the user and reach Google. The p
 | [`src-tauri/src/calendar.rs`](../../src-tauri/src/calendar.rs) | The calendars and events, those of this computer, syncing, and the reminders |
 | [`src/calendar/`](../../src/calendar/) | The calendar on the web side: `state.ts` what can be read from it, `sentence.ts` reading a sentence, `text.ts` its texts, `store.ts` the calendars and the day on show |
 | [`src/google/`](../../src/google/) | The Google accounts on the web side |
-| [`src/tabs/calendar/`](../../src/tabs/calendar/) | The tab: `CalendarPanel` decides what the right side shows; `form.ts` what the form will save; `useDrag` carries an event to a day |
+| [`src/tabs/calendar/`](../../src/tabs/calendar/) | The tab: `CalendarPanel` decides what the right side shows; `form.ts` what the form will save; `useDrag` carries an event to a day, and `Carried` is its card; `Events` are the rows of a day, `Strip` the row at the bottom |
 | [`styles/tabs/calendar.css`](../../src/assets/styles/tabs/calendar.css) | The tab's styles |
 
 ## Figma
 
 - **Page:** Calendar, `33:703`.
 - **Tab icon:** a calendar; it fills when selected. See the Tab icons page (`135:1670`), number 3.
+- **Motion:** the "Geçişler" section, `603:1728`.
 - **Colours:** each calendar has its own colour, shown as dots in the month and as the line beside an
   event. The time left before an upcoming event uses `color/accent/notification`. In the add form, the
   date and time the app understood are shown in `color/status/info`.
@@ -46,6 +47,24 @@ What changes slides in 220 ms while the old one slides out the other way ([`Swap
 - Another day or month comes from the right when it is later, and from the left when it is earlier.
 - On the right side a view that is further in, such as an event, the form or the accounts, comes from the right; going back
   comes from the left.
+
+The rest was chosen by the user on 2026-12-31 and drawn first. The scenes and their timings, also those of what is told above, are in the
+"Geçişler" section of the page (`603:1728`); in the code they are `CALENDAR` in `island.ts` and `--motion-calendar-*` in `motion.css`. What
+changes while the tab is hidden does not move when it is shown. What is only there at times comes and goes with
+[`useComes`](../../src/ui/useComes.ts), and the rows move with [`useCardMoves`](../../src/ui/useCardMoves.ts).
+
+- **The selected day:** the grey circle glides to the day that is clicked. While today is selected it stands under today's circle.
+- **An event that is added, deleted or taken back:** its row grows in or shrinks away, and the others glide to their new places. After the form or
+  the details, the day first shows its events as they were, and 120 ms later as they are: otherwise the row would move unseen.
+- **The dots in the month** grow in with the first event of a day and shrink away with the last, also when a calendar is turned off or on.
+- **The row at the bottom** (deleted, connection lost) rises 12 px as it fades in, and sinks the same way. The list makes room for it softly.
+- **Dragging an event:** its row dims and a card grows beside the pointer; the day under the pointer gets a ring. Dropped on a day, the card shrinks
+  into it; dropped elsewhere, it glides back to its row.
+- **The Today button** grows in when another month is shown, and shrinks away.
+- **The add form:** when the sentence changes a chip, its text crossfades and its width glides. The reminder grows in with the first time. The ground of the
+  selected calendar crossfades.
+- **An event about to start:** its card fades in and Join grows in; the digits of the minutes roll. An event that is over dims slowly.
+- **The warning dot** on an account's letter grows in, and shrinks away once the account is connected again.
 
 ### Month
 

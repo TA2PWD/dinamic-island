@@ -68,7 +68,7 @@ interface Props {
 }
 
 export function Cards({ list, notes, tags, picked, over, back, onOpen, onNew }: Props) {
-  const [cards, gone] = useCardMoves<HTMLDivElement, HTMLDivElement>(list, back);
+  const [cards, gone] = useCardMoves<HTMLDivElement, HTMLDivElement>(list, { oneByOne: back });
   return (
     <div className="stage">
       <div className="cards" ref={cards}>

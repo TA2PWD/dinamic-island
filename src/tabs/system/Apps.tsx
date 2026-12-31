@@ -40,7 +40,7 @@ export function Apps({ by, all, onOpen, onForce }: Props) {
   const list = order ? inOrder(sorted, order) : sorted;
   const most = Math.max(...sorted.map((app) => loadOf(app, by)), 0);
   const now = Date.now();
-  const [rows, gone] = useCardMoves<HTMLUListElement, HTMLUListElement>(`${by} ${all}`, false, "1");
+  const [rows, gone] = useCardMoves<HTMLUListElement, HTMLUListElement>(`${by} ${all}`, { small: "1" });
   if (!list.length) return <p className="card nothing">{t(apps.length ? "system.apps.none" : "system.apps.reading")}</p>;
   return (
     <div className="list">

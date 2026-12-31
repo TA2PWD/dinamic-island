@@ -11,6 +11,22 @@ interface Place {
   moving: { animation: Animation; x: number; y: number } | null;
 }
 
+interface Ways {
+  /** The new ones come one after the other, also when there was none before; see `useCameBack`. */
+  oneByOne?: boolean;
+  /** The first card of a list that was seen empty comes too. */
+  fromNone?: boolean;
+  /** "1" for rows, which only fade. */
+  small?: string;
+  /**
+   * For a list with a movement of its own, in which the one that goes the farthest passes over the others; with `waitMs` its new ones
+   * come after so long, and all is over in `ms`.
+   */
+  glide?: { ms: number; curve: string; outMs?: number; waitMs?: number };
+  /** Asked at every change: whether the cards take their places without moving (`useJustShown`). */
+  isQuiet?: () => boolean;
+}
+
 /** Where a card is seen now, also in the middle of a movement. */
 function seenAt({ left, top, moving }: Place): [number, number] {
   if (!moving || moving.animation.playState !== "running") return [left, top];
@@ -21,16 +37,14 @@ function seenAt({ left, top, moving }: Place): [number, number] {
 /**
  * Moves the cards of a grid whenever it changes: those that stay glide to their new places, one that is gone shrinks away
  * and a new one grows in. `cards` is the grid that scrolls, each card with a `data-key`; `gone` lies over it and holds
- * those on their way out. Another `list`, such as another filter, starts from the top. With `oneByOne` the new ones come one
- * after the other, also when there was none before; see `useCameBack`. `small`: "1" for rows, which only fade. `glide`: for a
- * list with a movement of its own, in which the one that goes the farthest passes over the others; with `waitMs` its new ones
- * come after so long, and all is over in `ms`.
+ * those on their way out. Another `list`, such as another filter, starts from the top.
  */
-export function useCardMoves<Cards extends HTMLElement, Gone extends HTMLElement>(list: string, oneByOne = false, small: string = CARDS.small, glide?: { ms: number; curve: string; outMs?: number; waitMs?: number }) {
+export function useCardMoves<Cards extends HTMLElement, Gone extends HTMLElement>(list: string, { oneByOne = false, fromNone = false, small = CARDS.small, glide, isQuiet }: Ways = {}) {
   const cards = useRef<Cards>(null);
   const gone = useRef<Gone>(null);
   const places = useRef(new Map<string, Place>());
   const shown = useRef(list);
+  const seen = useRef(false);
 
   useLayoutEffect(() => {
     const grid = cards.current;
@@ -44,7 +58,9 @@ export function useCardMoves<Cards extends HTMLElement, Gone extends HTMLElement
       now.set(key, { card, left: card.offsetLeft, top: card.offsetTop - grid.scrollTop, moving: null });
     }
     places.current = now;
-    if ((!before.size && !oneByOne) || isStill()) return;
+    const first = !before.size && !(fromNone && seen.current);
+    seen.current = true;
+    if ((first && !oneByOne) || isStill() || isQuiet?.()) return;
 
     const canBeSeen = (top: number, card: HTMLElement) => top < grid.clientHeight && top + (card.offsetHeight || CARDS.step) > 0;
     for (const [key, place] of before) {
@@ -87,6 +103,12 @@ export function useCardMoves<Cards extends HTMLElement, Gone extends HTMLElement
   });
 
   // What changes while the tab is hidden does not move once it shows.
-  useLayoutEffect(() => () => places.current.clear(), []);
+  useLayoutEffect(
+    () => () => {
+      places.current.clear();
+      seen.current = false;
+    },
+    [],
+  );
   return [cards, gone] as const;
 }

@@ -103,7 +103,7 @@ interface Props {
 export function Cards({ list, copies, missing, numbered, first, back, onPaste, onPasted, onReadImage }: Props) {
   const [preview, setPreview] = useState<number | null>(null);
   const place = useRef<HTMLDivElement>(null);
-  const [cards, gone] = useCardMoves<HTMLDivElement, HTMLDivElement>(list, back);
+  const [cards, gone] = useCardMoves<HTMLDivElement, HTMLDivElement>(list, { oneByOne: back });
   const timer = useRef(0);
   useEffect(
     () => () => {

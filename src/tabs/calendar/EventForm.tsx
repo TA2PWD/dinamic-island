@@ -1,4 +1,5 @@
 import { useRef, useState, type WheelEvent } from "react";
+import { CALENDAR } from "../../assets/theme/island.ts";
 import { readDay, readHours } from "../../calendar/sentence.ts";
 import { isReachable } from "../../calendar/state.ts";
 import { saveEvent, useCalendars } from "../../calendar/store.ts";
@@ -8,6 +9,8 @@ import { t, useLanguage } from "../../i18n/index.ts";
 import { clockShortDate } from "../../island/clock.ts";
 import { useSettings } from "../../settings.ts";
 import { Button } from "../../ui/Button.tsx";
+import { useComes } from "../../ui/useComes.ts";
+import { ChipText } from "./ChipText.tsx";
 import { nextReminder, type Form, type FormRead } from "./form.ts";
 import { Colour } from "./parts.tsx";
 
@@ -22,7 +25,7 @@ function TypedChip({ text, label, onType }: { text: string; label: string; onTyp
   if (typed === null)
     return (
       <button type="button" className="chip" data-asks-text title={label} onClick={() => setTyped(text)}>
-        {text}
+        <ChipText text={text} />
       </button>
     );
   const done = () => {
@@ -111,6 +114,7 @@ export function EventForm({ now, form, read, onChange, onCancel, onDone }: Props
   const { accounts } = useGoogle();
   const [state, setState] = useState<"typing" | "saving" | "failed">("typing");
   const failed = state === "failed";
+  const remind = useComes<HTMLButtonElement>(CALENDAR.reminder);
   const { draft, day, hours, reminder } = read;
   // An event stays in its calendar.
   const choices = all.calendars.filter(({ id, writable }) => (form.event ? id === form.calendar : writable && isReachable(all, id)));
@@ -154,8 +158,8 @@ export function EventForm({ now, form, read, onChange, onCancel, onDone }: Props
           }}
         />
         {hours && (
-          <button type="button" className="chip" title={t("calendar.form.reminder")} onClick={() => change({ reminder: nextReminder(reminder) })}>
-            {reminderText(reminder)}
+          <button ref={remind} type="button" className="chip" title={t("calendar.form.reminder")} onClick={() => change({ reminder: nextReminder(reminder) })}>
+            <ChipText text={reminderText(reminder)} />
           </button>
         )}
       </div>

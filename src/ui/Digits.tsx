@@ -4,6 +4,8 @@ import { curve, isStill } from "./motion.ts";
 interface Drawn {
   text: string;
   long: string | undefined;
+  /** Where the line starts: one that is aligned to its end starts elsewhere with fewer letters. */
+  start: number;
   /** Of each letter: where it stands, and how it came if it has not yet. */
   places: { left: number; coming: Animation | null }[];
 }
@@ -33,7 +35,8 @@ export function Digits({ text, long, timing, fromEnd = false, isQuiet }: Props) 
     const now = inOrder([...element.querySelectorAll<HTMLElement>(":scope > :not([inert])")]);
     const before = drawn.current;
     const places: Drawn["places"] = now.map((letter) => ({ left: letter.offsetLeft, coming: null }));
-    drawn.current = { text, long, places };
+    const start = element.offsetLeft;
+    drawn.current = { text, long, start, places };
     if (!before || before.text === text || isStill()) return;
 
     for (const old of element.querySelectorAll(":scope > [inert]")) old.remove();
@@ -50,12 +53,13 @@ export function Digits({ text, long, timing, fromEnd = false, isQuiet }: Props) 
     }
     const was = inOrder([...before.text]);
     const is = inOrder([...text]);
+    const moved = before.start - start;
     let delay = 0;
     for (let at = 0; at < Math.max(was.length, is.length); at++) {
       const [old, place] = [before.places[at], places[at]];
       if (was[at] === is[at]) {
         place.coming = old.coming;
-        const by = old.left - place.left;
+        const by = old.left + moved - place.left;
         if (by && old.coming?.playState !== "running") now[at].animate({ translate: [`${by}px`, "0px"] }, way);
         continue;
       }
@@ -63,7 +67,7 @@ export function Digits({ text, long, timing, fromEnd = false, isQuiet }: Props) 
         const copy = document.createElement("span");
         copy.textContent = was[at];
         copy.inert = true;
-        copy.style.left = `${old.left}px`;
+        copy.style.left = `${old.left + moved}px`;
         element.append(copy);
         // It may not have fully come yet.
         const come = old.coming?.effect?.getComputedTiming().progress ?? 1;

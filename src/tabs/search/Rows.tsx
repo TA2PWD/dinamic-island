@@ -25,7 +25,7 @@ const MOVES = { ms: SEARCH.rowsMs, curve: "--motion-search-curve", outMs: SEARCH
 /** What else fits, beside the card. Those that still fit after the next letter glide to their new places. */
 export function Rows({ id, rows, last, typed, filter, at, reading }: Props) {
   useLanguage();
-  const [list, gone] = useCardMoves<HTMLDivElement, HTMLDivElement>(filter, false, "1", MOVES);
+  const [list, gone] = useCardMoves<HTMLDivElement, HTMLDivElement>(filter, { small: "1", glide: MOVES });
 
   const found = rows.map(({ key }) => key).join();
   useLayoutEffect(() => {

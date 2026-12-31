@@ -1,0 +1,54 @@
+import { useLayoutEffect, useRef } from "react";
+import { curve, isStill } from "./motion.ts";
+
+/** How something comes and goes, in milliseconds. `from`: what it looks like before it has come and once it has gone. `curve`: of motion.css, for coming. */
+export interface Comes {
+  ms: number;
+  outMs: number;
+  from: Keyframe;
+  curve?: string;
+}
+
+interface Drawn {
+  element: HTMLElement | null;
+  parent: HTMLElement | null;
+  /** Where a copy of it goes; `null` when its styles place it. */
+  at: { left: string; top: string; width: string; height: string } | null;
+}
+
+/**
+ * For something that is only there at times: with the returned ref on it, it comes when it is drawn, and a copy of it goes when it no longer is.
+ * With another `key` it gives way to itself. What was there from the start does not move, and neither does what changes while `isQuiet`
+ * (`useJustShown`). Its parent must be positioned.
+ */
+export function useComes<Element extends HTMLElement>({ ms, outMs, from, curve: name }: Comes, isQuiet?: () => boolean) {
+  const ref = useRef<Element>(null);
+  const last = useRef<Drawn | null>(null);
+
+  useLayoutEffect(() => {
+    const element = ref.current;
+    const before = last.current;
+    const same = before !== null && before.element === element;
+    const flows = element !== null && (same ? before.at !== null : getComputedStyle(element).position !== "absolute");
+    const at = flows
+      ? { left: `${element.offsetLeft}px`, top: `${element.offsetTop}px`, width: `${element.offsetWidth}px`, height: `${element.offsetHeight}px` }
+      : null;
+    last.current = { element, parent: element?.parentElement ?? null, at };
+    if (!before || same || isStill() || isQuiet?.()) return;
+
+    if (before.element && before.parent?.isConnected) {
+      const copy = before.element.cloneNode(true) as HTMLElement;
+      copy.inert = true;
+      copy.ariaHidden = "true";
+      if (before.at) Object.assign(copy.style, { ...before.at, position: "absolute", margin: "0" });
+      before.parent.append(copy);
+      const leaving = copy.animate([{ ...from, offset: 1 }], { duration: outMs, easing: "ease-out", fill: "forwards" });
+      leaving.onfinish = leaving.oncancel = () => copy.remove();
+    }
+    element?.animate([{ ...from, offset: 0 }], { duration: ms, easing: name ? curve(name) : "ease-out" });
+  });
+
+  // What changes while the tab is hidden does not move once it shows.
+  useLayoutEffect(() => () => void (last.current = null), []);
+  return ref;
+}

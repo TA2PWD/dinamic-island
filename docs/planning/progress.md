@@ -5,6 +5,8 @@ What was done, newest first. One heading per date, a short line for each thing d
 
 ## 2026-12-31
 
+- The motion of the Calendar tab, chosen by the user, drawn in Figma (eleven scenes with their timings) and written ([calendar.md](../tabs/calendar.md#movement)). Looked at
+  frame by frame in a browser with made-up events; not tried in the installed app yet.
 - The motion of the Music tab is drawn in Figma, sixteen scenes with their timings ([music.md](../tabs/music.md#motion)). The motion of the volume's line was chosen by the user, drawn
   there and written; measured in a browser with a made-up volume.
 - The queue of Spotify is read again when it comes short, as it does at times just after the music has begun ([music.md](../tabs/music.md#spotify)). Not tried with a real account yet.

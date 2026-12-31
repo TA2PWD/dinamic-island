@@ -140,6 +140,29 @@ export const SEARCH = { rowsMs: 160, outMs: 90, waitMs: 60, card: { ms: 100, out
 /** The cards of a grid, or the rows of a list, taking new places (`useCardMoves`); one comes from this size and leaves to it. `step`: for one whose height is not known. `nextMs`: how long after the one before it, when they come one by one. */
 export const CARDS = { ms: 380, outMs: 140, small: "0.9", step: 88, nextMs: 45 } as const;
 
+/**
+ * The Calendar tab. What is only there at times (`useComes`): the Today button, a dot in the month, the row at the bottom, the reminder of
+ * the form, and the time left and Join on an event about to start. `waitMs`: how long after coming back to the day its rows move.
+ * `chipMs`: a chip getting other words. `roomMs`: the list making room for the row at the bottom. A carried event shrinks to `drop` into its
+ * day in `dropMs`, or glides back to its row in `backMs`.
+ */
+export const CALENDAR = {
+  waitMs: 120,
+  today: { ms: 160, outMs: 120, from: { opacity: 0, scale: "0.9" } },
+  dot: { ms: 320, outMs: 140, from: { opacity: 0, scale: "0.01" }, curve: "--motion-spring" },
+  strip: { ms: 220, outMs: 140, from: { opacity: 0, translate: "0px 12px" } },
+  reminder: { ms: 160, outMs: 120, from: { opacity: 0, scale: "0.9" } },
+  left: { ms: 220, outMs: 140, from: { opacity: 0 } },
+  join: { ms: 320, outMs: 140, from: { opacity: 0, scale: "0.9" }, curve: "--motion-spring" },
+  empty: { ms: 220, outMs: 140, from: { opacity: 0 } },
+  minute: { ms: 180 },
+  chipMs: 140,
+  roomMs: 220,
+  drop: "0.2",
+  dropMs: 180,
+  backMs: 280,
+} as const;
+
 /** A number running to another (`Countdown`). */
 export const COUNTDOWN = { ms: 900 } as const;
 

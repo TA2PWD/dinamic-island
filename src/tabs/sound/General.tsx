@@ -170,7 +170,7 @@ export function General({ onDevices, onApp, onSettings }: Props) {
   const output = currentOf(sound, false);
   const input = currentOf(sound, true);
   const turning = useTurning(sound.lowered);
-  const [rows, gone] = useCardMoves<HTMLUListElement, HTMLUListElement>("apps", false, "1", { ms: SOUND_ROWS_MS, curve: "--motion-sound-curve" });
+  const [rows, gone] = useCardMoves<HTMLUListElement, HTMLUListElement>("apps", { small: "1", glide: { ms: SOUND_ROWS_MS, curve: "--motion-sound-curve" } });
   return (
     <>
       <header>

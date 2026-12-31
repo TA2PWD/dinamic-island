@@ -97,6 +97,15 @@
   /* A digit giving way to another (`Digits`). */
   --motion-digits-curve: cubic-bezier(0.2, 0, 0, 1);
 
+  /* The Calendar tab: the circle of the selected day, the card of an event about to start, one that is over, the dot of a lost account, and an event that is carried, dropped into a day or gliding back. What the code moves has its times in island.ts. */
+  --motion-calendar-curve: cubic-bezier(0.2, 0, 0, 1);
+  --motion-calendar-day: 220ms var(--motion-calendar-curve);
+  --motion-calendar-soon: 220ms ease-out;
+  --motion-calendar-over: 600ms ease-out;
+  --motion-calendar-lost-out: 140ms ease-out;
+  --motion-calendar-carry: 120ms ease-out;
+  --motion-calendar-back: 280ms ease-out;
+
   /* The Search tab: what is found rises a little at the first letter, and sinks once the field is empty; Swap fades it. One background glides to what is chosen. What the code moves has its times in island.ts. */
   --motion-search-curve: cubic-bezier(0.2, 0, 0, 1);
   --motion-search-rise: 180ms var(--motion-search-curve) 90ms;
