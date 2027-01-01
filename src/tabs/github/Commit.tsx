@@ -4,12 +4,12 @@ import { t, useLanguage } from "../../i18n/index.ts";
 import type { Failed, Local } from "../../repos/state.ts";
 import { askRepo, useDetail } from "../../repos/store.ts";
 import { whyText } from "../../repos/text.ts";
+import { DoingButton, type Doing } from "../../ui/Doing.tsx";
 import { Icon } from "../../ui/Icon.tsx";
+import { useMarkGrows } from "../../ui/Mark.tsx";
 import { SwitchRow } from "../../ui/Switch.tsx";
 import { Back } from "./Back.tsx";
-import { DoingButton, type Doing } from "./Doing.tsx";
 import type { Trouble } from "./LocalRepo.tsx";
-import { useMarkGrows } from "./Mark.tsx";
 
 interface Props {
   local: Local;

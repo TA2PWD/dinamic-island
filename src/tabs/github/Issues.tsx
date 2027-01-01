@@ -6,11 +6,11 @@ import { t, useLanguage } from "../../i18n/index.ts";
 import { useNow } from "../../island/useNow.ts";
 import { Button } from "../../ui/Button.tsx";
 import { ListRow } from "../../ui/ListRow.tsx";
+import { RowList } from "../../ui/RowList.tsx";
 import { SwitchRow } from "../../ui/Switch.tsx";
 import { Letter } from "./Account.tsx";
 import { Back } from "./Back.tsx";
 import { Empty } from "./Empty.tsx";
-import { List } from "./List.tsx";
 
 /** The longest text GitHub takes. */
 const LONGEST = 65_536;
@@ -25,7 +25,7 @@ export function Issues({ onComment, onClose }: Record<"onComment" | "onClose", (
   const now = useNow().getTime();
   if (!issues.length) return <Empty icon="issue" title={t("github.issues.empty")} detail={t(scope === "own" ? "github.issues.emptyDetail" : "github.issues.emptyOthers")} />;
   return (
-    <List name="issues">
+    <RowList name="issues">
       {issues.map((issue) => (
         <ListRow
           key={`${issue.repo}#${issue.number}`}
@@ -55,7 +55,7 @@ export function Issues({ onComment, onClose }: Record<"onComment" | "onClose", (
           </span>
         </ListRow>
       ))}
-    </List>
+    </RowList>
   );
 }
 

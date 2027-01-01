@@ -433,3 +433,236 @@
     translate: 100%;
   }
 }
+
+/* `Mark` and `Face`: an icon that becomes another one lies over the one it was. */
+.icon-mark,
+.icon-face {
+  position: relative;
+  display: grid;
+
+  > * {
+    display: block;
+    grid-area: 1 / 1;
+  }
+}
+
+.icon-mark .icon > :last-child {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* Around what is on its way an arc turns. It stops where it is, and fades there. */
+.icon-mark::after,
+.icon-face .arc {
+  border: var(--size-icon-arc) solid transparent;
+  border-radius: var(--size-radius-full);
+  border-top-color: currentcolor;
+  animation: icon-turn var(--motion-icon-turn);
+}
+
+.icon-mark::after {
+  position: absolute;
+  content: "";
+  inset: var(--size-icon-arc-inset);
+  opacity: 0;
+  animation-play-state: paused;
+  transition: opacity var(--motion-icon-turn-out);
+}
+
+.icon-mark[data-turns]::after {
+  opacity: 1;
+  animation-play-state: running;
+}
+
+.icon-face .arc {
+  display: block;
+  width: var(--size-button-icon);
+  height: var(--size-button-icon);
+  border-right-color: currentcolor;
+  animation: icon-turn var(--motion-icon-work);
+}
+
+.icon-face[data-flow] {
+  --flow: var(--size-icon-flow);
+
+  .arrow {
+    animation: icon-flow var(--motion-icon-flow);
+  }
+
+  &[data-flow="up"] {
+    --flow: calc(-1 * var(--size-icon-flow));
+  }
+}
+
+/* `RowList`: the rows, and over them those on their way out. */
+.row-list {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+.row-list > .rows {
+  flex: 1;
+
+  &.gone {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+
+    .row {
+      width: 100%;
+    }
+  }
+}
+
+.row-list .row {
+  border-radius: var(--size-radius-md);
+  transition: background-color var(--motion-hover);
+
+  .meta {
+    flex: none;
+    color: var(--color-text-secondary);
+    font: var(--text-caption-medium);
+    font-variant-numeric: tabular-nums;
+    transition: opacity var(--motion-hover);
+
+    &[data-tone] {
+      color: var(--tone);
+    }
+  }
+
+  /* Over the time while the pointer or the focus is on the row, and only then they take room from its words. */
+  .actions {
+    position: absolute;
+    z-index: 1;
+    display: flex;
+    flex: none;
+    gap: var(--size-space-sm);
+    inset-inline-end: var(--size-space-sm);
+
+    .icon-button {
+      background-color: var(--color-fill-selected);
+    }
+
+    > * {
+      opacity: 0;
+      scale: 0.6;
+      transition:
+        opacity var(--motion-hover),
+        scale 0s var(--motion-hover);
+    }
+  }
+
+  &:is(:hover, :focus-within, [inert] *[data-over]) {
+    background-color: var(--color-fill-hover);
+
+    .actions {
+      position: relative;
+      inset: auto;
+      margin-inline-end: calc(-1 * var(--size-space-xs));
+
+      > * {
+        opacity: 1;
+        scale: 1;
+        transition:
+          opacity var(--motion-hover),
+          scale var(--motion-row-action);
+
+        &:nth-child(2) {
+          transition-delay: var(--motion-row-action-next);
+        }
+
+        &:nth-child(3) {
+          transition-delay: calc(2 * var(--motion-row-action-next));
+        }
+
+        &:nth-child(4) {
+          transition-delay: calc(3 * var(--motion-row-action-next));
+        }
+      }
+    }
+
+    .meta:has(+ .actions) {
+      position: absolute;
+      inset-inline-end: var(--size-space-md);
+      opacity: 0;
+    }
+  }
+
+  .press:hover {
+    background: none;
+  }
+}
+
+/* `Undo`: its white ground lies over it with words of its own, and empties as the time goes. */
+.button.undo {
+  position: relative;
+  padding-inline: var(--size-space-lg);
+
+  .left {
+    position: absolute;
+    display: grid;
+    border-radius: inherit;
+    background-color: var(--color-text-primary);
+    color: var(--color-background-surface);
+    inset: 0;
+    place-items: center;
+  }
+
+  &:hover .left {
+    background-image: linear-gradient(var(--color-state-hover-inverse), var(--color-state-hover-inverse));
+  }
+}
+
+/* `NotePlace`: it opens and closes around a note. */
+.note-place {
+  display: grid;
+  flex: none;
+  grid-template-rows: 0fr;
+
+  /* Closed, it takes up no gap either. */
+  margin-block-end: calc(-1 * var(--size-space-sm));
+  opacity: 0;
+  transition: grid-template-rows var(--motion-note), margin var(--motion-note), opacity var(--motion-hover);
+
+  > div {
+    display: grid;
+    overflow: hidden;
+    min-height: 0;
+    align-items: end;
+  }
+
+  &[data-open] {
+    grid-template-rows: 1fr;
+    margin-block-end: 0;
+    opacity: 1;
+  }
+}
+
+@keyframes icon-turn {
+  to {
+    rotate: 1turn;
+  }
+}
+
+/* An arrow goes off and comes again from the other side. */
+@keyframes icon-flow {
+  0% {
+    animation-timing-function: ease-in;
+  }
+
+  49% {
+    opacity: 0;
+    translate: 0 var(--flow);
+  }
+
+  50% {
+    opacity: 0;
+    translate: 0 calc(-1 * var(--flow));
+    animation-timing-function: ease-out;
+  }
+}

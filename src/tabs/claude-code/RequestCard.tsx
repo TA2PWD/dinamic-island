@@ -1,17 +1,27 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode, type Ref } from "react";
 import { TOO_SOON_MS, shortFolder, type Request } from "../../claude/state.ts";
-import { act, useClaude } from "../../claude/store.ts";
+import { useClaude } from "../../claude/store.ts";
 import { placeText } from "../../claude/text.ts";
 import { t, useLanguage } from "../../i18n/index.ts";
 import { clockTime } from "../../island/clock.ts";
 import { useSettings } from "../../settings.ts";
 import { Button } from "../../ui/Button.tsx";
-import { Icon } from "../../ui/Icon.tsx";
+import { Mark } from "../../ui/Mark.tsx";
+import type { Answer, OnAnswer } from "./useAnswers.ts";
 
 const COMMANDS = ["Bash", "PowerShell"];
 
+/** What the icon shows once the user has answered. */
+export const ANSWERED = { allow: { icon: "check", tone: "success" }, deny: { icon: "close", tone: "error" } } as const;
+
+interface SettlingProps {
+  of: string;
+  ref?: Ref<HTMLDivElement>;
+  children: ReactNode;
+}
+
 /** Presses that were meant for what was here before do nothing: a request may just have come under the pointer. */
-export function Settling({ of, children }: { of: string; children: ReactNode }) {
+export function Settling({ of, ref, children }: SettlingProps) {
   const moved = useRef(0);
   useEffect(() => {
     moved.current = performance.now();
@@ -19,6 +29,7 @@ export function Settling({ of, children }: { of: string; children: ReactNode }) 
   return (
     <div
       className="settling"
+      ref={ref}
       onClickCapture={(press) => {
         if (performance.now() - moved.current < TOO_SOON_MS) press.stopPropagation();
       }}
@@ -28,17 +39,36 @@ export function Settling({ of, children }: { of: string; children: ReactNode }) 
   );
 }
 
-function Answers({ request: { id, whole } }: { request: Request }) {
+interface Props {
+  request: Request;
+  /** What the user has just answered. */
+  answer: Answer | undefined;
+  onAnswer: OnAnswer;
+}
+
+const answerOf = (answer: Answer | undefined) => answer && (answer.allow ? "allow" : "deny");
+
+function Answers({ request, answer, onAnswer }: Props) {
   return (
     <span className="answers">
-      <Button icon="close" onClick={() => act({ do: "answer", id, allow: false })}>
+      <Button icon="close" disabled={answer !== undefined} onClick={() => onAnswer(request, false)}>
         {t("claude.deny")}
       </Button>
-      {whole && (
-        <Button primary icon="check" onClick={() => act({ do: "answer", id, allow: true })}>
+      {request.whole && (
+        <Button primary icon="check" disabled={answer !== undefined} onClick={() => onAnswer(request, true)}>
           {t("claude.allow")}
         </Button>
       )}
+    </span>
+  );
+}
+
+function Tile({ answer }: { answer: Answer | undefined }) {
+  const is = answerOf(answer);
+  const { icon, tone } = is ? ANSWERED[is] : ({ icon: "permission", tone: "warning" } as const);
+  return (
+    <span className="tile" data-tone={tone}>
+      <Mark name={icon} />
     </span>
   );
 }
@@ -48,8 +78,8 @@ const usePlace = ({ session }: Request) => {
   return place && placeText(place);
 };
 
-/** What a session wants to do, all of it, with Deny and Allow. */
-export function RequestCard({ request, onOpen }: { request: Request; onOpen: () => void }) {
+/** What a session wants to do, all of it, with Deny and Allow. `id`: what the list knows it by (`keyOf`). */
+export function RequestCard({ id, request, answer, onAnswer, onOpen }: Props & { id: string; onOpen: () => void }) {
   useLanguage();
   const place = usePlace(request);
   const { project, folder, tool, file, text, whole } = request;
@@ -58,12 +88,10 @@ export function RequestCard({ request, onOpen }: { request: Request; onOpen: () 
   else if (COMMANDS.includes(tool)) wants = t("claude.wants.shell", { tool });
   else if (file !== null) wants = t("claude.wants.file", { tool });
   return (
-    <li className="request" data-tone="warning">
+    <li className="request" data-key={id} data-request={request.id} data-answered={answerOf(answer)} data-tone="warning">
       <header>
         <button type="button" className="press" aria-label={project} onClick={onOpen} />
-        <span className="tile">
-          <Icon name="permission" />
-        </span>
+        <Tile answer={answer} />
         <span className="words">
           <strong>
             {project}
@@ -71,7 +99,7 @@ export function RequestCard({ request, onOpen }: { request: Request; onOpen: () 
           </strong>
           <span>{wants}</span>
         </span>
-        <Answers request={request} />
+        <Answers request={request} answer={answer} onAnswer={onAnswer} />
       </header>
       <div className="asked">
         <pre>{text}</pre>
@@ -83,17 +111,23 @@ export function RequestCard({ request, onOpen }: { request: Request; onOpen: () 
 }
 
 /** The same in large: opened from the capsule, or by a press on the card. */
-export function RequestDetail({ request }: { request: Request }) {
+export function RequestDetail({ request, answer, onAnswer }: Props) {
   const language = useLanguage();
   const { hour12 } = useSettings();
   const place = usePlace(request);
   const { project, folder, tool, file, text, whole, at } = request;
   const time = clockTime(new Date(at), language, hour12);
+  // The name comes from the card, and the rest of the sentence after it.
+  const title = t("claude.event.wants", { project });
+  const name = title.startsWith(project) ? project : title;
   return (
-    <section className="card request-detail" data-tone="warning">
+    <section className="card request-detail" data-answered={answerOf(answer)} data-tone="warning">
       <header>
-        <Icon name="permission" />
-        <strong>{t("claude.event.wants", { project })}</strong>
+        <Tile answer={answer} />
+        <strong>
+          <span className="name">{name}</span>
+          <span>{title.slice(name.length)}</span>
+        </strong>
         <small>{place ? t("claude.request.place", { place, time }) : time}</small>
       </header>
       <dl className="facts">
@@ -119,7 +153,7 @@ export function RequestDetail({ request }: { request: Request }) {
       </dl>
       <footer>
         <small>{t(whole ? "claude.request.always" : "claude.tooLong")}</small>
-        <Answers request={request} />
+        <Answers request={request} answer={answer} onAnswer={onAnswer} />
       </footer>
     </section>
   );

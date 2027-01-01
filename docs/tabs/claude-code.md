@@ -22,6 +22,7 @@ Written: every screen, event and setting below.
 - Seen in the real app with a running session: the session with its state, model and tools, two background commands with their port, exit code
   and output, the capsule of the one that failed, the history, and Go to the terminal.
 - Tried in the real app with a made-up session: pinning, its record lost and put back, deleting, undo, and the Recycle Bin.
+- The [motion](#motion) was looked at frame by frame in a browser with made-up sessions; not tried in the installed app yet.
 - Not yet used in the real app: the capsule when the work is done, the sound, Start, Resume, the command that Copy gives, and anything with VS Code.
 
 ## Files
@@ -36,11 +37,12 @@ Written: every screen, event and setting below.
 | [`src-tauri/src/claude_start.rs`](../../src-tauri/src/claude_start.rs) | Opening a new or an old session in the terminal or in VS Code |
 | [`src-tauri/src/win32.rs`](../../src-tauri/src/win32.rs) | `serve_pipe`, `Caller`, `console_window`, `windows_of`, `bring_forward`, `started`, `program_for`, `recycle` |
 | [`src/claude/`](../../src/claude/) | `state.ts`: the shapes, and what fits into a capsule. `store.ts`: the state and the commands. `text.ts`: texts used in more than one place. `wanted.ts`: what a pressed capsule opens in the tab |
-| [`src/tabs/claude-code/`](../../src/tabs/claude-code/) | The screens: `ClaudePanel` chooses; `Sessions`, `SessionDetail`, `RequestCard`, `Background`, `History`, `NewSession`, `Usage`, `Setup`; `Back` and `Empty` are parts of them |
+| [`src/tabs/claude-code/`](../../src/tabs/claude-code/) | The screens: `ClaudePanel` chooses, and `Head` is the top row of the views; `Sessions`, `SessionDetail` with its `Tools`, `RequestCard`, `Background` with the `Lines` of an output, `History`, `NewSession`, `Usage`, `Setup`; `Back` and `Empty` are parts of them. `moves.ts` moves one look of the tab into the next, `Joined` makes one card of two, and `useAnswers.ts` keeps a request for a moment after its answer |
 
 ## Figma
 
 - **Page:** Claude Code, `82:1139`.
+- **Motion:** the "Geçişler" section, `720:5511`.
 - **Tab icon:** thin rays; the Claude logo when selected. See the Tab icons page (`135:1670`),
   number 12.
 - **Lead text:** the tab reads from Claude Code's hooks, so no API key is needed. Terminal and VS Code
@@ -66,6 +68,7 @@ Sessions waiting for permission come first, then running, finished and idle ones
   full command and its folder, and Deny and Allow.
 - A click brings that terminal or VS Code window to the front. Hovering shows Details, which opens the session's detail.
 - A click on the card of a permission opens the large request.
+- A session has no row of its own beside the card of its request.
 - Without a session: "No open session". When all hooks are turned off in Claude Code, a yellow line says so above the list.
 
 ### Waiting for permission
@@ -113,6 +116,35 @@ reports it.
 | Setup | The island adds the hooks itself, after taking a backup. "The island will add these hooks to `~/.claude/settings.json`": `SessionStart`, `SessionEnd`, `UserPromptSubmit`, `Notification`, `PermissionRequest`, `Stop`, `SubagentStart`, `SubagentStop`, `PreToolUse`, `PostToolUse`, and the `statusLine`. "The file is backed up first. Existing hooks are not removed. It can be undone in one click from the settings." Button: Add |
 | Usage limit reached | When it resets, and a switch to tell the user when it does: "Usage limit reached. It resets at 18.40. The island tells you when it does." |
 | Settings | Permission and notification choices. See [Settings](#settings) |
+
+### Motion
+
+Chosen by the user on 2027-01-01 and drawn first: eighteen scenes with their timings, in the "Geçişler" section. In the code they are `CLAUDE` in `island.ts` and
+`--motion-claude-*` in `motion.css`; the slides are `SWAP`. What changes while the tab is hidden does not move when it is shown. With reduced motion nothing
+moves, and nothing waits for a motion either.
+
+- **The views:** the top row stays and the ground of the chosen one glides; only the view slides. The plus fades in with Sessions.
+- **Rows:** under the pointer the time fades and the buttons grow one after the other. A new row comes from the top and pushes the others down, and one that gets
+  another place glides there.
+- **Asking for permission:** the row of the session glides to the top and grows into the yellow card, over the other rows. Its words, the command and the buttons
+  come one after the other.
+- **The answer:** Claude Code has it at once. The card stays 0.7 s longer and shows it: the icon turns green and a tick grows, or red with a cross, and the buttons and the command
+  fade. Then it shrinks into the row again, whose icon says the same until 1.8 s after the press. The buttons cannot be pressed again meanwhile.
+- **The large request:** the card grows into it. The icon, the project, the command and both buttons glide to their places there, and the rest comes in turn. A
+  command that scrolls fades in instead. Once it is answered it shrinks into the row.
+- **Work:** an arc turns slowly round the icon of a session that runs, and what it does changes softly. When it is done the icon turns green and a tick grows; after
+  1.3 s the usual icon takes its place.
+- **Details:** the row grows and splits into the two cards, and its name goes up into the title; back, the two shrink into the row. A new tool comes from under the heading and
+  pushes the others down. When the work is done the two cards become the one with the last message.
+- **Background:** as with the sessions: an arc, then a tick or a cross; one that was stopped shows neither. Output grows out of its row. Its first lines come one by one, and what
+  the command writes then slides in from below. Who has scrolled up stays there.
+- **Usage:** the bars fill from the left. Later they only get longer, the digits that change roll, and the colour turns softly to yellow. When the limit is reached the two
+  cards become one, and two again when it is renewed.
+- **A new session:** the plus grows into the card, and goes back into it. Start shows a tick for 0.4 s, and the card shrinks into the first place of the list.
+- **History:** a deleted row fades and the others move up; the white ground of Undo empties over the 5 seconds. A pinned row glides up and its pin grows. Copy shows a tick for 0.9 s.
+- **Setup:** the button becomes "Added" and its tick grows, the lines turn green one after the other, and after 1.5 s the card splits into the sessions. When it did
+  not work, the line at the bottom says so in yellow.
+- **The empty card** shrinks into the first row, and its icon into the one of the row. The yellow line about the hooks opens and pushes the list down.
 
 ## Parts
 
@@ -196,7 +228,7 @@ Measured with Claude Code 2.1.358 on Windows 11, on 2026-12-24 and 2026-12-27.
 - Nothing is allowed that is not in view. A capsule has Allow only when the whole request fits on its line, up to 44 letters; else it has Show, which
   opens the tab. Letters that are not seen or turn others around are written out (`\u{202e}`). Anything a command is given besides its description
   and time limit shows too, such as running outside the sandbox. A text over 50,000 letters can only be denied.
-- For half a second after a request came to its place, a press on Allow or Deny does nothing: it may have been meant for the one before.
+- For half a second after a request came to its place, a press on Allow or Deny does nothing: it may have been meant for the one before. A card that was answered and has gone counts as such a change too.
 - When the island is not running, or its switch for permissions is off, the terminal asks as always.
 - A question with choices and a plan to approve are not answered on the island. The capsule says that Claude waits for an answer, and its
   button goes to the session.
@@ -272,6 +304,7 @@ What is newer counts: an older state in a file does not take back what a hook to
 
 ## To try
 
+- The motion in the installed app, with real sessions.
 - How long the island's `.exe` takes as a hook in the release build. In the debug build it is about 65 ms, twice on every tool call, with and without
   the island.
 - Undo pressed in the real app; its rules have tests with files of their own. Add was, and left the rest of the file as it was.

@@ -8,9 +8,9 @@ import { Button, IconButton } from "../../ui/Button.tsx";
 import { Icon, type IconName } from "../../ui/Icon.tsx";
 import { ListRow } from "../../ui/ListRow.tsx";
 import { useQuiet } from "../../ui/quiet.ts";
+import { RowList } from "../../ui/RowList.tsx";
 import type { Tone } from "../../ui/tone.ts";
 import { Empty } from "./Empty.tsx";
-import { List } from "./List.tsx";
 import { useTodoMoves } from "./moves.ts";
 
 export interface Opens {
@@ -153,7 +153,7 @@ export function Todo(opens: Opens) {
           </Button>
         </footer>
       </section>
-      <List name="others">
+      <RowList name="others">
         {others.map((todo) => {
           const { icon, tone, name, detail, go } = lookOf(todo, github.login, now, opens);
           return (
@@ -166,7 +166,7 @@ export function Todo(opens: Opens) {
             </ListRow>
           );
         })}
-      </List>
+      </RowList>
     </div>
   );
 }

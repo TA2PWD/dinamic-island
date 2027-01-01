@@ -872,6 +872,8 @@
       "title": "Kurulum",
       "add": "Ekle",
       "renew": "Yenile",
+      "added": "Eklendi",
+      "renewed": "Yenilendi",
       "adds": "Ada şunları ~/.claude/settings.json dosyasına ekleyecek",
       "old": "Ada taşınmış ya da güncellenmiş. Eklediği satırlar yenilenecek.",
       "backup": "Önce dosyanın yedeği alınır. Kendi hook'ların ve durum satırın kalır. Ayarlardan geri alabilirsin.",

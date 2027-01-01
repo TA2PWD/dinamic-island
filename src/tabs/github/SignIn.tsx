@@ -5,11 +5,11 @@ import { act, signInWith, useGithub } from "../../github/store.ts";
 import { t, useLanguage } from "../../i18n/index.ts";
 import { Button } from "../../ui/Button.tsx";
 import { Icon, type IconName } from "../../ui/Icon.tsx";
+import { Mark } from "../../ui/Mark.tsx";
 import { isStill } from "../../ui/motion.ts";
 import { comeIn } from "../../ui/moves.ts";
 import { useQuiet } from "../../ui/quiet.ts";
 import { Back } from "./Back.tsx";
-import { Mark } from "./Mark.tsx";
 
 function Choice({ icon, title, detail, children }: { icon: IconName; title: string; detail: string; children: ReactNode }) {
   return (

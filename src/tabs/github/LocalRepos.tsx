@@ -7,12 +7,12 @@ import { act, useFetch, useLook, useRepos } from "../../repos/store.ts";
 import { stateText, whyText } from "../../repos/text.ts";
 import { Button, IconButton } from "../../ui/Button.tsx";
 import { Digits } from "../../ui/Digits.tsx";
+import { Face, type Doing } from "../../ui/Doing.tsx";
 import { Icon } from "../../ui/Icon.tsx";
 import { markOver } from "../../ui/markOver.ts";
 import { useQuiet } from "../../ui/quiet.ts";
 import { useComes } from "../../ui/useComes.ts";
 import { Words } from "../../ui/Words.tsx";
-import { Face, type Doing } from "./Doing.tsx";
 import { Empty } from "./Empty.tsx";
 import { NoFolder } from "./Folders.tsx";
 

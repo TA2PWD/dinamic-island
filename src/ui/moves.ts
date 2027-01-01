@@ -92,12 +92,12 @@ interface Way {
   curve: string;
 }
 
-/** A name goes from `from` to where it stands in a list, which would cut it off on the way: a copy makes the way, and is as large as the one there. */
-export function flyName(stage: HTMLElement, name: HTMLElement, from: Said, { ms, curve: easing }: Way) {
+/** A name goes from `from` to where it stands in a list, which would cut it off on the way: a copy makes the way, and is as large as the one there. `text`: when more than the name stands there. */
+export function flyName(stage: HTMLElement, name: HTMLElement, from: Said, { ms, curve: easing }: Way, text = name.textContent) {
   const to = wordsAt(stage, name);
   const copy = document.createElement("span");
   copy.className = "moving-name";
-  copy.textContent = name.textContent;
+  copy.textContent = text;
   Object.assign(copy.style, { left: `${to.left}px`, top: `${to.top}px` });
   lay(stage, copy)(copy.animate(wordsFrom(from, to), { duration: ms, easing: curve(easing), fill: "forwards" }));
   name.animate({ color: ["transparent", "transparent"] }, ms);
@@ -114,6 +114,52 @@ export function leave(stage: HTMLElement, old: HTMLElement, spot: Spot, { classN
   lay(stage, layer)(layer.animate({ opacity: [1, 0] }, isGroundTaken ? way : { ...way, duration: groundMs }));
   if (isGroundTaken) copy.style.background = "none";
   else copy.animate([{ color: "transparent", offset: 1 }], way);
+}
+
+interface ScreenWay extends Way {
+  /** How long the corners in the middle take to become round. */
+  cornerMs: number;
+  /** Where it is cut when its screen has two cards, as a part of its width. */
+  left: number;
+}
+
+/** The parts of a row or a card that become the cards of its screen, side by side. */
+function partsOf(whole: Spot, count: number, left: number): Spot[] {
+  if (count < 2) return [whole];
+  const width = whole.width * left;
+  return [
+    { ...whole, width },
+    { ...whole, left: whole.left + width, width: whole.width - width },
+  ];
+}
+
+/** A row or a card of the list that leaves becomes the cards of its own screen, and its name the title there. */
+export function openScreen(stage: HTMLElement, from: HTMLElement, cards: ArrayLike<HTMLElement>, title: HTMLElement, { ms, curve: name, cornerMs, left }: ScreenWay) {
+  const parts = partsOf(seenIn(stage, from), cards.length, left);
+  // The copy knows nothing of the pointer that was on it.
+  from.dataset.over = "";
+  const look = { backgroundColor: ["var(--color-fill-hover)", "var(--color-background-card)"] };
+  for (const [i, part] of parts.entries()) glideGround(stage, cards[i], part, { ms, curve: name, cornerMs, look, cut: parts.length < 2 ? undefined : i ? "left" : "right" });
+  const words = from.querySelector<HTMLElement>("strong")!;
+  title.animate(wordsFrom(wordsAt(stage, words), wordsAt(stage, title)), { duration: ms, easing: curve(name) });
+  words.style.color = "transparent";
+  from.style.background = "none";
+}
+
+/** The cards of a screen that leaves become the row or the card of the list again. `gone`: a row has no ground of its own, so it goes then. */
+export function closeScreen(stage: HTMLElement, to: HTMLElement, cards: ArrayLike<HTMLElement>, { ms, curve: name, left }: ScreenWay, gone?: { waitMs: number; ms: number }) {
+  const round = "var(--size-radius-lg)";
+  const parts = partsOf(seenIn(stage, to), cards.length, left);
+  for (const [i, part] of parts.entries()) {
+    const ground = document.createElement("span");
+    ground.className = "moving-ground";
+    const way = { duration: ms, easing: curve(name), fill: "forwards" } as const;
+    const gliding = ground.animate([box(seenIn(stage, cards[i])), box(part)], way);
+    if (parts.length > 1) ground.animate({ borderRadius: [round, i ? `0 ${round} ${round} 0` : `${round} 0 0 ${round}`] }, way);
+    lay(stage, ground)(gone ? ground.animate({ opacity: [1, 0] }, { duration: gone.ms, delay: gone.waitMs, easing: EASE, fill: "forwards" }) : gliding);
+    cards[i].style.background = "none";
+  }
+  if (!gone) to.animate({ backgroundColor: ["transparent", "transparent"] }, ms);
 }
 
 interface CutWay extends Way {

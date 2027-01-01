@@ -1,6 +1,9 @@
 import type { ReactElement, ReactNode, Ref } from "react";
+import { PIN } from "../assets/theme/island.ts";
 import { Icon, type IconName } from "./Icon.tsx";
+import { useQuiet } from "./quiet.ts";
 import type { Tone } from "./tone.ts";
+import { useComes } from "./useComes.ts";
 
 interface Props {
   /** What `useCardMoves` knows the row by. */
@@ -26,6 +29,7 @@ interface Props {
 
 /** One row of a list, 44 px high (`List Row` in Figma). */
 export function ListRow({ id, icon, tone, title, pinned, tag, tagRef, detail, state, onClick, children }: Props) {
+  const pin = useComes<HTMLSpanElement>(PIN, useQuiet());
   return (
     <li className="row" data-key={id} data-state={state}>
       <span className="tile" data-tone={tone}>
@@ -34,7 +38,11 @@ export function ListRow({ id, icon, tone, title, pinned, tag, tagRef, detail, st
       <span className="words">
         <strong>
           {title}
-          {pinned && <Icon name="pin" />}
+          {pinned && (
+            <span ref={pin}>
+              <Icon name="pin" />
+            </span>
+          )}
           {tag && <span className="tag" ref={tagRef}>{tag}</span>}
         </strong>
         <span>{detail}</span>

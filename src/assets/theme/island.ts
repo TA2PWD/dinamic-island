@@ -301,6 +301,18 @@ export const WEATHER = {
 /** A line that gives way to another in its place (`Words`). */
 export const LINE = { ms: 220, waitMs: 80, outMs: 140, from: { opacity: 0 } } as const;
 
+/** The icon of a tile that becomes another one (`Mark`), whose last line grows as in `line`. `endedMs`: how long a tick or a cross says that something ended. */
+export const MARK = { look: { ms: 280, outMs: 280, from: { opacity: 0 } }, line: { ms: 320, fadeMs: 120, waitMs: 100, small: "0.4" }, endedMs: 1300 } as const;
+
+/** The icon in a button that becomes another one (`Face`). */
+export const FACE = { ms: 280, fadeMs: 120, waitMs: 60, outMs: 120, from: { opacity: 0, scale: "0.6" }, curve: "--motion-spring" } as const;
+
+/** The rows of a list taking new places (`RowList`). A new one comes after `waitMs` when others make room for it, or from `above` and pushes them down. */
+export const ROWS = { ms: 380, curve: "--motion-spring", outMs: 140, waitMs: 100, above: "0px -46px" } as const;
+
+/** The pin of a row (`ListRow`), which pushes the tag beside it away. */
+export const PIN = { ms: 320, fadeMs: 120, waitMs: 100, outMs: 140, from: { opacity: 0, scale: "0.4", marginInlineEnd: "-20px" }, curve: "--motion-spring" } as const;
+
 /**
  * The System tab. `ground`: behind General, Apps or Disk. `all`: the button that comes with Apps. `digits`: those of a load, and of the
  * amount that is to be deleted. `words`: a line that says something else. `part`: how each part of a screen comes, and `outMs` how the
@@ -329,9 +341,7 @@ export const SYSTEM = {
 
 /**
  * The GitHub tab. `ground`: behind the chosen list. `there`: the plus of Issues and the number of what waits. `digits`: that number,
- * the time of what runs and how far a repo was cloned. `rows`: those of a list, where a new one comes after `rowWaitMs` when others make
- * room for it, and a new run from `newRow`. `look`: the icon of a tile that becomes another one, whose last line grows as in `mark`.
- * `face`: the icon in a button. `part`: how each part of a screen comes, and `outMs` how what was there before goes. `grow`: the row
+ * the time of what runs and how far a repo was cloned. `part`: how each part of a screen comes, and `outMs` how what was there before goes. `grow`: the row
  * that becomes the large card, and the card of a repo that becomes its screen, which is cut in two at `left` of its width; the other
  * parts come after `waitMs`, and on the way back after `backMs`. `split`: the card that waited becoming what was read. `log`: the
  * lines of a log that can be seen. `fill`: how far a repo was cloned, once it is. `undoMs`: how long closing an issue can be undone, as UNDO in
@@ -344,12 +354,6 @@ export const GITHUB = {
   there: { ms: 220, outMs: 140, from: { opacity: 0 } },
   digits: { ms: 300 },
   words: LINE,
-  rows: { ms: 380, curve: "--motion-spring", outMs: 140 },
-  rowWaitMs: 100,
-  newRow: "0px -46px",
-  look: { ms: 280, outMs: 280, from: { opacity: 0 } },
-  mark: { ms: 320, fadeMs: 120, waitMs: 100, small: "0.4" },
-  face: { ms: 280, fadeMs: 120, waitMs: 60, outMs: 120, from: { opacity: 0, scale: "0.6" }, curve: "--motion-spring" },
   part: { ms: 300, fadeMs: 220 },
   grow: { ms: 380, waitMs: 160, nextMs: 40, step: "0px -8px", backMs: 100, cornerMs: 160, left: 0.62 },
   split: { ms: 420, cornerMs: 160, waitMs: 160, nextMs: 45, goneWaitMs: 200, goneMs: 300 },
@@ -362,6 +366,39 @@ export const GITHUB = {
   committedMs: 700,
   letters: { ms: 300, fadeMs: 220, waitMs: 120, nextMs: 45, from: "0px 12px" },
   pointMs: 60,
+} as const;
+
+/**
+ * The Claude Code tab. `ground`: behind the chosen list, project or place. `there`: the plus of Sessions. `digits`: how much is used.
+ * `part`: how each part of a screen comes, and `outMs` how what was there before goes. `grow`: a row, or the plus, that becomes its own
+ * screen, which is cut in two at `left` of its width; the other parts come after `waitMs`, and on the way back after `backMs`, when the
+ * ground of the row goes as in `gone`. `ask`: a row that becomes the card of a request: its words come after `wordsMs`, the command after
+ * `waitMs` and its buttons from `small` after `buttonsMs`; and back, with its words after `backMs`. `answeredMs`: how long that card says what was answered,
+ * and `markedMs` how long the row does so after the press. `split`: what was added to the settings becoming the sessions. `first`: the card that said there are none
+ * becoming the first row. `fill`: a bar, each after the one before it. `lines`: what a command wrote. `tools`: from where the last tool
+ * comes. `width`: a button whose words change. `undoMs`: how long deleting can be undone, as UNDO in src-tauri/src/claude.rs. `addedMs`,
+ * `startedMs`, `copiedMs`: how long a button says that it is done.
+ */
+export const CLAUDE = {
+  outMs: 140,
+  ground: { ms: 220, curve: "--motion-claude-curve" },
+  there: { ms: 220, outMs: 140, from: { opacity: 0 } },
+  digits: { ms: 300 },
+  part: { ms: 300, fadeMs: 220 },
+  grow: { ms: 380, cornerMs: 160, waitMs: 160, nextMs: 40, step: "0px -8px", backMs: 100, left: 0.48, gone: { waitMs: 280, ms: 200 } },
+  ask: { ms: 380, wordsMs: 100, waitMs: 160, buttonsMs: 200, buttonMs: 280, buttonFadeMs: 120, nextMs: 40, small: "0.6", backMs: 80, goneWaitMs: 100, goneMs: 280 },
+  answeredMs: 700,
+  markedMs: 1800,
+  split: { ms: 420, cornerMs: 160, waitMs: 160, nextMs: 60, goneWaitMs: 260, goneMs: 300 },
+  first: { ms: 380, cornerMs: 160, waitMs: 180, nextMs: 50, goneWaitMs: 200, goneMs: 300 },
+  fill: { ms: 600, waitMs: 100, nextMs: 60 },
+  lines: { ms: 300, waitMs: 100, nextMs: 30 },
+  tools: { slide: "0px -32px", glide: { ms: 380, curve: "--motion-spring", outMs: 140 } },
+  width: { ms: 300, curve: "--motion-claude-curve" },
+  undoMs: 5000,
+  addedMs: 1500,
+  startedMs: 400,
+  copiedMs: 900,
 } as const;
 
 /** A number running to another (`Countdown`). */

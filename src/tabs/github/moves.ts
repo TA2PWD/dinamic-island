@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, type RefObject } from "react";
 import { GITHUB } from "../../assets/theme/island.ts";
 import { curve, isStill } from "../../ui/motion.ts";
-import { box, comeIn, cutIntoRows, flyName, glideGround, lay, leave, seenIn, shownIn, spotIn, wordsAt, wordsFrom, type Said, type Spot } from "../../ui/moves.ts";
+import { closeScreen, comeIn, cutIntoRows, flyName, glideGround, leave, openScreen, shownIn, spotIn, wordsAt, wordsFrom, type Said, type Spot } from "../../ui/moves.ts";
 
 const NAME = "--motion-github-curve";
 
@@ -21,31 +21,14 @@ export const come = (parts: Iterable<Element>, waitMs: number, nextMs = 0, from?
 
 const cardOf = (screen: Element, path: string) => [...screen.querySelectorAll<HTMLElement>(".repo")].find((card) => card.dataset.path === path);
 
-/** The two parts of the card of a repo that become the two cards of its screen, side by side. */
-function partsOf(card: Spot): [Spot, Spot] {
-  const width = card.width * GITHUB.grow.left;
-  return [
-    { ...card, width },
-    { ...card, left: card.left + width, width: card.width - width },
-  ];
-}
-
 /** The name goes to the place of the title, and the card becomes the two of the screen. */
 function openRepo(stage: HTMLElement, path: string, old: HTMLElement, next: HTMLElement) {
   const card = cardOf(old, path);
   const title = next.querySelector<HTMLElement>("h2");
   const halves = next.querySelectorAll<HTMLElement>(".local > .card");
   if (!card || !title || halves.length !== 2) return;
-  const { ms, cornerMs, waitMs, nextMs, step } = GITHUB.grow;
-  const parts = partsOf(seenIn(stage, card));
-  // The copy knows nothing of the pointer that was on the card.
-  card.dataset.over = "";
-  const look = { backgroundColor: ["var(--color-fill-hover)", "var(--color-background-card)"] };
-  for (const [i, half] of halves.entries()) glideGround(stage, half, parts[i], { ms, curve: NAME, cornerMs, look, cut: i ? "left" : "right" });
-  const name = card.querySelector<HTMLElement>("strong")!;
-  title.animate(wordsFrom(wordsAt(stage, name), wordsAt(stage, title)), { duration: ms, easing: curve(NAME) });
-  name.style.color = "transparent";
-  card.style.background = "none";
+  const { waitMs, nextMs, step } = GITHUB.grow;
+  openScreen(stage, card, halves, title, { ...GITHUB.grow, curve: NAME });
   come(next.querySelectorAll(":scope > header > :not(h2, [inert])"), waitMs);
   for (const lines of [".changes > *", ".commands > :not(ul)"]) come(next.querySelectorAll(lines), waitMs, nextMs, step);
 }
@@ -57,16 +40,7 @@ function closeRepo(stage: HTMLElement, path: string, old: HTMLElement, next: HTM
   if (!card || !title || halves.length !== 2) return;
   const { ms, backMs } = GITHUB.grow;
   card.scrollIntoView({ block: "nearest" });
-  const round = "var(--size-radius-lg)";
-  for (const [i, part] of partsOf(seenIn(stage, card)).entries()) {
-    const ground = document.createElement("span");
-    ground.className = "moving-ground";
-    const corners = [round, i ? `0 ${round} ${round} 0` : `${round} 0 0 ${round}`];
-    lay(stage, ground)(ground.animate([box(seenIn(stage, halves[i])), box(part)], { duration: ms, easing: curve(NAME), fill: "forwards" }));
-    ground.animate({ borderRadius: corners }, { duration: ms, easing: curve(NAME), fill: "forwards" });
-    halves[i].style.background = "none";
-  }
-  card.animate({ backgroundColor: ["transparent", "transparent"] }, ms);
+  closeScreen(stage, card, halves, { ...GITHUB.grow, curve: NAME });
   flyName(stage, card.querySelector<HTMLElement>("strong")!, wordsAt(stage, title), { ms, curve: NAME });
   title.style.visibility = "hidden";
   const others = [...card.parentElement!.children].filter((other) => other !== card);

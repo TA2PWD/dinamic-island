@@ -1,4 +1,10 @@
 /* What Claude Code asks for permission to do, how much of it is used, and how it is set up. */
+.claude-stage {
+  position: relative;
+  height: 100%;
+  isolation: isolate;
+}
+
 .claude-tab {
   height: 100%;
 }
@@ -9,8 +15,53 @@
   display: flex;
   height: 100%;
   flex-direction: column;
-
   gap: var(--size-space-sm);
+
+  &.leaving {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  /* A copy on its way out has come already. */
+  &[inert] *,
+  [inert] * {
+    animation: none !important;
+  }
+
+  .views {
+    min-height: 0;
+    flex: 1;
+  }
+
+  .view {
+    display: flex;
+    min-height: 0;
+    flex-direction: column;
+  }
+
+  .digits {
+    display: inline-block;
+    font: inherit;
+  }
+
+  /* What is chosen of the chips. */
+  .ground {
+    position: absolute;
+    top: 0;
+    left: 0;
+    border-radius: var(--size-radius-full);
+    background: var(--color-fill-selected);
+    pointer-events: none;
+
+    ~ .button {
+      position: relative;
+
+      &[aria-pressed="true"] {
+        background-color: transparent;
+      }
+    }
+  }
 
   ul {
     display: grid;
@@ -40,8 +91,6 @@
   }
 
   .row {
-    border-radius: var(--size-radius-md);
-
     /* Long names end before what stands at the right. */
     .words {
       min-width: 0;
@@ -49,55 +98,42 @@
     }
 
     .words > span {
+      position: relative;
       overflow: hidden;
       color: var(--color-text-secondary);
       text-overflow: ellipsis;
     }
 
-    .meta {
-      flex: none;
-      color: var(--color-text-secondary);
-      font: var(--text-caption-medium);
-    }
-
-    /* Over the time while the pointer or the focus is on the row. */
-    .actions {
-      z-index: 1;
-      display: none;
-      flex: none;
-      gap: var(--size-space-sm);
-      margin-inline-end: calc(-1 * var(--size-space-xs));
-
-      .icon-button {
-        background-color: var(--color-fill-selected);
-      }
-    }
-
-    &:has(.actions):is(:hover, :focus-within) {
-      background: var(--color-fill-hover);
-
-      .actions {
-        display: flex;
-      }
-
-      .meta {
-        display: none;
-      }
-    }
-
-    .press:hover {
-      background: none;
+    /* Something around its `Words` is positioned. */
+    .meta:not(:hover > .meta) {
+      position: relative;
     }
   }
 
   .request {
+    position: relative;
     display: grid;
     gap: var(--size-space-sm);
     margin-bottom: var(--size-space-xs);
-    padding: var(--size-claude-inset) var(--size-claude-inset-side);
-    border: var(--size-claude-line) solid var(--tone-soft);
+    padding: calc(var(--size-claude-inset) + var(--size-claude-line)) calc(var(--size-claude-inset-side) + var(--size-claude-line));
     border-radius: var(--size-radius-lg);
-    background: var(--color-background-card);
+    isolation: isolate;
+
+    /* Its ground and its frame, which change their height on their own. */
+    &::before {
+      position: absolute;
+      z-index: -1;
+      border: var(--size-claude-line) solid var(--tone-soft);
+      border-radius: inherit;
+      background: var(--color-background-card);
+      content: "";
+      inset: 0;
+    }
+
+    /* Something else takes them over. */
+    &[data-gone]::before {
+      content: none;
+    }
 
     > header {
       position: relative;
@@ -116,10 +152,42 @@
     }
   }
 
+  /* What is left of a card that becomes a row. */
+  .request-ground {
+    position: absolute;
+    z-index: -1;
+    border: var(--size-claude-line) solid var(--color-status-warning-soft);
+    border-radius: var(--size-radius-lg);
+    background: var(--color-background-card);
+    inset: 0 0 auto;
+  }
+
+  .row:has(> .request-ground) {
+    isolation: isolate;
+  }
+
   .answers {
     display: flex;
     flex: none;
     gap: var(--size-space-sm);
+  }
+
+  /* Once it is answered: the other button goes at once, then the one that was pressed, and at last what was asked. */
+  [data-answered] {
+    .answers > .button {
+      opacity: 0;
+      transition: opacity var(--motion-claude-other-out);
+    }
+
+    &[data-answered="allow"] .answers > [data-primary],
+    &[data-answered="deny"] .answers > :not([data-primary]) {
+      transition: opacity var(--motion-claude-pressed-out);
+    }
+  }
+
+  .request[data-answered] > :is(.asked, small) {
+    opacity: 0;
+    transition: opacity var(--motion-claude-asked-out);
   }
 
   .tag {
@@ -156,6 +224,7 @@
   }
 
   h2 + small {
+    position: relative;
     overflow: hidden;
     min-width: 0;
     flex: 1;
@@ -184,6 +253,7 @@
     grid-template-columns: var(--size-claude-names) minmax(0, 1fr);
 
     dd {
+      position: relative;
       overflow: hidden;
       font: var(--text-label-medium);
       text-overflow: ellipsis;
@@ -193,6 +263,17 @@
         color: var(--tone);
       }
     }
+  }
+
+  /* Two cards side by side, or the one that they become. */
+  .joined {
+    position: relative;
+    display: grid;
+    min-height: 0;
+    flex: 1;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    isolation: isolate;
   }
 
   .halves {
@@ -211,10 +292,26 @@
     }
   }
 
+  /* A new tool comes from under the heading. */
+  .tool-list {
+    position: relative;
+    overflow: hidden;
+    min-width: 0;
+  }
+
   .tools {
     display: grid;
     gap: var(--size-claude-fact-gap);
     padding-top: var(--size-space-xs);
+
+    &.gone {
+      position: absolute;
+      inset: 0;
+
+      > div {
+        width: 100%;
+      }
+    }
 
     > div {
       display: grid;
@@ -261,6 +358,14 @@
       max-height: none;
       user-select: text;
     }
+
+    .line {
+      display: block;
+
+      &:empty::before {
+        content: " ";
+      }
+    }
   }
 
   .card.request-detail {
@@ -268,8 +373,17 @@
     min-height: 0;
     grid-template-rows: auto minmax(0, 1fr) auto;
 
-    > header > .icon {
-      color: var(--tone);
+    /* Its tile has a ground only once it is answered, and takes no more room than its icon. */
+    > header > .tile {
+      margin: calc((var(--size-claude-icon) - var(--size-icon-tile-size)) / 2);
+    }
+
+    &:not([data-answered]) > header > .tile {
+      background-color: transparent;
+    }
+
+    .name {
+      display: inline-block;
     }
 
     /* The text takes what the other rows leave, and scrolls in it: the buttons are always in view. */
@@ -380,6 +494,7 @@
   }
 
   .chips {
+    position: relative;
     display: flex;
     flex: 1;
     gap: var(--size-space-sm);
@@ -447,11 +562,29 @@
       height: 100%;
       border-radius: inherit;
       background: var(--tone);
+      transition: width var(--motion-claude-bar), background-color var(--motion-claude-colour);
     }
+  }
+
+  .add {
+    position: relative;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+
+  .note {
+    position: relative;
+    transition: color var(--motion-claude-colour);
   }
 
   .notice {
     color: var(--color-status-warning);
+  }
+
+  /* The lines that were added turn green, one after the other. */
+  .card[data-added] code {
+    color: var(--color-status-success);
+    transition: color var(--motion-claude-added) calc(var(--motion-claude-added-wait) + var(--at) * var(--motion-claude-added-next));
   }
 
   .empty {
@@ -494,8 +627,9 @@
     flex: none;
     place-items: center;
     border-radius: var(--size-radius-sm);
-    background: var(--tone-soft);
+    background-color: var(--tone-soft);
     color: var(--tone);
+    transition: background-color var(--motion-claude-colour), color var(--motion-claude-colour);
   }
 
   .words {

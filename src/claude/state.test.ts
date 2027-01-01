@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { lineOf, projectsOf, reachedOf, shortFolder, toneOf, usedOf, type Item, type Past, type Session } from "./state.ts";
+import { addedTo, lineOf, projectsOf, reachedOf, shortFolder, toneOf, usedOf, type Item, type Past, type Session } from "./state.ts";
 import { agoText, doingText, itemText, sinceText } from "./text.ts";
 import { setLanguage } from "../i18n/index.ts";
 
@@ -85,4 +85,14 @@ test("with both limits reached, the later one counts", () => {
   assert.deepEqual(reachedOf({ five_hour: full(9), seven_day: full(90) }, 0), { resets: 90 });
   assert.deepEqual(reachedOf({ five_hour: full(9), seven_day: full(90) }, 9_000), { resets: 90 });
   assert.equal(reachedOf({ five_hour: full(9), seven_day: null }, 9_000), null);
+});
+
+test("what is new at the start of a list that keeps only the newest", () => {
+  assert.equal(addedTo([], []), 0);
+  assert.equal(addedTo([], ["a", "b"]), 2);
+  assert.equal(addedTo(["c", "b", "a"], ["c", "b", "a"]), 0);
+  assert.equal(addedTo(["c", "b", "a"], ["d", "c", "b"]), 1);
+  assert.equal(addedTo(["c", "b", "a"], ["d", "c", "b", "a"]), 1);
+  assert.equal(addedTo(["b", "a"], ["b", "b", "a"]), 1);
+  assert.equal(addedTo(["c", "b", "a"], ["f", "e", "d"]), 3);
 });

@@ -8,17 +8,17 @@ import { useNow } from "../../island/useNow.ts";
 import { Button } from "../../ui/Button.tsx";
 import { Icon, type IconName } from "../../ui/Icon.tsx";
 import { ListRow } from "../../ui/ListRow.tsx";
+import { Mark } from "../../ui/Mark.tsx";
 import { isStill } from "../../ui/motion.ts";
 import { shownIn } from "../../ui/moves.ts";
 import { useQuiet } from "../../ui/quiet.ts";
+import { RowList } from "../../ui/RowList.tsx";
 import type { Tone } from "../../ui/tone.ts";
 import { useComes } from "../../ui/useComes.ts";
 import { Words } from "../../ui/Words.tsx";
 import { Back } from "./Back.tsx";
 import { Counted } from "./Counted.tsx";
 import { Empty } from "./Empty.tsx";
-import { List } from "./List.tsx";
-import { Mark } from "./Mark.tsx";
 import { come } from "./moves.ts";
 
 const LOOKS: Record<RunState, { icon: IconName; tone: Tone }> = {
@@ -65,7 +65,7 @@ export function Runs({ onOpen }: { onOpen: (repo: string, run: number) => void }
   if (no_runs && !runs.length) return <Empty icon="lock" tone="warning" title={t("github.runs.refused")} detail={t("github.runs.refusedDetail")} />;
   if (!runs.length) return <Empty icon="running" title={t("github.runs.empty")} detail={t("github.runs.emptyDetail")} />;
   return (
-    <List name="runs" from={GITHUB.newRow}>
+    <RowList name="runs" fromAbove>
       {runs.map((run) => {
         const isBroken = run.state === "broken";
         const isOver = run.state !== "running";
@@ -96,7 +96,7 @@ export function Runs({ onOpen }: { onOpen: (repo: string, run: number) => void }
           </ListRow>
         );
       })}
-    </List>
+    </RowList>
   );
 }
 

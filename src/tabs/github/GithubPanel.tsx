@@ -10,8 +10,10 @@ import { Button, IconButton } from "../../ui/Button.tsx";
 import { Digits } from "../../ui/Digits.tsx";
 import { Ground } from "../../ui/Ground.tsx";
 import { Icon } from "../../ui/Icon.tsx";
+import { NotePlace } from "../../ui/NotePlace.tsx";
 import { Quiet } from "../../ui/quiet.ts";
 import { Swap } from "../../ui/Swap.tsx";
+import { Undo } from "../../ui/Undo.tsx";
 import { useComes } from "../../ui/useComes.ts";
 import { useJustShown } from "../../ui/useJustShown.ts";
 import { Account } from "./Account.tsx";
@@ -24,13 +26,12 @@ import { Comment, Issues, NewIssue, type Thread } from "./Issues.tsx";
 import { LocalRepo, troubleText, type Trouble } from "./LocalRepo.tsx";
 import { LocalRepos } from "./LocalRepos.tsx";
 import { AT_ONCE, useGithubMoves, type Way } from "./moves.ts";
-import { Note, NotePlace } from "./Note.tsx";
+import { Note } from "./Note.tsx";
 import { Merge, Pulls } from "./Pulls.tsx";
 import { Repos } from "./Repos.tsx";
 import { BrokenRun, Runs } from "./Runs.tsx";
 import { Connecting, PasteToken, SignIn } from "./SignIn.tsx";
 import { Todo } from "./Todo.tsx";
-import { Undo } from "./Undo.tsx";
 
 const VIEWS = ["todo", "actions", "issues", "pulls", "repos"] as const;
 type View = (typeof VIEWS)[number];
@@ -87,7 +88,7 @@ function Head({ view, waits, login, closing, closedAt, onView, onAdd, onFolders,
       {closing ? (
         <div key="closed" className="closed-issue" ref={row}>
           <strong>{t("github.issues.closed")}</strong>
-          <Undo closedAt={closedAt} />
+          <Undo label={t("github.undo")} since={closedAt} ms={GITHUB.undoMs} onUndo={() => act({ do: "undo" })} />
         </div>
       ) : (
         <div key="chips" className="chips" ref={row}>

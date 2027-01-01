@@ -14,8 +14,8 @@ are done; see [performance.md](performance.md) and [language.md](../systems/lang
   [not drawn](../tabs/github.md#not-in-figma).
 - [ ] System: use what is not tried yet ([list](../tabs/system.md#to-try)), and draw what is [not in Figma](../tabs/system.md#not-in-figma).
 - [ ] The motion of the built tabs, gone over one by one with the user: what is only in the code is drawn in Figma, what is only in Figma is written, and what
-  is in neither is talked over first. Home, Music, Calendar, Timer, Notes, Clipboard, Shelf, Weather, System, GitHub, Sound, Search and Tools are done. Left:
-  Claude Code, and changing tabs in the open island.
+  is in neither is talked over first. Home, Music, Calendar, Timer, Notes, Clipboard, Shelf, Weather, System, Claude Code, GitHub, Sound, Search and Tools are done. Left:
+  changing tabs in the open island.
 - [ ] Home: its sizes as variables in Figma.
 - [ ] Calendar: when the website is up, apply to Google for one shared project
   ([decision 061](decisions.md#061-one-google-project-for-everybody-is-applied-for)). Draw the steps to a Google project in Figma, and add its sizes as variables. See [calendar.md](../tabs/calendar.md#known-gaps).

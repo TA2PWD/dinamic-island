@@ -872,6 +872,8 @@
       "title": "Setup",
       "add": "Add",
       "renew": "Renew",
+      "added": "Added",
+      "renewed": "Renewed",
       "adds": "The island will add these to ~/.claude/settings.json",
       "old": "The island has moved or is newer. Its entries are renewed.",
       "backup": "The file is backed up first. Your own hooks and status line stay. You can undo it in the settings.",

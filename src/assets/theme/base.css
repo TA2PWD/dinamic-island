@@ -33,6 +33,9 @@
   --size-switch-height: 20px;
   --size-switch-knob: 14px;
   --size-switch-inset: 3px;
+  --size-icon-arc: 1.4px;
+  --size-icon-arc-inset: -3px;
+  --size-icon-flow: 6px;
 
   /* The menu of the tray icon. The width, the height, the gap, the shadow and the room for the blur are also in src-tauri/src/geometry.rs. */
   --size-menu-width: 288px;
@@ -192,6 +195,7 @@
   --size-claude-percent: 24px;
   /* Half a line too many: a longer text is seen to go on. */
   --size-claude-asked: 99px;
+  --size-claude-icon: 16px;
   --size-claude-tile: 51px;
   --size-claude-tile-icon: 26px;
   --size-claude-tile-gap: 9px;
@@ -234,9 +238,6 @@
   --size-github-stands-gap: 6px;
   --size-github-ticked: 30px;
   --size-github-branch: 39px;
-  --size-github-arc: 1.4px;
-  --size-github-arc-inset: -3px;
-  --size-github-flow: 6px;
 
   /* The Shelf tab: its cards and the places to drop on. */
   --size-shelf-inset: 9px;

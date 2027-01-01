@@ -7,16 +7,17 @@ import { isBehind, isGoing, runOf, type Ask, type Change, type Failed, type Loca
 import { act, askRepo, useDetail, useFetch, useRepos } from "../../repos/store.ts";
 import { endText, lineText, scriptText, standsText, whyText } from "../../repos/text.ts";
 import { Button, IconButton } from "../../ui/Button.tsx";
+import { DoingButton, Face, type Doing } from "../../ui/Doing.tsx";
 import { isStill } from "../../ui/motion.ts";
+import { NotePlace } from "../../ui/NotePlace.tsx";
 import { useQuiet } from "../../ui/quiet.ts";
 import { useComes } from "../../ui/useComes.ts";
 import { useWidth } from "../../ui/useWidth.ts";
 import { Words } from "../../ui/Words.tsx";
 import { Back } from "./Back.tsx";
 import { Counted } from "./Counted.tsx";
-import { DoingButton, Face, type Doing } from "./Doing.tsx";
 import { come } from "./moves.ts";
-import { Note, NotePlace } from "./Note.tsx";
+import { Note } from "./Note.tsx";
 
 const MINUTE = 60_000;
 

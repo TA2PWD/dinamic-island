@@ -6,12 +6,12 @@ import { t, useLanguage } from "../../i18n/index.ts";
 import { useNow } from "../../island/useNow.ts";
 import { Button } from "../../ui/Button.tsx";
 import { ListRow } from "../../ui/ListRow.tsx";
+import { Mark } from "../../ui/Mark.tsx";
+import { RowList } from "../../ui/RowList.tsx";
 import { SwitchRow } from "../../ui/Switch.tsx";
 import { Words } from "../../ui/Words.tsx";
 import { Back } from "./Back.tsx";
 import { Empty } from "./Empty.tsx";
-import { List } from "./List.tsx";
-import { Mark } from "./Mark.tsx";
 
 /** The open pull requests, the user's own or everyone's, then the user's own that were merged lately. */
 export function Pulls({ onMerge }: { onMerge: (pull: Pull) => void }) {
@@ -20,7 +20,7 @@ export function Pulls({ onMerge }: { onMerge: (pull: Pull) => void }) {
   const now = useNow().getTime();
   if (!pulls.length) return <Empty icon="pull-request" title={t("github.pulls.empty")} detail={t(all_pulls ? "github.pulls.emptyOthers" : "github.pulls.emptyDetail")} />;
   return (
-    <List name="pulls">
+    <RowList name="pulls">
       {pulls.map((pull) => {
         const open = () => act({ do: "open", address: pageOfPull(pull) });
         return (
@@ -48,7 +48,7 @@ export function Pulls({ onMerge }: { onMerge: (pull: Pull) => void }) {
           </ListRow>
         );
       })}
-    </List>
+    </RowList>
   );
 }
 

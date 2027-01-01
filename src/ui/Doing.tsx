@@ -1,9 +1,9 @@
 import type { ComponentProps } from "react";
-import { GITHUB } from "../../assets/theme/island.ts";
-import { Button } from "../../ui/Button.tsx";
-import { Icon, type IconName } from "../../ui/Icon.tsx";
-import { useQuiet } from "../../ui/quiet.ts";
-import { useComes } from "../../ui/useComes.ts";
+import { FACE } from "../assets/theme/island.ts";
+import { Button } from "./Button.tsx";
+import { Icon, type IconName } from "./Icon.tsx";
+import { useQuiet } from "./quiet.ts";
+import { useComes } from "./useComes.ts";
 
 /** How far something is that was asked for with a button. */
 export type Doing = "idle" | "working" | "done";
@@ -17,12 +17,12 @@ interface FaceProps {
 
 /** The icon in a button that can become another one; once it is done, a tick. */
 export function Face({ name, doing = "idle", way }: FaceProps) {
-  const face = useComes<HTMLSpanElement>(GITHUB.face, useQuiet());
+  const face = useComes<HTMLSpanElement>(FACE, useQuiet());
   const isWorking = doing === "working";
   const turns = isWorking && way === "turn";
   const now = doing === "done" ? "check" : name;
   return (
-    <span className="face" data-flow={isWorking && !turns ? way : undefined}>
+    <span className="icon-face" data-flow={isWorking && !turns ? way : undefined}>
       <span key={turns ? "turns" : now} ref={face}>
         {turns ? <i className="arc" /> : <Icon name={now} />}
       </span>

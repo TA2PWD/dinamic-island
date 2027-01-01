@@ -158,6 +158,14 @@ export function projectsOf(sessions: readonly Session[], past: readonly Past[]):
     .map(({ folder, project }) => ({ folder, project }));
 }
 
+/** How many of `now` were added at its start, when the others are what `before` started with: both keep only the newest. */
+export function addedTo(before: readonly string[], now: readonly string[]): number {
+  const stayed = (by: number) => now.slice(by).every((one, i) => one === before[i]);
+  let by = 0;
+  while (!stayed(by)) by++;
+  return by;
+}
+
 /** Without the user's own folder, as it is often written: "~/Github/ssh-control". */
 export const shortFolder = (folder: string) => folder.replace(/^[a-z]:\\users\\[^\\]+/i, "~").replaceAll("\\", "/");
 
