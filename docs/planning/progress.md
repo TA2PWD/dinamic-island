@@ -5,6 +5,10 @@ What was done, newest first. One heading per date, a short line for each thing d
 
 ## 2027-01-01
 
+- Events that the user already sees are not told: those of the window in front and of the tab on show; going to the window takes back what was told. Resting on a capsule with buttons opens the
+  island too, but not on the buttons. Several of a kind are one capsule. An event can also go only to the missed list
+  ([events.md](../systems/events.md), [068](decisions.md#068-what-the-user-already-sees-is-not-told), [069](decisions.md#069-each-event-shows-goes-to-the-missed-list-or-is-off)).
+  The note and the joined capsule are on the Closed island page in Figma. The pointer was tried in a browser; the windows in front have tests, but were not tried in the installed app yet.
 - The rest of the motion of the Tools tab, chosen by the user, drawn in Figma (nine more scenes with their timings) and written: the list of types, JSON folding into one line, the
   matches of a pattern, the time now, the choices of Generate, saving a QR code ([tools.md](../tabs/tools.md#motion)). Looked at frame by frame in a browser; not tried in the installed
   app yet.

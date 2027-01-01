@@ -191,6 +191,10 @@ Drawn on the Closed island page (`0:1`), but for the question; see [events.md](.
 
 A permission request still shows during quiet hours; see the Settings page.
 
+While "Only tell me when the terminal is in the background" is on, none of them is told while the session's window is in front, but for the limit's. A
+permission request comes as soon as the user leaves that window without an answer; see [events.md](../systems/events.md#the-window-in-front). Several sessions that
+are done, or several commands that stopped, are one capsule.
+
 ## Settings
 
 Inside the tab, the Settings screen has four switches:

@@ -122,8 +122,8 @@ test("what a capsule opens", () => {
 
 test("two runs that broke are two events, and one told again is not", () => {
   const broken = (thing: string): IslandEvent => ({ kind: "github-broken", thing, run: 7, name: "Build", repo: "sirket/api", branch: "main" });
-  const state = ["a", "b", "b"].reduce((state, thing) => receive(state, broken(thing), 0, []), NO_EVENTS);
-  assert.equal(state.waiting.length + (state.current ? 1 : 0), 2);
+  const state = ["a", "b", "b"].reduce((state, thing) => receive(state, broken(thing), 0), NO_EVENTS);
+  assert.equal(state.waiting.length + (state.current ? 1 + state.current.more.length : 0), 2);
 });
 
 test("a run that is going leaves a trace in the notch", () => {

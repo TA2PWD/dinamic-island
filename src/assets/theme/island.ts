@@ -37,6 +37,9 @@ export const START_WIDTH = { notch: 135, capsule: 334 } as const;
 /** How long the pointer may be away before the open island closes. */
 export const CLOSE_DELAY_MS = 350;
 
+/** How long the pointer rests at least on a capsule with buttons before the island opens: it may only be on its way to one. */
+export const PAST_BUTTONS_MS = 400;
+
 const kebab = (name: string) => name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
 
 /** `ISLAND` as CSS variables: `notch.height` is `--size-notch-height: 32px`. */

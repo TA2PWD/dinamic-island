@@ -294,6 +294,8 @@ Drawn on the Closed island page (`0:1`); how they are shown is in [events.md](..
 | PR merged | `github-merged` | The user's pull request is merged | 4 s | Not told when the user merged it from the island |
 
 - During quiet hours none of them shows; they go to the missed list.
+- None is told whose page is in front in the browser; see [events.md](../systems/events.md#the-window-in-front).
+- Several of a kind are one capsule without buttons, which opens their list.
 - A run is first seen when the lists are read, once a minute. One that is over before that is told only by how it ended.
 - What was there when the account was connected or the repo was chosen is not told, nor is anything older than a day.
 

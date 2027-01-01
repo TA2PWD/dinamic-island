@@ -86,6 +86,6 @@ test("a command that broke", () => {
 
 test("two commands that broke are two things", () => {
   const broken = (command: number): IslandEvent => ({ kind: "github-command", command, name: "npm run dev", project: "web", code: 1 });
-  const state = [1, 2, 2].reduce((state, command) => receive(state, broken(command), 0, []), NO_EVENTS);
-  assert.equal(state.waiting.length + (state.current ? 1 : 0), 2);
+  const state = [1, 2, 2].reduce((state, command) => receive(state, broken(command), 0), NO_EVENTS);
+  assert.equal(state.waiting.length + (state.current ? 1 + state.current.more.length : 0), 2);
 });

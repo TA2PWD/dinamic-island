@@ -25,6 +25,8 @@ interface Props {
   missed: Entry[];
   onClearMissed: () => void;
   onEscape: () => void;
+  /** Told of the tab on show; `null` while there is none. Must stay the same. */
+  onView: (tab: string | null) => void;
 }
 
 /** Drawn again only for itself, not whenever the island around it is. */
@@ -42,7 +44,7 @@ const Panel = memo(function Panel({ tab }: { tab: Tab }) {
  * The tab bar and the selected tab. Stays mounted while the island is closed, but is not drawn again for
  * what does not concern it, such as the pointer or a capsule: its props must stay the same then.
  */
-export const OpenIsland = memo(function OpenIsland({ open, keyboard, now, wanted, byShortcut, missed, onClearMissed, onEscape }: Props) {
+export const OpenIsland = memo(function OpenIsland({ open, keyboard, now, wanted, byShortcut, missed, onClearMissed, onEscape, onView }: Props) {
   const id = useId();
   const idOf = useCallback((tabId: string) => `${id}-${tabId}`, [id]);
 
@@ -61,6 +63,8 @@ export const OpenIsland = memo(function OpenIsland({ open, keyboard, now, wanted
     }
   }
   const showMissed = missed.length > 0 && !picked;
+  const viewed = open && !showMissed ? selected : null;
+  useEffect(() => onView(viewed), [viewed, onView]);
 
   // A tab once seen stays mounted, so that a half-written text outlives the island closing.
   const [seen, setSeen] = useState<string[]>([]);

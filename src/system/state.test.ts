@@ -173,11 +173,11 @@ test("their places among the events", () => {
 });
 
 test("two apps that hang are two events, and one that recovers takes its question back", () => {
-  let state = receive(EMPTY, hung, 0, []);
-  state = receive(state, { ...hung, app: "slack", name: "Slack" }, 1, []);
+  let state = receive(EMPTY, hung, 0);
+  state = receive(state, { ...hung, app: "slack", name: "Slack" }, 1);
   assert.equal(state.waiting.length, 1);
-  state = receive(EMPTY, hung, 0, []);
-  state = receive(state, { kind: "app-back", app: "figma", name: "Figma" }, 1, []);
+  state = receive(EMPTY, hung, 0);
+  state = receive(state, { kind: "app-back", app: "figma", name: "Figma" }, 1);
   assert.equal(state.current?.event.kind, "app-back");
   assert.equal(state.waiting.length, 0);
 });

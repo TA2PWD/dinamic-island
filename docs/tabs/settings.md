@@ -164,7 +164,7 @@ Some of these are already in `settings.json`; see [systems/settings.md](../syste
 | On a maximised window | `overMaximised` |
 | Show the date in the notch | `showDate` |
 | Quiet hours, every night | `quiet` |
-| Which events are off | `eventsOff` |
+| Which events are off, and which only go to the missed list | `eventsOff`, `eventsOnlyMissed` |
 | Open the island shortcut | `shortcuts.open` |
 
 ## Actions
@@ -198,9 +198,9 @@ This tab is where the island's settings are changed. It has no separate Settings
 - What "14 / 24 on" counts: there are 24 tiles, and Home and Settings, which are always on, have none.
 - What the × on a hovered tile does: turn the tab off, like clicking it.
 - How folders show in the tab bar, and how they relate to the [Home tab](home.md).
-- Where the Events list takes its groups from, and how a tab adds its events to it; see
-  [tab-framework.md](../systems/tab-framework.md).
-- How a tab's events stay the same value in both places.
+- How a tab's events stay the same value in both places: some tabs have switches of their own, such as "Tell me when the work is done" in Claude Code.
+- The Events list is drawn with a switch of two positions. Each event now has three ways (Show, Only missed, Off); draw the choice. Groups, ways and
+  writing are there already, in `src/events/switches.ts`; see [events.md](../systems/events.md#7-turned-off-events).
 - How shortcuts are registered and checked against other apps, not only against the island's own jobs.
 - How each account is connected (sign-in in the browser, a token), and what "1 more account" for Google
   looks like.

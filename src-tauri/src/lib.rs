@@ -22,6 +22,7 @@ mod github_api;
 mod google;
 mod hook;
 mod hush;
+mod in_front;
 mod index;
 mod keyboard;
 mod losses;
@@ -391,6 +392,15 @@ fn change_shortcut(name: String, keys: String, take: bool, app: AppHandle) -> Re
 fn quiet_while_focusing(on: bool, app: AppHandle) -> Result<(), String> {
     let mut new = app.state::<Island>().settings.lock().unwrap().clone();
     new.quiet.while_focusing = on;
+    let folder = app.path().app_config_dir().map_err(|error| error.to_string())?;
+    settings::save(&folder, &new).map_err(|error| error.to_string())
+}
+
+/// Whether a kind of event shows, in the settings' file; `settings_changed` takes it up.
+#[tauri::command(async)]
+fn turn_event(kind: &str, way: settings::Way, app: AppHandle) -> Result<(), String> {
+    let mut new = app.state::<Island>().settings.lock().unwrap().clone();
+    new.turn_event(kind, way);
     let folder = app.path().app_config_dir().map_err(|error| error.to_string())?;
     settings::save(&folder, &new).map_err(|error| error.to_string())
 }
@@ -967,6 +977,7 @@ pub fn run() {
             trace,
             trace_on,
             tray,
+            turn_event,
             turn_volume,
             use_github_token,
             weather,
@@ -1048,6 +1059,8 @@ pub fn run() {
 
             let (tray_wake, tray_wakes) = mpsc::channel();
             app.manage(tray::Keeper::new(tray_wake));
+            let (told, tells) = mpsc::channel();
+            app.manage(in_front::Keeper::new(told));
             let (menu_wake, menu_wakes) = mpsc::channel();
             app.manage(menu::Keeper::new(menu_wake));
             let icon = tray::show(app.handle())?;
@@ -1122,6 +1135,8 @@ pub fn run() {
             thread::spawn(move || search::keep_index(&indexing));
             let playing = app.clone();
             thread::spawn(move || music::follow(playing, music_wakes));
+            let looking = app.clone();
+            thread::spawn(move || in_front::follow(&looking, &tells));
             let singing = app.clone();
             thread::spawn(move || youtube::follow(singing, youtube_wakes));
             thread::spawn(move || signals::follow(app, news, arriving));

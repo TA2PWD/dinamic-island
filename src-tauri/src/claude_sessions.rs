@@ -131,7 +131,7 @@ pub struct Item {
     /// There is something to show of what it wrote.
     output: bool,
     #[serde(skip)]
-    session: String,
+    pub session: String,
     #[serde(skip)]
     file: Option<PathBuf>,
 }

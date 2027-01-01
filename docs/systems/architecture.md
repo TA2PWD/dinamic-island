@@ -31,6 +31,7 @@ with CSS. Rust does not know the island's shapes; it only knows the boxes the we
 | [`src-tauri/src/keyboard.rs`](../../src-tauri/src/keyboard.rs) | When typing goes to the island | [input.md](input.md) |
 | [`src-tauri/src/shortcuts.rs`](../../src-tauri/src/shortcuts.rs) | Reading shortcuts, telling AltGr from Ctrl+Alt | [input.md](input.md) |
 | [`src-tauri/src/signals.rs`](../../src-tauri/src/signals.rs) | The computer's events | [events.md](events.md) |
+| [`src-tauri/src/in_front.rs`](../../src-tauri/src/in_front.rs) | Which events the user already sees in the window in front | [events.md](events.md#the-window-in-front) |
 | [`src-tauri/src/batteries.rs`](../../src-tauri/src/batteries.rs) | The batteries of the computer and the connected devices | [home.md](../tabs/home.md) |
 | [`src-tauri/src/timers.rs`](../../src-tauri/src/timers.rs) | The timers, the focus session and the stopwatch | [timer.md](../tabs/timer.md) |
 | [`src-tauri/src/hush.rs`](../../src-tauri/src/hush.rs) | When Windows' do-not-disturb is on for a focus round | [timer.md](../tabs/timer.md#windows-notifications) |
@@ -221,6 +222,7 @@ The web side calls Rust through commands; Rust tells the web side through events
 | Web → Rust | `drag_shelved` | Things the pointer carries out of the island; `false` when one is gone | The user drags a card |
 | Web → Rust | `zip_shelved`, `find_shelved`, `missing_shelved` | The number of a new zip; a file copied again; the things whose copies are gone | Make a zip; Find the file; the tab is shown or the things change |
 | Web → Rust | `rest_shortcuts`, `change_shortcut` | Whether the shortcuts rest; a new shortcut, or why it was refused | The screen that changes a shortcut; see [input.md](input.md#the-shortcuts) |
+| Web → Rust | `turn_event` | A kind of event and its way: show, missed or off | For the Settings tab; nothing calls it yet |
 | Web → Rust | `announce` | Nothing | Once, after listening to `island://event` |
 | Web → Rust | `set_regions` | The boxes of the drawn parts that take the pointer | Whenever the boxes change; the first ones also let the window show |
 | Web → Rust | `take_keyboard` | Take or give back the keyboard | A text field is pressed, or Esc |
@@ -248,6 +250,7 @@ The web side calls Rust through commands; Rust tells the web side through events
 | Rust → Web | `island://shortcut` | The name of a tab | That tab's own shortcut is pressed |
 | Rust → Web | `island://batteries` | The batteries | Whenever they change |
 | Rust → Web | `island://event` | One event from the computer, a timer, the weather, the system, the sound, the calendar or the music | When something changes |
+| Rust → Web | `island://seen` | The number of an event (`told`) | The user has gone to the window where it happened |
 
 Events sent before the web side listens are lost. So the web side first listens, then asks:
 `status` returns what is true now, and `announce` makes the signals thread read everything again and tell the

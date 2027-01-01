@@ -12,20 +12,23 @@ import { act as actOnSystem } from "../system/store.ts";
 import { Left, Ring } from "../timers/Live.tsx";
 import { act } from "../timers/store.ts";
 import { Icon } from "../ui/Icon.tsx";
-import type { IslandEvent } from "./catalogue.ts";
-import { describe } from "./describe.ts";
+import { describeCapsule } from "./describe.ts";
+import type { Current } from "./queue.ts";
 
 interface Props {
-  event: IslandEvent;
+  told: Current;
   /** The capsule is on show, not only drawn. */
   seen: boolean;
   /** A button did what it says; the island stays closed. */
   onAnswer: () => void;
+  /** The pointer has come to the buttons, or has left them. */
+  onButtons: (over: boolean) => void;
 }
 
-export const Capsule = memo(function Capsule({ event, seen, onAnswer }: Props) {
+export const Capsule = memo(function Capsule({ told, seen, onAnswer, onButtons }: Props) {
   useLanguage();
-  const { icon, tone, title, detail, whole, buttons } = describe(event, useSettings().hour12);
+  const { event } = told;
+  const { icon, tone, title, detail, whole, buttons } = describeCapsule(told, useSettings().hour12);
   /** Each event has a capsule of its own, which may come under a pointer that was about to press another. */
   const [came] = useState(() => performance.now());
   /** Its medallion is a ring that empties; only of one that was just set is the time left told in large. */
@@ -48,7 +51,7 @@ export const Capsule = memo(function Capsule({ event, seen, onAnswer }: Props) {
         </span>
       )}
       {buttons && (
-        <span className="buttons">
+        <span className="buttons" onPointerEnter={() => onButtons(true)} onPointerLeave={() => onButtons(false)}>
           {buttons.map(({ label, icon, tone: own, act: action, onNotes, onClaude, onGithub, toGithub, onSystem, onSound, later, join }) => (
             <button
               key={label}

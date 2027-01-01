@@ -12,6 +12,7 @@ When they disagree about what the user sees, Figma is right; see [figma.md](../d
 
 - Notice what happens to the computer, and tell only what changed.
 - Show one event at a time, the most important first, without losing the others.
+- Do not tell what the user already sees: in the window in front, or in the tab on show.
 - Keep quiet when the user asked for it, and keep what they missed for later.
 - Leave a lasting fact, such as being offline, visible in the notch.
 
@@ -20,8 +21,10 @@ When they disagree about what the user sees, Figma is right; see [figma.md](../d
 | File | Role |
 |---|---|
 | [`src-tauri/src/signals.rs`](../../src-tauri/src/signals.rs) | Reads the computer's state and turns changes into events (`events`, `follow`) |
-| [`src-tauri/src/win32.rs`](../../src-tauri/src/win32.rs) | `battery`, `follow_power`, `Network`, `lock_keys` |
-| [`src/events/catalogue.ts`](../../src/events/catalogue.ts) | Every kind of event and its rules (`RULES`), `rank`, `isImportant` |
+| [`src-tauri/src/in_front.rs`](../../src-tauri/src/in_front.rs) | What the user looks at: an event of the window in front is not told, and one that was told is taken back |
+| [`src-tauri/src/win32.rs`](../../src-tauri/src/win32.rs) | `battery`, `follow_power`, `Network`, `lock_keys`, `front` |
+| [`src/events/catalogue.ts`](../../src/events/catalogue.ts) | Every kind of event and its rules (`RULES`), `rank`, `isImportant`, and the group each is listed in (`GROUP_OF`) |
+| [`src/events/switches.ts`](../../src/events/switches.ts) | The ways an event can go (`waysOf`, `wayOf`, `turnEvent`), for the Settings tab |
 | [`src/events/queue.ts`](../../src/events/queue.ts) | Which event shows, which waits, which is missed; the notch's trace. Pure |
 | [`src/events/useEvents.ts`](../../src/events/useEvents.ts) | Receives events, runs the queue with the time, keeps the timer |
 | [`src/events/describe.ts`](../../src/events/describe.ts) | Icon, colour and text of each event and trace; the texts are in [`src/i18n/`](../../src/i18n/) |
@@ -153,6 +156,27 @@ Two readings are forgiving on purpose:
 - When Windows gives no answer about the connection, the island counts as online, so nobody is alarmed
   for nothing.
 
+#### The window in front
+
+What happens in the window that typing goes to is not told: the user sees it there. `in_front::Keeper::tell` compares the event
+with that window (`win32::front`) before it sends it:
+
+| Event | It is in front when |
+|---|---|
+| The music's | The player's own app is in front; or its browser is, and the title of the window has the title of the song, so another tab does not count |
+| `github-passed`, `github-broken` | The title of the window has the repo and the commit, as GitHub writes it: `deniz/web@f93b589` |
+| GitHub's others, except `github-command` | The title has the number and the repo: `#12 · deniz/web` |
+| Claude Code's, except the limit's | The window of the session is in front, while "Only tell me when the terminal is in the background" is on |
+
+- **Taken back:** what was told is remembered for 30 minutes. While there is anything, the window in front is compared every 300 ms; once the
+  user is there, `island://seen` takes the event away by its number (`told`): its capsule, its place in the queue, and its row in the missed list.
+- **A permission** goes on waiting, so it is told each time the user leaves the session's window without an answer, and taken back each time they
+  return (`is_away` in `claude.rs`). It sounds only the first time. Opening the island itself does not count as leaving.
+- **Always told:** `microphone-on`, even when the app that uses it is in front, because it is about privacy. The computer's, the timers', the notes',
+  the calendar's and the weather's events happen in no window.
+
+See [decision 068](../planning/decisions.md#068-what-the-user-already-sees-is-not-told).
+
 ### 2. Receiving (web)
 
 `useEvents` listens to `island://event` and feeds each event, with the current time, to the queue in
@@ -207,6 +231,8 @@ Two readings are forgiving on purpose:
 - **Passing** (`music-started`, `music-paused`, `last-minute`): Tells only of now, so while the island is open it is dropped instead of waiting.
 - **Lasting** (`claude-permission`, whose time is `Infinity`): Stays until it is answered. It waits as long as it has to, behind the open or the hidden
   island too, and is never missed.
+- **Asks** (`time-up`, `focus-over`, `note-due`, `event-soon`, `claude-permission`, `claude-asks`): Waits for the user, so it is told even when its tab is on show.
+- **Joined** (`claude-done`, `claude-stopped` and GitHub's): Several of a kind are one capsule; see [Several of a kind](#several-of-a-kind).
 - **Ends:** Arriving removes that kind from the screen and the queue: coming back online takes away a
   waiting `offline` capsule.
 - **Rank:** Lower goes first. Equal ranks go in order of arrival.
@@ -221,8 +247,8 @@ When an event arrives (`receive`):
    something on GitHub, a command or an app, of the same one.
 2. If the island is hidden, or it is quiet hours and the event is not important, the event goes to the
    missed list if it is kept.
-3. If the island is open, the event waits; an instant or a passing one is dropped.
-4. If nothing is on show, it shows. Otherwise it covers the current capsule when it is instant, or when
+3. If the island is open, the event waits; an instant or a passing one is dropped, and so is one whose tab is on show, unless it asks.
+4. If nothing is on show, it shows. If the capsule on show is of the same kind and joined, it tells of both. Otherwise it covers the current capsule when it is instant, or when
    it has a lower rank and the current one is not instant. The covered capsule goes back to the queue,
    unless it was instant. Otherwise the new event waits.
 
@@ -230,9 +256,16 @@ When a capsule's time is up (`tick`), the waiting event with the lowest rank sho
 has waited longer than `MAX_WAIT_MS` goes to the missed list instead.
 
 While the pointer rests on a capsule, its time stops. When the pointer leaves, it stays at least
-`AFTER_HOVER_MS` more (`release`). A press on the capsule opens the island, and so does resting on one without
-buttons; see [island.md](island.md#opening-and-closing). A button that answers the event puts the capsule away at once (`answer`);
+`AFTER_HOVER_MS` more (`release`). A press on the capsule opens the island, and so does resting on it beside
+its buttons; see [island.md](island.md#opening-and-closing). A button that answers the event puts the capsule away at once (`answer`);
 those of a timer, a note and a request of Claude Code leave by themselves once Rust says that they were answered.
+
+#### Several of a kind
+
+Several joined events of one kind are one capsule: "3 runs broke", with the names of their repos or projects. Those that wait come
+together when their turn comes, and one that arrives while the capsule is on show is added and starts its time again. Such a capsule has no
+buttons, because what can be done differs from one to the next; it opens the list they are in. In the queue and in the missed list they stay
+single (`more` in `Current`), so each can be taken back or missed by itself.
 
 When the timers change (`settle`), a timer's event that is no longer so leaves the screen and the queue: its timer was
 answered in the tab, paused or stopped. So does a note's or a request's, once it is answered.
@@ -273,16 +306,28 @@ The trace takes the date's place in the notch; see [island.md](island.md).
 
 ### 6. The missed list
 
-The missed list keeps at most `MAX_MISSED` events, the oldest dropped first. Each time the island opens
+The missed list keeps at most `MAX_MISSED` events, the oldest dropped first. One that comes again replaces the older one. Each time the island opens
 with anything in it, the list shows first, newest on top, with how long ago each came. It stays until the user
 picks a tab, and its Clear button empties it. A click on a row opens the tab its event is about (`tabOf`). The list lives in memory; it is gone when the app quits.
 Its design is the "Kaçırdıkların" scene on the Open island page in Figma (`17:703`).
 
 ### 7. Turned-off events
 
-The `eventsOff` setting lists kinds the user turned off. A turned-off event neither shows nor leaves a
-trace, but what it ends still ends: a turned-off `online` still removes a waiting `offline` capsule and
-the offline trace.
+Every event goes one of three ways, chosen by its kind:
+
+| Way | In `settings.json` | What happens |
+|---|---|---|
+| Show | In neither list | As described above |
+| Only missed | `eventsOnlyMissed` | No capsule; it goes straight to the missed list. Its trace stays. Only for kinds that are kept (`waysOf`) |
+| Off | `eventsOff` | It neither shows nor leaves a trace |
+
+What a turned-off event ends still ends: a turned-off `online` still removes a waiting `offline` capsule and
+the offline trace. The sound of Claude Code is silent for a kind that does not show.
+
+`GROUP_OF` gives every kind its group, under the computer or under its tab, together with the two traces that have no event
+(`claude-running`, `github-running`). The types make sure that none is left out. `turnEvent` writes a choice to the settings file. The screen for it
+comes with the [Settings tab](../tabs/settings.md#events); until then the lists are edited by hand. See
+[decision 069](../planning/decisions.md#069-each-event-shows-goes-to-the-missed-list-or-is-off).
 
 ### 8. Drawing
 
@@ -294,10 +339,10 @@ only says so. Claude Code's, GitHub's and the system's open what they are about 
 
 ## Adding an event
 
-1. In `catalogue.ts`, add the kind to `IslandEvent`, its rules to `RULES`, and its place to `rank` if it
+1. In `catalogue.ts`, add the kind to `IslandEvent`, its rules to `RULES`, its group to `GROUP_OF`, and its place to `rank` if it
    is not the default.
 2. In `describe.ts`, add its icon and text; the text itself goes into every file in `src/i18n/`.
-3. Send it as `island://event` from Rust, with the same name in kebab case.
+3. Send it as `island://event` from Rust, with the same name in kebab case. If it happens in a window, send it with `in_front::Keeper::tell`.
 4. Add tests for its rules in `queue.test.ts`, and for how Rust notices it.
 5. Check the Closed island page in Figma (`0:1`): the event, its duration and its place in the priority row.
 
@@ -326,7 +371,8 @@ only says so. Claude Code's, GitHub's and the system's open what they are about 
 | The music's events | `Event` in `music.rs` | `IslandEvent` in `catalogue.ts` |
 | Claude Code's events | `Event` in `claude.rs` | `IslandEvent` in `catalogue.ts` |
 | GitHub's events | `Event` in `github.rs` | `IslandEvent` in `catalogue.ts` |
-| Turned-off events | `events_off` in `settings.rs` | `eventsOff` in `settings.ts` |
+| Turned-off events | `events_off`, `events_only_missed` in `settings.rs` | `eventsOff`, `eventsOnlyMissed` in `settings.ts` |
+| The way of an event | `Way` in `settings.rs` | `Way` in `switches.ts` |
 
 The low limit (20 %) is in `Battery::alarm` in Rust, and in `src/batteries/state.ts` for the rings of the home page.
 
@@ -334,14 +380,16 @@ The low limit (20 %) is in `Battery::alarm` in Rust, and in `src/batteries/state
 
 - `signals.rs`: at the start only trouble is told; the battery is told at the low and critical limits
   only; plugging in and out; a computer without a battery; the connection and the lock keys; the JSON names.
-- `queue.test.ts`: duration, rank, covering, instant events, replacing, traces, `ends`, the hidden and
+- `in_front.rs`: the title of a page, names that only begin alike, and what is taken back. `music.rs`, `github.rs` and `claude.rs` test their own windows.
+- `switches.test.ts`: every event has a group that exists, and the ways each can go.
+- `queue.test.ts`: several of a kind, what is taken back, the tab on show, only missed, duration, rank, covering, instant events, replacing, traces, `ends`, the hidden and
   quiet modes, waiting while open and being missed, turned-off events, the pointer holding a capsule, an answered capsule, the timers' events and traces, and Claude Code's requests and trace.
 - `src/github/state.test.ts`: GitHub's events, what their capsules open, and its trace.
 - `weather.test.ts`: what the capsules of the weather say.
 - `src/system/state.test.ts`: what the capsules of the system say and open.
 - `src/sound/state.test.ts`: what the capsules of the sound say and open, and what the button of the loud headphones does.
 - `timers.test.ts`: what the capsule of a timer says, and what its buttons do.
-- `describe.test.ts`: which capsules have buttons and so wait for a press.
+- `describe.test.ts`: which capsules have buttons, and what one of several says.
 
 In a plain browser (`npm run dev`), send an event from the console:
 
@@ -353,5 +401,9 @@ dispatchEvent(new CustomEvent("island", { detail: { kind: "offline" } }))
 
 - Only the computer's, the timers', the calendar's, the notes', the shelf's, the weather's, the system's, the sound's, the music's, Claude Code's and GitHub's events exist. Others come with their tabs.
 - The missed list is lost when the app quits.
+- Only the window that typing goes to counts as looked at. A video on a second monitor is told while the user types elsewhere.
+- An app from the Store whose window belongs to another program (`ApplicationFrameHost.exe`) is not known to be in front, so its music is told.
+- In VS Code the whole window counts as the session's: a permission is not told while the window is in front, even if the panel of Claude Code is closed.
+- The sounds of the timers and the notes do not follow `eventsOff`.
 - After a long wait behind the open island, a missed event gets no `missed` capsule when the island
   closes; it shows only in the notch's trace and the missed list.

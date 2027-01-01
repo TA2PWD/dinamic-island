@@ -3,11 +3,12 @@
  *
  * - The highest rank is shown, the rest wait. An event that waits too long goes
  *   to the missed list.
+ * - Several of a kind that is `joined` are one capsule.
  * - An instant event covers the one on show, which comes back afterwards.
  * - A trace is what stays in the notch once the capsule has gone.
  */
 
-import { CRITICAL_BATTERY, RULES, isImportant, isLasting, rank, type Incoming, type IslandEvent, type Kind } from "./catalogue.ts";
+import { CRITICAL_BATTERY, RULES, isImportant, isLasting, rank, tabOf, type Incoming, type IslandEvent, type Kind } from "./catalogue.ts";
 import type { Request } from "../claude/state.ts";
 import type { Run } from "../github/state.ts";
 import type { musicTrace } from "../music/state.ts";
@@ -26,6 +27,23 @@ export interface Entry {
   id: number;
   event: IslandEvent;
   at: number;
+  /** See `Incoming`. */
+  told?: number;
+}
+
+/** The capsule on show. `more`: others of its kind, which it tells of too. */
+export interface Current extends Entry {
+  until: number;
+  more: Entry[];
+}
+
+/** What decides about an event besides the queue itself. */
+export interface Choices {
+  /** The kinds that are turned off, and those that only go to the missed list. */
+  off?: readonly string[];
+  onlyMissed?: readonly string[];
+  /** The tab that the open island shows. */
+  viewed?: string | null;
 }
 
 export type Trace =
@@ -45,7 +63,7 @@ export type Trace =
 
 export interface EventState {
   mode: Mode;
-  current: (Entry & { until: number }) | null;
+  current: Current | null;
   waiting: Entry[];
   missed: Entry[];
   offline: boolean;
@@ -73,11 +91,25 @@ const isKept = (entry: Entry) => RULES[entry.event.kind].kept === true;
 
 function miss(state: EventState, entries: Entry[]): EventState {
   const kept = entries.filter(isKept);
-  return kept.length ? { ...state, missed: [...state.missed, ...kept].slice(-MAX_MISSED) } : state;
+  if (!kept.length) return state;
+  const older = state.missed.filter((e) => !kept.some(({ event }) => same(event, e.event)));
+  return { ...state, missed: [...older, ...kept].slice(-MAX_MISSED) };
 }
 
-function show(state: EventState, entry: Entry, now: number): EventState {
-  return { ...state, current: { ...entry, until: now + RULES[entry.event.kind].seconds * 1000 } };
+/** All that the capsule on show tells of, as they were before it. */
+function entriesOf({ until: _, more, ...entry }: Current): Entry[] {
+  return [entry, ...more];
+}
+
+/** With it, what waits of the same kind, if several are one capsule. */
+function show(state: EventState, entry: Entry, now: number, more: Entry[] = []): EventState {
+  const { joined, seconds } = RULES[entry.event.kind];
+  const joins = (e: Entry) => joined === true && e.event.kind === entry.event.kind;
+  return {
+    ...state,
+    current: { ...entry, more: [...more, ...state.waiting.filter(joins)], until: now + seconds * 1000 },
+    waiting: state.waiting.filter((e) => !joins(e)),
+  };
 }
 
 /** Shows the next waiting event if nothing is on show. */
@@ -91,15 +123,18 @@ function next(state: EventState, now: number): EventState {
   return first ? show(after, first, now) : after;
 }
 
-function without(state: EventState, gone: (event: IslandEvent) => boolean): EventState {
-  return {
-    ...state,
-    current: state.current && gone(state.current.event) ? null : state.current,
-    waiting: state.waiting.filter((e) => !gone(e.event)),
-  };
+function without(state: EventState, gone: (entry: Entry) => boolean): EventState {
+  let { current } = state;
+  if (current) {
+    const all = entriesOf(current);
+    const [first, ...more] = all.filter((e) => !gone(e));
+    if (!first) current = null;
+    else if (more.length + 1 < all.length) current = { ...first, more, until: current.until };
+  }
+  return { ...state, current, waiting: state.waiting.filter((e) => !gone(e)) };
 }
 
-const withoutKind = (state: EventState, kind: Kind) => without(state, (event) => event.kind === kind);
+const withoutKind = (state: EventState, kind: Kind) => without(state, ({ event }) => event.kind === kind);
 
 const thingOf = (event: IslandEvent) => ("thing" in event ? event.thing : "id" in event ? event.id : "key" in event ? event.key : "note" in event ? event.note : "request" in event ? event.request : "session" in event ? event.session : "item" in event ? event.item : "command" in event ? event.command : "app" in event ? event.app : null);
 
@@ -123,7 +158,7 @@ function isStillSo(event: IslandEvent, timers: readonly Timer[], notes: readonly
 /** The timers, the notes or the requests have changed: what is no longer so leaves the screen and the queue. */
 export function settle(state: EventState, timers: readonly Timer[], notes: readonly Note[], requests: readonly Request[], now: number): EventState {
   return next(
-    without(state, (event) => !isStillSo(event, timers, notes, requests)),
+    without(state, ({ event }) => !isStillSo(event, timers, notes, requests)),
     now,
   );
 }
@@ -144,17 +179,22 @@ function withFacts(state: EventState, event: IslandEvent): EventState {
   }
 }
 
-export function receive(before: EventState, event: Incoming, now: number, off: readonly string[]): EventState {
+export function receive(before: EventState, incoming: Incoming, now: number, { off = [], onlyMissed = [], viewed = null }: Choices = {}): EventState {
+  const { told, ...rest } = incoming;
+  const event = rest as IslandEvent | { kind: "battery-level"; percent: number };
   if (event.kind === "battery-level") return before.battery === null ? before : { ...before, battery: event.percent };
-  const { instant, passing, ends } = RULES[event.kind];
+  const { instant, passing, asks, ends } = RULES[event.kind];
   let state = ends ? withoutKind(before, ends) : before;
   // Turning an event off hides its trace as well, but what it ends still ends.
   if (off.includes(event.kind)) return next(ends ? withFacts(state, event) : state, now);
 
-  state = without(withFacts(state, event), (older) => same(older, event));
-  const entry: Entry = { id: state.nextId, event, at: now };
+  state = without(withFacts(state, event), (older) => same(older.event, event));
+  const entry: Entry = { id: state.nextId, event, at: now, ...(told !== undefined && { told }) };
   state = { ...state, nextId: state.nextId + 1 };
 
+  // It is seen there as it happens.
+  if (state.mode === "open" && !asks && viewed !== null && tabOf(event) === viewed) return state;
+  if (onlyMissed.includes(event.kind)) return next(miss(state, [entry]), now);
   // Once the island is back, it is still to be answered.
   if (state.mode === "hidden" && isLasting(event)) return { ...state, waiting: [...state.waiting, entry] };
   if (state.mode === "hidden" || (state.mode === "quiet" && !isImportant(event))) return next(miss(state, [entry]), now);
@@ -162,10 +202,22 @@ export function receive(before: EventState, event: Incoming, now: number, off: r
 
   const { current } = state;
   if (!current) return instant ? show(state, entry, now) : next({ ...state, waiting: [...state.waiting, entry] }, now);
+  if (RULES[event.kind].joined && current.event.kind === event.kind) return show(state, entry, now, entriesOf(current));
   const covers = instant || (!RULES[current.event.kind].instant && rank(event) < rank(current.event));
   if (!covers) return { ...state, waiting: [...state.waiting, entry] };
-  const back = RULES[current.event.kind].instant ? [] : [{ id: current.id, event: current.event, at: current.at }];
+  const back = RULES[current.event.kind].instant ? [] : entriesOf(current);
   return show({ ...state, waiting: [...state.waiting, ...back] }, entry, now);
+}
+
+/** The user has gone to where an event happens, so it is taken back; what was missed is missed no longer. */
+export function takeBack(state: EventState, told: number, now: number): EventState {
+  const is = (e: Entry) => e.told === told;
+  const missed = state.missed.filter((e) => !is(e));
+  const after = { ...without(state, is), missed };
+  if (missed.length === state.missed.length) return next(after, now);
+  // The capsule that says how many were missed.
+  const counted = <E extends Entry>(e: E): E => (e.event.kind === "missed" ? { ...e, event: { kind: "missed", count: missed.length } } : e);
+  return next(missed.length ? { ...after, current: after.current && counted(after.current), waiting: after.waiting.map(counted) } : withoutKind(after, "missed"), now);
 }
 
 /** The time of the capsule on show may be up. */
@@ -190,7 +242,7 @@ export function changeMode(before: EventState, mode: Mode, now: number): EventSt
   if (before.mode === mode) return before;
   const { current } = before;
   // What waits for an answer goes on waiting.
-  const waiting = current && isLasting(current.event) ? [{ id: current.id, event: current.event, at: current.at }, ...before.waiting] : before.waiting;
+  const waiting = current && isLasting(current.event) ? [...entriesOf(current), ...before.waiting] : before.waiting;
   const state: EventState = { ...before, mode };
   switch (mode) {
     case "open":
@@ -210,7 +262,7 @@ export function changeMode(before: EventState, mode: Mode, now: number): EventSt
     case "show": {
       const back = before.mode === "hidden" || before.mode === "quiet";
       if (!back || !state.missed.length) return next(state, now);
-      return receive(state, { kind: "missed", count: state.missed.length }, now, []);
+      return receive(state, { kind: "missed", count: state.missed.length }, now);
     }
   }
 }

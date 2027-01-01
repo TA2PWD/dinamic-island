@@ -25,7 +25,7 @@ the tabs inside the open island are in [tab-framework.md](tab-framework.md).
 | [`src/island/useNow.ts`](../../src/island/useNow.ts) | The time, renewed every minute |
 | [`src/island/clock.ts`](../../src/island/clock.ts) | The time and date as the notch shows them |
 | [`src/assets/styles/island.css`](../../src/assets/styles/island.css) | The island's drawing, shoulders and animations |
-| [`src/assets/theme/island.ts`](../../src/assets/theme/island.ts) | The island's sizes and the close delay; see [theme.md](theme.md) |
+| [`src/assets/theme/island.ts`](../../src/assets/theme/island.ts) | The island's sizes, and how long it waits to close and to open from a capsule with buttons; see [theme.md](theme.md) |
 
 ## How it works
 
@@ -66,15 +66,15 @@ A press on it opens the island at the Sound tab. Resting on it opens nothing, bu
 `useIsland` decides. The island is open when it is not hidden and either:
 
 - **it has the keyboard:** the shortcut, or a press on a text field; see [input.md](input.md), or
-- **the pointer opened it:** the pointer rested on it or on a capsule without buttons, or pressed a capsule.
+- **the pointer opened it:** the pointer rested on it or on a capsule beside its buttons, or pressed a capsule.
 
 The pointer opens and closes it with a timer:
 
 1. While the pointer is on the island, after `openDelayMs` (a setting) the island opens.
 2. When the pointer leaves, after `CLOSE_DELAY_MS` it closes. Coming back before that keeps it open.
-3. A capsule without buttons opens the same way, at the tab its event is about (`tabOf`). Resting on one with
-   buttons (`hasButtons` in `describe.ts`) does not open the island, so that they can be pressed. A press on
-   any capsule opens it at once. A button that answers the event puts the capsule away and keeps the island closed under the
+3. A capsule opens the same way, at the tab its event is about (`tabOf`). One with buttons (`hasButtons` in
+   `describe.ts`) waits at least `PAST_BUTTONS_MS`, because the pointer may be on its way to one; while it is on the
+   buttons, it only holds the capsule (`onButtons` in `useIsland.ts`). A press beside the buttons opens it at once. A button that answers the event puts the capsule away and keeps the island closed under the
    resting pointer (`onAnswer` in `useIsland.ts`).
 
 The keyboard overrides the pointer:

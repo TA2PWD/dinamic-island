@@ -17,8 +17,8 @@ import type { IconName } from "../assets/icons/names.ts";
 import type { Tone } from "../ui/tone.ts";
 import { placeTime } from "../weather/state.ts";
 import { degrees, nameOf as placeOf, speed } from "../weather/text.ts";
-import type { IslandEvent } from "./catalogue.ts";
-import type { Trace } from "./queue.ts";
+import { RULES, type IslandEvent, type Joined } from "./catalogue.ts";
+import type { Current, Trace } from "./queue.ts";
 
 export interface CapsuleButton {
   label: string;
@@ -56,8 +56,23 @@ export interface Description {
   buttons?: CapsuleButton[];
 }
 
-/** Its capsule waits for a press; one without a button opens the island under a resting pointer. */
-export const hasButtons = (event: IslandEvent): boolean => Boolean(describe(event).buttons?.length);
+/** The pointer may be on its way to one of them. */
+export const hasButtons = (told: Pick<Current, "event" | "more">): boolean => Boolean(describeCapsule(told).buttons?.length);
+
+/** What the capsule on show says. */
+export function describeCapsule({ event, more }: Pick<Current, "event" | "more">, hour12 = false): Description {
+  return more.length ? describeSeveral([event, ...more.map((entry) => entry.event)]) : describe(event, hour12);
+}
+
+const isJoined = (kind: IslandEvent["kind"]): kind is Joined => RULES[kind].joined === true;
+
+/** Of one kind. What can be done differs from one to the next, so there are no buttons: the list is in the tab. */
+function describeSeveral(events: IslandEvent[]): Description {
+  const [{ kind }] = events;
+  const { icon, tone, title, detail } = describe(events[0]);
+  const places = events.flatMap((event) => ("repo" in event ? event.repo : "project" in event ? event.project : []));
+  return { icon, tone, title: isJoined(kind) ? t(`several.${kind}`, { count: events.length }) : title, detail: [...new Set(places)].join(", ") || detail };
+}
 
 export function describe(event: IslandEvent, hour12 = false): Description {
   switch (event.kind) {

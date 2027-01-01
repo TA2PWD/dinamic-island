@@ -3,14 +3,17 @@ import { test } from "node:test";
 import type { Note } from "../notes/state.ts";
 import type { Timer } from "../timers/state.ts";
 import { tabOf, type Incoming, type IslandEvent } from "./catalogue.ts";
-import { EMPTY, MAX_WAIT_MS, answer, changeMode, clearMissed, receive, release, settle, tick, traceOf, type EventState } from "./queue.ts";
+import { EMPTY, MAX_WAIT_MS, answer, changeMode, clearMissed, receive, release, settle, takeBack, tick, traceOf, type EventState } from "./queue.ts";
 
 const offline: IslandEvent = { kind: "offline" };
 const online: IslandEvent = { kind: "online" };
 const low = (percent: number): IslandEvent => ({ kind: "battery-low", percent });
 const caps: IslandEvent = { kind: "caps-lock", on: true };
-const get = (state: EventState, event: Incoming, now: number) => receive(state, event, now, []);
+const get = (state: EventState, event: Incoming, now: number) => receive(state, event, now);
 const shown = (state: EventState) => state.current?.event.kind ?? null;
+/** All that the capsule on show tells of. */
+const told = ({ current }: EventState) => (current ? [current, ...current.more].map(({ event }) => event) : []);
+const broken = (run: number): IslandEvent => ({ kind: "github-broken", thing: `run:${run}`, run, name: "CI", repo: "deniz/web", branch: "main" });
 
 test("an event shows for its time, then leaves", () => {
   const state = get(EMPTY, low(20), 0);
@@ -102,11 +105,11 @@ test("while open, events wait; one that waits too long is missed", () => {
 });
 
 test("an event turned off neither shows nor leaves a trace", () => {
-  const state = receive(EMPTY, offline, 0, ["offline"]);
+  const state = receive(EMPTY, offline, 0, { off: ["offline"] });
   assert.equal(shown(state), null);
   assert.equal(traceOf(state), null);
   const wasOffline = tick(get(EMPTY, offline, 0), 3_000);
-  assert.equal(traceOf(receive(wasOffline, online, 4_000, ["online"])), null);
+  assert.equal(traceOf(receive(wasOffline, online, 4_000, { off: ["online"] })), null);
 });
 
 test("a capsule stays a moment after the pointer leaves it", () => {
@@ -262,10 +265,11 @@ test("what Claude Code does shows in the notch, after a timer and before what wa
   assert.equal(traceOf(missed, [], null, [], [], 0)?.kind, "missed");
 });
 
-test("two sessions that are done are told of one after the other, and one that is done again only once", () => {
+test("two sessions that are done are one capsule, and one that is done again counts only once", () => {
   const done = (session: string): IslandEvent => ({ kind: "claude-done", session, project: "p", files: 1 });
   const state = get(get(get(EMPTY, done("a"), 0), done("b"), 1), done("b"), 2);
-  assert.deepEqual([state.current?.event, ...state.waiting.map(({ event }) => event)], [done("a"), done("b")]);
+  assert.deepEqual(told(state), [done("b"), done("a")]);
+  assert.equal(state.waiting.length, 0);
   assert.equal(tabOf(done("a")), "claude-code");
 });
 
@@ -279,4 +283,59 @@ test("an answered capsule leaves, and the next one comes", () => {
   // The timer itself says when it has been answered.
   const over = get(EMPTY, upEvent(timer(1, { state: "over", at: 0 })), 0);
   assert.equal(answer(over, 100), over);
+});
+
+test("several of a kind that wait come as one capsule, and go back as they were when it is covered", () => {
+  let state = [1, 2].reduce((state, run) => get(state, broken(run), run), get(EMPTY, offline, 0));
+  assert.equal(state.waiting.length, 2);
+  state = tick(state, 3_000);
+  assert.deepEqual(told(state), [broken(1), broken(2)]);
+  // One more starts its time again.
+  state = get(state, broken(3), 5_000);
+  assert.deepEqual([told(state).length, state.current?.until], [3, 15_000]);
+  state = get(state, offline, 6_000);
+  assert.deepEqual([shown(state), state.waiting.length], ["offline", 3]);
+  assert.equal(told(tick(state, 9_000)).length, 3);
+});
+
+test("two that wait for an answer are never one capsule", () => {
+  const asks = (session: string): IslandEvent => ({ kind: "claude-asks", session, project: "p", about: "plan" });
+  const state = get(get(EMPTY, asks("a"), 0), asks("b"), 1);
+  assert.deepEqual([told(state), state.waiting.length], [[asks("a")], 1]);
+});
+
+test("what happens in the tab on show is not told again, unless it waits for an answer", () => {
+  const open = changeMode(EMPTY, "open", 0);
+  const asks: IslandEvent = { kind: "claude-asks", session: "a", project: "p", about: "question" };
+  assert.equal(receive(open, broken(1), 0, { viewed: "github" }).waiting.length, 0);
+  assert.equal(receive(open, broken(1), 0, { viewed: "github", onlyMissed: ["github-broken"] }).missed.length, 0);
+  assert.equal(receive(open, broken(1), 0, { viewed: "music" }).waiting.length, 1);
+  assert.equal(receive(open, offline, 0, { viewed: null }).waiting.length, 1);
+  assert.equal(receive(open, asks, 0, { viewed: "claude-code" }).waiting.length, 1);
+});
+
+test("an event can go only to the missed list", () => {
+  const onlyMissed = ["github-broken", "caps-lock", "offline"];
+  let state = receive(EMPTY, broken(1), 0, { onlyMissed });
+  state = receive(state, broken(1), 1, { onlyMissed });
+  assert.deepEqual([shown(state), state.missed.length, traceOf(state)?.kind], [null, 1, "missed"]);
+  // Not worth keeping, so it is only silent.
+  assert.equal(receive(EMPTY, caps, 0, { onlyMissed }).missed.length, 0);
+  // The trace is a fact of its own.
+  assert.equal(traceOf(receive(EMPTY, offline, 0, { onlyMissed }))?.kind, "offline");
+});
+
+test("an event is taken back wherever it is, once the user has gone to its window", () => {
+  const numbered = (run: number) => ({ ...broken(run), told: run });
+  const state = get(get(EMPTY, numbered(1), 0), numbered(2), 1);
+  assert.deepEqual(told(takeBack(state, 2, 10)), [broken(1)]);
+  assert.equal(shown(takeBack(takeBack(state, 2, 10), 1, 20)), null);
+  assert.equal(takeBack(get(get(EMPTY, offline, 0), numbered(1), 1), 1, 10).waiting.length, 0);
+  // The capsule that counts the missed ones counts again, and goes with the last.
+  const hidden = [1, 2].reduce((state, run) => get(state, numbered(run), run), changeMode(EMPTY, "hidden", 0));
+  const back = changeMode(hidden, "show", 10);
+  assert.deepEqual(back.current?.event, { kind: "missed", count: 2 });
+  const fewer = takeBack(back, 1, 20);
+  assert.deepEqual([fewer.current?.event, fewer.missed.length], [{ kind: "missed", count: 1 }, 1]);
+  assert.equal(shown(takeBack(fewer, 2, 30)), null);
 });

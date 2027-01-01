@@ -43,6 +43,9 @@ are done; see [performance.md](performance.md) and [language.md](../systems/lang
   back. The same was seen when WebView2's main process ends, and the app now starts itself again then ([tray.md](../systems/tray.md#when-webview2-itself-ends)).
   Whether that was the cause is not known: if it happens again, look whether the processes of WebView2 are still there before restarting.
 
+- [ ] Events of the window in front ([events.md](../systems/events.md#the-window-in-front)): try in the installed app with a song and a video in the browser, Spotify, a page of GitHub, and a
+  permission of Claude Code in the terminal and in VS Code.
+
 ## System tray
 
 - [ ] The icon's menu (issue #10): the menu, the icon, the motion and the question before quitting are written. Left:
@@ -59,5 +62,6 @@ are done; see [performance.md](performance.md) and [language.md](../systems/lang
 
 ## Later
 
+- [ ] With the Settings tab: the choice of Show, Only missed or Off for each event ([decision 069](decisions.md#069-each-event-shows-goes-to-the-missed-list-or-is-off)).
 - [ ] A home page the user can arrange, from the small cards drawn in Figma.
 - [ ] The user documents in [`docs/user/`](../user/): written when the app is finished or close to it.

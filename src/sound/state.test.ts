@@ -137,9 +137,9 @@ test("the capsule of loud headphones turns down the ones it is about", () => {
 });
 
 test("turning the microphone off takes away the capsule that says it is on", () => {
-  const on = receive(EMPTY, EVENTS[1], 0, []);
+  const on = receive(EMPTY, EVENTS[1], 0);
   assert.equal(on.current?.event.kind, "microphone-on");
-  assert.equal(receive(on, EVENTS[2], 100, []).current?.event.kind, "microphone-off");
+  assert.equal(receive(on, EVENTS[2], 100).current?.event.kind, "microphone-off");
 });
 
 test("both sides call the same volume loud", () => {

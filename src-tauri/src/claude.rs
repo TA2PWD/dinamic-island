@@ -21,6 +21,7 @@ use crate::claude_setup::{Place, Setup};
 use crate::claude_start::{self, With};
 use crate::hook::Kind;
 use crate::win32::{self, Caller};
+use crate::{Island, in_front};
 use crate::{files, hook, old_name, trace, tray};
 
 /// Letters; a longer text is cut, and can then not be allowed here.
@@ -99,7 +100,7 @@ pub struct Choices {
     permissions: bool,
     /// The island tells when a session is done.
     done: bool,
-    /// But not while its window is in front.
+    /// But not while its window is in front, and so for everything a session tells.
     behind: bool,
     /// With a sound, and so for what a session asks.
     sound: bool,
@@ -487,10 +488,6 @@ fn now() -> u64 {
 
 const FILE: &str = "claude.json";
 
-fn ring() {
-    win32::play(include_bytes!("../sounds/claude.wav"));
-}
-
 /// The sessions, as the running app knows them.
 pub struct Keeper {
     all: Mutex<All>,
@@ -680,6 +677,20 @@ impl Keeper {
         terminal.or_else(|| claude_start::editor_with(&session.project))
     }
 
+    /// With the sound on, and only for an event that the user has not turned off.
+    fn ring(&self, app: &AppHandle, kind: &str) {
+        if self.all().choices.sound && app.state::<Island>().settings.lock().unwrap().shows(kind) {
+            win32::play(include_bytes!("../sounds/claude.wav"));
+        }
+    }
+
+    /// The window in which the user sees by themselves what the session tells; `None` when they want to be told anyway. Slow,
+    /// as `window_of`.
+    fn own_window(&self, session: &str) -> Option<isize> {
+        let Choices { behind, .. } = self.all().choices;
+        if behind { self.window_of(session) } else { None }
+    }
+
     /// Reads the sessions' own files, and looks what has become of the background commands and of a limit.
     fn read_sessions(&self, app: &AppHandle) {
         let runs = |process: u32, started: &str| win32::started(process).is_some_and(|at| started.parse().map_or(true, |own: u64| own == at));
@@ -704,33 +715,26 @@ impl Keeper {
     }
 
     fn tell(&self, app: &AppHandle, news: &News) {
-        let event = {
+        let told = {
             let all = self.all();
             match news {
                 News::Done(id) => {
                     // A subagent that still works sends it on by itself.
                     let session = all.sessions.find(id).filter(|_| all.choices.done && !all.sessions.goes_on(id));
-                    session.map(|one| Event::ClaudeDone { session: id.clone(), project: one.project.clone(), files: one.files.len() })
+                    session.map(|one| (id.clone(), Event::ClaudeDone { session: id.clone(), project: one.project.clone(), files: one.files.len() }))
                 }
-                News::Broke(id) => all.sessions.item(id).map(|item| Event::ClaudeStopped {
-                    item: id.clone(),
-                    project: item.project.clone(),
-                    name: item.name.clone(),
-                    code: item.code,
+                News::Broke(id) => all.sessions.item(id).map(|item| {
+                    let event = Event::ClaudeStopped { item: id.clone(), project: item.project.clone(), name: item.name.clone(), code: item.code };
+                    (item.session.clone(), event)
                 }),
             }
         };
-        let Some(event) = event else { return };
-        if let Event::ClaudeDone { session, .. } = &event {
-            let Choices { behind, sound, .. } = self.all().choices;
-            if behind && self.window_of(session) == Some(win32::focused_window()) {
-                return;
-            }
-            if sound {
-                ring();
-            }
+        let Some((session, event)) = told else { return };
+        let window = self.own_window(&session);
+        let is_told = in_front::keeper(app).tell(app, &event, move |front| window == Some(front.window));
+        if is_told && matches!(event, Event::ClaudeDone { .. }) {
+            self.ring(app, "claude-done");
         }
-        let _ = app.emit("island://event", event);
     }
 
     /// One hook of a session. Ends when it has its answer.
@@ -771,12 +775,15 @@ impl Keeper {
             }
             return;
         }
-        if self.all().choices.sound {
-            ring();
-        }
-        if let Some(about) = About::of(&told.tool_name, &self.all().choices) {
+        let about = About::of(&told.tool_name, &self.all().choices);
+        if let Some(about) = about {
+            // Nothing is answered here, and looking for the window takes a moment.
+            drop(caller);
             let event = Event::ClaudeAsks { session: told.session_id.clone(), project: project_of(&told.cwd), about };
-            let _ = app.emit("island://event", event);
+            let window = self.own_window(&told.session_id);
+            if in_front::keeper(app).tell(app, &event, move |front| window == Some(front.window)) {
+                self.ring(app, "claude-asks");
+            }
             return;
         }
         let mut asked = None;
@@ -786,8 +793,10 @@ impl Keeper {
             true
         });
         let Some((id, ask)) = asked else { return };
-        // After the request itself: an event without one counts as answered.
-        let _ = app.emit("island://event", Event::ClaudePermission { request: id, ask });
+        // The session goes on waiting, so it is told whenever the user is not at its window.
+        let window = self.own_window(&told.session_id);
+        let (event, number) = (Event::ClaudePermission { request: id, ask }, in_front::keeper(app).number());
+        let (mut is_told, mut has_rung) = (false, false);
         let mut file = None;
         let answer = loop {
             if let Some(answer) = self.all().answers.remove(&id) {
@@ -800,10 +809,27 @@ impl Keeper {
             file = file.or_else(|| file_of(&told));
             let waits = file.as_deref().and_then(|file| waits(file, &told.session_id));
             self.change(app, |all| all.look(id, waits));
+            let is_away = is_away(window, win32::focused_elsewhere(), is_told);
+            if is_away && !is_told {
+                // After the request itself: an event without one counts as answered.
+                in_front::send(app, &event, number);
+                if !std::mem::replace(&mut has_rung, true) {
+                    self.ring(app, "claude-permission");
+                }
+            } else if is_told && !is_away {
+                in_front::take_back(app, number);
+            }
+            is_told = is_away;
             thread::sleep(LOOK_EVERY);
         };
         caller.answer(reply(answer).as_bytes());
     }
+}
+
+/// Whether the user is not at the window of a session; `own` is `None` when they want to be told anyway. While typing goes to
+/// the island or to no window, it stays as it `was`.
+fn is_away(own: Option<isize>, focused: Option<isize>, was: bool) -> bool {
+    own.is_none() || focused.map_or(was, |focused| own != Some(focused))
 }
 
 fn log(done: std::io::Result<()>) {
@@ -869,6 +895,16 @@ mod tests {
 
     fn ids(all: &All) -> Vec<u32> {
         all.requests.iter().map(|request| request.id).collect()
+    }
+
+    #[test]
+    fn a_permission_is_told_while_the_user_is_not_at_its_window() {
+        assert!(!is_away(Some(1), Some(1), false));
+        assert!(is_away(Some(1), Some(2), false));
+        // The island itself was opened over the session's window, or over another.
+        assert!(!is_away(Some(1), None, false));
+        assert!(is_away(Some(1), None, true));
+        assert!(is_away(None, Some(1), false));
     }
 
     #[test]

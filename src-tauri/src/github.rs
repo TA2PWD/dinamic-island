@@ -17,6 +17,7 @@ use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager};
 
 use crate::github_api::{self as api, Api, Broken, Fail, Failed, Issue, Lists, Mention, More, Pull, Repo, Run, Said, Scope, State};
+use crate::in_front::{self, Front};
 use crate::{files, old_name, trace, win32};
 
 const FILE: &str = "github.json";
@@ -216,12 +217,41 @@ pub enum Ask {
 #[serde(tag = "kind", rename_all = "kebab-case")]
 #[expect(clippy::enum_variant_names, reason = "these are the names of the events")]
 enum Event {
-    GithubPassed { thing: String, name: String, repo: String, took: u64 },
-    GithubBroken { thing: String, run: u64, name: String, repo: String, branch: String },
+    GithubPassed {
+        thing: String,
+        name: String,
+        repo: String,
+        took: u64,
+        #[serde(skip)]
+        commit: String,
+    },
+    GithubBroken {
+        thing: String,
+        run: u64,
+        name: String,
+        repo: String,
+        branch: String,
+        #[serde(skip)]
+        commit: String,
+    },
     GithubReview { thing: String, repo: String, number: u64, title: String },
     GithubMention { thing: String, repo: String, number: u64, who: String },
     GithubIssue { thing: String, repo: String, number: u64, title: String, mine: bool },
     GithubMerged { thing: String, repo: String, number: u64, title: String },
+}
+
+impl Event {
+    /// Whether its page is on show. GitHub ends the title of a run with "deniz/web@f93b589", and that of a pull request or
+    /// an issue with "#12 · deniz/web".
+    fn is_watched(&self, front: &Front) -> bool {
+        match self {
+            Self::GithubPassed { repo, commit, .. } | Self::GithubBroken { repo, commit, .. } => front.names(&format!("{repo}@{commit}")),
+            Self::GithubReview { repo, number, .. }
+            | Self::GithubMention { repo, number, .. }
+            | Self::GithubIssue { repo, number, .. }
+            | Self::GithubMerged { repo, number, .. } => front.names(&format!("#{number} · {repo}")),
+        }
+    }
 }
 
 pub enum Wake {
@@ -417,7 +447,7 @@ impl All {
                 State::Running | State::Other => continue,
                 State::Passed => {
                     let took = run.took.filter(|took| run.own && is_fresh(run.started + took, TELL_PASSED));
-                    took.map(|took| Event::GithubPassed { thing: thing.clone(), name: run.name, repo: run.repo.clone(), took })
+                    took.map(|took| Event::GithubPassed { thing: thing.clone(), name: run.name, repo: run.repo.clone(), took, commit: run.commit })
                 }
                 State::Broken => is_fresh(run.started, TELL).then(|| Event::GithubBroken {
                     thing: thing.clone(),
@@ -425,6 +455,7 @@ impl All {
                     name: run.name,
                     repo: run.repo.clone(),
                     branch: run.branch,
+                    commit: run.commit,
                 }),
             };
             all.push((thing, run.repo, event));
@@ -987,8 +1018,9 @@ impl Keeper {
             all.trouble = done.as_ref().err().map(|failed| failed.why);
             if done.is_ok() { all.tell(now(), full) } else { Vec::new() }
         });
-        for event in &events {
-            let _ = app.emit("island://event", event);
+        for event in events {
+            let told = event.clone();
+            in_front::keeper(app).tell(app, &told, move |front| event.is_watched(front));
         }
     }
 }
@@ -1051,6 +1083,19 @@ mod tests {
     use super::*;
 
     const NOW: u64 = 100 * DAY_MS;
+
+    #[test]
+    fn what_is_on_show_in_the_browser_is_not_told() {
+        let front = |title: &str| Front { title: title.into(), ..Front::default() };
+        let (thing, repo) = (String::new(), String::from("deniz/web"));
+        let broken = Event::GithubBroken { thing: thing.clone(), run: 7, name: "CI".into(), repo: repo.clone(), branch: "main".into(), commit: "f93b589".into() };
+        assert!(broken.is_watched(&front("fix the login · deniz/web@f93b589 - Google Chrome")));
+        assert!(!broken.is_watched(&front("fix the login · deniz/web@0000000 - Google Chrome")));
+        assert!(!serde_json::to_string(&broken).unwrap().contains("f93b589"));
+        let review = Event::GithubReview { thing, repo, number: 12, title: "Login".into() };
+        assert!(review.is_watched(&front("Login by ali · Pull Request #12 · deniz/web - Google Chrome")));
+        assert!(!review.is_watched(&front("Login by ali · Pull Request #12 · deniz/web-app - Google Chrome")));
+    }
 
     fn run(id: u64, state: State, branch: &str, own: bool) -> Run {
         serde_json::from_value::<Made>(serde_json::json!({ "id": id, "branch": branch, "own": own })).unwrap().run(state)

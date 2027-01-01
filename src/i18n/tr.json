@@ -92,6 +92,26 @@
     "on": "Açık",
     "off": "Kapalı"
   },
+  "several": {
+    "claude-done_one": "{{count}} oturum bitti",
+    "claude-done_other": "{{count}} oturum bitti",
+    "claude-stopped_one": "{{count}} arka plan işi durdu",
+    "claude-stopped_other": "{{count}} arka plan işi durdu",
+    "github-passed_one": "{{count}} çalışma geçti",
+    "github-passed_other": "{{count}} çalışma geçti",
+    "github-broken_one": "{{count}} çalışma kırıldı",
+    "github-broken_other": "{{count}} çalışma kırıldı",
+    "github-review_one": "{{count}} inceleme istendi",
+    "github-review_other": "{{count}} inceleme istendi",
+    "github-mention_one": "{{count}} yerde senden bahsedildi",
+    "github-mention_other": "{{count}} yerde senden bahsedildi",
+    "github-issue_one": "{{count}} yeni issue",
+    "github-issue_other": "{{count}} yeni issue",
+    "github-merged_one": "{{count}} PR birleşti",
+    "github-merged_other": "{{count}} PR birleşti",
+    "github-command_one": "{{count}} komut durdu",
+    "github-command_other": "{{count}} komut durdu"
+  },
   "missed": {
     "title_one": "{{count}} olay kaçırdın",
     "title_other": "{{count}} olay kaçırdın",

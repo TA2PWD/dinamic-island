@@ -71,6 +71,7 @@ Until the settings screen arrives, settings are changed in `%APPDATA%\com.knoll.
 | `quiet` | Quiet hours: `on`, `from`, `to`. Only important events show |
 | `shortcuts` | `open`: the shortcut that opens the island, for example `Ctrl+Alt+Space`. `clipboard`: the one that opens the Clipboard tab, `Ctrl+Alt+P`. `search`: the one that opens the Search tab, `Ctrl+Alt+F`. `microphone`: the one that turns the microphone off and on, `Ctrl+Alt+M`. Left empty, there is no shortcut. Does not work if another app uses it |
 | `eventsOff` | Events turned off, by their names in [events.md](docs/systems/events.md#3-the-rules-of-each-kind), such as `caps-lock` or `claude-done`; `github-running` is a run on GitHub in the notch, and `claude-running` is the number of Claude Code sessions in the notch |
+| `eventsOnlyMissed` | Events that show no capsule and only go to the missed list, by the same names, such as `claude-stopped` |
 
 ## Development
 

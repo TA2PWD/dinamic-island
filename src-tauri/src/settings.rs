@@ -91,6 +91,8 @@ pub struct Settings {
     pub hour12: bool,
     pub quiet: Quiet,
     pub events_off: Vec<String>,
+    /// Those that only go to the missed list.
+    pub events_only_missed: Vec<String>,
     pub shortcuts: Shortcuts,
     /// Windows starts the app when the user signs in; only an installed copy.
     pub start_with_windows: bool,
@@ -106,9 +108,38 @@ impl Default for Settings {
             hour12: false,
             quiet: Quiet::default(),
             events_off: Vec::new(),
+            events_only_missed: Vec::new(),
             shortcuts: Shortcuts::default(),
             start_with_windows: true,
         }
+    }
+}
+
+/// What becomes of an event; the same as `Way` in src/events/switches.ts.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Way {
+    Show,
+    /// No capsule, only a row in the missed list.
+    Missed,
+    Off,
+}
+
+impl Settings {
+    /// The names are those of `GROUP_OF` in src/events/catalogue.ts.
+    pub fn turn_event(&mut self, kind: &str, way: Way) {
+        self.events_off.retain(|name| name != kind);
+        self.events_only_missed.retain(|name| name != kind);
+        match way {
+            Way::Show => {}
+            Way::Missed => self.events_only_missed.push(kind.into()),
+            Way::Off => self.events_off.push(kind.into()),
+        }
+    }
+
+    /// Whether an event of this kind makes a capsule.
+    pub fn shows(&self, kind: &str) -> bool {
+        !self.events_off.iter().chain(&self.events_only_missed).any(|name| name == kind)
     }
 }
 
@@ -176,6 +207,20 @@ mod tests {
         fn drop(&mut self) {
             let _ = fs::remove_dir_all(&self.0);
         }
+    }
+
+    #[test]
+    fn an_event_goes_one_way_at_a_time() {
+        let mut settings = Settings::default();
+        settings.turn_event("claude-stopped", Way::Off);
+        settings.turn_event("claude-stopped", Way::Off);
+        settings.turn_event("github-passed", Way::Off);
+        assert_eq!(settings.events_off, ["claude-stopped", "github-passed"]);
+        settings.turn_event("claude-stopped", Way::Missed);
+        assert_eq!((settings.events_off.clone(), settings.events_only_missed.clone()), (vec!["github-passed".into()], vec!["claude-stopped".into()]));
+        assert!(!settings.shows("claude-stopped") && !settings.shows("github-passed") && settings.shows("claude-done"));
+        settings.turn_event("claude-stopped", Way::Show);
+        assert!(settings.shows("claude-stopped") && settings.events_only_missed.is_empty());
     }
 
     #[test]

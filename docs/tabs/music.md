@@ -389,6 +389,7 @@ see [events.md](../systems/events.md) for how events and traces work.
 - When the song changes, the "Music started" capsule shows again. When songs are skipped quickly, only the last one shows.
 - A change is told once it has lasted 0.7 s, so the short pause some players make between two songs is not told.
 - Nothing is told while the island is open, nor of what already played when the island started.
+- Nothing is told while the player's app or its page in the browser is in front; see [events.md](../systems/events.md#the-window-in-front).
 - The trace of a paused song goes after 5 minutes.
 - Only music apps make a capsule and a trace. A video in a browser shows in the tab alone.
 - They are not kept in the missed list, and do not show in quiet hours.

@@ -1,10 +1,9 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { useCallback, useEffect, useEffectEvent, useState } from "react";
-import { CLOSE_DELAY_MS } from "../assets/theme/island.ts";
+import { CLOSE_DELAY_MS, PAST_BUTTONS_MS } from "../assets/theme/island.ts";
 import { useClaude } from "../claude/store.ts";
-import type { IslandEvent } from "../events/catalogue.ts";
 import { hasButtons } from "../events/describe.ts";
-import type { EventState, Mode } from "../events/queue.ts";
+import type { Current, EventState, Mode } from "../events/queue.ts";
 import { useEvents } from "../events/useEvents.ts";
 import { useNotes } from "../notes/store.ts";
 import { isListening } from "../sound/state.ts";
@@ -25,14 +24,16 @@ interface IslandState {
   openNow: () => void;
   /** Something on the capsule was answered: it leaves, and the island does not open under the pointer still resting there. */
   onAnswer: () => void;
+  /** The pointer is on the buttons of the capsule: it holds the capsule, and opens nothing. */
+  onButtons: (over: boolean) => void;
   onPointer: (part: Part | null) => void;
   keyboard: boolean;
   /** For text fields; giving it back closes the island. Always the same function. */
   takeKeyboard: (take: boolean) => void;
 }
 
-/** `onOpenFrom` is told of the event whose capsule the resting pointer opens, just before the island opens. */
-export function useIsland(settings: Settings, start: Status, now: Date, widths: Widths, onOpenFrom: (event: IslandEvent) => void): IslandState {
+/** `onOpenFrom` is told of the capsule that the resting pointer opens, just before the island opens. `viewedNow` is the tab on show in the open island. */
+export function useIsland(settings: Settings, start: Status, now: Date, widths: Widths, onOpenFrom: (told: Current) => void, viewedNow: () => string | null): IslandState {
   const [status, setStatus] = useStatus(start);
   const { presence, pointer } = status;
   /**
@@ -42,7 +43,7 @@ export function useIsland(settings: Settings, start: Status, now: Date, widths: 
   const [releasing, setReleasing] = useState(false);
   if (releasing && !status.keyboard) setReleasing(false);
   const keyboard = status.keyboard && !releasing;
-  /** Opened by the pointer: it rested on the island or on a capsule without buttons, or pressed a capsule. */
+  /** Opened by the pointer: it rested on the island or on a capsule beside its buttons, or pressed a capsule. */
   const [byPointer, setByPointer] = useState(false);
   // The side island opens nothing by resting on it, but the open island does not close on the way to it.
   const onIsland = pointer === "island" || (pointer === "side" && byPointer);
@@ -63,12 +64,18 @@ export function useIsland(settings: Settings, start: Status, now: Date, widths: 
   let mode: Mode = status.muted || isQuiet(settings.quiet, now, isFocusing(timers)) ? "quiet" : "show";
   if (open) mode = "open";
   if (presence === "hidden") mode = "hidden";
-  const [events, clearMissed, answered] = useEvents(mode, onIsland, settings.eventsOff, timers, notes, requests);
+  const choicesNow = () => ({ off: settings.eventsOff, onlyMissed: settings.eventsOnlyMissed, viewed: viewedNow() });
+  const [events, clearMissed, answered] = useEvents(mode, onIsland, choicesNow, timers, notes, requests);
 
   const shape = shapeFor(presence, open, events.current !== null);
-  const told = shape === "capsule" ? events.current?.event : undefined;
-  // Resting on a capsule holds it. One with buttons waits for a press, so that they can be reached.
-  const opening = onIsland && !dismissed && !(told && hasButtons(told));
+  const told = shape === "capsule" ? events.current : null;
+  /** The capsule whose buttons the pointer is on. One that leaves from under the pointer does not say that it was left. */
+  const [onButtonsOf, setOnButtonsOf] = useState<number | null>(null);
+  const current = events.current?.id ?? null;
+  const overButtons = current !== null && onButtonsOf === current;
+  // Resting on a capsule opens the island at its tab; on its buttons it only holds the capsule, so that they can be pressed.
+  const opening = onIsland && !dismissed && !overButtons;
+  const openDelay = told && hasButtons(told) ? Math.max(settings.openDelayMs, PAST_BUTTONS_MS) : settings.openDelayMs;
   const rested = useEffectEvent(() => {
     if (opening && told) onOpenFrom(told);
     setByPointer(opening);
@@ -76,13 +83,13 @@ export function useIsland(settings: Settings, start: Status, now: Date, widths: 
 
   useEffect(() => {
     if (keyboard || presence === "hidden") return;
-    const timer = setTimeout(() => rested(), opening ? settings.openDelayMs : CLOSE_DELAY_MS);
+    const timer = setTimeout(() => rested(), opening ? openDelay : CLOSE_DELAY_MS);
     return () => clearTimeout(timer);
-  }, [presence, opening, keyboard, settings.openDelayMs]);
+  }, [presence, opening, keyboard, openDelay]);
 
   // The capsule that says so shows the same icon.
   const listening = usePartOfSound(isListening);
-  const side = listening && told?.kind !== "microphone-on" ? "one" : null;
+  const side = listening && told?.event.kind !== "microphone-on" ? "one" : null;
   // As text, so that a width that the shape on show does not have is not sent.
   const regions = JSON.stringify(regionsFor(shape, widths, side));
   useEffect(() => {
@@ -111,6 +118,7 @@ export function useIsland(settings: Settings, start: Status, now: Date, widths: 
       setDismissed(true);
       answered();
     }, [answered]),
+    onButtons: useCallback((over: boolean) => setOnButtonsOf(over ? current : null), [current]),
     onPointer: (part) => setStatus({ pointer: part }),
     keyboard,
     takeKeyboard,

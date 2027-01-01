@@ -765,3 +765,22 @@ Decisions taken before this file existed carry the date it was written, 2026-12-
 - **Reason:** There is no documented way, and nothing else depends on it: without it, only the notifications of Windows are not silenced.
 - **So:** An update of Windows may end it. The island turns off only what it turned on itself, and remembers that in `timers.json`, so a sudden end does not leave the computer silent.
 - **See:** [timer.md](../tabs/timer.md#windows-notifications)
+
+## 068: What the user already sees is not told
+
+- **Date:** 2027-01-01
+- **Situation:** The island told of everything, also of a video that the user had just started in the window in front of them.
+- **Decision:** An event that happens in the window in front, or in the tab on show in the open island, makes no capsule. When the user goes to its window later, its capsule and its row in
+  the missed list go. A permission of Claude Code comes as soon as its window is left without an answer. What asks for something is told even when its tab is on show, and so is a microphone that goes on.
+- **Reason:** A capsule is for what the user would miss. A page in a browser is known only by the title of its window, so when that does not match, the event is told: once too often
+  is better than lost. The price: in VS Code the whole window counts, even with the panel of Claude Code closed.
+- **See:** [events.md](../systems/events.md#the-window-in-front)
+
+## 069: Each event shows, goes to the missed list, or is off
+
+- **Date:** 2027-01-01
+- **Situation:** The user wants to turn off single events, such as a command of Claude Code that failed or the runs on GitHub. Some of them are still worth finding later.
+- **Decision:** Every kind has a way of its own: Show, Only missed, or Off. What is never kept, such as Caps Lock or the music, has only Show and Off. The choice is in `settings.json`; the
+  screen for it comes with the Settings tab, which is built last. The groups, the ways and the command that writes them are there already.
+- **Reason:** With only on and off, silencing a capsule would also lose what it told. Two lists in the file keep the existing `eventsOff` working.
+- **See:** [events.md](../systems/events.md#7-turned-off-events), [settings.md](../tabs/settings.md#events)

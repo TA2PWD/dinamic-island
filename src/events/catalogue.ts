@@ -63,8 +63,11 @@ export type IslandEvent =
   /** Made by the queue: what came while the island could not show it. */
   | { kind: "missed"; count: number };
 
-/** Keeps the charge in the notch right between two events; no capsule of its own. */
-export type Incoming = IslandEvent | { kind: "battery-level"; percent: number };
+/**
+ * `battery-level` keeps the charge in the notch right between two events; no capsule of its own.
+ * `told`: the number by which the Rust side takes an event back; see src-tauri/src/in_front.rs.
+ */
+export type Incoming = (IslandEvent | { kind: "battery-level"; percent: number }) & { told?: number };
 
 export type Kind = IslandEvent["kind"];
 
@@ -77,9 +80,16 @@ interface Rule {
   kept?: true;
   /** Not worth telling once the island closes: dropped while it is open. */
   passing?: true;
+  /** Waits for the user: seeing its tab is not enough. */
+  asks?: true;
+  /** Several of them make one capsule, "3 runs broke"; see `describeSeveral`. */
+  joined?: true;
   /** What this event puts an end to. */
   ends?: Kind;
 }
+
+/** Those that several make one capsule of. */
+export type Joined = "claude-done" | "claude-stopped" | Extract<Kind, `github-${string}`>;
 
 export const RULES: Record<Kind, Rule> = {
   offline: { seconds: 3, kept: true },
@@ -89,30 +99,30 @@ export const RULES: Record<Kind, Rule> = {
   "caps-lock": { seconds: 1, instant: true },
   "num-lock": { seconds: 1, instant: true },
   "timer-set": { seconds: 4 },
-  "time-up": { seconds: 30, kept: true },
-  "focus-over": { seconds: 30, kept: true },
+  "time-up": { seconds: 30, kept: true, asks: true },
+  "focus-over": { seconds: 30, kept: true, asks: true },
   "break-began": { seconds: 4 },
   "round-began": { seconds: 4 },
   "last-minute": { seconds: 4, passing: true },
   rain: { seconds: 6, kept: true },
   "strong-wind": { seconds: 6, kept: true },
   frost: { seconds: 6, kept: true },
-  "event-soon": { seconds: 5, kept: true },
-  "note-due": { seconds: 30, kept: true },
+  "event-soon": { seconds: 5, kept: true, asks: true },
+  "note-due": { seconds: 30, kept: true, asks: true },
   shelved: { seconds: 3 },
-  "claude-permission": { seconds: Infinity },
-  "claude-asks": { seconds: 8, kept: true },
-  "claude-done": { seconds: 10, kept: true },
-  "claude-stopped": { seconds: 8, kept: true },
+  "claude-permission": { seconds: Infinity, asks: true },
+  "claude-asks": { seconds: 8, kept: true, asks: true },
+  "claude-done": { seconds: 10, kept: true, joined: true },
+  "claude-stopped": { seconds: 8, kept: true, joined: true },
   "claude-full": { seconds: 6, kept: true },
   "claude-renewed": { seconds: 4, kept: true, ends: "claude-full" },
-  "github-passed": { seconds: 4, kept: true },
-  "github-broken": { seconds: 10, kept: true },
-  "github-review": { seconds: 8, kept: true },
-  "github-mention": { seconds: 8, kept: true },
-  "github-issue": { seconds: 6, kept: true },
-  "github-merged": { seconds: 4, kept: true },
-  "github-command": { seconds: 8, kept: true },
+  "github-passed": { seconds: 4, kept: true, joined: true },
+  "github-broken": { seconds: 10, kept: true, joined: true },
+  "github-review": { seconds: 8, kept: true, joined: true },
+  "github-mention": { seconds: 8, kept: true, joined: true },
+  "github-issue": { seconds: 6, kept: true, joined: true },
+  "github-merged": { seconds: 4, kept: true, joined: true },
+  "github-command": { seconds: 8, kept: true, joined: true },
   "memory-full": { seconds: 8 },
   "disk-full": { seconds: 8, kept: true },
   "app-hung": { seconds: 8 },
@@ -190,16 +200,62 @@ export function rank(event: IslandEvent): number {
   }
 }
 
-/** The tab an event is about, which a press on its capsule opens. */
+/** What can be turned off by itself: every event, and the two traces that have no event. `missed` only says that others came. */
+export type Switch = Exclude<Kind, "missed"> | "claude-running" | "github-running";
+
+/** Those of the computer itself, which no tab is about. */
+const COMPUTER = ["connection", "power", "keyboard"] as const;
+
+/** Where each is listed among the switches: under the computer, or under the tab it is about. */
+export const GROUP_OF: Record<Switch, string> = {
+  offline: "connection",
+  online: "connection",
+  "battery-low": "power",
+  charging: "power",
+  "caps-lock": "keyboard",
+  "num-lock": "keyboard",
+  "timer-set": "timer",
+  "time-up": "timer",
+  "focus-over": "timer",
+  "break-began": "timer",
+  "round-began": "timer",
+  "last-minute": "timer",
+  rain: "weather",
+  "strong-wind": "weather",
+  frost: "weather",
+  "event-soon": "calendar",
+  "note-due": "notes",
+  shelved: "shelf",
+  "claude-permission": "claude-code",
+  "claude-asks": "claude-code",
+  "claude-done": "claude-code",
+  "claude-stopped": "claude-code",
+  "claude-full": "claude-code",
+  "claude-renewed": "claude-code",
+  "claude-running": "claude-code",
+  "github-passed": "github",
+  "github-broken": "github",
+  "github-review": "github",
+  "github-mention": "github",
+  "github-issue": "github",
+  "github-merged": "github",
+  "github-command": "github",
+  "github-running": "github",
+  "memory-full": "system",
+  "disk-full": "system",
+  "app-hung": "system",
+  "app-back": "system",
+  "music-started": "music",
+  "music-paused": "music",
+  "sound-output": "sound",
+  "microphone-on": "sound",
+  "microphone-off": "sound",
+  "headphones-loud": "sound",
+};
+
+/** The tab an event is about, which its capsule opens. */
 export function tabOf(event: IslandEvent): string | null {
-  if (isTimer(event)) return "timer";
-  if (event.kind === "event-soon") return "calendar";
-  if (event.kind === "note-due") return "notes";
-  if (event.kind === "shelved") return "shelf";
-  if (event.kind.startsWith("claude-")) return "claude-code";
-  if (event.kind.startsWith("github-")) return "github";
-  if (event.kind === "memory-full" || event.kind === "disk-full" || event.kind === "app-hung" || event.kind === "app-back") return "system";
-  if (event.kind === "sound-output" || event.kind === "microphone-on" || event.kind === "microphone-off" || event.kind === "headphones-loud") return "sound";
-  if (event.kind === "music-started" || event.kind === "music-paused") return "music";
-  return event.kind === "rain" || event.kind === "strong-wind" || event.kind === "frost" ? "weather" : null;
+  if (event.kind === "missed") return null;
+  const group = GROUP_OF[event.kind];
+  return COMPUTER.some((name) => name === group) ? null : group;
 }

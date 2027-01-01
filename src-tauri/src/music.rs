@@ -12,6 +12,7 @@ use std::{fs, io, thread};
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager};
 
+use crate::in_front::{self, Front};
 use crate::win32::{Media, MediaNews};
 use crate::youtube::{self, Own};
 use crate::{files, trace, win32};
@@ -162,6 +163,14 @@ impl Reading {
         let program = sound.program.to_lowercase();
         let program = program.strip_suffix(".exe").unwrap_or(&program);
         browser(&self.app).map_or_else(|| !program.is_empty() && self.app.to_lowercase().contains(program), |name| program == name)
+    }
+}
+
+impl Reading {
+    /// Whether the user looks at it. Of a browser's pages, the one on show is known by its title.
+    fn is_watched(&self, front: &Front) -> bool {
+        let sound = Sound { program: front.program.clone(), app: front.app.clone() };
+        self.makes(&sound) && (browser(&self.app).is_none() || front.shows(&self.title))
     }
 }
 
@@ -651,7 +660,8 @@ pub fn follow(app: AppHandle, wakes: Receiver<Wake>) {
             shown = chosen;
         }
         if let Some(event) = teller.tell(Instant::now()) {
-            let _ = app.emit("island://event", &event);
+            let player = shown.clone();
+            in_front::keeper(&app).tell(&app, &event, move |front| player.as_ref().is_some_and(|player| player.is_watched(front)));
         }
         let first = match teller.rest(Instant::now()) {
             Some(rest) => match wakes.recv_timeout(rest) {
@@ -736,6 +746,19 @@ mod tests {
         // Nothing plays: the one on show stays.
         assert_eq!(chosen(&mut chooser, &[player("b", false), player("a", false)]).as_deref(), Some("a"));
         assert_eq!(chosen(&mut chooser, &[player("b", false)]).as_deref(), Some("b"));
+    }
+
+    #[test]
+    fn a_song_is_watched_in_its_own_app_or_on_the_page_on_show() {
+        let front = |program: &str, title: &str| Front { program: program.into(), title: title.into(), ..Front::default() };
+        let spotify = player("Spotify.exe", true);
+        assert!(spotify.is_watched(&front("Spotify.exe", "Spotify Premium")));
+        assert!(!spotify.is_watched(&front("chrome.exe", "Sürahi - YouTube - Google Chrome")));
+        let page = player("Chrome", true);
+        assert!(page.is_watched(&front("chrome.exe", "Sürahi - YouTube - Google Chrome")));
+        assert!(!page.is_watched(&front("chrome.exe", "deniz/web - Google Chrome")));
+        assert!(!page.is_watched(&front("msedge.exe", "Sürahi - YouTube - Microsoft Edge")));
+        assert!(!page.is_watched(&Front::default()));
     }
 
     #[test]

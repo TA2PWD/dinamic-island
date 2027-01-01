@@ -1,11 +1,11 @@
-import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { runningOf } from "../claude/state.ts";
 import { useClaude } from "../claude/store.ts";
 import { wantFor } from "../claude/wanted.ts";
 import { Capsule } from "../events/Capsule.tsx";
-import { tabOf, type IslandEvent } from "../events/catalogue.ts";
+import { tabOf } from "../events/catalogue.ts";
 import { describeTrace } from "../events/describe.ts";
-import { traceOf } from "../events/queue.ts";
+import { traceOf, type Current } from "../events/queue.ts";
 import { Since } from "../github/Since.tsx";
 import { useGithub } from "../github/store.ts";
 import { wantFor as wantOnGithub } from "../github/wanted.ts";
@@ -48,18 +48,23 @@ export function Island({ settings, start }: { settings: Settings; start: Status 
   const widths = { idle, capsule: capsuleWidth };
   const [wanted, setWanted] = useState<Wanted | null>(null);
   // Opened from a capsule, the island shows the tab the event came from.
-  const showTabOf = (event: IslandEvent) => {
+  const showTabOf = ({ event, more }: Current) => {
     const tab = tabOf(event);
-    wantFor(event);
-    wantOnGithub(event);
+    wantFor(event, more.length > 0);
+    wantOnGithub(event, more.length > 0);
     wantOnSystem(event);
     if (tab) setWanted({ tab });
   };
-  const { shape, side, events, clearMissed, openNow, onAnswer, onPointer, keyboard, takeKeyboard } = useIsland(settings, start, now, widths, showTabOf);
+  // The tab on show in the open island: what happens there is not told again. Only asked as an event comes, so nothing is drawn for it.
+  const viewed = useRef<string | null>(null);
+  const onView = useCallback((tab: string | null) => {
+    viewed.current = tab;
+  }, []);
+  const { shape, side, events, clearMissed, openNow, onAnswer, onButtons, onPointer, keyboard, takeKeyboard } = useIsland(settings, start, now, widths, showTabOf, () => viewed.current);
   const { width, height, radius } = sizeOf(shape, widths);
   const giveKeyboardBack = useCallback(() => takeKeyboard(false), [takeKeyboard]);
   const openCapsule = () => {
-    if (last) showTabOf(last.event);
+    if (last) showTabOf(last);
     openNow();
   };
 
@@ -154,7 +159,7 @@ export function Island({ settings, start }: { settings: Settings; start: Status 
             {!mark && !busy && !outside && settings.showDate && <span>{clockDay(now, language)}</span>}
           </div>
           <div className="capsule" ref={capsule} role="status" onClick={openCapsule}>
-            {last && <Capsule key={last.id} event={last.event} seen={shape === "capsule"} onAnswer={onAnswer} />}
+            {last && <Capsule key={last.id} told={last} seen={shape === "capsule"} onAnswer={onAnswer} onButtons={onButtons} />}
           </div>
           <OpenIsland
             open={isOpen}
@@ -165,6 +170,7 @@ export function Island({ settings, start }: { settings: Settings; start: Status 
             missed={events.missed}
             onClearMissed={clearMissed}
             onEscape={giveKeyboardBack}
+            onView={onView}
           />
         </div>
       </main>

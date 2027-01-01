@@ -92,6 +92,26 @@
     "on": "On",
     "off": "Off"
   },
+  "several": {
+    "claude-done_one": "{{count}} session is done",
+    "claude-done_other": "{{count}} sessions are done",
+    "claude-stopped_one": "{{count}} background job stopped",
+    "claude-stopped_other": "{{count}} background jobs stopped",
+    "github-passed_one": "{{count}} run passed",
+    "github-passed_other": "{{count}} runs passed",
+    "github-broken_one": "{{count}} run broke",
+    "github-broken_other": "{{count}} runs broke",
+    "github-review_one": "{{count}} review requested",
+    "github-review_other": "{{count}} reviews requested",
+    "github-mention_one": "{{count}} mention",
+    "github-mention_other": "{{count}} mentions",
+    "github-issue_one": "{{count}} new issue",
+    "github-issue_other": "{{count}} new issues",
+    "github-merged_one": "{{count}} PR merged",
+    "github-merged_other": "{{count}} PRs merged",
+    "github-command_one": "{{count}} command stopped",
+    "github-command_other": "{{count}} commands stopped"
+  },
   "missed": {
     "title_one": "{{count}} missed event",
     "title_other": "{{count}} missed events",

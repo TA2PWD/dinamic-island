@@ -182,6 +182,7 @@ use windows::core::{BOOL, GUID, HRESULT, HSTRING, Interface, PCWSTR, PWSTR, Ref,
 use crate::clipboard::{App, Clip};
 use crate::formats::{self, Format};
 use crate::geometry::Rect;
+use crate::in_front::Front;
 use crate::music::{Can, Command, Reading, Repeat, Sound, Volume};
 use crate::shortcuts::{self, Press, Shortcut};
 use crate::batteries::Entry;
@@ -351,6 +352,12 @@ pub fn button_down() -> bool {
 /// The window that typing goes to; 0 while Windows moves between two.
 pub fn focused_window() -> isize {
     unsafe { GetForegroundWindow() }.0 as isize
+}
+
+/// The same, but `None` while it goes to the island itself, or to no window at all.
+pub fn focused_elsewhere() -> Option<isize> {
+    let window = focused_window();
+    process_of(window).filter(|process| *process != std::process::id()).map(|_| window)
 }
 
 /// Whether typing can go to this window: it is still there, and someone can see it. A closed Start menu, for
@@ -3222,6 +3229,14 @@ pub fn open_as_administrator(program: &Path, arguments: &str) {
 pub fn program_of_window(window: isize) -> (Option<String>, Option<String>) {
     let app = process_of(window).and_then(sound_of).and_then(|program| program.app);
     (app, path_of_window(window))
+}
+
+/// The window that typing goes to, as an event is compared with it.
+pub fn front() -> Front {
+    let window = focused_window();
+    let (app, path) = program_of_window(window);
+    let program = path.as_deref().and_then(|path| path.rsplit('\\').next()).unwrap_or_default();
+    Front { window, app, program: program.into(), title: title_of(window).unwrap_or_default() }
 }
 
 /// What Windows remembers as opened last, the latest first, with when in milliseconds since the Unix epoch. `keep` says which

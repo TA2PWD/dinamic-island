@@ -22,8 +22,10 @@ export interface Settings {
     /** Also while a focus round runs, whether or not `on` is set. */
     whileFocusing: boolean;
   };
-  /** The kinds of events that are turned off. */
+  /** The kinds of events that are turned off; see `Switch` in src/events/catalogue.ts. */
   eventsOff: string[];
+  /** Those that make no capsule and only go to the missed list. */
+  eventsOnlyMissed: string[];
   /** Followed by the Rust side, in every app. Written like "Ctrl+Alt+Space"; empty for none. */
   shortcuts: { open: string; clipboard: string; search: string; microphone: string };
   /** Followed by the Rust side: Windows starts the app when the user signs in. */
@@ -38,6 +40,7 @@ const DEFAULTS: Settings = {
   hour12: false,
   quiet: { on: false, from: "22:00", to: "08:00", whileFocusing: true },
   eventsOff: [],
+  eventsOnlyMissed: [],
   shortcuts: { open: "Ctrl+Alt+Space", clipboard: "Ctrl+Alt+P", search: "Ctrl+Alt+F", microphone: "Ctrl+Alt+M" },
   startWithWindows: true,
 };
