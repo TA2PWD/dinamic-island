@@ -308,7 +308,7 @@ Drawn on the Closed island page (`0:1`); how they are shown is in [events.md](..
 | [`scripts.rs`](../../src-tauri/src/scripts.rs) | The commands of a `package.json`, and running them |
 | [`src/repos/`](../../src/repos/) | The repos on the computer as the web side reads them, and their texts |
 | [`src/github/`](../../src/github/) | The state as the web side reads it, its texts, and what a capsule opens in the tab (`wanted.ts`) |
-| [`src/tabs/github/`](../../src/tabs/github/) | The screens, one file for each view; `GithubPanel.tsx` picks one and holds the top row. `moves.ts` moves one look of the tab into the next. `List`, `Counted`, `Mark` (the icon of a tile that becomes another one), `Doing` (the icon in a button that is at work) and `Undo` are parts the screens share |
+| [`src/tabs/github/`](../../src/tabs/github/) | The screens, one file for each view; `GithubPanel.tsx` picks one and holds the top row. `moves.ts` moves one look of the tab into the next. `Counted` is a part the screens share; `RowList`, `Mark`, `Face`, `Undo` and `NotePlace` are in [`src/ui/`](../systems/ui.md), as the Claude Code tab has them too |
 | [`github.css`](../../src/assets/styles/tabs/github.css) | Their styles |
 
 - **Kept on disk:** `github.json` in the app's folder holds the way of signing in, the user name, the chosen repos, which issues and pull requests are listed, the switch, and what was read

@@ -5,6 +5,8 @@ What was done, newest first. One heading per date, a short line for each thing d
 
 ## 2027-01-01
 
+- The motion of the Claude Code tab, chosen by the user, drawn in Figma (eighteen scenes with their timings) and written ([claude-code.md](../tabs/claude-code.md#motion)). Looked at
+  frame by frame in a browser with made-up sessions; not tried in the installed app yet. What it shares with the GitHub tab moved to `src/ui/` ([ui.md](../systems/ui.md)).
 - The rest of the motion of the Search tab, chosen by the user, drawn in Figma (nine more scenes with their timings) and written: what is done and opened, the question before
   shutting down, the shortcut screen, the arrow keys ([search.md](../tabs/search.md#motion)). Looked at frame by frame in a browser with made-up data; not tried in the installed app yet.
 - The Parts section of the GitHub page in Figma has its components, seventeen of them, and the scenes are built from them ([github.md](../tabs/github.md#parts)).
