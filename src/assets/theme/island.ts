@@ -298,6 +298,32 @@ export const WEATHER = {
   live: { ms: 1000, fallMs: 540, flashMs: 560, openMs: 300, nextMs: 90, cloud: 1.4, sun: 0.85, fall: 2.4, fog: 1.6, turn: 90, rock: -12 },
 } as const;
 
+/**
+ * The System tab. `ground`: behind General, Apps or Disk. `all`: the button that comes with Apps. `digits`: those of a load, and of the
+ * amount that is to be deleted. `words`: a line that says something else. `part`: how each part of a screen comes, and `outMs` how the
+ * screen before it goes. `list`: a card of the loads widens into the place of the apps and goes in `goneMs`; the rows come `nextMs` after
+ * each other from `step`, and the bar of each fills `barMs` later; `cardMs`: the card that said they are being read. `grow`: the row of an
+ * app, or the card of what can be deleted, becoming its own screen, whose parts come after `waitMs`; on the way back the rest comes after
+ * `backMs`, and the ground of the row goes in `fadeMs`. `split`: the card that waited for the disk becoming two, its corners in `cornerMs`,
+ * and the bar. `tag`: of an app that hangs. `width`: a button whose words change. `news`, `tick`:
+ * what came of deleting.
+ */
+export const SYSTEM = {
+  outMs: 140,
+  ground: { ms: 220, curve: "--motion-system-curve" },
+  all: { ms: 220, outMs: 140, from: { opacity: 0 } },
+  digits: { ms: 300 },
+  words: { ms: 220, waitMs: 80, outMs: 140, from: { opacity: 0 } },
+  part: { ms: 300, fadeMs: 220 },
+  list: { goneMs: 320, goneWaitMs: 60, cardMs: 300, waitMs: 120, nextMs: 45, step: "0px -8px", barMs: 40, fillMs: 600 },
+  grow: { ms: 380, waitMs: 160, nextMs: 40, step: "0px -8px", backMs: 100, fadeMs: 120 },
+  split: { ms: 420, cornerMs: 160, waitMs: 160, nextMs: 30, fillWaitMs: 260, fillMs: 900, goneWaitMs: 200, goneMs: 300 },
+  tag: { ms: 300, fadeMs: 120, waitMs: 160, outMs: 140, from: { opacity: 0, scale: "0.6" }, curve: "--motion-spring" },
+  width: { ms: 300, curve: "--motion-system-curve" },
+  news: { ms: 300, fadeMs: 220, waitMs: 80, outMs: 140, from: { opacity: 0, translate: "0px 8px" }, curve: "--motion-system-curve" },
+  tick: { ms: 320, fadeMs: 120, waitMs: 140, outMs: 140, from: { opacity: 0, scale: "0.4" }, curve: "--motion-spring" },
+} as const;
+
 /** A number running to another (`Countdown`). */
 export const COUNTDOWN = { ms: 900 } as const;
 

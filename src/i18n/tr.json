@@ -1447,6 +1447,7 @@
       "close": "Kapat",
       "closing": "Kapanıyor",
       "reading": "Uygulamalar okunuyor",
+      "readingDetail": "Birkaç saniye sürer.",
       "none": "Açık uygulama yok"
     },
     "app": {

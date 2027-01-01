@@ -17,14 +17,6 @@
   animation: none !important;
 }
 
-/* What holds a card together while it takes another place. */
-.moving-ground {
-  position: absolute;
-  z-index: -1;
-  border-radius: var(--size-radius-lg);
-  background: var(--color-background-card);
-}
-
 /* A top row of buttons, and under it the cards, the rows or a message. */
 .weather {
   position: relative;

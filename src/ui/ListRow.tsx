@@ -15,6 +15,8 @@ interface Props {
   /** For a tag that comes and goes (`useComes`). */
   tagRef?: Ref<HTMLSpanElement>;
   detail: ReactNode;
+  /** What its styles know it by, such as an app that is closing. */
+  state?: string;
   /** The whole row can be pressed. */
   onClick?: () => void;
   /** At the right end. */
@@ -22,9 +24,9 @@ interface Props {
 }
 
 /** One row of a list, 44 px high (`List Row` in Figma). */
-export function ListRow({ id, icon, tone, title, pinned, tag, tagRef, detail, onClick, children }: Props) {
+export function ListRow({ id, icon, tone, title, pinned, tag, tagRef, detail, state, onClick, children }: Props) {
   return (
-    <li className="row" data-key={id}>
+    <li className="row" data-key={id} data-state={state}>
       <span className="tile" data-tone={tone}>
         <Icon name={icon} />
       </span>

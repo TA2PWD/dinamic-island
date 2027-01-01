@@ -25,12 +25,13 @@ Built, with its motion, and tried in a copy of the app ([what was tried](#tried)
 | [`src-tauri/src/space.rs`](../../src-tauri/src/space.rs) | Finds and deletes `node_modules` and old temporary files |
 | [`src-tauri/src/win32.rs`](../../src-tauri/src/win32.rs) | `Counters`, `memory`, `cards`, `processes`, `app_windows`, `close_window`, `end_process`, `listeners`, `room_on`, `bin_size`, `empty_bin` |
 | [`src/system/`](../../src/system/) | The system on the web side, outside the tab because the notch and the capsules show it too: `state.ts` the types and rules, `text.ts` the words, `store.ts` `useSystem` and `act`, `wanted.ts` what a capsule opens |
-| [`src/tabs/system/`](../../src/tabs/system/) | The tab: `SystemPanel` picks the screen; `General`, `Apps`, `AppDetail`, `ForceClose`, `DiskView`, `FreeUp` and `SystemSettings` are the screens |
+| [`src/tabs/system/`](../../src/tabs/system/) | The tab: `SystemPanel` picks the screen; `General`, `Apps`, `AppDetail`, `ForceClose`, `DiskView`, `FreeUp` and `SystemSettings` are the screens. `moves.ts` moves one look of the tab into the next, `Words` a line that says something else, `Waiting` the card that stands for what is still being read |
 | [`styles/tabs/system.css`](../../src/assets/styles/tabs/system.css), [`theme/load.ts`](../../src/assets/theme/load.ts) | The tab's styles, and the size of the lines |
 
 ## Figma
 
 - **Page:** System, `102:7240`.
+- **Motion:** the "Geçişler" section, `683:1428`.
 - **Tab icon:** a pulse line inside a circle; it fills when selected. See the Tab icons page (`135:1670`),
   number 16.
 - **Lead text:** the computer's load, running apps and disk. Data is read from Windows.
@@ -41,10 +42,9 @@ Built, with its motion, and tried in a copy of the app ([what was tried](#tried)
 
 These were added while the tab was written, and are still to be drawn:
 
-- the settings button at the right end of the top row,
 - the processor and memory in the notch,
 - the capsule "Figma recovered",
-- the results in Free up space while and after it deletes,
+- the results in Free up space when something could not be deleted,
 - the All button in the prototype's copy of Apps (`198:38451`), and the scene with every process there,
 - the tab's sizes as variables.
 
@@ -79,6 +79,7 @@ closing is asked for separately, on the Force close screen.
   place of the bar. Location shows the program's file in File Explorer.
 - While the pointer is over the list, the rows keep their order, so that a press hits the app it was meant for.
 - What belongs to Windows, what runs as administrator and the island itself have no Close.
+- While the apps are read for the first time, one card stands in place of the list, as on Disk: "Reading the apps. It takes a few seconds."
 
 ### Disk
 
@@ -175,16 +176,29 @@ deleted under a server that runs. See [decision 056](../planning/decisions.md#05
 
 ## Motion
 
-Chosen by the user. The timings are in [`motion.css`](../../src/assets/theme/motion.css), `load.ts` and `island.ts`. With reduced motion nothing
+Chosen by the user on 2027-01-01 and drawn first: sixteen scenes with their timings, in the "Geçişler" section. In the code they are `SYSTEM` in `island.ts` and
+`--motion-system-*` in `motion.css`; the slides are `SWAP`. What changes while the tab is hidden does not move when it is shown. With reduced motion nothing
 moves, and the lines take a step with every load.
 
 - **The lines** flow to the left without a stop, and the dot glides to each new load. They are drawn about a second behind the clock
   (`LOAD_BEHIND`), so that the next load is there already, and 20 times a second (`LOAD_FRAME_MS`): at 60 they took ten times as much of the processor.
-- **The apps:** the bars grow and shrink to their new length. Rows glide to a new place (`useCardMoves`); one whose app has ended fades, and those
-  under it move up.
-- **Scanning the disk:** a slow light goes over the disk icon. When it is done the cards come in and the bar fills.
-- **Deleting:** the size on the button counts down as things are deleted (`gone`, `Countdown`), and the result slides in.
-- **The screens** slide as in the other tabs (`Swap`).
+  Of the percentages only the digits that change roll ([`Digits`](../systems/ui.md#components)); the small texts change at once.
+- **General, Apps and Disk:** the top row stays and the ground of the chosen one glides; only what is under it slides. All comes with Apps.
+- **A card of General** widens into the place of the list as it fades. The rows come from top to bottom, and their bars fill from the left.
+- **The apps:** the bars grow and shrink to their new length, and rows glide to a new place ([`useCardMoves`](../../src/ui/useCardMoves.ts)). Under the pointer the bar
+  fades, Location and Close grow one after the other, and the line under the name changes in its place.
+- **App detail:** the ground of the row grows into the card, its name glides up into the title and Close into the top row; the facts come in turn. Going back,
+  the card shrinks into the row again.
+- **Closing:** the row dims, says "Closing", and a faint light passes until the app has closed; then it fades and those under it move up. An app that hangs
+  turns red softly and its tag grows in.
+- **Reading the apps and scanning the disk** look alike (`Waiting`): a slow light goes over the icon for as long as it takes. Then the card splits into what it stood for:
+  into the rows, which come from top to bottom as their grounds fade, or into the two cards of the disk, where what they hold comes in turn. The bars fill.
+- **Free up space:** the right card widens into the screen, and its button goes up into the top row and becomes the one that deletes; the other way round going back.
+  With another choice the digits of the amount roll, and the button becomes as wide as they need (`useWidth`).
+- **Deleting:** the button fills from the left while its size counts down (`gone`, `Countdown`). Then a tick grows in the result.
+- **The other screens** slide as in the other tabs (`Swap`).
+
+The hover look of a row is also given to a copy of it on its way out (`data-over`), as a copy knows nothing of the pointer.
 
 ## Events
 
@@ -222,10 +236,11 @@ In a copy of the app with data of its own, on 2026-12-28:
 - The capsule of a frozen app after 30 s, Wait, and the capsule when it recovered.
 - Scanning and deleting `node_modules` and temporary files in a trial folder, and emptying a Recycle Bin with one trial file. What the button
   said is what was freed.
-- The motion, step by step in a browser with made-up data.
+- The motion, step by step in a browser with made-up data; the one of 2027-01-01 frame by frame, slowed down.
 
 ### To try
 
+- The motion of 2027-01-01 in the installed app, with real loads and apps.
 - The capsules of the memory and the disk with a computer that really runs out.
 - Closing everyday apps that ask about unsaved work.
 - Scanning real repo folders, and deleting while a server runs in one.

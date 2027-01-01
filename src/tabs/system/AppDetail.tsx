@@ -4,16 +4,20 @@ import { act } from "../../system/store.ts";
 import { briefText, lasted, size } from "../../system/text.ts";
 import { Button } from "../../ui/Button.tsx";
 import { Back } from "./Back.tsx";
+import { useWidth } from "./moves.ts";
+import { useQuiet } from "./shown.ts";
+import { Words } from "./Words.tsx";
 
 /** One app: its processes, how long it has been open and where it lies. */
 export function AppDetail({ app, onForce, onBack }: { app: App; onForce: () => void; onBack: () => void }) {
   useLanguage();
+  const close = useWidth<HTMLButtonElement>(useQuiet());
   return (
     <>
       <Back title={app.name} note={briefText(app)} onBack={onBack}>
         {app.closable && (
-          <Button primary icon="close" disabled={app.asked} onClick={() => (isForced(app) ? onForce() : act({ do: "close", app: app.id }))}>
-            {t(app.asked ? "system.apps.closing" : "system.apps.close")}
+          <Button primary icon="close" ref={close} disabled={app.asked} onClick={() => (isForced(app) ? onForce() : act({ do: "close", app: app.id }))}>
+            <Words kind={app.asked ? "closing" : "runs"}>{t(app.asked ? "system.apps.closing" : "system.apps.close")}</Words>
           </Button>
         )}
       </Back>

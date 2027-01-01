@@ -10,17 +10,21 @@ interface Props {
   /** Nothing more comes: told once it has arrived. */
   ends: boolean;
   onEnd: () => void;
+  /** Told of each number on the way. */
+  onStep?: (value: number) => void;
   /** The number in words. */
   say: (value: number) => string;
 }
 
 /** A number that runs to another, such as what is still to be deleted. */
-export function Countdown({ from, to, ends, onEnd, say }: Props) {
+export function Countdown({ from, to, ends, onEnd, onStep, say }: Props) {
   const [value, setValue] = useState(from);
   const shown = useRef(from);
   const end = useRef(onEnd);
+  const told = useRef(onStep);
   useEffect(() => {
     end.current = onEnd;
+    told.current = onStep;
   });
   useEffect(() => {
     const [start, begun] = [shown.current, performance.now()];
@@ -31,6 +35,7 @@ export function Countdown({ from, to, ends, onEnd, say }: Props) {
       // Quick at first, and soft where it arrives.
       shown.current = start + (to - start) * (1 - (1 - part) ** 3);
       setValue(shown.current);
+      told.current?.(shown.current);
       if (part < 1) frame = requestAnimationFrame(step);
       else if (ends) end.current();
     };

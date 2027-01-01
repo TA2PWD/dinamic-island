@@ -1447,6 +1447,7 @@
       "close": "Close",
       "closing": "Closing",
       "reading": "Reading the apps",
+      "readingDetail": "It takes a few seconds.",
       "none": "No apps are open"
     },
     "app": {

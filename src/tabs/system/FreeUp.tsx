@@ -1,11 +1,21 @@
 import { useState } from "react";
+import { SYSTEM } from "../../assets/theme/island.ts";
 import { t, useLanguage } from "../../i18n/index.ts";
 import { chosenOf, oldOf, type Chosen, type Space } from "../../system/state.ts";
 import { act, useSystem } from "../../system/store.ts";
 import { room } from "../../system/text.ts";
 import { Button } from "../../ui/Button.tsx";
 import { Countdown } from "../../ui/Countdown.tsx";
+import { Digits } from "../../ui/Digits.tsx";
+import { Icon } from "../../ui/Icon.tsx";
+import { useComes } from "../../ui/useComes.ts";
 import { Back } from "./Back.tsx";
+import { useWidth } from "./moves.ts";
+import { useQuiet } from "./shown.ts";
+import { Words } from "./Words.tsx";
+
+/** The longest of what it says while it counts down: the button is as wide as that from the start. */
+const longest = (say: (size: number) => string, from: number) => Array.from({ length: 40 }, (_, i) => say((from * i) / 40)).reduce((long, text) => (text.length > long.length ? text : long), say(from));
 
 /** What is deleted, and what follows from it, before it is done. */
 export function FreeUp({ space, onBack }: { space: Space; onBack: () => void }) {
@@ -33,6 +43,12 @@ export function FreeUp({ space, onBack }: { space: Space; onBack: () => void }) 
   const isBusy = freeing || wanted !== null;
   const news = !freeing && freed !== told ? freed : null;
 
+  const isQuiet = useQuiet();
+  const button = useWidth<HTMLButtonElement>(isQuiet);
+  // It counts down from what it says already; only at the end other words come.
+  const words = useComes<HTMLSpanElement>(SYSTEM.words, () => isQuiet() || wanted !== null);
+  const tick = useComes<HTMLSpanElement>(SYSTEM.tick, isQuiet);
+
   function result(): string {
     if (freeing) return t("system.free.deleting");
     if (news) return news.left ? t("system.free.left", { size: room(news.bytes), left: room(news.left) }) : t("system.free.freed", { size: room(news.bytes) });
@@ -48,8 +64,26 @@ export function FreeUp({ space, onBack }: { space: Space; onBack: () => void }) 
   return (
     <>
       <Back title={t("system.free.title")} onBack={onBack}>
-        <Button primary icon="bin" className="button counted" disabled={isBusy || scanning || !bytes} onClick={start}>
-          {wanted === null ? label : <Countdown from={wanted} to={isDone ? (freed?.left ?? 0) : Math.max(0, wanted - gone)} ends={isDone} onEnd={() => setWanted(null)} say={say} />}
+        <Button primary icon="bin" className="button counted" ref={button} data-counts={wanted !== null || undefined} disabled={isBusy || scanning || !bytes} onClick={start}>
+          <span className="label" key={wanted === null ? "says" : "counts"} ref={words}>
+            {wanted === null ? (
+              <Digits text={label} timing={SYSTEM.digits} fromEnd isQuiet={isQuiet} />
+            ) : (
+              <>
+                <Countdown
+                  from={wanted}
+                  to={isDone ? (freed?.left ?? 0) : Math.max(0, wanted - gone)}
+                  ends={isDone}
+                  onEnd={() => setWanted(null)}
+                  onStep={(left) => button.current?.style.setProperty("--done", String(1 - left / wanted))}
+                  say={say}
+                />
+                <span className="widest" aria-hidden>
+                  {longest(say, wanted)}
+                </span>
+              </>
+            )}
+          </span>
         </Button>
       </Back>
       <dl className="card choices" inert={isBusy}>
@@ -76,9 +110,14 @@ export function FreeUp({ space, onBack }: { space: Space; onBack: () => void }) 
         </dd>
         <dt>{t("system.free.result")}</dt>
         <dd className="result" role="status" title={projects.map(({ name }) => name).join(", ")}>
-          <span key={news ? "news" : "says"} data-news={news ? "" : undefined}>
+          {news && (
+            <span className="tick" ref={tick}>
+              <Icon name="check" />
+            </span>
+          )}
+          <Words kind={result()} timing={news ? SYSTEM.news : undefined}>
             {result()}
-          </span>
+          </Words>
         </dd>
       </dl>
     </>

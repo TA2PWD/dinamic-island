@@ -1,10 +1,13 @@
 import { useEffect, useEffectEvent, useRef } from "react";
+import { SYSTEM } from "../../assets/theme/island.ts";
 import { LOAD_BEHIND, LOAD_FRAME_MS, LOAD_LINE } from "../../assets/theme/load.ts";
 import { t, useLanguage } from "../../i18n/index.ts";
 import { LOADS, lineOf, type Load, type Point } from "../../system/state.ts";
 import { useSystem } from "../../system/store.ts";
 import { detailOf, percent } from "../../system/text.ts";
+import { Digits } from "../../ui/Digits.tsx";
 import { isStill } from "../../ui/motion.ts";
+import { useQuiet } from "./shown.ts";
 
 /** A load over the last minute; the dot is now. It is drawn past React, which would do more than is needed for each step. */
 function Line({ points, load }: { points: Point[]; load: Load }) {
@@ -43,15 +46,16 @@ function Line({ points, load }: { points: Point[]; load: Load }) {
 export function General({ onOpen }: { onOpen: (load: Load) => void }) {
   useLanguage();
   const { points, now } = useSystem();
+  const isQuiet = useQuiet();
   const last = points.at(-1);
   return (
     <div className="loads">
       {LOADS.map((load) => {
         const value = last?.[load] ?? null;
         return (
-          <button key={load} type="button" className="card load" disabled={load === "graphics" && now !== null && now.graphics === null} onClick={() => onOpen(load)}>
+          <button key={load} type="button" className="card load" data-load={load} disabled={load === "graphics" && now !== null && now.graphics === null} onClick={() => onOpen(load)}>
             <h3>{t(`system.loads.${load}`)}</h3>
-            <strong>{value === null ? "" : percent(value)}</strong>
+            <Digits text={value === null ? "" : percent(value)} timing={SYSTEM.digits} fromEnd isQuiet={isQuiet} />
             <small>{detailOf(load, now)}</small>
             <Line points={points} load={load} />
           </button>

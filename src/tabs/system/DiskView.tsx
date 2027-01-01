@@ -1,32 +1,19 @@
-import { useState } from "react";
 import { t, useLanguage } from "../../i18n/index.ts";
 import { oldOf, totalOf } from "../../system/state.ts";
 import { act, useSystem } from "../../system/store.ts";
 import { grownText, room } from "../../system/text.ts";
 import { Button } from "../../ui/Button.tsx";
-import { Icon } from "../../ui/Icon.tsx";
+import { Waiting } from "./Waiting.tsx";
 
 /** How full the disk is, and what can be deleted. */
 export function DiskView({ onFree }: { onFree: () => void }) {
   useLanguage();
   const { disk, space } = useSystem();
-  /** It was looked for while the user watched: the cards come, and the bar fills. */
-  const [waited] = useState(!disk || !space);
-  if (!disk || !space) {
-    return (
-      <div className="card scanning" data-tone="neutral" role="status">
-        <span className="tile">
-          <Icon name="disk" />
-        </span>
-        <strong>{t("system.disk.scanning")}</strong>
-        <small>{t("system.disk.scanningDetail")}</small>
-      </div>
-    );
-  }
+  if (!disk || !space) return <Waiting icon="disk" title={t("system.disk.scanning")} detail={t("system.disk.scanningDetail")} />;
   const used = disk.total - disk.free;
   const old = oldOf(space);
   return (
-    <div className="halves" data-came={waited || undefined}>
+    <div className="halves">
       <section className="card">
         <h3>{t("system.disk.title", { drive: disk.drive })}</h3>
         <p className="free">
@@ -37,7 +24,7 @@ export function DiskView({ onFree }: { onFree: () => void }) {
           <i style={{ width: `${(used / disk.total) * 100}%` }} />
         </span>
         <small>{t("system.disk.used", { used: room(used), total: room(disk.total) })}</small>
-        <p className="grown">{grownText(disk, new Date())}</p>
+        <p className="growth">{grownText(disk, new Date())}</p>
       </section>
       <section className="card">
         <h3>
@@ -57,7 +44,7 @@ export function DiskView({ onFree }: { onFree: () => void }) {
           <dd>{room(space.bin)}</dd>
         </dl>
         <Button primary icon="bin" onClick={onFree}>
-          {t("system.free.title")}
+          <span className="label">{t("system.free.title")}</span>
         </Button>
       </section>
     </div>

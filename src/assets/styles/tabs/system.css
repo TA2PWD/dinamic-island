@@ -1,4 +1,18 @@
 /* The computer's load, its apps and its disk, and the screens that lie over them. */
+.system-stage {
+  position: relative;
+  height: 100%;
+  isolation: isolate;
+
+  /* The name of an app on its way from the title back into its row. */
+  > .moving-name {
+    position: absolute;
+    font: var(--text-label-medium);
+    transform-origin: 0 50%;
+    white-space: nowrap;
+  }
+}
+
 .system-tab {
   height: 100%;
 }
@@ -12,8 +26,20 @@
   flex-direction: column;
   gap: var(--size-space-sm);
 
+  &.leaving {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  .views {
+    min-height: 0;
+    flex: 1;
+  }
+
   /* A copy on its way out has come already. */
-  &[inert] * {
+  &[inert] *,
+  [inert] * {
     animation: none !important;
   }
 
@@ -41,6 +67,7 @@
   }
 
   header {
+    position: relative;
     display: flex;
     flex: none;
     align-items: center;
@@ -66,15 +93,52 @@
   }
 
   .chips {
+    position: relative;
     display: flex;
     min-width: 0;
     flex: 1;
     gap: var(--size-space-sm);
   }
 
+  .button[aria-pressed] {
+    transition:
+      background-color var(--motion-hover),
+      opacity var(--motion-system-aside);
+  }
+
   .button[aria-pressed="false"],
   .icon-button {
     background-color: var(--color-background-card);
+  }
+
+  .ground {
+    position: absolute;
+    top: 0;
+    left: 0;
+    border-radius: var(--size-radius-full);
+    background: var(--color-fill-selected);
+    pointer-events: none;
+
+    ~ .button {
+      position: relative;
+      transition: none;
+
+      &[aria-pressed="true"] {
+        background-color: transparent;
+      }
+    }
+  }
+
+  /* Its words lie in it, also those that leave. */
+  header > .button,
+  .halves .button {
+    position: relative;
+    justify-content: start;
+    white-space: nowrap;
+  }
+
+  .button > .label.leaving {
+    position: absolute;
   }
 
   .card {
@@ -107,7 +171,9 @@
       height: 100%;
       border-radius: inherit;
       background: var(--tone);
-      transition: width var(--motion-system-bar);
+      transition:
+        width var(--motion-system-bar),
+        background-color var(--motion-system-colour);
     }
   }
 
@@ -227,13 +293,38 @@
       text-align: end;
     }
 
-    /* In place of the bar while the pointer or the focus is on the row. */
+    .row {
+      transition:
+        background-color var(--motion-hover),
+        opacity var(--motion-system-dim);
+    }
+
+    .tile {
+      transition:
+        background-color var(--motion-system-colour),
+        color var(--motion-system-colour);
+    }
+
+    .bar,
+    .meta {
+      transition: opacity var(--motion-hover);
+    }
+
+    /* Over the bar while the pointer or the focus is on the row. */
     .actions {
+      position: absolute;
       z-index: 1;
-      display: none;
-      flex: none;
+      display: flex;
       gap: var(--size-space-sm);
-      margin-inline-end: calc(-1 * var(--size-space-xs));
+      inset-inline-end: var(--size-space-sm);
+
+      .button {
+        opacity: 0;
+        scale: 0.6;
+        transition:
+          opacity var(--motion-hover),
+          scale 0s var(--motion-hover);
+      }
     }
 
     /* In place of the line under the name; it lies where that one does. */
@@ -241,31 +332,62 @@
       position: absolute;
       inset-inline-start: calc(var(--size-space-sm) + var(--size-icon-tile-size) + var(--size-space-md));
       bottom: var(--size-system-app-whole);
-      display: none;
+      opacity: 0;
+      transition: opacity var(--motion-system-words-out);
       white-space: nowrap;
     }
 
-    .row:is(:hover, :focus-within) {
-      background: var(--color-fill-hover);
+    .words > span {
+      transition: opacity var(--motion-system-words-in);
+    }
 
-      .actions {
-        display: flex;
+    .row:is(:hover, :focus-within, [inert] *[data-over]) {
+      background-color: var(--color-fill-hover);
+
+      .actions .button {
+        opacity: 1;
+        scale: 1;
+        transition:
+          opacity var(--motion-hover),
+          scale var(--motion-system-action);
+
+        + .button {
+          transition-delay: var(--motion-system-action-next);
+        }
       }
 
       .bar,
       .meta {
-        display: none;
+        opacity: 0;
       }
 
-      /* How long it has hung is worth more than what it takes. */
-      &:not(:has([data-tone="error"])) {
+      /* How long it has hung, or that it is closing, is worth more than what it takes. */
+      &:not([data-state]) {
         .words > span {
-          visibility: hidden;
+          opacity: 0;
+          transition: opacity var(--motion-system-words-out);
         }
 
         .whole {
-          display: block;
+          opacity: 1;
+          transition: opacity var(--motion-system-words-in);
         }
+      }
+    }
+
+    /* It was asked to close: it dims, and a faint light passes until it has. */
+    .row[data-state="closing"] {
+      overflow: hidden;
+      opacity: 0.55;
+
+      &::after {
+        position: absolute;
+        background: linear-gradient(to right, transparent 30%, var(--color-fill-hover), transparent 70%);
+        content: "";
+        inset: 0;
+        pointer-events: none;
+        translate: -100%;
+        animation: system-light var(--motion-system-light);
       }
     }
 
@@ -323,14 +445,6 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--size-system-half-gap);
 
-    &[data-came] {
-      animation: system-come var(--motion-system-come) backwards;
-
-      .bar i {
-        animation: system-fill var(--motion-system-fill) backwards;
-      }
-    }
-
     .card {
       display: flex;
       flex-direction: column;
@@ -367,7 +481,7 @@
       margin-block: var(--size-system-disk-bar-top) var(--size-system-disk-bar-bottom);
     }
 
-    .grown {
+    .growth {
       margin-top: var(--size-space-lg);
       font: var(--text-caption-medium);
     }
@@ -427,6 +541,7 @@
     }
 
     .result {
+      position: relative;
       display: block;
       padding: var(--size-system-result-inset);
       border-radius: var(--size-radius-md);
@@ -434,19 +549,74 @@
       background: var(--color-background-surface);
       color: var(--color-text-secondary);
       font: var(--text-caption-medium);
+    }
 
-      [data-news] {
+    .tick {
+      display: inline-block;
+      margin-inline-end: var(--size-space-sm);
+      color: var(--color-status-success);
+      vertical-align: middle;
+
+      .icon {
         display: block;
-        animation: system-come var(--motion-system-come) backwards;
+        width: var(--size-button-icon);
+        height: var(--size-button-icon);
       }
     }
   }
 
   .counted {
+    overflow: hidden;
     font-variant-numeric: tabular-nums;
+    transition:
+      background-color var(--motion-hover),
+      opacity var(--motion-system-filled);
+
+    > * {
+      position: relative;
+      flex: none;
+    }
+
+    .digits {
+      display: block;
+      font: inherit;
+    }
+
+    /* As wide as the longest of what it says on the way, which is not seen. */
+    > .label {
+      display: grid;
+      text-align: start;
+    }
+
+    .widest {
+      height: 0;
+      visibility: hidden;
+    }
+
+    /* It fills from the left as things are deleted. */
+    &::before {
+      position: absolute;
+      background: var(--color-text-primary);
+      content: "";
+      inset: 0;
+      opacity: 0;
+      transition: opacity var(--motion-system-filled);
+      translate: calc(100% * (var(--done, 0) - 1));
+    }
+
+    &[data-counts] {
+      background-color: color-mix(in srgb, var(--color-text-primary) 40%, transparent);
+      opacity: 1;
+
+      &::before {
+        opacity: 1;
+        transition: none;
+      }
+    }
   }
 
-  .scanning {
+  /* One card in place of what is still being read. */
+  .waiting {
     display: grid;
     flex: 1;
     align-content: center;
@@ -499,15 +669,10 @@
   }
 }
 
-@keyframes system-come {
-  from {
-    opacity: 0;
-    translate: 0 var(--size-space-sm);
-  }
-}
-
-@keyframes system-fill {
-  from {
-    width: 0;
+/* Every 1200 ms, of which it moves for 1000. */
+@keyframes system-light {
+  83%,
+  100% {
+    translate: 100%;
   }
 }

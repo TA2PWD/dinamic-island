@@ -2,40 +2,11 @@ import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "re
 import { LOCKED, SWAP, WEATHER } from "../../assets/theme/island.ts";
 import type { Weather } from "../../weather/state.ts";
 import { curve, isStill } from "../../ui/motion.ts";
+import { box, comeIn, EASE, glideGround as glide, lay, spotIn, type GroundWay, type Spot } from "../../ui/moves.ts";
 import type { View } from "./Forecasts.tsx";
 
 const { part: PART } = WEATHER;
-const EASE = "ease-out";
 const NAME = "--motion-weather-curve";
-
-interface Spot {
-  left: number;
-  top: number;
-  width: number;
-  height: number;
-}
-
-/** Where it lies in the stage, which is positioned, whatever moves it just now. */
-function spotIn(stage: HTMLElement, element: HTMLElement): Spot {
-  let [left, top] = [0, 0];
-  for (let at: HTMLElement | null = element; at && at !== stage; at = at.offsetParent as HTMLElement | null) {
-    left += at.offsetLeft;
-    top += at.offsetTop;
-  }
-  return { left, top, width: element.offsetWidth, height: element.offsetHeight };
-}
-
-const box = ({ left, top, width, height }: Spot) => ({ left: `${left}px`, top: `${top}px`, width: `${width}px`, height: `${height}px` });
-
-/** Something that lies in the stage only while it moves. */
-function lay(stage: HTMLElement, element: HTMLElement) {
-  element.inert = true;
-  element.ariaHidden = "true";
-  stage.append(element);
-  return (animation: Animation) => {
-    animation.onfinish = animation.oncancel = () => element.remove();
-  };
-}
 
 /** A copy of what was there fades away in its place. */
 function leave(stage: HTMLElement, old: HTMLElement, spot: Spot, what: "view" | "places" | "message" | "whole", outMs: number) {
@@ -48,37 +19,11 @@ function leave(stage: HTMLElement, old: HTMLElement, spot: Spot, what: "view" | 
   lay(stage, layer)(layer.animate({ opacity: [1, 0] }, { duration: outMs, easing: EASE, fill: "forwards" }));
 }
 
-interface GroundWay {
-  ms: number;
-  waitMs?: number;
-  /** It comes within this time, when it does not stand for one that was there. */
-  fadeMs?: number;
-  /** The side on which it has just been cut. */
-  cut?: "left" | "right";
-}
-
-/** One ground goes from `from` to where the card stands, which has none of its own until then. */
-function glideGround(stage: HTMLElement, card: HTMLElement, from: Spot, { ms, waitMs = 0, fadeMs, cut }: GroundWay) {
-  const ground = document.createElement("span");
-  ground.className = "moving-ground";
-  const to = spotIn(stage, card);
-  lay(stage, ground)(ground.animate([box(from), box(to)], { duration: ms, delay: waitMs, easing: curve(NAME), fill: "both" }));
-  card.animate({ backgroundColor: ["transparent", "transparent"] }, { duration: ms + waitMs });
-  if (fadeMs) ground.animate({ opacity: [0, 1] }, { duration: fadeMs, easing: EASE });
-  if (cut) {
-    const round = "var(--size-radius-lg)";
-    ground.animate({ borderRadius: [cut === "right" ? `${round} 0 0 ${round}` : `0 ${round} ${round} 0`, round] }, { duration: WEATHER.arrive.cornerMs, easing: EASE });
-  }
-}
+/** One ground goes from `from` to where the card stands. */
+const glideGround = (stage: HTMLElement, card: HTMLElement, from: Spot, way: Omit<GroundWay, "curve">) => glide(stage, card, from, { cornerMs: WEATHER.arrive.cornerMs, curve: NAME, ...way });
 
 /** They come one after the other, `step` pixels from the right. */
-function come(parts: Iterable<Element>, waitMs: number, nextMs = 0, step = 0) {
-  for (const [i, part] of [...parts].entries()) {
-    const delay = waitMs + i * nextMs;
-    part.animate({ opacity: [0, 1] }, { duration: PART.fadeMs, delay, easing: EASE, fill: "backwards" });
-    if (step) part.animate({ translate: [`${step}px`, "0px"] }, { duration: PART.ms, delay, easing: curve(NAME), fill: "backwards" });
-  }
-}
+const come = (parts: Iterable<Element>, waitMs: number, nextMs = 0, step = 0) => comeIn(parts, { ...PART, curve: NAME, waitMs, nextMs, from: step ? `${step}px` : undefined });
 
 /** Those that can be seen; the rest of the 24 hours are there already. */
 const columnsOf = (card: Element) => {
