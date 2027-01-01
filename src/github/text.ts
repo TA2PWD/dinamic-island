@@ -64,9 +64,9 @@ export function readyText({ checks, approvals, conflicts }: Pull): string {
   return parts.join(", ");
 }
 
-/** The second line of a run: the repo, the branch, and the commit or the step that broke. */
-export function runText({ repo, branch, step, commit }: Run, login: string): string {
-  return [repoText(repo, login), branch, step ? t("github.runs.brokeIn", { step }) : commit].filter(Boolean).join(", ");
+/** The second line of a run: the repo, who started it when it was not the user, the branch, and the commit or the step that broke. */
+export function runText({ repo, own, who, branch, step, commit }: Run, login: string): string {
+  return [repoText(repo, login), own ? "" : t("github.runs.by", { who }), branch, step ? t("github.runs.brokeIn", { step }) : commit].filter(Boolean).join(", ");
 }
 
 /** What a run is called once it has ended: "Build broke". */

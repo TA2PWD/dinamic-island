@@ -16,7 +16,7 @@ use std::{fs, io, thread};
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager};
 
-use crate::github_api::{self as api, Api, Broken, Fail, Failed, Issue, Lists, Mention, More, Pull, Repo, Run, Said, Scope, State};
+use crate::github_api::{self as api, Api, Broken, Fail, Failed, Issue, Lists, Mention, More, Pull, PullScope, Repo, Run, Said, Scope, State};
 use crate::in_front::{self, Front};
 use crate::{files, old_name, trace, win32};
 
@@ -102,8 +102,13 @@ struct Kept {
     all_issues: Option<u64>,
     /// Which issues are listed.
     scope: Scope,
-    /// The open pull requests of others are listed, too.
+    /// Which pull requests are listed.
+    pull_scope: PullScope,
+    /// What the files had before `pull_scope`; only read.
+    #[serde(skip_serializing)]
     all_pulls: bool,
+    /// Only the runs that the user started are listed and told.
+    own_runs: bool,
     read: Vec<String>,
     told: Vec<String>,
     /// The repos that were read before: what a newly chosen one already has is not news.
@@ -145,7 +150,8 @@ pub struct Shown {
     no_runs: bool,
     all_issues: bool,
     scope: Scope,
-    all_pulls: bool,
+    pull_scope: PullScope,
+    own_runs: bool,
     /// An issue was just closed, and can be opened again.
     closing: bool,
     repos: Vec<Repo>,
@@ -176,8 +182,12 @@ pub enum Action {
     Issues {
         scope: Scope,
     },
-    /// Whether the open pull requests of others are listed, too.
-    AllPulls {
+    /// Which pull requests are listed.
+    Pulls {
+        scope: PullScope,
+    },
+    /// Whether only the runs that the user started are listed and told.
+    OwnRuns {
         on: bool,
     },
     Choose {
@@ -315,6 +325,8 @@ struct All {
     repos: Vec<Repo>,
     lists: Lists,
     runs: HashMap<String, Runs>,
+    /// Those the user started, while only these are listed: many others may have run since.
+    own_runs: HashMap<String, Runs>,
     /// The steps that broke, by the run's key.
     steps: HashMap<String, Option<String>>,
     /// The repos chosen since the last full reading began, which it therefore leaves out.
@@ -334,17 +346,41 @@ impl All {
         self.kept.read.iter().any(|read| read == key)
     }
 
-    /// The runs of the chosen repos, those that are going first and then the newest.
+    /// Every run that is known of a repo, the newest first as GitHub gives them.
+    fn runs_of(&self, repo: &str) -> Vec<&Run> {
+        let [known, own] = [&self.runs, &self.own_runs].map(|all| all.get(repo).map(|runs| runs.runs.as_slice()).unwrap_or_default());
+        let mut all = known.iter().collect::<Vec<_>>();
+        let older = own.iter().filter(|own| !known.iter().any(|run| run.id == own.id)).collect::<Vec<_>>();
+        if !older.is_empty() {
+            all.extend(older);
+            all.sort_by_key(|run| std::cmp::Reverse(run.id));
+        }
+        all
+    }
+
+    /// Whether a run is listed, and with that told, leaves a trace in the notch and waits for the user.
+    fn is_listed(&self, run: &Run) -> bool {
+        run.own || !self.kept.own_runs
+    }
+
+    /// The runs of the chosen repos that are listed.
     fn all_runs(&self, now: u64) -> Vec<Run> {
+        let mut all = self.every_run(now);
+        all.retain(|run| self.is_listed(run));
+        all.truncate(RUNS);
+        all
+    }
+
+    /// All runs of the chosen repos, those that are going first and then the newest.
+    fn every_run(&self, now: u64) -> Vec<Run> {
         let mut all = Vec::new();
         for repo in self.chosen() {
-            let runs = self.runs.get(repo).map(|runs| runs.runs.as_slice()).unwrap_or_default();
+            let runs = self.runs_of(repo);
             let main = self.repos.iter().find(|one| one.name == *repo).and_then(|one| one.main.as_deref());
-            for (i, run) in runs.iter().enumerate() {
-                // GitHub gives the newest first.
-                let newer = |other: &&Run| other.workflow == run.workflow && other.branch == run.branch && other.state != State::Other;
+            for (i, run) in runs.iter().copied().enumerate() {
+                let newer = |other: &&&Run| other.workflow == run.workflow && other.branch == run.branch && other.state != State::Other;
                 let is_last = !runs[..i].iter().any(|other| newer(&other));
-                let concerns = run.own || Some(run.branch.as_str()) == main;
+                let concerns = run.own || run.again || Some(run.branch.as_str()) == main;
                 let key = key_of_run(run);
                 all.push(Run {
                     waits: run.state == State::Broken && is_last && concerns && now.saturating_sub(run.started) < WAITS && !self.is_read(&key),
@@ -354,7 +390,6 @@ impl All {
             }
         }
         all.sort_by_key(|run| (run.state != State::Running, std::cmp::Reverse(run.started)));
-        all.truncate(RUNS);
         all
     }
 
@@ -374,9 +409,10 @@ impl All {
         };
         let mut issues = lists.issues.iter().chain(lists.others.iter().filter(is_listed)).filter(|issue| self.is_chosen(&issue.repo) && !is_gone(issue)).map(issue).collect::<Vec<_>>();
         issues.sort_by_key(|issue| std::cmp::Reverse(issue.updated));
-        let others = lists.other_pulls.iter().filter(|_| self.kept.all_pulls);
+        let related = lists.related.iter().filter(|_| self.kept.pull_scope != PullScope::Own);
+        let others = lists.other_pulls.iter().filter(|_| self.kept.pull_scope == PullScope::All);
         let is_listed = |pull: &&Pull| self.is_chosen(&pull.repo) && pull.merged.is_none_or(|at| now.saturating_sub(at) < MERGED);
-        let mut pulls = lists.pulls.iter().chain(others).filter(is_listed).cloned().collect::<Vec<_>>();
+        let mut pulls = lists.pulls.iter().chain(related).chain(others).filter(is_listed).cloned().collect::<Vec<_>>();
         pulls.sort_by_key(|pull| (pull.merged.is_some(), std::cmp::Reverse(pull.merged.unwrap_or(pull.updated))));
         Shown {
             way: self.kept.way,
@@ -390,7 +426,8 @@ impl All {
             no_runs: self.no_runs,
             all_issues: self.kept.all_issues.is_some(),
             scope: self.kept.scope,
-            all_pulls: self.kept.all_pulls,
+            pull_scope: self.kept.pull_scope,
+            own_runs: self.kept.own_runs,
             closing: self.closing.is_some(),
             repos: self.repos.iter().map(|repo| Repo { chosen: self.is_chosen(&repo.name), ..repo.clone() }).collect(),
             reviews: lists.reviews.iter().filter(|pull| self.is_chosen(&pull.repo) && !self.is_read(&key_of_pull("review", pull))).cloned().collect(),
@@ -430,6 +467,7 @@ impl All {
             chosen.push(repo);
         } else {
             self.runs.remove(&repo);
+            self.own_runs.remove(&repo);
             self.kept.known.retain(|other| *other != repo);
         }
     }
@@ -441,12 +479,13 @@ impl All {
         let is_fresh = |at: u64, within: u64| now.saturating_sub(at) < within;
         // Each with its repo and what to tell, if it is to be told at all.
         let mut all: Vec<(String, String, Option<Event>)> = Vec::new();
-        for run in self.all_runs(now) {
+        for run in self.every_run(now) {
             let thing = key_of_run(&run);
+            let is_listed = self.is_listed(&run);
             let event = match run.state {
                 State::Running | State::Other => continue,
                 State::Passed => {
-                    let took = run.took.filter(|took| run.own && is_fresh(run.started + took, TELL_PASSED));
+                    let took = run.took.filter(|took| (run.own || run.again) && is_fresh(run.started + took, TELL_PASSED));
                     took.map(|took| Event::GithubPassed { thing: thing.clone(), name: run.name, repo: run.repo.clone(), took, commit: run.commit })
                 }
                 State::Broken => is_fresh(run.started, TELL).then(|| Event::GithubBroken {
@@ -458,7 +497,8 @@ impl All {
                     commit: run.commit,
                 }),
             };
-            all.push((thing, run.repo, event));
+            // One that is not listed counts as told, so that it is no news once all are listed again.
+            all.push((thing, run.repo, event.filter(|_| is_listed)));
         }
         for pull in &self.lists.reviews {
             let (thing, repo) = (key_of_pull("review", pull), pull.repo.clone());
@@ -516,7 +556,7 @@ impl All {
 
     /// The user has merged a pull request: it shows as merged before GitHub is read again, and is no news. Gives its branch, if it is in the same repo.
     fn merge(&mut self, repo: &str, number: u64) -> Option<String> {
-        let pull = self.lists.pulls.iter_mut().chain(&mut self.lists.other_pulls).find(|pull| pull.repo == repo && pull.number == number)?;
+        let pull = self.lists.pulls.iter_mut().chain(&mut self.lists.related).chain(&mut self.lists.other_pulls).find(|pull| pull.repo == repo && pull.number == number)?;
         (pull.merged, pull.ready) = (Some(now()), false);
         self.kept.told.push(key_of_pull("merged", pull));
         (!pull.foreign).then(|| pull.branch.clone())
@@ -536,7 +576,7 @@ impl All {
     }
 
     fn running_repos(&self) -> Vec<String> {
-        let is_going = |repo: &&String| self.runs.get(*repo).is_some_and(|runs| runs.runs.iter().any(|run| run.state == State::Running));
+        let is_going = |repo: &&String| self.runs_of(repo).into_iter().any(|run| run.state == State::Running && self.is_listed(run));
         self.chosen().iter().filter(is_going).cloned().collect()
     }
 }
@@ -556,11 +596,19 @@ fn rest(signed_in: bool, running: bool, failed: u32, age: Duration) -> Duration 
 fn load(folder: &Path) -> Kept {
     let path = folder.join(FILE);
     let Ok(text) = fs::read_to_string(&path) else { return Kept::default() };
-    serde_json::from_str(&text).unwrap_or_else(|error| {
+    parse_kept(&text).unwrap_or_else(|error| {
         eprintln!("the GitHub file could not be read: {error}");
         let _ = fs::rename(&path, folder.join("github.broken.json"));
         Kept::default()
     })
+}
+
+fn parse_kept(text: &str) -> serde_json::Result<Kept> {
+    let mut kept: Kept = serde_json::from_str(text)?;
+    if std::mem::take(&mut kept.all_pulls) {
+        kept.pull_scope = PullScope::All;
+    }
+    Ok(kept)
 }
 
 /// The token of the account `gh` is signed in to. Without `gh`, or signed out of it, there is none.
@@ -769,8 +817,15 @@ impl Keeper {
                 self.change(app, |all| all.kept.scope = scope);
                 self.wake(Wake::Changed);
             }
-            Action::AllPulls { on } => {
-                self.change(app, |all| all.kept.all_pulls = on);
+            Action::Pulls { scope } => {
+                self.change(app, |all| all.kept.pull_scope = scope);
+                self.wake(Wake::Changed);
+            }
+            Action::OwnRuns { on } => {
+                self.change(app, |all| {
+                    all.kept.own_runs = on;
+                    all.own_runs.clear();
+                });
                 self.wake(Wake::Changed);
             }
             Action::Choose { repo, on } => {
@@ -886,9 +941,9 @@ impl Keeper {
             Ask::Rerun { repo, run, broken } => api.rerun(&repo, run, broken).map(|()| {
                 // GitHub takes a moment to say so itself.
                 self.change(app, |all| {
-                    let run = all.runs.get_mut(&repo).and_then(|runs| runs.runs.iter_mut().find(|one| one.id == run));
-                    if let Some(run) = run {
-                        (run.state, run.started, run.took, run.own) = (State::Running, now(), None, true);
+                    let lists = [all.runs.get_mut(&repo), all.own_runs.get_mut(&repo)];
+                    for one in lists.into_iter().flatten().flat_map(|runs| &mut runs.runs).filter(|one| one.id == run) {
+                        (one.state, one.started, one.took, one.again) = (State::Running, now(), None, true);
                     }
                 });
                 self.wake(Wake::Look);
@@ -915,20 +970,24 @@ impl Keeper {
 
     /// Reads the runs of these repos.
     fn read_runs(&self, app: &AppHandle, api: &Api, repos: &[String]) -> Result<(), Failed> {
-        for repo in repos {
+        let only_own = self.all.lock().unwrap().kept.own_runs;
+        let kinds: &[bool] = if only_own { &[false, true] } else { &[false] };
+        for (repo, own) in repos.iter().flat_map(|repo| kinds.iter().map(move |own| (repo, *own))) {
             let (login, etag) = {
                 let all = self.all.lock().unwrap();
-                (all.kept.login.clone(), all.runs.get(repo).and_then(|runs| runs.etag.clone()))
+                let runs = if own { &all.own_runs } else { &all.runs };
+                (all.kept.login.clone(), runs.get(repo).and_then(|runs| runs.etag.clone()))
             };
-            match api.runs(repo, etag.as_deref(), &login) {
+            match api.runs(repo, etag.as_deref(), &login, own) {
                 Ok(answer) => self.change(app, |all| {
                     all.no_runs = false;
                     if let Some(repo) = all.repos.iter_mut().find(|one| one.name == *repo) {
                         repo.unapproved = false;
                     }
-                    // It may no longer be chosen.
-                    if let Some((runs, etag)) = answer.filter(|_| all.is_chosen(repo)) {
-                        all.runs.insert(repo.clone(), Runs { etag, runs });
+                    // It may no longer be chosen, or all runs may be listed again.
+                    if let Some((runs, etag)) = answer.filter(|_| all.is_chosen(repo) && (all.kept.own_runs || !own)) {
+                        let list = if own { &mut all.own_runs } else { &mut all.runs };
+                        list.insert(repo.clone(), Runs { etag, runs });
                     }
                 }),
                 Err(Failed { why: Fail::Refused, .. }) => self.change(app, |all| all.no_runs = true),
@@ -971,7 +1030,7 @@ impl Keeper {
         let (chosen, more) = {
             let mut all = self.all.lock().unwrap();
             all.unread.clear();
-            (all.chosen().to_vec(), More { scope: all.kept.scope, pulls: all.kept.all_pulls, newest: all.kept.all_issues.is_some() })
+            (all.chosen().to_vec(), More { scope: all.kept.scope, pulls: all.kept.pull_scope, newest: all.kept.all_issues.is_some() })
         };
         let lists = api.lists(&login, &chosen, more)?;
         self.change(app, |all| {
@@ -1115,7 +1174,7 @@ mod tests {
                 "status": if state == State::Running { "in_progress" } else { "completed" },
                 "conclusion": match state { State::Passed => "success", State::Broken => "failure", _ => "cancelled" },
                 "run_started_at": "1970-04-10T23:50:00Z", "updated_at": "1970-04-10T23:55:00Z",
-                "triggering_actor": { "login": if self.own { "deniz" } else { "ali" } } });
+                "actor": { "login": if self.own { "deniz" } else { "ali" } } });
             api::parse_run(&value, "sirket/api", "deniz").unwrap()
         }
     }
@@ -1225,6 +1284,33 @@ mod tests {
     }
 
     #[test]
+    fn only_the_runs_of_the_user_when_they_ask() {
+        let mut all = all(vec![run(9, State::Running, "y", false), run(8, State::Broken, "main", false), run(7, State::Broken, "x", true)]);
+        all.kept.known = vec!["sirket/api".into()];
+        let ids = |all: &All| all.shown(NOW).runs.iter().map(|run| run.id).collect::<Vec<_>>();
+        assert_eq!((ids(&all), all.is_running()), (vec![9, 8, 7], true));
+        all.kept.own_runs = true;
+        // One that many others have run after, and one that is in both answers.
+        all.own_runs.insert("sirket/api".into(), Runs { etag: None, runs: vec![run(7, State::Broken, "x", true), run(3, State::Broken, "main", true)] });
+        assert_eq!((ids(&all), all.is_running()), (vec![7, 3], false));
+        // The newer one of someone else on the same branch counts all the same.
+        assert_eq!(all.shown(NOW).runs.iter().map(|run| run.waits).collect::<Vec<_>>(), [true, false]);
+        let told = all.tell(NOW, true);
+        assert!(matches!(told.as_slice(), [Event::GithubBroken { run: 7, .. }, Event::GithubBroken { run: 3, .. }]), "{told:?}");
+        // What was left out is no news later.
+        all.kept.own_runs = false;
+        assert!(all.tell(NOW, true).is_empty());
+    }
+
+    #[test]
+    fn the_choice_of_an_older_file_stays() {
+        assert_eq!(parse_kept(r#"{"login":"deniz","all_pulls":true}"#).unwrap().pull_scope, PullScope::All);
+        let kept = parse_kept(r#"{"login":"deniz","all_pulls":false,"pull_scope":"related"}"#).unwrap();
+        assert_eq!(kept.pull_scope, PullScope::Related);
+        assert_eq!(parse_kept(&serde_json::to_string(&kept).unwrap()).unwrap(), kept);
+    }
+
+    #[test]
     fn what_is_read_leaves_the_list_until_it_comes_again() {
         let mut all = all(vec![run(1, State::Broken, "main", true)]);
         all.lists.issues = vec![issue(38, "ali", true)];
@@ -1285,10 +1371,13 @@ mod tests {
         all.tell(NOW, true);
         all.lists.pulls = vec![pull(40, "deniz", NOW), pull(42, "deniz", NOW - 2)];
         all.lists.pulls[0].merged = Some(NOW);
-        all.lists.other_pulls = vec![pull(61, "ali", NOW - 3), pull(63, "ali", NOW - 1)];
+        all.lists.related = vec![pull(63, "ali", NOW - 1)];
+        all.lists.other_pulls = vec![pull(61, "ali", NOW - 3)];
         let numbers = |all: &All| all.shown(NOW).pulls.iter().map(|pull| pull.number).collect::<Vec<_>>();
         assert_eq!(numbers(&all), [42, 40]);
-        all.kept.all_pulls = true;
+        all.kept.pull_scope = PullScope::Related;
+        assert_eq!(numbers(&all), [63, 42, 40]);
+        all.kept.pull_scope = PullScope::All;
         assert_eq!(numbers(&all), [63, 42, 61, 40]);
         // They do not wait for the user, and are not told; only the user's own that was merged is.
         assert!(all.shown(NOW).reviews.is_empty());

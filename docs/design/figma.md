@@ -31,7 +31,6 @@ Pages are in this order, grouped under divider pages. The ids open a page direct
 | Island | Closed island | `0:1` | Every closed state, every event, the priority rules, and their transitions |
 | Island | Open island | `17:703` | The open island's shell, tab bar, and its transitions and timings |
 | Island | Backgrounds | `192:35870` | The island on white, black, dark and colourful backgrounds |
-| Island | Prototype | `198:29338` | The clickable version |
 | Island | Settings | `146:1589` | The settings tab |
 | Island | System tray | `391:338` | The icon beside the clock, its menu and their states |
 | Setup | Setup | `385:2331` | Installing, updating and repairing the app, and the parts of the Setup group |
@@ -133,17 +132,6 @@ island without its tab bar, and the other screens `Detail Panel`. The Parts sect
 | Tip | The tooltip under a tab icon |
 | Shared components | `Button`, `Icon Button`, `Tab Item`, `Tabs`, `Tab Folder`, `Switch`, `Tag`, `Icon Tile`, `List Row`, `Card`, `Panel`, `Detail Panel` |
 
-### Prototype
-
-The clickable version, opened with the play button at the top right. It is built from copies of the tab
-scenes, one frame per tab and scene, plus the closed island. A copy does not follow its original: when a
-tab's design changes, its copy here must be replaced.
-
-It has three flows. "Ada" starts at the closed island, shows a capsule and opens on hover. "Klasörler"
-starts at the open island with its tab folders. "Kaçırılanlar" starts with the missed capsule; pointing
-at the island or pressing "Göster" opens the missed list. Leaving the list keeps the notch's trace.
-"Temizle" or a tab goes on to the tabs.
-
 ## Names
 
 | What | Language and form | Example |
@@ -186,7 +174,6 @@ variables. The `Docs/` and `Illustration/` styles are for the Figma pages only, 
   states and every other shared screen. A new feature's own section holds only what is found nowhere else.
 - **Keep the file clean.** Delete rejected options and trial frames.
 - **Check every change.** Take a screenshot and look for overflow and overlap.
-- **Keep the prototype in step.** When a tab's scene changes, replace its copy on Prototype.
 - **Keep the rules in step.** A change to the "when an event arrives" rules is a change to the event
   queue, and the other way round; see [events.md](../systems/events.md).
 

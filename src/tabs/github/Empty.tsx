@@ -1,4 +1,8 @@
 import type { ReactNode } from "react";
+import type { Action } from "../../github/state.ts";
+import { act } from "../../github/store.ts";
+import { t, useLanguage } from "../../i18n/index.ts";
+import { Button } from "../../ui/Button.tsx";
 import { Icon, type IconName } from "../../ui/Icon.tsx";
 import type { Tone } from "../../ui/tone.ts";
 
@@ -23,5 +27,15 @@ export function Empty({ icon, tone = "neutral", title, detail, waits = false, ch
       {detail && <small>{detail}</small>}
       {children}
     </div>
+  );
+}
+
+/** On the card of a list that leaves some out: lists them all. */
+export function ShowAll({ action }: { action: Action }) {
+  useLanguage();
+  return (
+    <Button primary onClick={() => act(action)}>
+      {t("github.showAll")}
+    </Button>
   );
 }

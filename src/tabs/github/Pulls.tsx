@@ -11,14 +11,20 @@ import { RowList } from "../../ui/RowList.tsx";
 import { SwitchRow } from "../../ui/Switch.tsx";
 import { Words } from "../../ui/Words.tsx";
 import { Back } from "./Back.tsx";
-import { Empty } from "./Empty.tsx";
+import { Empty, ShowAll } from "./Empty.tsx";
 
-/** The open pull requests, the user's own or everyone's, then the user's own that were merged lately. */
+/** The open pull requests, as far as the account screen lists them, then the user's own that were merged lately. */
 export function Pulls({ onMerge }: { onMerge: (pull: Pull) => void }) {
   useLanguage();
-  const { pulls, login, all_pulls } = useGithub();
+  const { pulls, login, pull_scope } = useGithub();
+  const isAll = pull_scope === "all";
   const now = useNow().getTime();
-  if (!pulls.length) return <Empty icon="pull-request" title={t("github.pulls.empty")} detail={t(all_pulls ? "github.pulls.emptyOthers" : "github.pulls.emptyDetail")} />;
+  if (!pulls.length)
+    return (
+      <Empty icon="pull-request" title={t("github.pulls.empty")} detail={t(`github.pulls.emptyDetail.${pull_scope}`)}>
+        {!isAll && <ShowAll action={{ do: "pulls", scope: "all" }} />}
+      </Empty>
+    );
   return (
     <RowList name="pulls">
       {pulls.map((pull) => {

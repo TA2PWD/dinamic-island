@@ -112,12 +112,23 @@ pub enum Scope {
     All,
 }
 
+/// Which pull requests are listed.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum PullScope {
+    /// Opened by the user.
+    #[default]
+    Own,
+    /// Those they are assigned to, are asked to review or have reviewed, too.
+    Related,
+    All,
+}
+
 /// What is asked of the chosen repos besides what is the user's own.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct More {
     pub scope: Scope,
-    /// The open pull requests of others.
-    pub pulls: bool,
+    pub pulls: PullScope,
     /// The issues that were just opened.
     pub newest: bool,
 }
@@ -179,8 +190,13 @@ pub struct Run {
     pub started: u64,
     /// How long it took, in milliseconds, once it is over; GitHub does not always know.
     pub took: Option<u64>,
-    /// The user started it.
+    /// Who started it, by a push or by hand.
+    pub who: String,
+    /// That is the user.
     pub own: bool,
+    /// The user ran it the last time, whoever started it.
+    #[serde(skip)]
+    pub again: bool,
     /// The step that broke.
     pub step: Option<String>,
     /// It broke, nothing after it passed, and it is not marked as read.
@@ -233,6 +249,8 @@ pub struct Lists {
     pub issues: Vec<Issue>,
     /// The other open issues of the chosen repos, as far as the scope asks for them.
     pub others: Vec<Issue>,
+    /// The open pull requests of others that concern the user, as far as the scope asks for them.
+    pub related: Vec<Pull>,
     /// The other open pull requests of the chosen repos, when they are asked for.
     pub other_pulls: Vec<Pull>,
     pub mentions: Vec<Mention>,
@@ -360,9 +378,11 @@ impl Api {
         Ok(repos)
     }
 
-    /// The last runs of a repo, with the mark of this answer. `None`: nothing has changed since the one with `etag`.
-    pub fn runs(&self, repo: &str, etag: Option<&str>, login: &str) -> Got<Option<(Vec<Run>, Option<String>)>> {
-        let answer = self.send("GET", &format!("/repos/{repo}/actions/runs?per_page={RUNS}"), None, etag)?;
+    /// The last runs of a repo, with the mark of this answer. `None`: nothing has changed since the one with `etag`. `own`: only
+    /// those the user started.
+    pub fn runs(&self, repo: &str, etag: Option<&str>, login: &str, own: bool) -> Got<Option<(Vec<Run>, Option<String>)>> {
+        let actor = if own { format!("&actor={}", web::escape(login)) } else { String::new() };
+        let answer = self.send("GET", &format!("/repos/{repo}/actions/runs?per_page={RUNS}{actor}"), None, etag)?;
         if answer.status == 304 {
             return Ok(None);
         }
@@ -498,6 +518,12 @@ const LISTS: &str = r#"
   } }
 "#;
 
+/// The pull requests that concern the user, besides their own and those of `LISTS` they are asked to review.
+const RELATED: &str = r#"
+  involved: search(type: ISSUE, first: 30, query: "is:open is:pr assignee:@me -author:@me sort:updated-desc") { nodes { ...pull } }
+  reviewed: search(type: ISSUE, first: 30, query: "is:open is:pr reviewed-by:@me -author:@me sort:updated-desc") { nodes { ...pull } }
+"#;
+
 const FRAGMENTS: &str = "
 fragment said on IssueComment { id bodyText createdAt author { login } }
 fragment issue on Issue { number title state createdAt updatedAt author { login } repository { nameWithOwner } labels(first: 1) { nodes { name } } assignees(first: 10) { nodes { login } } }
@@ -529,7 +555,7 @@ fn lists_query(chosen: &[String], More { scope, pulls, newest }: More) -> String
         Scope::All => Some(""),
     };
     let (each, pulls_each) = (issues_each(chosen.len()), pulls_each(chosen.len()));
-    let mut more = String::new();
+    let mut more = String::from(if pulls == PullScope::Own { "" } else { RELATED });
     for (i, repo) in chosen.iter().filter(|repo| is_repo(repo)).enumerate() {
         let Some((owner, name)) = repo.split_once('/') else { continue };
         let mut ask = |alias: &str, what: String| {
@@ -541,7 +567,7 @@ fn lists_query(chosen: &[String], More { scope, pulls, newest }: More) -> String
         if newest {
             ask("new", "issues(first: 5, states: OPEN, orderBy: { field: CREATED_AT, direction: DESC }) { nodes { ...issue } }".into());
         }
-        if pulls {
+        if pulls == PullScope::All {
             ask("pulls", format!("pullRequests(first: {pulls_each}, states: OPEN, orderBy: {{ field: UPDATED_AT, direction: DESC }}) {{ nodes {{ ...pull }} }}"));
         }
     }
@@ -598,12 +624,19 @@ fn parse_lists(data: &Value, login: &str) -> Lists {
     // It may have been merged or closed since the search last looked.
     let mut own = pulls("open");
     own.extend(pulls("merged"));
-    let is_own = |pull: &Pull| own.iter().any(|other| (&other.repo, other.number) == (&pull.repo, pull.number));
-    let other_pulls = nodes("pulls", "pullRequests").filter_map(parse_pull).filter(|pull| !is_own(pull)).collect();
+    let has = |list: &[Pull], pull: &Pull| list.iter().any(|other| (&other.repo, other.number) == (&pull.repo, pull.number));
+    let mut related: Vec<Pull> = Vec::new();
+    for pull in ["review", "involved", "reviewed"].into_iter().flat_map(pulls) {
+        if pull.merged.is_none() && !has(&own, &pull) && !has(&related, &pull) {
+            related.push(pull);
+        }
+    }
+    let other_pulls = nodes("pulls", "pullRequests").filter_map(parse_pull).filter(|pull| !has(&own, pull) && !has(&related, pull)).collect();
     Lists {
         login: text(&data["viewer"]["login"]).unwrap_or_else(|| login.into()),
         reviews: pulls("review").into_iter().filter(|pull| pull.merged.is_none()).collect(),
         pulls: own,
+        related,
         other_pulls,
         others,
         issues,
@@ -745,6 +778,8 @@ pub fn parse_run(run: &Value, repo: &str, login: &str) -> Option<Run> {
     const LONGEST: u64 = 6 * 3_600_000;
     let state = state_of(run);
     let started = time(&run["run_started_at"]).or_else(|| time(&run["created_at"]))?;
+    let who = |kind: &str| text(&run[kind]["login"]);
+    let is_user = |name: &String| name.eq_ignore_ascii_case(login);
     let took = time(&run["updated_at"]).and_then(|end| end.checked_sub(started)).filter(|took| state != State::Running && *took <= LONGEST);
     Some(Run {
         id: run["id"].as_u64()?,
@@ -757,7 +792,10 @@ pub fn parse_run(run: &Value, repo: &str, login: &str) -> Option<Run> {
         state,
         started,
         took,
-        own: run["triggering_actor"]["login"].as_str().is_some_and(|name| name.eq_ignore_ascii_case(login)),
+        own: who("actor").is_some_and(|name| is_user(&name)),
+        again: who("triggering_actor").is_some_and(|name| is_user(&name)),
+        // Whoever it was may have closed their account.
+        who: who("actor").unwrap_or_else(|| "ghost".into()),
         step: None,
         waits: false,
         workflow: run["workflow_id"].as_u64().unwrap_or(0),
@@ -951,6 +989,21 @@ mod tests {
     }
 
     #[test]
+    fn a_pull_request_that_concerns_the_user_is_there_once() {
+        let numbered = |number: u64| {
+            let mut pull = pull();
+            pull["number"] = json!(number);
+            pull
+        };
+        let nodes = |numbers: &[u64]| json!({ "nodes": numbers.iter().map(|number| numbered(*number)).collect::<Vec<_>>() });
+        let data = json!({ "open": nodes(&[1]), "review": nodes(&[2]), "involved": nodes(&[1, 2, 3]), "reviewed": nodes(&[3, 4]), "pulls0": { "pullRequests": nodes(&[1, 2, 4, 5]) } });
+        let lists = parse_lists(&data, "deniz");
+        let numbers = |pulls: &[Pull]| pulls.iter().map(|pull| pull.number).collect::<Vec<_>>();
+        assert_eq!((numbers(&lists.pulls), numbers(&lists.related), numbers(&lists.other_pulls)), (vec![1], vec![2, 3, 4], vec![5]));
+        assert_eq!(numbers(&lists.reviews), [2]);
+    }
+
+    #[test]
     fn the_last_text_that_names_the_user() {
         assert!(names("@Deniz bakar mısın?", "deniz"));
         assert!(!names("@denizli", "deniz") && !names("@deniz-2", "deniz") && !names("deniz", "deniz"));
@@ -968,14 +1021,16 @@ mod tests {
 
     fn run(status: &str, conclusion: Value, updated: &str) -> Run {
         let run = json!({ "id": 7, "run_attempt": 2, "name": "Build", "head_branch": "main", "display_title": "x", "status": status, "conclusion": conclusion,
-            "workflow_id": 3, "run_started_at": "2026-12-20T18:48:00Z", "updated_at": updated, "triggering_actor": { "login": "Deniz" } });
+            "workflow_id": 3, "run_started_at": "2026-12-20T18:48:00Z", "updated_at": updated, "actor": { "login": "Deniz" }, "triggering_actor": { "login": "ali" } });
         parse_run(&run, "sirket/api", "deniz").unwrap()
     }
 
     #[test]
     fn a_run() {
         let passed = run("completed", json!("success"), "2026-12-20T18:49:50Z");
-        assert_eq!((passed.state, passed.took, passed.own, passed.attempt), (State::Passed, Some(110_000), true, 2));
+        assert_eq!((passed.state, passed.took, passed.attempt), (State::Passed, Some(110_000), 2));
+        // Run again by someone else, it is still the user's.
+        assert_eq!((passed.own, passed.again, passed.who.as_str()), (true, false, "Deniz"));
         assert_eq!(run("completed", json!("timed_out"), "2026-12-20T18:49:50Z").state, State::Broken);
         assert_eq!(run("completed", json!("cancelled"), "2026-12-20T18:49:50Z").state, State::Other);
         let running = run("in_progress", Value::Null, "2026-12-20T18:49:50Z");
@@ -1048,8 +1103,11 @@ mod tests {
     #[test]
     fn the_pull_requests_of_others_are_asked_for_when_they_are_listed() {
         let query = |pulls| lists_query(&["sirket/api".into()], More { pulls, ..More::default() });
-        assert!(!query(false).contains("pulls0") && query(true).contains("pulls0") && !query(true).contains("other0"));
-        assert_eq!(query(true).matches('{').count(), query(true).matches('}').count());
+        let (own, related, all) = (query(PullScope::Own), query(PullScope::Related), query(PullScope::All));
+        assert!(!own.contains("pulls0") && !own.contains("reviewed-by"));
+        assert!(!related.contains("pulls0") && related.contains("reviewed-by"));
+        assert!(all.contains("pulls0") && all.contains("reviewed-by") && !all.contains("other0"));
+        assert_eq!(all.matches('{').count(), all.matches('}').count());
         assert_eq!([1, 12, 100].map(pulls_each), [30, 8, 5]);
     }
 
@@ -1072,21 +1130,24 @@ mod tests {
         let login = api.login().unwrap();
         let repos = api.repos().unwrap();
         let chosen = repos.iter().take(12).map(|repo| repo.name.clone()).collect::<Vec<_>>();
-        for (scope, pulls) in [(Scope::Own, false), (Scope::Own, true), (Scope::Free, false), (Scope::All, true)] {
+        for (scope, pulls) in [(Scope::Own, PullScope::Own), (Scope::Own, PullScope::Related), (Scope::Own, PullScope::All), (Scope::Free, PullScope::Own), (Scope::All, PullScope::All)] {
             let more = More { scope, pulls, newest: true };
             let asked = std::time::Instant::now();
             let lists = api.lists(&login, &chosen, more).unwrap();
             let took = asked.elapsed();
-            let sizes = (lists.pulls.len(), lists.other_pulls.len(), lists.issues.len(), lists.others.len(), lists.opened.len());
+            let sizes = (lists.pulls.len(), lists.related.len(), lists.other_pulls.len(), lists.issues.len(), lists.others.len(), lists.opened.len());
             let query = format!("query {{ rateLimit {{ cost }} {}", lists_query(&chosen, more).trim_start_matches("query {"));
             let cost = api.query(&query, &Value::Null).unwrap()["data"]["rateLimit"]["cost"].clone();
-            println!("{} repos; {scope:?}, pulls of others {pulls}: own pulls, others, own issues, others, new {sizes:?}, cost {cost}, {took:?}", chosen.len());
-            assert!(pulls || lists.other_pulls.is_empty());
+            println!("{} repos; {scope:?}, pulls {pulls:?}: own pulls, related, others, own issues, others, new {sizes:?}, cost {cost}, {took:?}", chosen.len());
+            assert!(pulls == PullScope::All || lists.other_pulls.is_empty());
             assert!(scope != Scope::Own || lists.others.is_empty());
             assert!(scope != Scope::Free || lists.others.iter().all(|issue| issue.assignee.is_none()));
         }
-        let (runs, etag) = api.runs("tauri-apps/tauri", None, &login).unwrap().unwrap();
-        assert!(!runs.is_empty() && api.runs("tauri-apps/tauri", etag.as_deref(), &login).unwrap().is_none());
+        let (runs, etag) = api.runs("tauri-apps/tauri", None, &login, false).unwrap().unwrap();
+        assert!(!runs.is_empty() && api.runs("tauri-apps/tauri", etag.as_deref(), &login, false).unwrap().is_none());
+        // Those of one person, here of whoever started the last one.
+        let (theirs, _) = api.runs("tauri-apps/tauri", None, &runs[0].who, true).unwrap().unwrap();
+        assert!(!theirs.is_empty() && theirs.iter().all(|run| run.own));
         assert_eq!(Api::new("ghp_0123456789abcdefghij".into()).login().unwrap_err().why, Fail::Ended);
     }
 }

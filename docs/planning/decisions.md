@@ -784,3 +784,13 @@ Decisions taken before this file existed carry the date it was written, 2026-12-
   screen for it comes with the Settings tab, which is built last. The groups, the ways and the command that writes them are there already.
 - **Reason:** With only on and off, silencing a capsule would also lose what it told. Two lists in the file keep the existing `eventsOff` working.
 - **See:** [events.md](../systems/events.md#7-turned-off-events), [settings.md](../tabs/settings.md#events)
+
+## 070: The choice of runs narrows what is told, too
+
+- **Date:** 2027-01-01
+- **Situation:** Actions listed and told every run of the chosen repos, whoever started it. The choices of issues and pull requests change only their lists.
+- **Decision:** With Mine chosen, a run of someone else is not listed, not told, not in the notch and not in Assigned to me. All stays the default. A run is the user's when they
+  started it, by a push or by hand, also when someone else runs it again.
+- **Reason:** The user does not want to be told of the work of others, and a count of what waits that holds runs that are not listed would be confusing. Issues and pull requests are
+  told only when they concern the user, so their choices need not narrow anything.
+- **See:** [github.md](../tabs/github.md#rules)

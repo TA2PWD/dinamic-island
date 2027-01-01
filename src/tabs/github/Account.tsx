@@ -1,8 +1,11 @@
 import { useState } from "react";
-import { SCOPES } from "../../github/state.ts";
+import { GITHUB } from "../../assets/theme/island.ts";
+import { PULL_SCOPES, SCOPES } from "../../github/state.ts";
 import { act, useGithub } from "../../github/store.ts";
 import { t, useLanguage } from "../../i18n/index.ts";
 import { Button } from "../../ui/Button.tsx";
+import { Ground } from "../../ui/Ground.tsx";
+import { Words } from "../../ui/Words.tsx";
 import { Back } from "./Back.tsx";
 
 /** The letter that stands for someone. */
@@ -37,10 +40,38 @@ function Disconnect({ onBack }: { onBack: () => void }) {
   );
 }
 
-/** The account, how the island is signed in to it, which issues and pull requests are listed, and what is told. */
+interface ChoiceProps<T extends string> {
+  title: string;
+  detail: string;
+  /** Each with its name. */
+  options: readonly (readonly [T, string])[];
+  chosen: T;
+  onChoose: (option: T) => void;
+}
+
+/** Which ones a list shows. */
+const Choice = <T extends string>({ title, detail, options, chosen, onChoose }: ChoiceProps<T>) => (
+  <div className="wide">
+    <span className="words">
+      <strong>{title}</strong>
+      <Words kind={chosen}>{detail}</Words>
+    </span>
+    <span className="chips">
+      <Ground timing={GITHUB.ground} />
+      {options.map(([option, name]) => (
+        <Button key={option} aria-pressed={option === chosen} onClick={() => onChoose(option)}>
+          {name}
+        </Button>
+      ))}
+    </span>
+  </div>
+);
+
+/** The account, how the island is signed in to it, which runs, issues and pull requests are listed, and what is told. */
 export function Account({ onBack }: { onBack: () => void }) {
   useLanguage();
-  const { login, way, all_issues, scope, all_pulls, failed } = useGithub();
+  const { login, way, all_issues, scope, pull_scope, own_runs, failed } = useGithub();
+  const runs = own_runs ? "own" : "all";
   const [asks, setAsks] = useState(false);
   if (asks) return <Disconnect onBack={() => setAsks(false)} />;
   return (
@@ -59,32 +90,27 @@ export function Account({ onBack }: { onBack: () => void }) {
           </span>
           <strong data-tone="success">{t("github.account.connected")}</strong>
         </div>
-        <div className="wide">
-          <span className="words">
-            <strong>{t("github.account.show")}</strong>
-            <span>{t(`github.account.scopeDetail.${scope}`)}</span>
-          </span>
-          <span className="chips">
-            {SCOPES.map((one) => (
-              <Button key={one} aria-pressed={one === scope} onClick={() => act({ do: "issues", scope: one })}>
-                {t(`github.account.scope.${one}`)}
-              </Button>
-            ))}
-          </span>
-        </div>
-        <div className="wide">
-          <span className="words">
-            <strong>{t("github.account.showPulls")}</strong>
-            <span>{t(all_pulls ? "github.account.allPulls" : "github.account.ownPulls")}</span>
-          </span>
-          <span className="chips">
-            {[false, true].map((on) => (
-              <Button key={String(on)} aria-pressed={on === all_pulls} onClick={() => act({ do: "all-pulls", on })}>
-                {t(on ? "github.account.scope.all" : "github.account.scope.own")}
-              </Button>
-            ))}
-          </span>
-        </div>
+        <Choice
+          title={t("github.account.showRuns")}
+          detail={t(`github.account.runsDetail.${runs}`)}
+          options={(["own", "all"] as const).map((one) => [one, t(`github.account.scope.${one}`)] as const)}
+          chosen={runs}
+          onChoose={(one) => act({ do: "own-runs", on: one === "own" })}
+        />
+        <Choice
+          title={t("github.account.show")}
+          detail={t(`github.account.scopeDetail.${scope}`)}
+          options={SCOPES.map((one) => [one, t(`github.account.scope.${one}`)] as const)}
+          chosen={scope}
+          onChoose={(one) => act({ do: "issues", scope: one })}
+        />
+        <Choice
+          title={t("github.account.showPulls")}
+          detail={t(`github.account.pullsDetail.${pull_scope}`)}
+          options={PULL_SCOPES.map((one) => [one, t(`github.account.scope.${one}`)] as const)}
+          chosen={pull_scope}
+          onChoose={(one) => act({ do: "pulls", scope: one })}
+        />
         <button type="button" role="switch" className="switch-row wide" aria-checked={all_issues} aria-label={t("github.account.all")} onClick={() => act({ do: "all-issues", on: !all_issues })}>
           <span className="words">
             <strong>{t("github.account.all")}</strong>

@@ -128,7 +128,7 @@ GitHub, `github.rs`; see [github.md](../tabs/github.md#events). `thing` tells tw
 
 | Event | Payload | When |
 |---|---|---|
-| `github-broken` | `thing`, `run`, `name`, `repo`, `branch` | A run broke in a chosen repo |
+| `github-broken` | `thing`, `run`, `name`, `repo`, `branch` | A run broke in a chosen repo; only the user's own while only those are listed |
 | `github-passed` | `thing`, `name`, `repo`, `took` | A run that the user started passed |
 | `github-review`, `github-merged` | `thing`, `repo`, `number`, `title` | A review is asked of the user; the user's pull request was merged |
 | `github-mention` | `thing`, `repo`, `number`, `who` | Someone mentions the user |

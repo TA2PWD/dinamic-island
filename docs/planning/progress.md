@@ -5,6 +5,12 @@ What was done, newest first. One heading per date, a short line for each thing d
 
 ## 2027-01-01
 
+- GitHub: Account chooses which runs are listed, Mine or All, and the events, the notch and Assigned to me follow it
+  ([070](decisions.md#070-the-choice-of-runs-narrows-what-is-told-too)). PRs can also list those related to the user. An empty list that leaves some out has the button Show all, and a run
+  says who started it when it was not the user ([github.md](../tabs/github.md)). Drawn first, tried in a browser with made-up data and its questions with a real account.
+  The motion of Show all and of a choice in Account was chosen by the user, drawn (two more scenes with their timings) and written ([github.md](../tabs/github.md#motion)); looked at frame
+  by frame in a browser. None of it was tried in the installed app yet.
+- The Prototype page is no longer in Figma; the user deleted it.
 - Events that the user already sees are not told: those of the window in front and of the tab on show; going to the window takes back what was told. Resting on a capsule with buttons opens the
   island too, but not on the buttons. Several of a kind are one capsule. An event can also go only to the missed list
   ([events.md](../systems/events.md), [068](decisions.md#068-what-the-user-already-sees-is-not-told), [069](decisions.md#069-each-event-shows-goes-to-the-missed-list-or-is-off)).

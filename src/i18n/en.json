@@ -1079,6 +1079,8 @@
       "gone": "GitHub does not keep this log any more",
       "empty": "No Actions runs",
       "emptyDetail": "The runs of the repos you chose show here.",
+      "emptyOwn": "Those you started in the repos you chose show here.",
+      "by": "started by {{who}}",
       "refused": "This token does not reach Actions",
       "refusedDetail": "Connect with a token that has the Actions permission to see the runs."
     },
@@ -1087,11 +1089,14 @@
       "close": "Close",
       "closed": "Issue closed",
       "empty": "No open issues",
-      "emptyDetail": "Those assigned to you and those you opened show here.",
+      "emptyDetail": {
+        "own": "Those assigned to you and those you opened show here.",
+        "free": "The chosen repos have no issue to show.",
+        "all": "The chosen repos have no issue to show."
+      },
       "take": "Assign to me",
       "free": "unassigned",
-      "assignee": "assigned to {{who}}",
-      "emptyOthers": "The chosen repos have no issue to show."
+      "assignee": "assigned to {{who}}"
     },
     "newIssue": {
       "title": "New issue",
@@ -1119,8 +1124,11 @@
       "approvals_other": "{{count}} approvals",
       "merge": "Merge",
       "empty": "No pull requests",
-      "emptyDetail": "The pull requests you opened in the repos you chose show here.",
-      "emptyOthers": "There are no open pull requests in the repos you chose.",
+      "emptyDetail": {
+        "own": "The pull requests you opened in the repos you chose show here.",
+        "related": "Yours, those assigned to you and your reviews show here.",
+        "all": "There are no open pull requests in the repos you chose."
+      },
       "opened": "opened by {{who}}"
     },
     "merge": {
@@ -1193,6 +1201,7 @@
     "reading": "Reading GitHub",
     "readingDetail": "The first reading takes a few seconds.",
     "unread": "GitHub could not be read",
+    "showAll": "Show all",
     "account": {
       "title": "GitHub account",
       "gh": "Signed in with gh. The token is with gh",
@@ -1203,6 +1212,7 @@
       "scope": {
         "own": "Mine",
         "free": "Unassigned too",
+        "related": "Related to me",
         "all": "All"
       },
       "scopeDetail": {
@@ -1211,8 +1221,16 @@
         "all": "Every open issue of the chosen repos"
       },
       "showPulls": "Show in PRs",
-      "ownPulls": "Only those you opened",
-      "allPulls": "The open ones of others, too",
+      "pullsDetail": {
+        "own": "Only those you opened",
+        "related": "Yours, assigned to you and your reviews",
+        "all": "All open PRs of the chosen repos"
+      },
+      "showRuns": "Show in Actions",
+      "runsDetail": {
+        "own": "Only those you started, in notifications too",
+        "all": "All runs of the chosen repos"
+      },
       "all": "Tell of all new issues",
       "allDetail": "While off, only those assigned to you are told",
       "disconnect": "Disconnect",

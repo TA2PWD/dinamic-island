@@ -10,7 +10,7 @@ import { RowList } from "../../ui/RowList.tsx";
 import { SwitchRow } from "../../ui/Switch.tsx";
 import { Letter } from "./Account.tsx";
 import { Back } from "./Back.tsx";
-import { Empty } from "./Empty.tsx";
+import { Empty, ShowAll } from "./Empty.tsx";
 
 /** The longest text GitHub takes. */
 const LONGEST = 65_536;
@@ -22,8 +22,14 @@ const OFFERED = 2;
 export function Issues({ onComment, onClose }: Record<"onComment" | "onClose", (issue: Issue) => void>) {
   useLanguage();
   const { issues, login, scope } = useGithub();
+  const isAll = scope === "all";
   const now = useNow().getTime();
-  if (!issues.length) return <Empty icon="issue" title={t("github.issues.empty")} detail={t(scope === "own" ? "github.issues.emptyDetail" : "github.issues.emptyOthers")} />;
+  if (!issues.length)
+    return (
+      <Empty icon="issue" title={t("github.issues.empty")} detail={t(`github.issues.emptyDetail.${scope}`)}>
+        {!isAll && <ShowAll action={{ do: "issues", scope: "all" }} />}
+      </Empty>
+    );
   return (
     <RowList name="issues">
       {issues.map((issue) => (

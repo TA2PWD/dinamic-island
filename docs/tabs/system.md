@@ -45,7 +45,6 @@ These were added while the tab was written, and are still to be drawn:
 - the processor and memory in the notch,
 - the capsule "Figma recovered",
 - the results in Free up space when something could not be deleted,
-- the All button in the prototype's copy of Apps (`198:38451`), and the scene with every process there,
 - the tab's sizes as variables.
 
 ## Screens

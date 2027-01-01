@@ -1079,6 +1079,8 @@
       "gone": "GitHub bu günlüğü artık saklamıyor",
       "empty": "Actions çalışması yok",
       "emptyDetail": "Seçtiğin depolardaki çalışmalar burada görünür.",
+      "emptyOwn": "Seçtiğin depolarda senin başlattıkların burada görünür.",
+      "by": "{{who}} başlattı",
       "refused": "Bu token Actions’a erişemiyor",
       "refusedDetail": "Actions izni olan bir token’la bağlanınca çalışmalar görünür."
     },
@@ -1087,11 +1089,14 @@
       "close": "Kapat",
       "closed": "Issue kapatıldı",
       "empty": "Açık issue yok",
-      "emptyDetail": "Sana atananlar ve senin açtıkların burada görünür.",
+      "emptyDetail": {
+        "own": "Sana atananlar ve senin açtıkların burada görünür.",
+        "free": "Seçili depolarda gösterilecek issue yok.",
+        "all": "Seçili depolarda gösterilecek issue yok."
+      },
       "take": "Bana ata",
       "free": "atanmamış",
-      "assignee": "atanan: {{who}}",
-      "emptyOthers": "Seçili depolarda gösterilecek issue yok."
+      "assignee": "atanan: {{who}}"
     },
     "newIssue": {
       "title": "Yeni issue",
@@ -1119,8 +1124,11 @@
       "approvals_other": "{{count}} onay",
       "merge": "Birleştir",
       "empty": "PR yok",
-      "emptyDetail": "Seçtiğin depolarda açtığın PR’lar burada görünür.",
-      "emptyOthers": "Seçtiğin depolarda açık PR yok.",
+      "emptyDetail": {
+        "own": "Seçtiğin depolarda açtığın PR’lar burada görünür.",
+        "related": "Açtıkların, sana atananlar ve incelemelerin burada görünür.",
+        "all": "Seçtiğin depolarda açık PR yok."
+      },
       "opened": "{{who}} açtı"
     },
     "merge": {
@@ -1193,6 +1201,7 @@
     "reading": "GitHub okunuyor",
     "readingDetail": "İlk okuma birkaç saniye sürer.",
     "unread": "GitHub okunamadı",
+    "showAll": "Hepsini göster",
     "account": {
       "title": "GitHub hesabı",
       "gh": "gh ile giriş yapıldı. Token gh’de",
@@ -1203,6 +1212,7 @@
       "scope": {
         "own": "Benimkiler",
         "free": "Atanmamışlar da",
+        "related": "Benimle ilgili",
         "all": "Hepsi"
       },
       "scopeDetail": {
@@ -1211,8 +1221,16 @@
         "all": "Seçili depolardaki bütün açık issue’lar"
       },
       "showPulls": "PR’larda göster",
-      "ownPulls": "Yalnızca senin açtıkların",
-      "allPulls": "Başkalarının açık PR’ları da",
+      "pullsDetail": {
+        "own": "Yalnızca senin açtıkların",
+        "related": "Açtıkların, sana atananlar ve incelemelerin",
+        "all": "Seçili depolardaki bütün açık PR’lar"
+      },
+      "showRuns": "Actions’ta göster",
+      "runsDetail": {
+        "own": "Yalnızca senin başlattıkların, bildirimlerde de",
+        "all": "Seçili depolardaki bütün çalışmalar"
+      },
       "all": "Bütün yeni issue’ları haber ver",
       "allDetail": "Kapalıyken yalnızca sana atananlar haber verilir",
       "disconnect": "Bağlantıyı kes",

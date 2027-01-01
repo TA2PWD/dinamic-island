@@ -36,7 +36,7 @@ const pull: Pull = {
 };
 const issue: Issue = { repo: "sirket/api", number: 38, title: "Pil", author: "ali", created: 0, updated: 10, label: null, assignee: "deniz", mine: true, own: true, waits: true };
 const mention: Mention = { id: "c1", repo: "sirket/api", number: 112, title: "Giriş", who: "ali", at: 30, text: "@deniz" };
-const run: Run = { id: 7, attempt: 2, repo: "sirket/api", name: "Build", branch: "main", commit: "a1b2c3d", title: "x", state: "broken", started: 20, took: 9, own: true, step: "Testler", waits: true };
+const run: Run = { id: 7, attempt: 2, repo: "sirket/api", name: "Build", branch: "main", commit: "a1b2c3d", title: "x", state: "broken", started: 20, took: 9, who: "deniz", own: true, step: "Testler", waits: true };
 
 test("what waits for the user, the reviews first and then the newest", () => {
   const github = { ...EMPTY, reviews: [pull], issues: [issue, { ...issue, number: 1, waits: false }], mentions: [mention], runs: [run, { ...run, id: 8, waits: false }] };
@@ -100,6 +100,7 @@ test("texts", () => {
   assert.equal(readyText(pull), "5/5 tests passed, 2 approvals, no conflicts");
   assert.equal(runText(run, "deniz"), "sirket/api, main, broke in the step Testler");
   assert.equal(runText({ ...run, step: null }, "deniz"), "sirket/api, main, a1b2c3d");
+  assert.equal(runText({ ...run, who: "ali", own: false }, "deniz"), "sirket/api, started by ali, main, broke in the step Testler");
 });
 
 test("whose an issue is", () => {

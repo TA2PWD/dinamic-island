@@ -18,7 +18,7 @@ import { useComes } from "../../ui/useComes.ts";
 import { Words } from "../../ui/Words.tsx";
 import { Back } from "./Back.tsx";
 import { Counted } from "./Counted.tsx";
-import { Empty } from "./Empty.tsx";
+import { Empty, ShowAll } from "./Empty.tsx";
 import { come } from "./moves.ts";
 
 const LOOKS: Record<RunState, { icon: IconName; tone: Tone }> = {
@@ -57,13 +57,18 @@ function Counting({ at }: { at: number }) {
   );
 }
 
-/** The runs of the chosen repos: those that are going, then the newest. */
+/** The runs of the chosen repos, all or those the user started: those that are going, then the newest. */
 export function Runs({ onOpen }: { onOpen: (repo: string, run: number) => void }) {
   useLanguage();
-  const { runs, login, no_runs } = useGithub();
+  const { runs, login, no_runs, own_runs } = useGithub();
   const now = useNow().getTime();
   if (no_runs && !runs.length) return <Empty icon="lock" tone="warning" title={t("github.runs.refused")} detail={t("github.runs.refusedDetail")} />;
-  if (!runs.length) return <Empty icon="running" title={t("github.runs.empty")} detail={t("github.runs.emptyDetail")} />;
+  if (!runs.length)
+    return (
+      <Empty icon="running" title={t("github.runs.empty")} detail={t(own_runs ? "github.runs.emptyOwn" : "github.runs.emptyDetail")}>
+        {own_runs && <ShowAll action={{ do: "own-runs", on: false }} />}
+      </Empty>
+    );
   return (
     <RowList name="runs" fromAbove>
       {runs.map((run) => {

@@ -51,6 +51,10 @@ export interface Pull {
 export const SCOPES = ["own", "free", "all"] as const;
 export type Scope = (typeof SCOPES)[number];
 
+/** Which pull requests are listed: the user's own, those that concern them as well, or all. */
+export const PULL_SCOPES = ["own", "related", "all"] as const;
+export type PullScope = (typeof PULL_SCOPES)[number];
+
 export interface Issue {
   repo: string;
   number: number;
@@ -93,6 +97,9 @@ export interface Run {
   state: RunState;
   started: number;
   took: number | null;
+  /** Who started it. */
+  who: string;
+  /** That is the user. */
   own: boolean;
   /** The step that broke. */
   step: string | null;
@@ -128,8 +135,9 @@ export interface Github {
   no_runs: boolean;
   all_issues: boolean;
   scope: Scope;
-  /** The open pull requests of others are listed, too. */
-  all_pulls: boolean;
+  pull_scope: PullScope;
+  /** Only the runs that the user started are listed and told. */
+  own_runs: boolean;
   closing: boolean;
   repos: Repo[];
   reviews: Pull[];
@@ -151,7 +159,8 @@ export const EMPTY: Github = {
   no_runs: false,
   all_issues: false,
   scope: "own",
-  all_pulls: false,
+  pull_scope: "own",
+  own_runs: false,
   closing: false,
   repos: [],
   reviews: [],
@@ -163,8 +172,9 @@ export const EMPTY: Github = {
 
 export type Action =
   | { do: "look" | "use-gh" | "get-code" | "open-page" | "cancel" | "disconnect" | "undo" }
-  | { do: "all-issues" | "all-pulls"; on: boolean }
+  | { do: "all-issues" | "own-runs"; on: boolean }
   | { do: "issues"; scope: Scope }
+  | { do: "pulls"; scope: PullScope }
   | { do: "choose"; repo: string; on: boolean }
   | { do: "read"; key: string }
   | { do: "close"; repo: string; number: number }

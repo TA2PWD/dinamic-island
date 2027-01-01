@@ -372,7 +372,7 @@ export const SYSTEM = {
  * The GitHub tab. `ground`: behind the chosen list. `there`: the plus of Issues and the number of what waits. `digits`: that number,
  * the time of what runs and how far a repo was cloned. `part`: how each part of a screen comes, and `outMs` how what was there before goes. `grow`: the row
  * that becomes the large card, and the card of a repo that becomes its screen, which is cut in two at `left` of its width; the other
- * parts come after `waitMs`, and on the way back after `backMs`. `split`: the card that waited becoming what was read. `log`: the
+ * parts come after `waitMs`, and on the way back after `backMs`. `split`: the card that waited becoming what was read; the rows that follow an empty card come as in it too. `log`: the
  * lines of a log that can be seen. `fill`: how far a repo was cloned, once it is. `undoMs`: how long closing an issue can be undone, as UNDO in
  * src-tauri/src/github.rs. `doneMs`, `committedMs`: how long a button says that it is done. `letters`: of the code to type. `pointMs`:
  * the pointer may pass between two commands for so long.

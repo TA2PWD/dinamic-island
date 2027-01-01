@@ -412,6 +412,7 @@
     }
 
     > .words {
+      position: relative;
       display: grid;
       margin: 0;
     }

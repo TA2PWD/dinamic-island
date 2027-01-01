@@ -88,7 +88,7 @@ interface Seen {
 
 /**
  * Moves the tab from one look to the next where it does not only slide: the card of a repo and its screen, as `way` says, and a list in
- * place of the card that said it was being read, or of nothing. `look`: the list that is shown, or the screen over it. `stage` holds both.
+ * place of the card that said it was being read, or that there was nothing. `look`: the list that is shown, or the screen over it. `stage` holds both.
  */
 export function useGithubMoves(stage: RefObject<HTMLElement | null>, look: string, way: Way | null, isQuiet: () => boolean) {
   const last = useRef<Seen | null>(null);
@@ -112,7 +112,9 @@ export function useGithubMoves(stage: RefObject<HTMLElement | null>, look: strin
     if (!before.content || !before.spot || !content || before.content === content) return;
     const isSplit = before.content.matches(".waiting") && !content.matches(".empty");
     leave(host, before.content, before.spot, LEAVING, isSplit);
+    const list = before.content.matches(".empty") && !content.querySelector(":scope > .first") ? content.querySelector<HTMLElement>(".rows:not(.gone)") : null;
     if (isSplit) split(host, before.spot, content);
+    else if (list) come(shownIn(list), GITHUB.split.waitMs, GITHUB.split.nextMs);
     else come([content], GITHUB.words.waitMs);
   });
 
