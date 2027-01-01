@@ -18,6 +18,8 @@ use crate::win32::{self, Card, Counters};
 use crate::{calendar, files, repos, trace};
 
 const FILE: &str = "system.json";
+/// What the last scan found, so that it need not be waited for after a start.
+const FOUND: &str = "space.json";
 /// Between two readings: while the tab is seen, for the notch, while no one looks, and for how the disk fills up.
 const SEEN: Duration = Duration::from_secs(1);
 const IN_NOTCH: Duration = Duration::from_secs(3);
@@ -477,6 +479,7 @@ struct All {
     freed: Option<Freed>,
 }
 
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 struct Space {
     projects: Vec<Project>,
     temp: u64,
@@ -487,6 +490,23 @@ struct Space {
 }
 
 impl Space {
+    /// What was found before the app ended; `None` when that is not known. It is only a copy: the next scan writes it anew.
+    fn load(folder: &Path) -> Option<Self> {
+        let text = fs::read_to_string(folder.join(FOUND)).ok()?;
+        let mut space: Self = serde_json::from_str(&text).ok()?;
+        space.projects.retain(Project::is_there);
+        Some(space)
+    }
+
+    fn save(&self, folder: &Path) -> io::Result<()> {
+        files::replace(folder, FOUND, &serde_json::to_string(self)?)
+    }
+
+    /// It need not be looked for again yet. The clock may have been set back since.
+    fn is_good(&self, now: u64) -> bool {
+        now.abs_diff(self.at) < SCAN_GOOD
+    }
+
     /// What the Disk screen counts together.
     fn total(&self) -> u64 {
         self.projects.iter().filter(|project| project.is_old(self.moment)).map(|project| project.bytes).sum::<u64>() + self.temp + self.bin
@@ -581,7 +601,7 @@ pub struct Keeper {
 
 impl Keeper {
     pub fn new(folder: PathBuf, wake: Sender<Wake>) -> Self {
-        Self { all: Mutex::new(All { kept: load(&folder), ..All::default() }), folder, wake }
+        Self { all: Mutex::new(All { kept: load(&folder), space: Space::load(&folder), ..All::default() }), folder, wake }
     }
 
     pub fn shown(&self) -> Shown {
@@ -657,7 +677,7 @@ impl Keeper {
                 }
             }
             Action::Scan => {
-                let is_new = self.all.lock().unwrap().space.as_ref().is_some_and(|space| now().saturating_sub(space.at) < SCAN_GOOD);
+                let is_new = self.all.lock().unwrap().space.as_ref().is_some_and(|space| space.is_good(now()));
                 if !is_new {
                     let app = app.clone();
                     thread::spawn(move || app.state::<Keeper>().scan(&app));
@@ -685,8 +705,12 @@ impl Keeper {
         let temp = space::temp_folder().map_or(0, |folder| space::old_files(&folder, moment, false));
         let bin = win32::bin_size(&drive()).unwrap_or(0);
         trace::mark("scan", format_args!("{} projects in {} ms", projects.len(), (trace::now_us() - begun) / 1000));
+        let space = Space { projects, temp, bin, at: now(), moment };
+        if let Err(error) = space.save(&self.folder) {
+            eprintln!("what was found on the disk could not be kept: {error}");
+        }
         self.change(app, |all| {
-            all.space = Some(Space { projects, temp, bin, at: now(), moment });
+            all.space = Some(space);
             all.scanning = false;
         });
     }
@@ -758,7 +782,7 @@ impl Keeper {
             let app = app.clone();
             thread::spawn(move || {
                 let keeper = app.state::<Keeper>();
-                if keeper.all.lock().unwrap().space.is_none() {
+                if !keeper.all.lock().unwrap().space.as_ref().is_some_and(|space| space.is_good(now())) {
                     keeper.scan(&app);
                 }
                 let freeable = keeper.all.lock().unwrap().space.as_ref().map_or(0, Space::total);
@@ -991,6 +1015,23 @@ mod tests {
         let (cards, processes) = graphics_of(&engines);
         assert_eq!(cards, HashMap::from([((0, 0xD9A2), 35.0), ((1, 11), 4.0)]));
         assert_eq!(processes, HashMap::from([(12, 30.0), (13, 15.0)]));
+    }
+
+    #[test]
+    fn what_a_scan_found_is_there_after_a_start() {
+        let folder = std::env::temp_dir().join(format!("knoll-found-{}", std::process::id()));
+        let modules = folder.join("one").join("node_modules");
+        fs::create_dir_all(&modules).unwrap();
+        let project = |name: &str| Project { path: folder.join(name), modules: vec![folder.join(name).join("node_modules")], bytes: 10, touched: UNIX_EPOCH };
+        let space = Space { projects: vec![project("one"), project("gone")], temp: 20, bin: 30, at: 1_000, moment: SystemTime::now() };
+        assert_eq!(Space::load(&folder), None);
+        space.save(&folder).unwrap();
+        // What was deleted meanwhile is not counted.
+        assert_eq!(Space::load(&folder), Some(Space { projects: vec![project("one")], ..space.clone() }));
+        fs::write(folder.join(FOUND), "{").unwrap();
+        assert_eq!(Space::load(&folder), None);
+        fs::remove_dir_all(&folder).unwrap();
+        assert!(space.is_good(1_000 + SCAN_GOOD - 1) && !space.is_good(1_000 + SCAN_GOOD) && !Space { at: 5 * SCAN_GOOD, ..space }.is_good(1_000));
     }
 
     #[test]

@@ -1496,6 +1496,7 @@
       "delete": "Delete {{size}}",
       "nothing": "Delete",
       "deleting": "Deleting",
+      "refreshing": "The sizes are being looked at again. You can delete in a moment.",
       "what": "Delete",
       "modules": "node_modules",
       "projects": "Projects",

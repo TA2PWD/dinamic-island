@@ -51,6 +51,7 @@ export function FreeUp({ space, onBack }: { space: Space; onBack: () => void }) 
 
   function result(): string {
     if (freeing) return t("system.free.deleting");
+    if (scanning) return t("system.free.refreshing");
     if (news) return news.left ? t("system.free.left", { size: room(news.bytes), left: room(news.left) }) : t("system.free.freed", { size: room(news.bytes) });
     if (modules && !space.projects.length && !temp && !bin) return t("system.free.noProjects");
     if (modules) return t("system.free.install");

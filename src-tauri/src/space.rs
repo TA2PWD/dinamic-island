@@ -10,6 +10,8 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use std::{fs, io, thread};
 
+use serde::{Deserialize, Serialize};
+
 use crate::scripts;
 
 const MODULES: &str = "node_modules";
@@ -26,7 +28,7 @@ pub const OLD: Duration = Duration::from_secs(90 * 24 * 60 * 60);
 const FRESH: Duration = Duration::from_secs(24 * 60 * 60);
 
 /// A project with packages that can be installed again.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Project {
     pub path: PathBuf,
     pub modules: Vec<PathBuf>,
@@ -36,6 +38,11 @@ pub struct Project {
 }
 
 impl Project {
+    /// Its packages were not deleted by something else meanwhile.
+    pub fn is_there(&self) -> bool {
+        self.modules.iter().all(|modules| is_folder(modules))
+    }
+
     pub fn is_old(&self, now: SystemTime) -> bool {
         now.duration_since(self.touched).is_ok_and(|age| age >= OLD)
     }

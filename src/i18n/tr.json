@@ -1496,6 +1496,7 @@
       "delete": "{{size}} sil",
       "nothing": "Sil",
       "deleting": "Siliniyor",
+      "refreshing": "Boyutlar yenileniyor. Birazdan silebilirsin.",
       "what": "Silinecek",
       "modules": "node_modules",
       "projects": "Projeler",

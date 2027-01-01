@@ -92,7 +92,7 @@ Two cards side by side.
   Bin. Pointing at the first line names the projects; pressing the Recycle Bin opens it in Windows. The Free up space button opens the
   Free up space screen.
 
-While the disk is scanned, one card stands in place of the two: "Scanning the disk. This can take a few minutes. You can close the island
+While the disk is scanned for the first time, one card stands in place of the two: "Scanning the disk. This can take a few minutes. You can close the island
 meanwhile." The chips stay above it, unlike in Figma, so that the user is not held there.
 
 ### Free up space
@@ -153,7 +153,9 @@ A new month begins with the last day of the old one.
 
 ### What can be deleted
 
-It is looked for when Disk or Free up space opens, and is good for 10 minutes.
+It is looked for when Disk or Free up space opens, and is good for 10 minutes. What was found is kept in `space.json`, in the app's folder, so after a start the
+screens show it at once, and look for it anew behind it if it is older than that. Packages that are gone by then are left out. Nothing can be deleted until the
+new sizes are there: the button waits, and Result says so. Only the very first time there is nothing to show, and the card of the scan stands there.
 
 - **`node_modules`:** only in the repo folders of the [GitHub tab](github.md#the-computer), in a folder with a `package.json`. A project is old when
   no file of it was changed and nothing was committed in it for 90 days.
