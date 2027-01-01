@@ -184,7 +184,7 @@ export function SearchPanel() {
       const order: Filter[] = ["all", ...FILTERS];
       pick(order[(order.indexOf(filter) + 1) % order.length]);
     } else if (key === "ArrowDown" && empty) {
-      event.currentTarget.closest(".search")?.querySelector<HTMLElement>(".app, .recent")?.focus();
+      event.currentTarget.closest(".search-tab")?.querySelector<HTMLElement>(".app, .recent")?.focus();
     } else if (key === "ArrowDown" || key === "ArrowUp") {
       setChosen(Math.max(0, Math.min(all.length - 1, at + (key === "ArrowDown" ? 1 : -1))));
     } else return;
@@ -262,7 +262,7 @@ export function SearchPanel() {
     );
 
   return (
-    <div className="search">
+    <div className="search-tab">
       <div className="field" data-asks-text>
         <label>
           <AnIcon icon={{ tab: "search" }} />
