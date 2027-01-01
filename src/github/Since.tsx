@@ -10,11 +10,13 @@ export function counted(ms: number): string {
 }
 
 /** The time since `at`, counting up every second. */
-export function Since({ at }: { at: number }) {
+export function useSince(at: number): string {
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(timer);
   }, []);
-  return <>{counted(now - at)}</>;
+  return counted(now - at);
 }
+
+export const Since = ({ at }: { at: number }) => <>{useSince(at)}</>;

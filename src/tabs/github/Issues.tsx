@@ -10,6 +10,7 @@ import { SwitchRow } from "../../ui/Switch.tsx";
 import { Letter } from "./Account.tsx";
 import { Back } from "./Back.tsx";
 import { Empty } from "./Empty.tsx";
+import { List } from "./List.tsx";
 
 /** The longest text GitHub takes. */
 const LONGEST = 65_536;
@@ -18,16 +19,17 @@ const LONGEST_TITLE = 256;
 const OFFERED = 2;
 
 /** The user's issues, with those of others in the chosen repos when the account screen says so. */
-export function Issues({ onComment }: { onComment: (issue: Issue) => void }) {
+export function Issues({ onComment, onClose }: Record<"onComment" | "onClose", (issue: Issue) => void>) {
   useLanguage();
   const { issues, login, scope } = useGithub();
   const now = useNow().getTime();
   if (!issues.length) return <Empty icon="issue" title={t("github.issues.empty")} detail={t(scope === "own" ? "github.issues.emptyDetail" : "github.issues.emptyOthers")} />;
   return (
-    <ul>
+    <List name="issues">
       {issues.map((issue) => (
         <ListRow
           key={`${issue.repo}#${issue.number}`}
+          id={`${issue.repo}#${issue.number}`}
           icon="issue"
           tone="success"
           title={`${issue.title} #${issue.number}`}
@@ -46,14 +48,14 @@ export function Issues({ onComment }: { onComment: (issue: Issue) => void }) {
               </Button>
             )}
             {issue.own && (
-              <Button primary icon="check" onClick={() => act({ do: "close", repo: issue.repo, number: issue.number })}>
+              <Button primary icon="check" onClick={() => onClose(issue)}>
                 {t("github.issues.close")}
               </Button>
             )}
           </span>
         </ListRow>
       ))}
-    </ul>
+    </List>
   );
 }
 

@@ -7,13 +7,15 @@ interface Props {
   tone?: Tone;
   title: string;
   detail?: string;
+  /** It stands for what is still being read, which comes out of it (`useGithubMoves`). */
+  waits?: boolean;
   children?: ReactNode;
 }
 
 /** A card with only something to say, in place of a list. */
-export function Empty({ icon, tone = "neutral", title, detail, children }: Props) {
+export function Empty({ icon, tone = "neutral", title, detail, waits = false, children }: Props) {
   return (
-    <div className="empty" data-tone={tone}>
+    <div className={waits ? "empty waiting" : "empty"} data-tone={tone} role={waits ? "status" : undefined}>
       <span className="tile">
         <Icon name={icon} />
       </span>

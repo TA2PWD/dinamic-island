@@ -25,7 +25,7 @@ Built, with its motion, and tried in a copy of the app ([what was tried](#tried)
 | [`src-tauri/src/space.rs`](../../src-tauri/src/space.rs) | Finds and deletes `node_modules` and old temporary files |
 | [`src-tauri/src/win32.rs`](../../src-tauri/src/win32.rs) | `Counters`, `memory`, `cards`, `processes`, `app_windows`, `close_window`, `end_process`, `listeners`, `room_on`, `bin_size`, `empty_bin` |
 | [`src/system/`](../../src/system/) | The system on the web side, outside the tab because the notch and the capsules show it too: `state.ts` the types and rules, `text.ts` the words, `store.ts` `useSystem` and `act`, `wanted.ts` what a capsule opens |
-| [`src/tabs/system/`](../../src/tabs/system/) | The tab: `SystemPanel` picks the screen; `General`, `Apps`, `AppDetail`, `ForceClose`, `DiskView`, `FreeUp` and `SystemSettings` are the screens. `moves.ts` moves one look of the tab into the next, `Words` a line that says something else, `Waiting` the card that stands for what is still being read |
+| [`src/tabs/system/`](../../src/tabs/system/) | The tab: `SystemPanel` picks the screen; `General`, `Apps`, `AppDetail`, `ForceClose`, `DiskView`, `FreeUp` and `SystemSettings` are the screens. `moves.ts` moves one look of the tab into the next, `Waiting` the card that stands for what is still being read |
 | [`styles/tabs/system.css`](../../src/assets/styles/tabs/system.css), [`theme/load.ts`](../../src/assets/theme/load.ts) | The tab's styles, and the size of the lines |
 
 ## Figma

@@ -7,8 +7,11 @@ import { useNow } from "../../island/useNow.ts";
 import { Button } from "../../ui/Button.tsx";
 import { ListRow } from "../../ui/ListRow.tsx";
 import { SwitchRow } from "../../ui/Switch.tsx";
+import { Words } from "../../ui/Words.tsx";
 import { Back } from "./Back.tsx";
 import { Empty } from "./Empty.tsx";
+import { List } from "./List.tsx";
+import { Mark } from "./Mark.tsx";
 
 /** The open pull requests, the user's own or everyone's, then the user's own that were merged lately. */
 export function Pulls({ onMerge }: { onMerge: (pull: Pull) => void }) {
@@ -17,17 +20,18 @@ export function Pulls({ onMerge }: { onMerge: (pull: Pull) => void }) {
   const now = useNow().getTime();
   if (!pulls.length) return <Empty icon="pull-request" title={t("github.pulls.empty")} detail={t(all_pulls ? "github.pulls.emptyOthers" : "github.pulls.emptyDetail")} />;
   return (
-    <ul>
+    <List name="pulls">
       {pulls.map((pull) => {
         const open = () => act({ do: "open", address: pageOfPull(pull) });
         return (
           <ListRow
             key={`${pull.repo}#${pull.number}`}
-            icon={pull.merged === null ? "pull-request" : "merged"}
+            id={`${pull.repo}#${pull.number}`}
+            icon={<Mark name={pull.merged === null ? "pull-request" : "merged"} />}
             tone={toneOfPull(pull)}
             title={`${pull.title} #${pull.number}`}
             tag={pull.draft && pull.merged === null ? t("github.pulls.draft") : undefined}
-            detail={pullText(pull, login)}
+            detail={<Words kind={pull.merged === null ? "open" : "merged"}>{pullText(pull, login)}</Words>}
             onClick={open}
           >
             <span className="meta">{whenText(now - (pull.merged ?? pull.updated))}</span>
@@ -44,7 +48,7 @@ export function Pulls({ onMerge }: { onMerge: (pull: Pull) => void }) {
           </ListRow>
         );
       })}
-    </ul>
+    </List>
   );
 }
 

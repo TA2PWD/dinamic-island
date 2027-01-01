@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { greenOf, pageOfIssue, pageOfReview, todosOf, type Pull, type Todo as One } from "../../github/state.ts";
 import { act, useGithub } from "../../github/store.ts";
 import { agoText, brokeText, checksText, repoText, whenText } from "../../github/text.ts";
@@ -6,8 +7,11 @@ import { useNow } from "../../island/useNow.ts";
 import { Button, IconButton } from "../../ui/Button.tsx";
 import { Icon, type IconName } from "../../ui/Icon.tsx";
 import { ListRow } from "../../ui/ListRow.tsx";
+import { useQuiet } from "../../ui/quiet.ts";
 import type { Tone } from "../../ui/tone.ts";
 import { Empty } from "./Empty.tsx";
+import { List } from "./List.tsx";
+import { useTodoMoves } from "./moves.ts";
 
 export interface Opens {
   onRun: (repo: string, run: number) => void;
@@ -117,13 +121,15 @@ export function Todo(opens: Opens) {
   const github = useGithub();
   const now = useNow().getTime();
   const [first, ...others] = todosOf(github);
+  const stage = useRef<HTMLDivElement>(null);
+  useTodoMoves(stage, first?.key, useQuiet());
   if (!first) return <Empty icon="check" title={t("github.todo.empty")} detail={t("github.todo.emptyDetail")} />;
   const pull = first.kind === "review" ? first.pull : null;
   const large = lookOf(first, github.login, now, opens);
   const read = (key: string) => act({ do: "read", key });
   return (
-    <div className="todo">
-      <section className="card first">
+    <div className="todo" ref={stage}>
+      <section className="card first" key={first.key}>
         <header>
           <span className="tile" data-tone={large.tone}>
             <Icon name={large.icon} />
@@ -147,11 +153,11 @@ export function Todo(opens: Opens) {
           </Button>
         </footer>
       </section>
-      <ul>
+      <List name="others">
         {others.map((todo) => {
           const { icon, tone, name, detail, go } = lookOf(todo, github.login, now, opens);
           return (
-            <ListRow key={todo.key} icon={icon} tone={tone} title={name} detail={detail}>
+            <ListRow key={todo.key} id={todo.key} icon={icon} tone={tone} title={name} detail={detail}>
               <span className="meta">{whenText(now - todo.at)}</span>
               <span className="actions">
                 <IconButton icon="check" label={t("github.todo.read")} onClick={() => read(todo.key)} />
@@ -160,7 +166,7 @@ export function Todo(opens: Opens) {
             </ListRow>
           );
         })}
-      </ul>
+      </List>
     </div>
   );
 }

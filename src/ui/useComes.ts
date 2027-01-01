@@ -12,6 +12,8 @@ export interface Comes {
 }
 
 interface Drawn {
+  /** Its opacity as it comes. */
+  coming?: Animation;
   element: HTMLElement | null;
   parent: HTMLElement | null;
   /** Where a copy of it goes; `null` when its styles place it. */
@@ -38,7 +40,7 @@ export function useComes<Element extends HTMLElement>({ ms, fadeMs, waitMs, outM
     const at = element && flows
       ? { left: `${element.offsetLeft}px`, top: `${element.offsetTop}px`, width: `${element.offsetWidth + (style.display === "inline" ? 1 : 0)}px`, height: `${element.offsetHeight}px` }
       : null;
-    last.current = { element, parent: element?.parentElement ?? null, at };
+    last.current = { element, parent: element?.parentElement ?? null, at, coming: same ? before.coming : undefined };
     if (!before || same || isStill() || isQuiet?.()) return;
 
     if (before.element && before.parent?.isConnected) {
@@ -47,14 +49,17 @@ export function useComes<Element extends HTMLElement>({ ms, fadeMs, waitMs, outM
       copy.ariaHidden = "true";
       if (before.at) Object.assign(copy.style, { ...before.at, position: "absolute", margin: "0" });
       before.parent.append(copy);
-      const leaving = copy.animate([{ ...from, offset: 1 }], { duration: outMs, easing: "ease-out", fill: "forwards" });
+      // It may not have fully come yet.
+      const come = before.coming?.effect?.getComputedTiming().progress ?? 1;
+      const leaving = copy.animate([...(come < 1 && from.opacity === 0 ? [{ opacity: come, offset: 0 }] : []), { ...from, offset: 1 }], { duration: outMs, easing: "ease-out", fill: "forwards" });
       leaving.onfinish = leaving.oncancel = () => copy.remove();
     }
     const { opacity, ...shape } = from;
     const first = fadeMs === undefined ? from : shape;
     const later = { delay: waitMs, fill: "backwards" as const };
-    element?.animate([{ ...first, offset: 0 }], { duration: ms, easing: name ? curve(name) : "ease-out", ...later });
-    if (fadeMs !== undefined) element?.animate([{ opacity, offset: 0 }], { duration: fadeMs, easing: "ease-out", ...later });
+    const coming = element?.animate([{ ...first, offset: 0 }], { duration: ms, easing: name ? curve(name) : "ease-out", ...later });
+    const fading = fadeMs === undefined ? coming : element?.animate([{ opacity, offset: 0 }], { duration: fadeMs, easing: "ease-out", ...later });
+    last.current.coming = fading;
   });
 
   // What changes while the tab is hidden does not move once it shows.

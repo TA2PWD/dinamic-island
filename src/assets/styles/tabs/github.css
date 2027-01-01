@@ -1,4 +1,10 @@
 /* What waits for the user on GitHub, its lists, and the screens that lie over them. */
+.github-stage {
+  position: relative;
+  height: 100%;
+  isolation: isolate;
+}
+
 .github-tab {
   height: 100%;
 }
@@ -15,6 +21,31 @@
 }
 
 .github {
+  &.leaving {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  /* A copy on its way out has come already. */
+  &[inert] *,
+  [inert] * {
+    animation: none !important;
+  }
+
+  .views {
+    min-height: 0;
+    flex: 1;
+  }
+
+  /* One of the lists, and over it what is not as it should be. */
+  .view {
+    display: flex;
+    min-height: 0;
+    flex-direction: column;
+    gap: var(--size-space-sm);
+  }
+
   ul {
     display: grid;
     min-height: 0;
@@ -54,6 +85,7 @@
   }
 
   header {
+    position: relative;
     display: flex;
     flex: none;
     align-items: center;
@@ -85,7 +117,96 @@
     }
   }
 
+  /* Behind the chosen list. */
+  .ground {
+    position: absolute;
+    top: 0;
+    left: 0;
+    border-radius: var(--size-radius-full);
+    background: var(--color-fill-selected);
+    pointer-events: none;
+
+    ~ .button {
+      position: relative;
+
+      &[aria-pressed="true"] {
+        background-color: transparent;
+      }
+    }
+  }
+
+  .digits {
+    display: inline-block;
+    font: inherit;
+  }
+
+  /* An icon that becomes another one lies over the one it was. */
+  .mark,
+  .face {
+    position: relative;
+    display: grid;
+
+    > * {
+      display: block;
+      grid-area: 1 / 1;
+    }
+  }
+
+  .icon > :last-child {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
+  /* Around what is on its way an arc turns. It stops where it is, and fades there. */
+  .mark::after,
+  .arc {
+    border: var(--size-github-arc) solid transparent;
+    border-radius: var(--size-radius-full);
+    border-top-color: currentcolor;
+    animation: github-turn var(--motion-github-turn);
+  }
+
+  .mark::after {
+    position: absolute;
+    content: "";
+    inset: var(--size-github-arc-inset);
+    opacity: 0;
+    animation-play-state: paused;
+    transition: opacity var(--motion-github-turn-out);
+  }
+
+  .mark[data-turns]::after {
+    opacity: 1;
+    animation-play-state: running;
+  }
+
+  .arc {
+    display: block;
+    width: var(--size-button-icon);
+    height: var(--size-button-icon);
+    border-right-color: currentcolor;
+    animation: github-turn var(--motion-github-work);
+  }
+
+  /* What is on its way is not one that cannot be pressed. */
+  :is(.button, .icon-button)[data-doing]:disabled {
+    opacity: 1;
+  }
+
+  .face[data-flow] {
+    --flow: var(--size-github-flow);
+
+    .arrow {
+      animation: github-flow var(--motion-github-flow);
+    }
+
+    &[data-flow="up"] {
+      --flow: calc(-1 * var(--size-github-flow));
+    }
+  }
+
   .chips {
+    position: relative;
     display: flex;
     min-width: 0;
     flex: 1;
@@ -130,6 +251,9 @@
     border-radius: var(--size-radius-sm);
     background: var(--tone-soft);
     color: var(--tone);
+    transition:
+      background-color var(--motion-github-colour),
+      color var(--motion-github-colour);
   }
 
   .words {
@@ -148,42 +272,94 @@
     }
   }
 
+  /* The rows, and over them those on their way out. */
+  .list {
+    position: relative;
+    display: flex;
+    min-width: 0;
+    min-height: 0;
+    flex: 1;
+    flex-direction: column;
+  }
+
+  .rows {
+    flex: 1;
+
+    &.gone {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+
+      .row {
+        width: 100%;
+      }
+    }
+  }
+
   .row {
     border-radius: var(--size-radius-md);
+    transition: background-color var(--motion-hover);
 
     .meta {
       flex: none;
       color: var(--color-text-secondary);
       font: var(--text-caption-medium);
       font-variant-numeric: tabular-nums;
+      transition: opacity var(--motion-hover);
 
       &[data-tone] {
         color: var(--tone);
       }
     }
 
-    /* Over the time while the pointer or the focus is on the row. */
+    /* Over the time while the pointer or the focus is on the row, and only then they take room from its words. */
     .actions {
+      position: absolute;
       z-index: 1;
-      display: none;
+      display: flex;
       flex: none;
       gap: var(--size-space-sm);
-      margin-inline-end: calc(-1 * var(--size-space-xs));
+      inset-inline-end: var(--size-space-sm);
 
       .icon-button {
         background-color: var(--color-fill-selected);
       }
+
+      > * {
+        opacity: 0;
+        scale: 0.6;
+        transition:
+          opacity var(--motion-hover),
+          scale 0s var(--motion-hover);
+      }
     }
 
-    &:is(:hover, :focus-within) {
-      background: var(--color-fill-hover);
+    &:is(:hover, :focus-within, [inert] *[data-over]) {
+      background-color: var(--color-fill-hover);
 
       .actions {
-        display: flex;
+        position: relative;
+        inset: auto;
+        margin-inline-end: calc(-1 * var(--size-space-xs));
+
+        > * {
+          opacity: 1;
+          scale: 1;
+          transition:
+            opacity var(--motion-hover),
+            scale var(--motion-github-action);
+
+          + * {
+            transition-delay: var(--motion-github-action-next);
+          }
+        }
       }
 
       .meta:has(+ .actions) {
-        display: none;
+        position: absolute;
+        inset-inline-end: var(--size-space-md);
+        opacity: 0;
       }
     }
 
@@ -192,7 +368,7 @@
     }
 
     /* A long title ends in dots; its tag goes with it. */
-    strong {
+    .words > strong {
       display: block;
     }
 
@@ -212,6 +388,26 @@
 
     strong {
       font: var(--text-body-medium-strong);
+    }
+  }
+
+  /* Its white ground lies over it with words of its own, and empties as the time goes. */
+  .undo {
+    position: relative;
+    padding-inline: var(--size-space-lg);
+
+    .left {
+      position: absolute;
+      display: grid;
+      border-radius: inherit;
+      background-color: var(--color-text-primary);
+      color: var(--color-background-surface);
+      inset: 0;
+      place-items: center;
+    }
+
+    &:hover .left {
+      background-image: linear-gradient(var(--color-state-hover-inverse), var(--color-state-hover-inverse));
     }
   }
 
@@ -270,14 +466,12 @@
   }
 
   .todo {
+    position: relative;
     display: flex;
     min-height: 0;
     flex: 1;
     gap: var(--size-space-md);
-
-    > ul {
-      flex: 1;
-    }
+    isolation: isolate;
   }
 
   .first {
@@ -414,6 +608,10 @@
       font: var(--text-display-medium);
       letter-spacing: var(--size-github-code-spacing);
       user-select: text;
+
+      span {
+        display: inline-block;
+      }
     }
 
     > strong {
@@ -627,6 +825,7 @@
     gap: var(--size-space-sm);
 
     > ul {
+      position: relative;
       width: var(--size-github-steps);
       flex: none;
     }
@@ -823,6 +1022,7 @@
 
   /* The repos on the computer, as cards. */
   .repos {
+    position: relative;
     flex: 1;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     grid-auto-rows: var(--size-github-card);
@@ -832,10 +1032,27 @@
   .repo {
     position: relative;
     display: flex;
+    overflow: hidden;
     flex-direction: column;
     padding: var(--size-space-md) var(--size-space-lg);
     border-radius: var(--size-radius-lg);
-    background: var(--color-background-card);
+    background-color: var(--color-background-card);
+    isolation: isolate;
+    transition: background-color var(--motion-github-colour);
+
+    /* So much of it is cloned. */
+    .fill {
+      position: absolute;
+      z-index: -1;
+      background: color-mix(in srgb, var(--color-status-progress) 20%, transparent);
+      inset-block: 0;
+      inset-inline-start: 0;
+      transition: width var(--motion-github-fill);
+    }
+
+    &[data-tone="error"] {
+      background-color: color-mix(in srgb, var(--color-status-error) 20%, transparent);
+    }
 
     > strong,
     > .owner,
@@ -920,8 +1137,9 @@
       transition: opacity var(--motion-hover);
     }
 
-    &:is(:hover, :focus-within) {
-      background: var(--color-fill-hover);
+    &:is(:hover, :focus-within, [inert] *[data-over]) {
+      background-color: var(--color-fill-hover);
+      transition-duration: var(--motion-hover);
 
       .quick,
       .quit {
@@ -933,11 +1151,6 @@
       &:has(.quick) > :is(.owner, p) {
         opacity: 0;
       }
-    }
-
-    /* Just cloned: the card stays, and how the repo stands comes in place of how far it was. */
-    &[data-cloned] > :is(.owner, p) {
-      animation: repo-in var(--motion-tab-in);
     }
   }
 
@@ -970,6 +1183,17 @@
     min-height: 0;
     flex: 1;
     gap: var(--size-space-sm);
+  }
+
+  /* What has changed, or the whole of the command under the pointer. */
+  .left.card {
+    position: relative;
+    display: flex;
+
+    > * {
+      min-width: 0;
+      flex: 1;
+    }
   }
 
   .changes {
@@ -1037,6 +1261,8 @@
   }
 
   .whole {
+    display: grid;
+    align-content: start;
     gap: var(--size-space-sm);
     overflow-y: auto;
     scrollbar-width: none;
@@ -1225,11 +1451,13 @@
       border-radius: var(--size-radius-xs);
       background: none;
       color: var(--color-text-secondary);
+      transition: color var(--motion-github-file);
 
       .icon {
         width: var(--size-github-file);
         height: var(--size-github-file);
         flex: none;
+        transition: color var(--motion-github-file);
       }
 
       &[aria-checked="true"] {
@@ -1345,6 +1573,7 @@
     }
 
     small {
+      position: relative;
       flex: none;
     }
   }
@@ -1362,10 +1591,27 @@
   syntax: "<length>";
 }
 
-@keyframes repo-in {
-  from {
+@keyframes github-turn {
+  to {
+    rotate: 1turn;
+  }
+}
+
+/* An arrow goes off and comes again from the other side. */
+@keyframes github-flow {
+  0% {
+    animation-timing-function: ease-in;
+  }
+
+  49% {
     opacity: 0;
-    translate: 0 var(--size-space-xs);
+    translate: 0 var(--flow);
+  }
+
+  50% {
+    opacity: 0;
+    translate: 0 calc(-1 * var(--flow));
+    animation-timing-function: ease-out;
   }
 }
 

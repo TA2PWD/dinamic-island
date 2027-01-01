@@ -49,13 +49,13 @@ test("how a repo stands", () => {
   assert.equal(text({ changes: 3, behind: 4 }), "4 geride");
   assert.equal(text({ behind: 4 }, [run]), "dev çalışıyor");
   assert.equal(text({ ahead: 2 }, [{ ...run, ended: { at: 1, code: 0 } }]), "2 gönderilmedi");
-  assert.equal(standsText({ ...local, ahead: 2 }), "main, 2 commit gönderilmedi");
-  assert.equal(standsText({ ...local, ahead: 2, behind: 4 }), "main, 2 gönderilmedi, 4 geride");
-  assert.equal(standsText({ ...local, sent: false }), "main, dal GitHub’da yok");
-  assert.equal(standsText({ ...local, branch: null }), "dal seçili değil");
+  assert.equal(standsText({ ...local, ahead: 2 }).join(""), "main, 2 commit gönderilmedi");
+  assert.equal(standsText({ ...local, ahead: 2, behind: 4 }).join(""), "main, 2 gönderilmedi, 4 geride");
+  assert.equal(standsText({ ...local, sent: false }).join(""), "main, dal GitHub’da yok");
+  assert.equal(standsText({ ...local, branch: null }).join(""), "dal seçili değil");
   assert.deepEqual([isBehind({ ...local, behind: 1 }), isBehind({ ...local, behind: 1, ahead: 1 }), isBehind(local)], [true, false, false]);
   setLanguage("en");
-  assert.equal(standsText({ ...local, ahead: 1 }), "main, 1 commit not pushed");
+  assert.equal(standsText({ ...local, ahead: 1 }).join(""), "main, 1 commit not pushed");
 });
 
 test("commands", () => {

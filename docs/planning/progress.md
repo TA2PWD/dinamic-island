@@ -5,6 +5,8 @@ What was done, newest first. One heading per date, a short line for each thing d
 
 ## 2027-01-01
 
+- The motion of the GitHub tab, chosen by the user, drawn in Figma (sixteen scenes with their timings) and written ([github.md](../tabs/github.md#motion)). Looked at frame by frame
+  in a browser with made-up data; not tried in the installed app yet. What it shares with the System tab moved to `src/ui/` ([ui.md](../systems/ui.md)).
 - The Disk screen no longer waits for a scan after every start: what the last one found is kept in `space.json`, shown at once and looked for anew behind it
   ([system.md](../tabs/system.md#what-can-be-deleted)). On this computer a scan takes 7 to 10 s. Not tried in the installed app yet.
 - The motion of the System tab, chosen by the user, drawn in Figma (sixteen scenes with their timings) and written ([system.md](../tabs/system.md#motion)). Looked at frame by frame

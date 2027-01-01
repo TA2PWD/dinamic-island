@@ -1,4 +1,4 @@
-import { useState, type PointerEvent } from "react";
+import { useState } from "react";
 import { SYSTEM } from "../../assets/theme/island.ts";
 import { t, useLanguage } from "../../i18n/index.ts";
 import { inOrder, isForced, listOf, loadOf, type App, type Load } from "../../system/state.ts";
@@ -7,26 +7,19 @@ import { appText, loadText, wholeText } from "../../system/text.ts";
 import { Button } from "../../ui/Button.tsx";
 import type { IconName } from "../../ui/Icon.tsx";
 import { ListRow } from "../../ui/ListRow.tsx";
+import { markOver } from "../../ui/markOver.ts";
+import { useQuiet } from "../../ui/quiet.ts";
 import type { Tone } from "../../ui/tone.ts";
 import { useCardMoves } from "../../ui/useCardMoves.ts";
 import { useComes } from "../../ui/useComes.ts";
-import { useQuiet } from "./shown.ts";
+import { Words } from "../../ui/Words.tsx";
 import { Waiting } from "./Waiting.tsx";
-import { Words } from "./Words.tsx";
 
 function tileOf({ kind, own, frozen }: App): { icon: IconName; tone: Tone } {
   if (frozen !== null) return { icon: "window", tone: "error" };
   if (own) return { icon: "window", tone: "neutral" };
   if (kind === "browser") return { icon: "globe", tone: "warning" };
   return { icon: kind === "editor" ? "code" : "window", tone: "info" };
-}
-
-/** A row that leaves, or becomes a screen, is drawn as it was under the pointer, which a copy of it knows nothing of. */
-function markOver({ currentTarget, target }: PointerEvent<HTMLUListElement>) {
-  const row = (target as Element).closest<HTMLElement>(".row");
-  if (row && "over" in row.dataset) return;
-  for (const other of currentTarget.querySelectorAll<HTMLElement>("[data-over]")) delete other.dataset.over;
-  if (row) row.dataset.over = "";
 }
 
 interface RowProps {

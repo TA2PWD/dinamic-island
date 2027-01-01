@@ -7,7 +7,7 @@ import { useSystem } from "../../system/store.ts";
 import { detailOf, percent } from "../../system/text.ts";
 import { Digits } from "../../ui/Digits.tsx";
 import { isStill } from "../../ui/motion.ts";
-import { useQuiet } from "./shown.ts";
+import { useQuiet } from "../../ui/quiet.ts";
 
 /** A load over the last minute; the dot is now. It is drawn past React, which would do more than is needed for each step. */
 function Line({ points, load }: { points: Point[]; load: Load }) {

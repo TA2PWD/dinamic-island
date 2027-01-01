@@ -27,6 +27,7 @@ It is built in two stages:
 ## Figma
 
 - **Page:** GitHub, `60:757`.
+- **Motion:** the "Geçişler" section, `702:3010`.
 - **Tab icon:** a branch with three circles; the circles fill when selected. See the Tab icons page
   (`135:1670`), number 8.
 - **Lead text:** the user's chosen repos, personal and organisation. The data is refreshed once a minute,
@@ -142,11 +143,33 @@ The repo button opens Repo folders, the account button opens Account, and the Ch
 
 ### Motion
 
-- **The screens** slide: a deeper one comes from the right, going back from the left ([`Swap`](../systems/ui.md#components)).
-- **The buttons of a repo card** fade in and rise a little under the pointer, while the owner and the state fade out.
+Chosen by the user on 2027-01-01 and drawn first: sixteen scenes with their timings, in the "Geçişler" section. In the code they are `GITHUB` in `island.ts` and
+`--motion-github-*` in `motion.css`; the slides are `SWAP`. What changes while the tab is hidden does not move when it is shown. With reduced motion nothing
+moves, and Undo stays full for as long as it can be pressed.
+
+- **The lists:** the top row stays and the ground of the chosen one glides; only the list slides. New issue fades in with Issues. Of the number of what waits
+  only the digits that change roll.
+- **Rows:** under the pointer the time fades and the buttons grow one after the other; they go together. A row that leaves fades and those under it move up, and
+  one that gets another place glides there ([`useCardMoves`](../../src/ui/useCardMoves.ts)).
+- **Read:** what the large card holds fades, the ground of the first row grows into it, and the row's name goes to the title's place.
+- **Runs:** an arc turns slowly round the icon of one that runs. When it has passed, the icon turns green and its tick grows; when it broke, red with a cross. The
+  counter fades into how long it took. A new run comes from the top.
+- **A broken step:** the steps come one after the other, then the lines of the log that can be seen.
+- **Closing an issue:** the chips give way to "Issue closed", and the white ground of Undo empties from left to right over the 5 seconds. Undo turns it round.
+- **Merging:** the icon turns purple and the row glides to the merged ones.
+- **Opening a repo:** its card grows and splits into the two of Repo detail, and its name goes up into the title. The files and the commands come one after the
+  other. Going back, the two shrink into the card again.
+- **Push and Pull:** the arrow flows up or down for as long as it takes; then a tick, and the words change. So does the quick button of a repo card.
+- **Commit:** a tick grows as a file is chosen. While it is committed an arc turns in the button; then a tick, and the screen goes back by itself.
+- **Commands:** while the pointer is on one, the left card softly becomes the whole command. At the start the icon changes and the time comes.
+- **Cloning:** a faint orange ground fills the card as far as it is, and the digits roll. Once it is there the ground fades, and how the repo stands comes; when it did not
+  work the card turns softly red. A cloned repo keeps the place of its card until Repos opens again.
+- **The first reading:** a light passes over the icon of the card that waits. Then the card splits into what was read, which comes in turn.
+- **Connecting:** the letters of the code come one after the other, and an arc turns beside "Waiting for your approval".
 - **The yellow note** over the repos and over Repo detail opens and pushes the cards down; when it goes, they come up again.
-- **A cloned repo** keeps the place of its card, and how it stands fades in where the progress was. The next time Repos opens, it stands among those on the
-  computer.
+- **The other screens** slide: a deeper one comes from the right, going back from the left ([`Swap`](../systems/ui.md#components)).
+
+In Figma the orange and red grounds of a clone have no variable: the soft colours have a transparency of their own, which is stronger than the 20 % meant here.
 
 ### Not in Figma
 
@@ -263,7 +286,7 @@ Drawn on the Closed island page (`0:1`); how they are shown is in [events.md](..
 | [`scripts.rs`](../../src-tauri/src/scripts.rs) | The commands of a `package.json`, and running them |
 | [`src/repos/`](../../src/repos/) | The repos on the computer as the web side reads them, and their texts |
 | [`src/github/`](../../src/github/) | The state as the web side reads it, its texts, and what a capsule opens in the tab (`wanted.ts`) |
-| [`src/tabs/github/`](../../src/tabs/github/) | The screens, one file for each view; `GithubPanel.tsx` picks one |
+| [`src/tabs/github/`](../../src/tabs/github/) | The screens, one file for each view; `GithubPanel.tsx` picks one and holds the top row. `moves.ts` moves one look of the tab into the next. `List`, `Counted`, `Mark` (the icon of a tile that becomes another one), `Doing` (the icon in a button that is at work) and `Undo` are parts the screens share |
 | [`github.css`](../../src/assets/styles/tabs/github.css) | Their styles |
 
 - **Kept on disk:** `github.json` in the app's folder holds the way of signing in, the user name, the chosen repos, which issues and pull requests are listed, the switch, and what was read
@@ -316,6 +339,7 @@ merging and deleting the branch, a merge refused because the branch had changed,
 the choice of listed issues, and signing in through `gh`.
 The user tried device sign-in, a pasted token and disconnecting. The rest is tried as it comes up in daily use:
 
+- The motion of 2027-01-01 in the installed app, with real runs, a clone and a push. It was looked at frame by frame, slowed down, in a browser with made-up data.
 - The buttons of the review and issue capsules, those of the mention capsule, and Read in Assigned to me.
 - Merging with Merge or Rebase; only Squash was tried.
 - Taking an issue that somebody else took meanwhile.

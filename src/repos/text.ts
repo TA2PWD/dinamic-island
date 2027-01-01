@@ -13,15 +13,16 @@ export function stateText({ path, ahead, behind, changes }: Local, commands: rea
   return changes ? { text: t("github.local.changes", { count: changes }) } : null;
 }
 
-/** Beside the name of the repo: "main, 2 commits not pushed". */
-export function standsText({ branch, sent, ahead, behind }: Local): string {
-  const parts = [branch ?? t("github.local.detached")];
+/** Beside the name of the repo: "main, 2 commits not pushed", in the two parts of which the second changes. */
+export function standsText({ branch, sent, ahead, behind }: Local): [string, string] {
+  const name = branch ?? t("github.local.detached");
+  let rest = "";
   // With both there is only room for the short ones.
-  if (ahead && behind) parts.push(t("github.local.ahead", { count: ahead }), t("github.local.behind", { count: behind }));
-  else if (ahead) parts.push(t("github.local.aheadLong", { count: ahead }));
-  else if (behind) parts.push(t("github.local.behindLong", { count: behind }));
-  else if (branch && !sent) parts.push(t("github.local.unsent"));
-  return parts.join(", ");
+  if (ahead && behind) rest = `${t("github.local.ahead", { count: ahead })}, ${t("github.local.behind", { count: behind })}`;
+  else if (ahead) rest = t("github.local.aheadLong", { count: ahead });
+  else if (behind) rest = t("github.local.behindLong", { count: behind });
+  else if (branch && !sent) rest = t("github.local.unsent");
+  return [rest ? `${name}, ` : name, rest];
 }
 
 /** "dev", or "web: dev" for a command of a folder in the repo. */

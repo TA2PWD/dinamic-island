@@ -66,10 +66,9 @@
   /* What leaves the card under the weather shrinks while Swap fades it. */
   --motion-home-leave: 140ms ease-out;
 
-  /* The System tab: the bars taking a new length, the light over the disk while it is scanned, the buttons of a row, a row whose app is closing and the light over it, an app that hangs, and the button that deletes. What the code moves has its times in island.ts. */
+  /* The System tab: the bars taking a new length, the buttons of a row, a row whose app is closing and the light over it, an app that hangs, and the button that deletes. What the code moves has its times in island.ts. */
   --motion-system-curve: cubic-bezier(0.2, 0, 0, 1);
   --motion-system-bar: 600ms var(--motion-system-curve);
-  --motion-system-scan: 3s ease-in-out infinite;
   --motion-system-action: 280ms var(--motion-spring);
   --motion-system-action-next: 30ms;
   --motion-system-words-in: 220ms ease-out 80ms;
@@ -79,6 +78,18 @@
   --motion-system-colour: 280ms ease-out;
   --motion-system-aside: 200ms ease-out;
   --motion-system-filled: 200ms ease-out;
+
+  /* The GitHub tab: the tile of a run that ended, the arc around one that goes, the buttons of a row, the arrow of what is sent or got, a repo that is cloned, and a file that is chosen. What the code moves has its times in island.ts. */
+  --motion-github-curve: cubic-bezier(0.2, 0, 0, 1);
+  --motion-github-colour: 280ms ease-out;
+  --motion-github-turn: 2200ms linear infinite;
+  --motion-github-turn-out: 140ms ease-out;
+  --motion-github-work: 1400ms linear infinite;
+  --motion-github-action: 280ms var(--motion-spring);
+  --motion-github-action-next: 30ms;
+  --motion-github-flow: 700ms infinite;
+  --motion-github-fill: 600ms var(--motion-github-curve);
+  --motion-github-file: 220ms ease-out;
 
   /* The Sound tab in a meeting: the rows take their new places, then the sliders go down with their numbers. Their times are in island.ts. */
   --motion-sound-curve: cubic-bezier(0.2, 0, 0, 1);
@@ -101,6 +112,9 @@
   --motion-tools-tick: 240ms cubic-bezier(0.2, 0, 0, 1) 60ms backwards;
   --motion-tools-mended: 1300ms ease-out;
   --motion-tools-lines: 280ms cubic-bezier(0.2, 0, 0, 1);
+
+  /* The light over the tile of a card that waits (`.waiting`). */
+  --motion-scan: 3s ease-in-out infinite;
 
   /* A digit giving way to another (`Digits`). */
   --motion-digits-curve: cubic-bezier(0.2, 0, 0, 1);

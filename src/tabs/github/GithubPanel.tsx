@@ -1,4 +1,5 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { GITHUB, SWAP } from "../../assets/theme/island.ts";
 import { isSignedIn, todosOf, type Pull } from "../../github/state.ts";
 import { act, useGithub } from "../../github/store.ts";
 import { useWanted, type Wanted } from "../../github/wanted.ts";
@@ -6,8 +7,13 @@ import { t, useLanguage } from "../../i18n/index.ts";
 import type { Local } from "../../repos/state.ts";
 import { askRepo, useRepos } from "../../repos/store.ts";
 import { Button, IconButton } from "../../ui/Button.tsx";
+import { Digits } from "../../ui/Digits.tsx";
+import { Ground } from "../../ui/Ground.tsx";
 import { Icon } from "../../ui/Icon.tsx";
+import { Quiet } from "../../ui/quiet.ts";
 import { Swap } from "../../ui/Swap.tsx";
+import { useComes } from "../../ui/useComes.ts";
+import { useJustShown } from "../../ui/useJustShown.ts";
 import { Account } from "./Account.tsx";
 import { Branches, NewBranch } from "./Branches.tsx";
 import { CommandOutput } from "./CommandOutput.tsx";
@@ -17,12 +23,14 @@ import { ClonePlace, Folders } from "./Folders.tsx";
 import { Comment, Issues, NewIssue, type Thread } from "./Issues.tsx";
 import { LocalRepo, troubleText, type Trouble } from "./LocalRepo.tsx";
 import { LocalRepos } from "./LocalRepos.tsx";
+import { AT_ONCE, useGithubMoves, type Way } from "./moves.ts";
 import { Note, NotePlace } from "./Note.tsx";
 import { Merge, Pulls } from "./Pulls.tsx";
 import { Repos } from "./Repos.tsx";
 import { BrokenRun, Runs } from "./Runs.tsx";
 import { Connecting, PasteToken, SignIn } from "./SignIn.tsx";
 import { Todo } from "./Todo.tsx";
+import { Undo } from "./Undo.tsx";
 
 const VIEWS = ["todo", "actions", "issues", "pulls", "repos"] as const;
 type View = (typeof VIEWS)[number];
@@ -51,6 +59,60 @@ function Warning({ text }: { text: string }) {
   );
 }
 
+interface HeadProps {
+  view: View;
+  /** How much waits for the user. */
+  waits: number;
+  login: string;
+  /** An issue was closed, and that can be undone. */
+  closing: boolean;
+  closedAt: number | null;
+  onView: (view: View) => void;
+  /** Writes an issue. */
+  onAdd: (() => void) | null;
+  onFolders: () => void;
+  onAccount: () => void;
+  isQuiet: () => boolean;
+}
+
+/** The top row of the lists, which stays while they change. */
+function Head({ view, waits, login, closing, closedAt, onView, onAdd, onFolders, onAccount, isQuiet }: HeadProps) {
+  useLanguage();
+  const row = useComes<HTMLDivElement>(GITHUB.words, isQuiet);
+  const count = useComes<HTMLSpanElement>(GITHUB.there, isQuiet);
+  const add = useComes<HTMLButtonElement>(GITHUB.there, isQuiet);
+  const counts: Partial<Record<View, number>> = { todo: waits || undefined };
+  return (
+    <header>
+      {closing ? (
+        <div key="closed" className="closed-issue" ref={row}>
+          <strong>{t("github.issues.closed")}</strong>
+          <Undo closedAt={closedAt} />
+        </div>
+      ) : (
+        <div key="chips" className="chips" ref={row}>
+          <Ground timing={GITHUB.ground} />
+          {VIEWS.map((name) => (
+            <Button key={name} aria-pressed={view === name} onClick={() => onView(name)}>
+              {t(`github.views.${name}`)}
+              {counts[name] && (
+                <span className="count" ref={count}>
+                  <Digits text={String(counts[name])} timing={GITHUB.digits} fromEnd isQuiet={isQuiet} />
+                </span>
+              )}
+            </Button>
+          ))}
+        </div>
+      )}
+      {onAdd && <IconButton ref={add} icon="plus" label={t("github.newIssue.title")} data-asks-text onClick={onAdd} />}
+      <IconButton icon="repo" label={t("github.local.title")} onClick={onFolders} />
+      <button type="button" className="icon-button" aria-label={t("github.account.title")} title={t("github.account.title")} onClick={onAccount}>
+        {login.slice(0, 1).toLocaleUpperCase("en")}
+      </button>
+    </header>
+  );
+}
+
 export function GithubPanel() {
   useLanguage();
   const github = useGithub();
@@ -59,6 +121,8 @@ export function GithubPanel() {
   const [over, setOver] = useState<Over | null>(null);
   const { repos: locals, commands } = useRepos();
   const [stuck, setStuck] = useState<Trouble | null>(null);
+  const [closedAt, setClosedAt] = useState<number | null>(null);
+  const isQuiet = useJustShown();
   // The lists may be a minute old, and the user may have signed in to `gh` meanwhile.
   useEffect(() => act({ do: "look" }), []);
 
@@ -115,17 +179,19 @@ export function GithubPanel() {
     setStuck(null);
     const failed = await askRepo(path, { do: "pull" });
     if (failed) setStuck({ path, what: "pull", failed });
+    return !failed;
   };
   const isRepos = view === "repos";
   const stuckAt = isRepos && stuck ? locals.find(({ path }) => path === stuck.path) : undefined;
 
-  let id: string = view;
-  let place: number = VIEWS.indexOf(view);
+  /** Of the lists, or of what lies over them. The ways to sign in are before the lists, which come from the right once the user has. */
+  let id = "lists";
+  let place = 0;
   let screen: ReactNode = null;
   if (!isSignedIn(github)) {
     const isToken = over?.is === "token" && !waiting;
     id = waiting ? "connecting" : isToken ? "token" : "sign-in";
-    place = VIEWS.length + (waiting || isToken ? 1 : 0);
+    place = waiting || isToken ? -1 : -2;
     screen = waiting ? <Connecting code={waiting.code} /> : isToken ? <PasteToken onBack={back} /> : <SignIn onToken={() => setOver({ is: "token" })} />;
   } else if (over) {
     // What it was about may be gone: a run has been run again, a pull request was merged.
@@ -150,7 +216,7 @@ export function GithubPanel() {
     if (screen) {
       const isGone = over.is === "command" && !commands.some((one) => one.id === over.id);
       id = isGone ? "local" : over.is;
-      place = VIEWS.length + (id === "commit" || id === "branches" || id === "command" ? 1 : id === "new-branch" ? 2 : 0);
+      place = id === "commit" || id === "branches" || id === "command" ? 2 : id === "new-branch" ? 3 : 1;
     }
   }
 
@@ -160,6 +226,10 @@ export function GithubPanel() {
     issues: () => (
       <Issues
         onComment={({ repo, number, author, created, title }) => setOver({ is: "comment", thread: { repo, number, who: author, at: created, text: title, mention: null } })}
+        onClose={({ repo, number }) => {
+          setClosedAt(Date.now());
+          act({ do: "close", repo, number });
+        }}
       />
     ),
     repos: () => (
@@ -172,13 +242,10 @@ export function GithubPanel() {
     ),
     pulls: () => <Pulls onMerge={({ repo, number }: Pull) => setOver({ is: "merge", repo, number })} />,
   };
-  const waits = todosOf(github).length;
-  const counts: Partial<Record<View, number>> = { todo: waits || undefined };
-  const canAdd = view === "issues" && ready;
 
   function content(): ReactNode {
     if (!ready && trouble) return <Empty icon="wifi-off" tone="warning" title={t("github.unread")} detail={t(`github.fail.${trouble}`)} />;
-    if (!ready) return <Empty icon="loading" title={t("github.reading")} detail={t("github.readingDetail")} />;
+    if (!ready) return <Empty waits icon="pull-request" title={t("github.reading")} detail={t("github.readingDetail")} />;
     if (!repos.some(({ chosen }) => chosen))
       return (
         <Empty icon="repo" title={t("github.repos.none")} detail={t("github.repos.noneDetail")}>
@@ -187,48 +254,52 @@ export function GithubPanel() {
           </Button>
         </Empty>
       );
-    const wrong = failed ?? trouble;
-    return (
-      <>
-        {isRepos && <NotePlace>{stuckAt && stuck && <Note text={`${stuckAt.name}: ${troubleText(stuck, stuckAt.behind)}`} />}</NotePlace>}
-        {wrong && <Warning text={t(`github.fail.${wrong}`)} />}
-        {contents[view]()}
-      </>
-    );
+    return contents[view]();
   }
 
+  const path = screen && over && "path" in over && id === "local" ? over.path : null;
+  const look = id === "lists" ? view : id;
+  const [shown, setShown] = useState<{ look: string; path: string | null; before: { look: string; path: string | null } | null }>({ look, path, before: null });
+  if (shown.look !== look || shown.path !== path) setShown({ look, path, before: { look: shown.look, path: shown.path } });
+  const { before } = shown;
+  let way: Way | null = null;
+  if (path !== null && before?.look === "repos") way = { is: "open", path };
+  else if (look === "repos" && id === "lists" && before?.path && locals.some((one) => one.path === before.path)) way = { is: "close", path: before.path };
+  const stage = useRef<HTMLDivElement>(null);
+  useGithubMoves(stage, look, way, isQuiet);
+
+  const wrong = ready ? (failed ?? trouble) : null;
   screen ??= (
     <>
-      <header>
-        {closing ? (
-          <div className="closed-issue">
-            <strong>{t("github.issues.closed")}</strong>
-            <Button primary onClick={() => act({ do: "undo" })}>
-              {t("github.undo")}
-            </Button>
-          </div>
-        ) : (
-          <div className="chips">
-            {VIEWS.map((name) => (
-              <Button key={name} aria-pressed={view === name} onClick={() => pick(name)}>
-                {t(`github.views.${name}`)}
-                {counts[name] && <span className="count">{counts[name]}</span>}
-              </Button>
-            ))}
-          </div>
-        )}
-        {canAdd && <IconButton icon="plus" label={t("github.newIssue.title")} data-asks-text onClick={() => setOver({ is: "new-issue" })} />}
-        <IconButton icon="repo" label={t("github.local.title")} onClick={() => setOver({ is: "folders" })} />
-        <button type="button" className="icon-button" aria-label={t("github.account.title")} title={t("github.account.title")} onClick={() => setOver({ is: "account" })}>
-          {login.slice(0, 1).toLocaleUpperCase("en")}
-        </button>
-      </header>
-      {content()}
+      <Head
+        view={view}
+        waits={todosOf(github).length}
+        login={login}
+        closing={closing}
+        closedAt={closedAt}
+        onView={pick}
+        onAdd={view === "issues" && ready ? () => setOver({ is: "new-issue" }) : null}
+        onFolders={() => setOver({ is: "folders" })}
+        onAccount={() => setOver({ is: "account" })}
+        isQuiet={isQuiet}
+      />
+      <Swap id={view} place={VIEWS.indexOf(view)} className="views" isQuiet={isQuiet}>
+        <div className="view">
+          <NotePlace>{isRepos && stuckAt && stuck && <Note text={`${stuckAt.name}: ${troubleText(stuck, stuckAt.behind)}`} />}</NotePlace>
+          <NotePlace>{wrong && <Warning text={t(`github.fail.${wrong}`)} />}</NotePlace>
+          {content()}
+        </div>
+      </Swap>
     </>
   );
+  const slides = way ? { step: 0, timing: AT_ONCE } : { step: SWAP.step, timing: SWAP };
   return (
-    <Swap id={id} place={place} className="github-tab">
-      <div className="github">{screen}</div>
-    </Swap>
+    <Quiet value={isQuiet}>
+      <div className="github-stage" ref={stage}>
+        <Swap id={id} place={place} {...slides} className="github-tab" isQuiet={isQuiet}>
+          <div className="github">{screen}</div>
+        </Swap>
+      </div>
+    </Quiet>
   );
 }

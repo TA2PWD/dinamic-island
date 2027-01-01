@@ -21,7 +21,7 @@ interface Ways {
   /** Where a new one slides in from, such as "-40px", when others are there already, or with `fromNone`; it does not grow then, and one that goes only fades. */
   slide?: string;
   /**
-   * For a list with a movement of its own, in which the one that goes the farthest passes over the others; with `waitMs` its new ones
+   * For a list with a movement of its own, in which the one that goes the farthest passes over the others, or the one going up of two that change places; with `waitMs` its new ones
    * come after so long, and all is over in `ms`.
    */
   glide?: { ms: number; curve: string; outMs?: number; waitMs?: number };
@@ -92,8 +92,11 @@ export function useCardMoves<Cards extends HTMLElement, Gone extends HTMLElement
     const room = went > 1 ? { delay: CARDS.roomMs, fill: "backwards" as const } : {};
     const way = glide ? { duration: glide.ms, easing: curve(glide.curve) } : { duration: CARDS.ms, easing, ...room };
     const coming = glide?.waitMs === undefined ? { duration: CARDS.ms, easing } : { duration: glide.ms - glide.waitMs, easing: "ease-out" };
-    const far = [...now].map(([key, { top }]) => Math.abs((before.get(key)?.top ?? top) - top));
-    const farthest = glide && far.filter((by) => by === Math.max(...far)).length === 1 ? Math.max(...far) : null;
+    const far = [...now].map(([key, { top }]) => ({ key, by: (before.get(key)?.top ?? top) - top }));
+    const most = Math.max(...far.map(({ by }) => Math.abs(by)));
+    const farthest = far.filter(({ by }) => Math.abs(by) === most);
+    // Of two that change places, the one going up.
+    const passes = !glide || !most ? undefined : farthest.length === 2 && farthest[0].by === -farthest[1].by ? farthest.find(({ by }) => by > 0) : farthest.length === 1 ? farthest[0] : undefined;
     // Lower than it was, it would cut off those still on their way up.
     if (high > grid.clientHeight && grid.scrollHeight <= grid.clientHeight) grid.animate({ overflow: ["visible", "visible"] }, way.duration);
     let come = 0;
@@ -117,7 +120,7 @@ export function useCardMoves<Cards extends HTMLElement, Gone extends HTMLElement
       old.moving?.animation.cancel();
       const [x, y] = [fromLeft - left, fromTop - top];
       // It needs a background of its own, or the others would be read through it.
-      const over = Math.abs(old.top - top) === farthest ? { zIndex: ["1", "1"], backgroundColor: Array(2).fill("var(--color-background-surface)") } : {};
+      const over = key === passes?.key ? { zIndex: ["1", "1"], backgroundColor: Array(2).fill("var(--color-background-surface)") } : {};
       place.moving = { animation: card.animate({ translate: [`${x}px ${y}px`, "0px 0px"], ...over }, way), x, y };
     }
   });

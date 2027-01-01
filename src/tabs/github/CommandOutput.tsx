@@ -7,6 +7,7 @@ import { act, askRepo, useOutput } from "../../repos/store.ts";
 import { endText, fromFirst, isAside, lineText, toneOfLine } from "../../repos/text.ts";
 import { useSettings } from "../../settings.ts";
 import { Button } from "../../ui/Button.tsx";
+import { Words } from "../../ui/Words.tsx";
 import { Back } from "./Back.tsx";
 import { Ran } from "./LocalRepo.tsx";
 
@@ -67,7 +68,9 @@ export function CommandOutput({ run, onBack }: { run: Running; onBack: () => voi
           ))}
           {lines && !lines.length && t("github.local.silent")}
         </pre>
-        <small>{foot}</small>
+        <small>
+          <Words kind={ended ? "ended" : "goes"}>{foot}</Words>
+        </small>
       </section>
     </>
   );

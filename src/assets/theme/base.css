@@ -234,6 +234,9 @@
   --size-github-stands-gap: 6px;
   --size-github-ticked: 30px;
   --size-github-branch: 39px;
+  --size-github-arc: 1.4px;
+  --size-github-arc-inset: -3px;
+  --size-github-flow: 6px;
 
   /* The Shelf tab: its cards and the places to drop on. */
   --size-shelf-inset: 9px;

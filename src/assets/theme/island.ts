@@ -298,6 +298,9 @@ export const WEATHER = {
   live: { ms: 1000, fallMs: 540, flashMs: 560, openMs: 300, nextMs: 90, cloud: 1.4, sun: 0.85, fall: 2.4, fog: 1.6, turn: 90, rock: -12 },
 } as const;
 
+/** A line that gives way to another in its place (`Words`). */
+export const LINE = { ms: 220, waitMs: 80, outMs: 140, from: { opacity: 0 } } as const;
+
 /**
  * The System tab. `ground`: behind General, Apps or Disk. `all`: the button that comes with Apps. `digits`: those of a load, and of the
  * amount that is to be deleted. `words`: a line that says something else. `part`: how each part of a screen comes, and `outMs` how the
@@ -313,7 +316,7 @@ export const SYSTEM = {
   ground: { ms: 220, curve: "--motion-system-curve" },
   all: { ms: 220, outMs: 140, from: { opacity: 0 } },
   digits: { ms: 300 },
-  words: { ms: 220, waitMs: 80, outMs: 140, from: { opacity: 0 } },
+  words: LINE,
   part: { ms: 300, fadeMs: 220 },
   list: { goneMs: 320, goneWaitMs: 60, cardMs: 300, waitMs: 120, nextMs: 45, step: "0px -8px", barMs: 40, fillMs: 600 },
   grow: { ms: 380, waitMs: 160, nextMs: 40, step: "0px -8px", backMs: 100, fadeMs: 120 },
@@ -322,6 +325,43 @@ export const SYSTEM = {
   width: { ms: 300, curve: "--motion-system-curve" },
   news: { ms: 300, fadeMs: 220, waitMs: 80, outMs: 140, from: { opacity: 0, translate: "0px 8px" }, curve: "--motion-system-curve" },
   tick: { ms: 320, fadeMs: 120, waitMs: 140, outMs: 140, from: { opacity: 0, scale: "0.4" }, curve: "--motion-spring" },
+} as const;
+
+/**
+ * The GitHub tab. `ground`: behind the chosen list. `there`: the plus of Issues and the number of what waits. `digits`: that number,
+ * the time of what runs and how far a repo was cloned. `rows`: those of a list, where a new one comes after `rowWaitMs` when others make
+ * room for it, and a new run from `newRow`. `look`: the icon of a tile that becomes another one, whose last line grows as in `mark`.
+ * `face`: the icon in a button. `part`: how each part of a screen comes, and `outMs` how what was there before goes. `grow`: the row
+ * that becomes the large card, and the card of a repo that becomes its screen, which is cut in two at `left` of its width; the other
+ * parts come after `waitMs`, and on the way back after `backMs`. `split`: the card that waited becoming what was read. `log`: the
+ * lines of a log that can be seen. `fill`: how far a repo was cloned, once it is. `undoMs`: how long closing an issue can be undone, as UNDO in
+ * src-tauri/src/github.rs. `doneMs`, `committedMs`: how long a button says that it is done. `letters`: of the code to type. `pointMs`:
+ * the pointer may pass between two commands for so long.
+ */
+export const GITHUB = {
+  outMs: 140,
+  ground: { ms: 220, curve: "--motion-github-curve" },
+  there: { ms: 220, outMs: 140, from: { opacity: 0 } },
+  digits: { ms: 300 },
+  words: LINE,
+  rows: { ms: 380, curve: "--motion-spring", outMs: 140 },
+  rowWaitMs: 100,
+  newRow: "0px -46px",
+  look: { ms: 280, outMs: 280, from: { opacity: 0 } },
+  mark: { ms: 320, fadeMs: 120, waitMs: 100, small: "0.4" },
+  face: { ms: 280, fadeMs: 120, waitMs: 60, outMs: 120, from: { opacity: 0, scale: "0.6" }, curve: "--motion-spring" },
+  part: { ms: 300, fadeMs: 220 },
+  grow: { ms: 380, waitMs: 160, nextMs: 40, step: "0px -8px", backMs: 100, cornerMs: 160, left: 0.62 },
+  split: { ms: 420, cornerMs: 160, waitMs: 160, nextMs: 45, goneWaitMs: 200, goneMs: 300 },
+  log: { waitMs: 220, nextMs: 30 },
+  steps: { waitMs: 0, nextMs: 45 },
+  fill: { ms: 0, outMs: 300, from: { opacity: 0 } },
+  width: { ms: 300, curve: "--motion-github-curve" },
+  undoMs: 5000,
+  doneMs: 1100,
+  committedMs: 700,
+  letters: { ms: 300, fadeMs: 220, waitMs: 120, nextMs: 45, from: "0px 12px" },
+  pointMs: 60,
 } as const;
 
 /** A number running to another (`Countdown`). */

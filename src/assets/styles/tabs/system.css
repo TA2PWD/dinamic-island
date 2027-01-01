@@ -3,14 +3,6 @@
   position: relative;
   height: 100%;
   isolation: isolate;
-
-  /* The name of an app on its way from the title back into its row. */
-  > .moving-name {
-    position: absolute;
-    font: var(--text-label-medium);
-    transform-origin: 0 50%;
-    white-space: nowrap;
-  }
 }
 
 .system-tab {
@@ -625,9 +617,7 @@
     text-align: center;
 
     .tile {
-      position: relative;
       display: grid;
-      overflow: hidden;
       width: var(--size-system-tile);
       height: var(--size-system-tile);
       place-items: center;
@@ -639,16 +629,6 @@
         width: var(--size-system-tile-icon);
         height: var(--size-system-tile-icon);
       }
-
-      /* A light goes over it for as long as it takes. */
-      &::after {
-        position: absolute;
-        inset: 0;
-        background: linear-gradient(105deg, transparent 20%, var(--color-fill-selected) 50%, transparent 80%);
-        content: "";
-        translate: -100%;
-        animation: system-scan var(--motion-system-scan);
-      }
     }
 
     strong {
@@ -659,13 +639,6 @@
   .settings {
     display: grid;
     gap: var(--size-system-setting-gap);
-  }
-}
-
-@keyframes system-scan {
-  85%,
-  100% {
-    translate: 100%;
   }
 }
 

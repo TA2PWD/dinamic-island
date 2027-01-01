@@ -1,17 +1,18 @@
+import { SYSTEM } from "../../assets/theme/island.ts";
 import { t, useLanguage } from "../../i18n/index.ts";
 import { isForced, type App } from "../../system/state.ts";
 import { act } from "../../system/store.ts";
 import { briefText, lasted, size } from "../../system/text.ts";
 import { Button } from "../../ui/Button.tsx";
+import { useQuiet } from "../../ui/quiet.ts";
+import { useWidth } from "../../ui/useWidth.ts";
+import { Words } from "../../ui/Words.tsx";
 import { Back } from "./Back.tsx";
-import { useWidth } from "./moves.ts";
-import { useQuiet } from "./shown.ts";
-import { Words } from "./Words.tsx";
 
 /** One app: its processes, how long it has been open and where it lies. */
 export function AppDetail({ app, onForce, onBack }: { app: App; onForce: () => void; onBack: () => void }) {
   useLanguage();
-  const close = useWidth<HTMLButtonElement>(useQuiet());
+  const close = useWidth<HTMLButtonElement>(SYSTEM.width, useQuiet());
   return (
     <>
       <Back title={app.name} note={briefText(app)} onBack={onBack}>

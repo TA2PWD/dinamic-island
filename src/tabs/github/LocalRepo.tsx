@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Since } from "../../github/Since.tsx";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { GITHUB } from "../../assets/theme/island.ts";
 import { whenText } from "../../github/text.ts";
 import { t, useLanguage } from "../../i18n/index.ts";
 import { useNow } from "../../island/useNow.ts";
@@ -7,7 +7,15 @@ import { isBehind, isGoing, runOf, type Ask, type Change, type Failed, type Loca
 import { act, askRepo, useDetail, useFetch, useRepos } from "../../repos/store.ts";
 import { endText, lineText, scriptText, standsText, whyText } from "../../repos/text.ts";
 import { Button, IconButton } from "../../ui/Button.tsx";
+import { isStill } from "../../ui/motion.ts";
+import { useQuiet } from "../../ui/quiet.ts";
+import { useComes } from "../../ui/useComes.ts";
+import { useWidth } from "../../ui/useWidth.ts";
+import { Words } from "../../ui/Words.tsx";
 import { Back } from "./Back.tsx";
+import { Counted } from "./Counted.tsx";
+import { DoingButton, Face, type Doing } from "./Doing.tsx";
+import { come } from "./moves.ts";
 import { Note, NotePlace } from "./Note.tsx";
 
 const MINUTE = 60_000;
@@ -29,7 +37,7 @@ export function troubleText({ what, failed }: Trouble, behind: number): string {
 export function Ran({ at }: { at: number }) {
   useLanguage();
   const ms = useNow().getTime() - at;
-  return ms < MINUTE ? <Since at={at} /> : <>{whenText(ms)}</>;
+  return ms < MINUTE ? <Counted at={at} /> : <>{whenText(ms)}</>;
 }
 
 function File({ change }: { change: Change }) {
@@ -65,11 +73,12 @@ function Command({ script, run, onStart, onOutput, onPoint }: CommandProps) {
   const name = scriptText(script);
   const goes = run !== undefined && isGoing(run);
   const isBroken = run?.ended != null && run.ended.code !== 0;
+  const time = useComes<HTMLElement>(GITHUB.words, useQuiet());
   return (
     <li className="command" onPointerEnter={() => onPoint(true)} onPointerLeave={() => onPoint(false)} onFocus={() => onPoint(true)} onBlur={() => onPoint(false)}>
       <code>{name}</code>
       {run && (
-        <small data-tone={isBroken ? "error" : goes ? "success" : undefined}>
+        <small key={goes ? "goes" : "ended"} ref={time} data-tone={isBroken ? "error" : goes ? "success" : undefined}>
           {run.ended ? (
             endText(run.ended)
           ) : (
@@ -82,7 +91,7 @@ function Command({ script, run, onStart, onOutput, onPoint }: CommandProps) {
       )}
       <button type="button" className="press" aria-label={run ? `${name}, ${t("github.local.output")}` : t("github.local.start", { name })} onClick={() => (run ? onOutput(run.id) : onStart())} />
       <IconButton
-        icon={goes ? "end" : "run"}
+        icon={<Face name={goes ? "end" : "run"} />}
         label={goes ? t("github.local.stop") : t("github.local.start", { name })}
         onClick={() => (goes ? act({ do: "stop", id: run.id }) : onStart())}
       />
@@ -107,36 +116,74 @@ export function LocalRepo({ local, trouble, onTrouble, onBack, onCommit, onBranc
   const { path, name, branch, behind } = local;
   const { detail, failed, read } = useDetail(path);
   useFetch([path]);
-  const [working, setWorking] = useState(false);
+  const [starting, setStarting] = useState(false);
+  /** What was asked of GitHub, until the button has said that it is done. */
+  const [asked, setAsked] = useState<{ what: "pull" | "push"; doing: Doing } | null>(null);
   const [pointed, setPointed] = useState<Script | null>(null);
-  const gets = isBehind(local);
-  const canSend = branch !== null && (local.ahead > 0 || !local.sent);
+  const isQuiet = useQuiet();
+  const left = useComes<HTMLDivElement>(GITHUB.words, isQuiet);
+  const button = useWidth<HTMLButtonElement>(GITHUB.width, isQuiet);
+  const what = asked?.what ?? (isBehind(local) ? "pull" : "push");
+  const canAsk = what === "pull" || (branch !== null && (local.ahead > 0 || !local.sent));
+
+  const isDone = asked?.doing === "done";
+  useEffect(() => {
+    if (!isDone) return;
+    const timer = setTimeout(() => setAsked(null), GITHUB.doneMs);
+    return () => clearTimeout(timer);
+  }, [isDone]);
+
+  // From one command to the next the changes do not show for a moment.
+  const away = useRef(0);
+  useEffect(() => () => clearTimeout(away.current), []);
+  const point = (script: Script | null) => {
+    clearTimeout(away.current);
+    if (script) setPointed(script);
+    else away.current = window.setTimeout(() => setPointed(null), GITHUB.pointMs);
+  };
+
+  // What is in the repo is read once its screen shows, and comes after the cards at the earliest.
+  const cards = useRef<HTMLDivElement>(null);
+  const since = useRef(0);
+  useLayoutEffect(() => void (since.current = performance.now()), []);
+  const isRead = detail !== null;
+  useLayoutEffect(() => {
+    if (!isRead || !cards.current || isStill() || isQuiet()) return;
+    const { waitMs, nextMs, step } = GITHUB.grow;
+    for (const list of cards.current.querySelectorAll("ul")) come(list.children, Math.max(0, waitMs - (performance.now() - since.current)), nextMs, step);
+  }, [isRead]);
 
   const ask = async (what: Trouble["what"], asked: Ask) => {
     onTrouble(null);
-    setWorking(true);
+    if (what === "other") setStarting(true);
+    else setAsked({ what, doing: "working" });
     const failed = await askRepo(path, asked);
-    setWorking(false);
+    setStarting(false);
+    if (what !== "other") setAsked(failed ? null : { what, doing: "done" });
     if (failed) onTrouble({ path, what, failed });
     void read();
   };
   const terminal = () => act({ do: "open", path, with: "terminal" });
   const changes = detail?.changes ?? [];
   const canJoin = trouble?.failed.why === "diverged";
+  const [where, stands] = standsText(local);
   return (
     <>
-      <Back title={name} note={standsText(local)} onBack={onBack}>
+      <Back
+        title={name}
+        note={
+          <>
+            {where}
+            <Words kind={stands}>{stands}</Words>
+          </>
+        }
+        onBack={onBack}
+      >
         <IconButton icon="terminal" label={t("github.local.terminal")} onClick={terminal} />
         <IconButton icon="code" label={t("github.local.code")} onClick={() => act({ do: "open", path, with: "code" })} />
-        {gets ? (
-          <Button primary icon="pull" disabled={working} onClick={() => void ask("pull", { do: "pull" })}>
-            {t("github.local.pull")}
-          </Button>
-        ) : (
-          <Button primary icon="push" disabled={working || !canSend} onClick={() => void ask("push", { do: "push" })}>
-            {t("github.local.push")}
-          </Button>
-        )}
+        <DoingButton ref={button} icon={what} way={what === "pull" ? "down" : "up"} doing={asked?.doing ?? "idle"} disabled={starting || asked !== null || !canAsk} onClick={() => void ask(what, { do: what })}>
+          <Words kind={what}>{t(`github.local.${what}`)}</Words>
+        </DoingButton>
       </Back>
       <NotePlace>
         {trouble && (
@@ -149,31 +196,33 @@ export function LocalRepo({ local, trouble, onTrouble, onBack, onCommit, onBranc
           </Note>
         )}
       </NotePlace>
-      <div className="local">
-        {pointed ? (
-          <section className="card whole">
-            <strong>{lineText(pointed)}</strong>
-            <code>{pointed.text}</code>
-            <small>{t("github.local.plainly")}</small>
-          </section>
-        ) : (
-          <section className="card changes">
-            <strong>{failed ? whyText(failed) : detail && (changes.length ? t("github.local.changes", { count: changes.length }) : t("github.local.noChanges"))}</strong>
-            <ul>
-              {changes.map((change) => (
-                <File key={change.path} change={change} />
-              ))}
-            </ul>
-            <footer>
-              <Button icon="branch" onClick={onBranches}>
-                <span className="cut">{branch ?? t("github.local.detached")}</span>
-              </Button>
-              <Button icon="check" data-asks-text disabled={!changes.length} onClick={onCommit}>
-                {t("github.local.commit")}
-              </Button>
-            </footer>
-          </section>
-        )}
+      <div className="local" ref={cards}>
+        <section className="card left">
+          {pointed ? (
+            <div key={scriptText(pointed)} className="whole" ref={left}>
+              <strong>{lineText(pointed)}</strong>
+              <code>{pointed.text}</code>
+              <small>{t("github.local.plainly")}</small>
+            </div>
+          ) : (
+            <div key="" className="changes" ref={left}>
+              <strong>{failed ? whyText(failed) : detail && (changes.length ? t("github.local.changes", { count: changes.length }) : t("github.local.noChanges"))}</strong>
+              <ul>
+                {changes.map((change) => (
+                  <File key={change.path} change={change} />
+                ))}
+              </ul>
+              <footer>
+                <Button icon="branch" onClick={onBranches}>
+                  <span className="cut">{branch ?? t("github.local.detached")}</span>
+                </Button>
+                <Button icon="check" data-asks-text disabled={!changes.length} onClick={onCommit}>
+                  {t("github.local.commit")}
+                </Button>
+              </footer>
+            </div>
+          )}
+        </section>
         <section className="card commands">
           <strong>{t("github.local.commands")}</strong>
           {detail && !detail.scripts.length && <small>{t("github.local.noCommands")}</small>}
@@ -185,7 +234,7 @@ export function LocalRepo({ local, trouble, onTrouble, onBack, onCommit, onBranc
                 run={runOf(commands, path, script)}
                 onStart={() => void ask("other", { do: "start", folder: script.folder, name: script.name })}
                 onOutput={onOutput}
-                onPoint={(on) => setPointed(on ? script : null)}
+                onPoint={(on) => point(on ? script : null)}
               />
             ))}
           </ul>

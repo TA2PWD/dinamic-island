@@ -1,4 +1,4 @@
-import type { ComponentProps } from "react";
+import type { ComponentProps, ReactElement } from "react";
 import { Icon, type IconName } from "./Icon.tsx";
 
 interface Props extends ComponentProps<"button"> {
@@ -6,24 +6,25 @@ interface Props extends ComponentProps<"button"> {
   primary?: boolean;
   /** The red one: something is lost by it. */
   danger?: boolean;
-  icon?: IconName;
+  /** An element when it becomes another one on the way. */
+  icon?: IconName | ReactElement;
 }
 
 /** The buttons of the open island (`Button` in Figma): the secondary one unless told otherwise. */
 export function Button({ primary, danger, icon, children, ...props }: Props) {
   return (
     <button type="button" className="button" data-primary={primary || undefined} data-danger={danger || undefined} {...props}>
-      {icon && <Icon name={icon} />}
+      {typeof icon === "string" ? <Icon name={icon} /> : icon}
       {children}
     </button>
   );
 }
 
 /** A round button with only an icon; `label` is read by screen readers and shown under the pointer. */
-export function IconButton({ icon, label, ...props }: ComponentProps<"button"> & { icon: IconName; label: string }) {
+export function IconButton({ icon, label, ...props }: ComponentProps<"button"> & { icon: IconName | ReactElement; label: string }) {
   return (
     <button type="button" className="icon-button" aria-label={label} title={label} {...props}>
-      <Icon name={icon} />
+      {typeof icon === "string" ? <Icon name={icon} /> : icon}
     </button>
   );
 }

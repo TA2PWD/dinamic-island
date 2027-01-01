@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from "react";
-import { Since } from "../../github/Since.tsx";
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
+import { GITHUB } from "../../assets/theme/island.ts";
 import { pageOfRun, type Broken, type Fail, type Run, type RunState } from "../../github/state.ts";
 import { act, readBroken, send, useGithub } from "../../github/store.ts";
 import { repoText, runText, tookText, whenText } from "../../github/text.ts";
@@ -8,9 +8,18 @@ import { useNow } from "../../island/useNow.ts";
 import { Button } from "../../ui/Button.tsx";
 import { Icon, type IconName } from "../../ui/Icon.tsx";
 import { ListRow } from "../../ui/ListRow.tsx";
+import { isStill } from "../../ui/motion.ts";
+import { shownIn } from "../../ui/moves.ts";
+import { useQuiet } from "../../ui/quiet.ts";
 import type { Tone } from "../../ui/tone.ts";
+import { useComes } from "../../ui/useComes.ts";
+import { Words } from "../../ui/Words.tsx";
 import { Back } from "./Back.tsx";
+import { Counted } from "./Counted.tsx";
 import { Empty } from "./Empty.tsx";
+import { List } from "./List.tsx";
+import { Mark } from "./Mark.tsx";
+import { come } from "./moves.ts";
 
 const LOOKS: Record<RunState, { icon: IconName; tone: Tone }> = {
   running: { icon: "running", tone: "progress" },
@@ -21,16 +30,18 @@ const LOOKS: Record<RunState, { icon: IconName; tone: Tone }> = {
 
 const rerun = ({ repo, id }: Run, broken: boolean) => void send({ do: "rerun", repo, run: id, broken });
 
+/** At the end of a row: how long it has been running, then how long it took or when it was. */
 function Meta({ run, now }: { run: Run; now: number }) {
   useLanguage();
-  if (run.state === "running")
-    return (
-      <span className="meta" data-tone="progress">
-        <Counting at={run.started} />
-      </span>
-    );
-  const passed = run.state === "passed" && run.took !== null;
-  return <span className="meta">{passed ? tookText(run.took ?? 0) : run.state === "other" ? t("github.runs.stopped") : whenText(now - run.started)}</span>;
+  const { state, started, took } = run;
+  const meta = useComes<HTMLSpanElement>(GITHUB.words, useQuiet());
+  const isRunning = state === "running";
+  const ended = state === "passed" && took !== null ? tookText(took) : state === "other" ? t("github.runs.stopped") : whenText(now - started);
+  return (
+    <span key={state} ref={meta} className="meta" data-tone={isRunning ? "progress" : undefined}>
+      {isRunning ? <Counting at={started} /> : ended}
+    </span>
+  );
 }
 
 /** "1:12 running", in the word order of the language. */
@@ -40,7 +51,7 @@ function Counting({ at }: { at: number }) {
   return (
     <>
       {before}
-      <Since at={at} />
+      <Counted at={at} />
       {after}
     </>
   );
@@ -54,13 +65,21 @@ export function Runs({ onOpen }: { onOpen: (repo: string, run: number) => void }
   if (no_runs && !runs.length) return <Empty icon="lock" tone="warning" title={t("github.runs.refused")} detail={t("github.runs.refusedDetail")} />;
   if (!runs.length) return <Empty icon="running" title={t("github.runs.empty")} detail={t("github.runs.emptyDetail")} />;
   return (
-    <ul>
+    <List name="runs" from={GITHUB.newRow}>
       {runs.map((run) => {
         const isBroken = run.state === "broken";
         const isOver = run.state !== "running";
         const open = () => (isBroken ? onOpen(run.repo, run.id) : act({ do: "open", address: pageOfRun(run) }));
         return (
-          <ListRow key={run.id} {...LOOKS[run.state]} title={run.name} detail={runText(run, login)} onClick={open}>
+          <ListRow
+            key={run.id}
+            id={String(run.id)}
+            icon={<Mark name={LOOKS[run.state].icon} turns={!isOver} />}
+            tone={LOOKS[run.state].tone}
+            title={run.name}
+            detail={<Words kind={run.state}>{runText(run, login)}</Words>}
+            onClick={open}
+          >
             <Meta run={run} now={now} />
             {isOver && (
               <span className="actions">
@@ -77,7 +96,7 @@ export function Runs({ onOpen }: { onOpen: (repo: string, run: number) => void }
           </ListRow>
         );
       })}
-    </ul>
+    </List>
   );
 }
 
@@ -97,10 +116,19 @@ export function BrokenRun({ run, onBack }: { run: Run; onBack: () => void }) {
 
   const log = useRef<HTMLPreElement>(null);
   const steps = useRef<HTMLUListElement>(null);
-  // What broke is at the end of both.
-  useEffect(() => {
+  const isQuiet = useQuiet();
+  const show = useEffectEvent(() => {
+    // What broke is at the end of both.
     log.current?.scrollTo({ top: log.current.scrollHeight });
     steps.current?.querySelector('[data-state="broken"]')?.scrollIntoView({ block: "center" });
+    if (!steps.current || isStill() || isQuiet()) return;
+    come(shownIn(steps.current), GITHUB.steps.waitMs, GITHUB.steps.nextMs, GITHUB.grow.step);
+    const top = log.current?.getBoundingClientRect().top ?? 0;
+    const lines = [...(log.current?.children ?? [])].filter((line) => line.getBoundingClientRect().bottom > top);
+    come(lines, GITHUB.log.waitMs, GITHUB.log.nextMs);
+  });
+  useLayoutEffect(() => {
+    if (read) show();
   }, [read]);
 
   const broken = typeof read === "object" ? read : null;

@@ -1,10 +1,15 @@
-import { useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { GITHUB } from "../../assets/theme/island.ts";
 import { TOKEN_PAGE, type Problem } from "../../github/state.ts";
 import { act, signInWith, useGithub } from "../../github/store.ts";
 import { t, useLanguage } from "../../i18n/index.ts";
 import { Button } from "../../ui/Button.tsx";
 import { Icon, type IconName } from "../../ui/Icon.tsx";
+import { isStill } from "../../ui/motion.ts";
+import { comeIn } from "../../ui/moves.ts";
+import { useQuiet } from "../../ui/quiet.ts";
 import { Back } from "./Back.tsx";
+import { Mark } from "./Mark.tsx";
 
 function Choice({ icon, title, detail, children }: { icon: IconName; title: string; detail: string; children: ReactNode }) {
   return (
@@ -59,6 +64,22 @@ const CLASSIC = "repo";
 const PLACE = "github.com/login/device";
 const ASKED = ["repos", "issues", "actions", "code"] as const;
 
+/** The code, whose letters come one after the other. */
+function Code({ code }: { code: string }) {
+  const letters = useRef<HTMLOutputElement>(null);
+  const isQuiet = useQuiet();
+  useLayoutEffect(() => {
+    if (letters.current && !isStill() && !isQuiet()) comeIn(letters.current.children, { ...GITHUB.letters, curve: "--motion-github-curve" });
+  }, [code]);
+  return (
+    <output ref={letters} aria-label={code}>
+      {[...code].map((letter, i) => (
+        <span key={i}>{letter}</span>
+      ))}
+    </output>
+  );
+}
+
 /** The code to type on GitHub's page, until the user has done so. */
 export function Connecting({ code }: { code: string }) {
   useLanguage();
@@ -68,7 +89,7 @@ export function Connecting({ code }: { code: string }) {
       <div className="halves">
         <section className="card code">
           <small>{t("github.connect.enter")}</small>
-          <output>{code}</output>
+          <Code code={code} />
           <strong data-tone="info">{PLACE}</strong>
           <Button primary icon="open" onClick={() => act({ do: "open-page" })}>
             {t("github.connect.copy")}
@@ -85,7 +106,7 @@ export function Connecting({ code }: { code: string }) {
             ))}
           </dl>
           <p data-tone="warning">
-            <Icon name="running" />
+            <Mark name="running" turns />
             {t("github.connect.waiting")}
           </p>
         </section>

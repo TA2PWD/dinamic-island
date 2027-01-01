@@ -404,3 +404,32 @@
   border-radius: var(--size-radius-lg);
   background: var(--color-background-card);
 }
+
+/* A name on its way into the row of a list (`flyName`). */
+.moving-name {
+  position: absolute;
+  font: var(--text-label-medium);
+  white-space: nowrap;
+}
+
+/* One card in place of what is still being read: a light goes over its tile for as long as it takes. */
+.waiting > .tile {
+  position: relative;
+  overflow: hidden;
+
+  &::after {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(105deg, transparent 20%, var(--color-fill-selected) 50%, transparent 80%);
+    content: "";
+    translate: -100%;
+    animation: scan var(--motion-scan);
+  }
+}
+
+@keyframes scan {
+  85%,
+  100% {
+    translate: 100%;
+  }
+}

@@ -5,7 +5,7 @@ import { IconButton } from "../../ui/Button.tsx";
 interface Props {
   title: string;
   /** Beside the title. An error is red. */
-  note?: string;
+  note?: ReactNode;
   /** After the note, and never cut short. */
   noteEnd?: ReactNode;
   isError?: boolean;

@@ -8,11 +8,11 @@ import { Button } from "../../ui/Button.tsx";
 import { Countdown } from "../../ui/Countdown.tsx";
 import { Digits } from "../../ui/Digits.tsx";
 import { Icon } from "../../ui/Icon.tsx";
+import { useQuiet } from "../../ui/quiet.ts";
 import { useComes } from "../../ui/useComes.ts";
+import { useWidth } from "../../ui/useWidth.ts";
+import { Words } from "../../ui/Words.tsx";
 import { Back } from "./Back.tsx";
-import { useWidth } from "./moves.ts";
-import { useQuiet } from "./shown.ts";
-import { Words } from "./Words.tsx";
 
 /** The longest of what it says while it counts down: the button is as wide as that from the start. */
 const longest = (say: (size: number) => string, from: number) => Array.from({ length: 40 }, (_, i) => say((from * i) / 40)).reduce((long, text) => (text.length > long.length ? text : long), say(from));
@@ -44,7 +44,7 @@ export function FreeUp({ space, onBack }: { space: Space; onBack: () => void }) 
   const news = !freeing && freed !== told ? freed : null;
 
   const isQuiet = useQuiet();
-  const button = useWidth<HTMLButtonElement>(isQuiet);
+  const button = useWidth<HTMLButtonElement>(SYSTEM.width, isQuiet);
   // It counts down from what it says already; only at the end other words come.
   const words = useComes<HTMLSpanElement>(SYSTEM.words, () => isQuiet() || wanted !== null);
   const tick = useComes<HTMLSpanElement>(SYSTEM.tick, isQuiet);

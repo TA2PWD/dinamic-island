@@ -1,11 +1,12 @@
-import type { ReactNode, Ref } from "react";
+import type { ReactElement, ReactNode, Ref } from "react";
 import { Icon, type IconName } from "./Icon.tsx";
 import type { Tone } from "./tone.ts";
 
 interface Props {
   /** What `useCardMoves` knows the row by. */
   id?: string;
-  icon: IconName;
+  /** An element when it becomes another one while the row stays. */
+  icon: IconName | ReactElement;
   tone: Tone;
   title: string;
   /** A pin beside the title. */
@@ -28,7 +29,7 @@ export function ListRow({ id, icon, tone, title, pinned, tag, tagRef, detail, st
   return (
     <li className="row" data-key={id} data-state={state}>
       <span className="tile" data-tone={tone}>
-        <Icon name={icon} />
+        {typeof icon === "string" ? <Icon name={icon} /> : icon}
       </span>
       <span className="words">
         <strong>

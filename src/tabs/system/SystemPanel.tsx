@@ -6,6 +6,7 @@ import { act, useSystem } from "../../system/store.ts";
 import { useWanted, type Wanted } from "../../system/wanted.ts";
 import { Button, IconButton } from "../../ui/Button.tsx";
 import { Ground } from "../../ui/Ground.tsx";
+import { Quiet } from "../../ui/quiet.ts";
 import { Swap } from "../../ui/Swap.tsx";
 import { useComes } from "../../ui/useComes.ts";
 import { useJustShown } from "../../ui/useJustShown.ts";
@@ -16,7 +17,6 @@ import { ForceClose } from "./ForceClose.tsx";
 import { FreeUp } from "./FreeUp.tsx";
 import { General } from "./General.tsx";
 import { AT_ONCE, useSystemMoves, type Look, type Way } from "./moves.ts";
-import { Quiet } from "./shown.ts";
 import { SystemSettings } from "./SystemSettings.tsx";
 
 const VIEWS = ["general", "apps", "disk"] as const;
