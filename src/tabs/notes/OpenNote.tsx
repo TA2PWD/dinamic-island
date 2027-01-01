@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
+import { NOTES } from "../../assets/theme/island.ts";
 import { sizeText } from "../../clipboard/state.ts";
 import { t, useLanguage } from "../../i18n/index.ts";
 import { useNow } from "../../island/useNow.ts";
@@ -8,14 +9,19 @@ import { act, pickFiles, saveNote, useNotePicture } from "../../notes/store.ts";
 import { repeatText, whenText } from "../../notes/text.ts";
 import { useSettings } from "../../settings.ts";
 import { Button, IconButton } from "../../ui/Button.tsx";
+import { ChipText } from "../../ui/ChipText.tsx";
 import { Icon } from "../../ui/Icon.tsx";
+import { useCardMoves } from "../../ui/useCardMoves.ts";
+import { useComes } from "../../ui/useComes.ts";
+import { useJustShown } from "../../ui/useJustShown.ts";
 import { Dot, ScreenHead } from "./parts.tsx";
 import { RepeatChoice } from "./RepeatChoice.tsx";
 
-/** `File Row` in Figma; a picture shows as itself. */
-function File({ note, file }: { note: number; file: NoteFile }) {
+/** `File Row` in Figma; a picture shows as itself, which makes the row higher. */
+function File({ note, file, onPicture }: { note: number; file: NoteFile; onPicture: () => void }) {
   const language = useLanguage();
   const picture = useNotePicture(file);
+  useLayoutEffect(onPicture, [picture]);
   const remove = (
     <button type="button" className="remove" aria-label={t("notes.removeFile")} title={t("notes.removeFile")} onClick={() => act({ do: "remove-file", id: note, file: file.id })}>
       <Icon name="close" />
@@ -24,7 +30,7 @@ function File({ note, file }: { note: number; file: NoteFile }) {
   const open = () => act({ do: "open-file", file: file.id });
   if (picture)
     return (
-      <li className="picture">
+      <li className="picture" data-key={file.id}>
         <button type="button" className="press" aria-label={file.name} title={file.name} onClick={open} />
         <img src={picture} alt="" draggable={false} />
         {remove}
@@ -32,7 +38,7 @@ function File({ note, file }: { note: number; file: NoteFile }) {
     );
   const ending = endingOf(file.name);
   return (
-    <li>
+    <li data-key={file.id}>
       <button type="button" className="press" aria-label={file.name} title={file.name} onClick={open} />
       <span className="tile" data-ending={isPicture(file.name) ? "image" : ending?.toLowerCase()}>
         {ending ?? <Icon name="file" />}
@@ -44,8 +50,32 @@ function File({ note, file }: { note: number; file: NoteFile }) {
   );
 }
 
+/** The files of a note, also while it has none, so that the first one is seen coming. */
+function Files({ note }: { note: Note }) {
+  const isQuiet = useJustShown();
+  const [, setPictures] = useState(0);
+  const [rows, gone] = useCardMoves<HTMLUListElement, HTMLUListElement>("files", { fromNone: true, isQuiet });
+  return (
+    <div className="attached-stage" data-empty={!note.files.length || undefined}>
+      <ul className="attached" ref={rows}>
+        {note.files.map((file) => (
+          <File key={file.id} note={note.id} file={file} onPicture={() => setPictures((pictures) => pictures + 1)} />
+        ))}
+      </ul>
+      <ul className="attached gone" ref={gone} inert aria-hidden />
+    </div>
+  );
+}
+
+interface EditorProps {
+  note: Note;
+  onChange: (part: Partial<NoteDraft>) => void;
+  onClose: () => void;
+  ref: React.Ref<HTMLDivElement>;
+}
+
 /** The time of a note, typed as in a new one, and its repeat. */
-function TimeEditor({ note, onChange, onClose }: { note: Note; onChange: (part: Partial<NoteDraft>) => void; onClose: () => void }) {
+function TimeEditor({ note, onChange, onClose, ref }: EditorProps) {
   const language = useLanguage();
   const { hour12 } = useSettings();
   const clock = useNow();
@@ -59,7 +89,7 @@ function TimeEditor({ note, onChange, onClose }: { note: Note; onChange: (part: 
     return !typed || read?.at != null;
   };
   return (
-    <div className="editor">
+    <div className="editor" ref={ref}>
       <div className="line">
         <input
           autoFocus
@@ -108,11 +138,13 @@ interface Props {
   note: Note;
   tags: Tag[];
   onStaged: (staged: Staged) => void;
+  onTick: (note: Note) => void;
+  onDelete: (note: Note) => void;
   onBack: () => void;
 }
 
 /** A note with its text and its files. What is typed is kept when a field is left, also by closing the island. */
-export function OpenNote({ note, tags, onStaged, onBack }: Props) {
+export function OpenNote({ note, tags, onStaged, onTick, onDelete, onBack }: Props) {
   const language = useLanguage();
   const { hour12 } = useSettings();
   const now = wallOf(useNow());
@@ -148,20 +180,27 @@ export function OpenNote({ note, tags, onStaged, onBack }: Props) {
   const done = note.done !== null;
   const near = nearnessOf(note, now);
   const [onTag, onTime] = [menu === "tag", menu === "time"];
-  const turn = (which: "tag" | "time") => setMenu(menu === which ? null : which);
+  /** The middle of the chip that was pressed: what opens grows out of it. */
+  const [from, setFrom] = useState(0);
+  const turn = (which: "tag" | "time") => (event: MouseEvent<HTMLElement>) => {
+    const { offsetLeft, offsetWidth } = event.currentTarget;
+    setFrom(offsetLeft + offsetWidth / 2);
+    setMenu(menu === which ? null : which);
+  };
+  const [choices, editor] = [useComes<HTMLDivElement>(NOTES.menu), useComes<HTMLDivElement>(NOTES.box)];
   return (
     <div className="screen">
       <ScreenHead
         onBack={onBack}
         title={
           <>
-            <button type="button" className="chip" aria-expanded={onTag} onClick={() => turn("tag")}>
+            <button type="button" className="chip" aria-expanded={onTag} onClick={turn("tag")}>
               <Dot colour={tag?.colour} />
-              {tag?.name ?? t("notes.untagged")}
+              <ChipText text={tag?.name ?? t("notes.untagged")} timing={NOTES.chip} />
             </button>
-            <button type="button" className="chip time" data-near={near === "past" ? near : undefined} data-asks-text aria-expanded={onTime} onClick={() => turn("time")}>
+            <button type="button" className="chip time" data-near={near === "past" ? near : undefined} data-asks-text aria-expanded={onTime} onClick={turn("time")}>
               <Icon name="bell" />
-              {at === null ? t("notes.addTime") : whenText(at, now, language, hour12)}
+              <ChipText text={at === null ? t("notes.addTime") : whenText(at, now, language, hour12)} timing={NOTES.chip} />
               {note.repeat && (
                 <>
                   <Icon name="repeat" />
@@ -177,21 +216,21 @@ export function OpenNote({ note, tags, onStaged, onBack }: Props) {
           icon="bin"
           label={t("notes.delete")}
           onClick={() => {
-            act({ do: "delete", id: note.id });
+            onDelete(note);
             onBack();
           }}
         />
         <Button
           primary={!done}
           onClick={() => {
-            act({ do: "tick", id: note.id, done: !done });
+            onTick(note);
             if (!done) onBack();
           }}
         >
           {t(done ? "notes.notDone" : "notes.done")}
         </Button>
       </ScreenHead>
-      <div className="whole" data-files={note.files.length > 0 || undefined}>
+      <div className="whole" style={{ "--from": `${from}px` } as CSSProperties}>
         <div className="words">
           <input
             className="title"
@@ -216,16 +255,10 @@ export function OpenNote({ note, tags, onStaged, onBack }: Props) {
             onBlur={keep}
           />
         </div>
-        {note.files.length > 0 && (
-          <ul className="attached">
-            {note.files.map((file) => (
-              <File key={file.id} note={note.id} file={file} />
-            ))}
-          </ul>
-        )}
-        {onTime && <TimeEditor note={note} onChange={change} onClose={() => setMenu(null)} />}
+        <Files note={note} />
+        {onTime && <TimeEditor ref={editor} note={note} onChange={change} onClose={() => setMenu(null)} />}
         {onTag && (
-          <div className="menu" role="listbox" aria-label={t("notes.filters")}>
+          <div className="menu" ref={choices} role="listbox" aria-label={t("notes.filters")}>
             {[...tags, null].map((one) => (
               <button
                 key={one?.id ?? "none"}

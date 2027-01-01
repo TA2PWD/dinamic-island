@@ -1,9 +1,10 @@
 import { useLayoutEffect, useRef } from "react";
 import { curve, isStill } from "./motion.ts";
 
-/** How something comes and goes, in milliseconds. `from`: what it looks like before it has come and once it has gone. `curve`: of motion.css, for coming. */
+/** How something comes and goes, in milliseconds. `from`: what it looks like before it has come and once it has gone. `fadeMs`: its opacity comes in another time. `curve`: of motion.css, for coming. */
 export interface Comes {
   ms: number;
+  fadeMs?: number;
   outMs: number;
   from: Keyframe;
   curve?: string;
@@ -21,7 +22,7 @@ interface Drawn {
  * With another `key` it gives way to itself. What was there from the start does not move, and neither does what changes while `isQuiet`
  * (`useJustShown`). Its parent must be positioned.
  */
-export function useComes<Element extends HTMLElement>({ ms, outMs, from, curve: name }: Comes, isQuiet?: () => boolean) {
+export function useComes<Element extends HTMLElement>({ ms, fadeMs, outMs, from, curve: name }: Comes, isQuiet?: () => boolean) {
   const ref = useRef<Element>(null);
   const last = useRef<Drawn | null>(null);
 
@@ -29,8 +30,10 @@ export function useComes<Element extends HTMLElement>({ ms, outMs, from, curve: 
     const element = ref.current;
     const before = last.current;
     const same = before !== null && before.element === element;
-    const flows = element !== null && (same ? before.at !== null : getComputedStyle(element).position !== "absolute");
-    const at = flows
+    const style = element && getComputedStyle(element);
+    // What it is anchored to may go together with it.
+    const flows = style !== null && (same ? before.at !== null : style.position !== "absolute" || style.positionAnchor.startsWith("--"));
+    const at = element && flows
       ? { left: `${element.offsetLeft}px`, top: `${element.offsetTop}px`, width: `${element.offsetWidth}px`, height: `${element.offsetHeight}px` }
       : null;
     last.current = { element, parent: element?.parentElement ?? null, at };
@@ -45,7 +48,10 @@ export function useComes<Element extends HTMLElement>({ ms, outMs, from, curve: 
       const leaving = copy.animate([{ ...from, offset: 1 }], { duration: outMs, easing: "ease-out", fill: "forwards" });
       leaving.onfinish = leaving.oncancel = () => copy.remove();
     }
-    element?.animate([{ ...from, offset: 0 }], { duration: ms, easing: name ? curve(name) : "ease-out" });
+    const { opacity, ...shape } = from;
+    const first = fadeMs === undefined ? from : shape;
+    element?.animate([{ ...first, offset: 0 }], { duration: ms, easing: name ? curve(name) : "ease-out" });
+    if (fadeMs !== undefined) element?.animate([{ opacity, offset: 0 }], { duration: fadeMs, easing: "ease-out" });
   });
 
   // What changes while the tab is hidden does not move once it shows.

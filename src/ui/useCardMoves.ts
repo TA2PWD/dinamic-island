@@ -47,12 +47,19 @@ export function useCardMoves<Cards extends HTMLElement, Gone extends HTMLElement
   const places = useRef(new Map<string, Place>());
   const shown = useRef(list);
   const seen = useRef(false);
+  /** How far the list was scrolled when the places were taken, and how far it was since. */
+  const scrolled = useRef({ taken: 0, now: 0 });
 
   useLayoutEffect(() => {
     const grid = cards.current;
     if (!grid) return;
+    // What the user scrolled away has moved already.
+    const by = scrolled.current.now - scrolled.current.taken;
+    if (by) for (const place of places.current.values()) place.top -= by;
     if (shown.current !== list) grid.scrollTop = 0;
     shown.current = list;
+    scrolled.current = { taken: grid.scrollTop, now: grid.scrollTop };
+    grid.onscroll = () => void (scrolled.current.now = grid.scrollTop);
     const before = places.current;
     const now = new Map<string, Place>();
     for (const card of grid.children as Iterable<HTMLElement>) {
@@ -110,6 +117,7 @@ export function useCardMoves<Cards extends HTMLElement, Gone extends HTMLElement
     () => () => {
       places.current.clear();
       seen.current = false;
+      scrolled.current = { taken: 0, now: 0 };
     },
     [],
   );

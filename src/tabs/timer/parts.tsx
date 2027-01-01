@@ -6,8 +6,9 @@ import { isBreak, stopwatchAt, type Stopwatch, type Timer } from "../../timers/s
 import { act } from "../../timers/store.ts";
 import { digits, nameOf } from "../../timers/text.ts";
 import { Button, IconButton } from "../../ui/Button.tsx";
+import { Ground } from "../../ui/Ground.tsx";
 import { Icon, type IconName } from "../../ui/Icon.tsx";
-import { curve, isStill } from "../../ui/motion.ts";
+import { isStill } from "../../ui/motion.ts";
 import { Swap } from "../../ui/Swap.tsx";
 import { useCardMoves } from "../../ui/useCardMoves.ts";
 import { MODES, type Mode } from "./view.ts";
@@ -15,24 +16,9 @@ import { MODES, type Mode } from "./view.ts";
 /** One background glides to the chosen mode. */
 export function ModePicker({ mode, onMode }: { mode: Mode; onMode: (mode: Mode) => void }) {
   useLanguage();
-  const ground = useRef<HTMLSpanElement>(null);
-  const last = useRef<Mode | null>(null);
-  useLayoutEffect(() => {
-    const element = ground.current;
-    const chosen = element?.parentElement?.querySelector<HTMLElement>('[aria-pressed="true"]');
-    if (!element || !chosen) return;
-    // It may still be on its way.
-    const { translate, width } = getComputedStyle(element);
-    Object.assign(element.style, { translate: `${chosen.offsetLeft}px`, width: `${chosen.offsetWidth}px` });
-    if (last.current !== null && last.current !== mode && !isStill()) {
-      const way = { duration: TIMER.ground.ms, easing: curve("--motion-timer-curve") };
-      element.animate({ translate: [translate, `${chosen.offsetLeft}px`], width: [width, `${chosen.offsetWidth}px`] }, way);
-    }
-    last.current = mode;
-  });
   return (
     <div className="modes" role="group" aria-label={t("timer.modes.label")}>
-      <span className="ground" ref={ground} aria-hidden />
+      <Ground timing={TIMER.ground} />
       {MODES.map((name) => (
         <button key={name} type="button" aria-pressed={name === mode} onClick={() => onMode(name)}>
           <span>{t(`timer.modes.${name}`)}</span>

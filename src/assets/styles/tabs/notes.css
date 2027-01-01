@@ -1,5 +1,21 @@
+/* The light on what is under the pointer. */
+@property --notes-over {
+  inherits: false;
+  initial-value: transparent;
+  syntax: "<color>";
+}
+
 .notes-tab {
+  position: relative;
   height: 100%;
+}
+
+/* Between a card and what it opens (`useStage`). */
+.grown {
+  position: absolute;
+  border-radius: var(--size-radius-lg);
+  background: linear-gradient(var(--color-background-card), var(--color-background-card)) var(--color-background-surface);
+  pointer-events: none;
 }
 
 /* A copy on its way out has come already: nothing in it comes again. */
@@ -96,6 +112,29 @@
     }
   }
 
+  /* The background of what is chosen (`Ground`), which lies over it. */
+  .ground {
+    position: absolute;
+    top: 0;
+    left: 0;
+    border-radius: var(--size-radius-full);
+    background: var(--color-fill-selected);
+    pointer-events: none;
+
+    ~ * {
+      position: relative;
+    }
+  }
+
+  :where(.chip, .account, .option, .menu button, .icon-button, .remove) {
+    background-image: linear-gradient(var(--notes-over), var(--notes-over));
+    transition: --notes-over var(--motion-hover), background-color var(--motion-notes-colour), color var(--motion-notes-colour);
+  }
+
+  :where(button.chip, .account, .option, .menu button, .icon-button, .remove):hover {
+    --notes-over: var(--color-state-hover);
+  }
+
   header {
     display: flex;
     height: var(--size-button-height);
@@ -120,6 +159,7 @@
 
   .icon-button {
     background-color: var(--color-background-card);
+    background-image: linear-gradient(var(--notes-over), var(--notes-over));
 
     .icon {
       width: var(--size-button-icon);
@@ -133,6 +173,7 @@
     flex: none;
     border-radius: var(--size-radius-full);
     background: var(--tag);
+    transition: background-color var(--motion-notes-colour);
   }
 
   .name {
@@ -167,6 +208,7 @@
   }
 
   .chip {
+    position: relative;
     display: flex;
     height: var(--size-notes-chip);
     flex: none;
@@ -195,10 +237,20 @@
     &[data-near="past"] {
       color: var(--color-status-error);
     }
+
+    /* `ChipText`: the words before; and none at all. */
+    > [inert] {
+      position: absolute;
+    }
+
+    > span:empty {
+      margin-inline-start: calc(-1 * var(--size-space-sm));
+    }
   }
 
-  button.chip:hover {
-    background-image: linear-gradient(var(--color-state-hover), var(--color-state-hover));
+  /* Their background is the `Ground`. */
+  .ground ~ .chip:is([aria-pressed="true"], [aria-checked="true"]) {
+    background-color: transparent;
   }
 
   header > .chip,
@@ -207,6 +259,7 @@
   }
 
   .chips {
+    position: relative;
     display: flex;
     min-width: 0;
     align-items: center;
@@ -228,12 +281,8 @@
     height: var(--size-button-height);
     place-items: center;
     border-radius: var(--size-radius-full);
-    background: var(--color-background-card);
+    background-color: var(--color-background-card);
     font: var(--text-label-medium);
-
-    &:hover {
-      background-image: linear-gradient(var(--color-state-hover), var(--color-state-hover));
-    }
 
     i {
       position: absolute;
@@ -255,6 +304,7 @@
   }
 
   .views {
+    position: relative;
     display: flex;
     border-radius: var(--size-radius-full);
     background: var(--color-background-card);
@@ -266,14 +316,9 @@
       place-items: center;
       border-radius: var(--size-radius-full);
       color: var(--color-text-secondary);
-      transition: background-color var(--motion-hover);
+      transition: color var(--motion-hover);
 
-      &:hover {
-        color: var(--color-text-primary);
-      }
-
-      &[aria-checked="true"] {
-        background: var(--color-fill-selected);
+      &:is(:hover, [aria-checked="true"]) {
         color: var(--color-text-primary);
       }
     }
@@ -281,8 +326,15 @@
 
   /* The cards, the folders or the first note. */
   > .swap {
+    position: relative;
     min-height: 0;
     flex: 1;
+  }
+
+  .view {
+    display: flex;
+    min-height: 0;
+    flex-direction: column;
   }
 
   /* The cards. */
@@ -303,8 +355,25 @@
     scrollbar-width: none;
   }
 
+  > header {
+    transition: opacity var(--motion-notes-colour);
+  }
+
+  /* What is beside a card that files are carried over, and what is above. */
+  .cards:has([data-over].note) > :not([data-over]),
+  &:has(.note[data-over]) > header {
+    opacity: 0.4;
+  }
+
   .cards {
     grid-template-columns: repeat(4, minmax(0, 1fr));
+
+    /* A card at the edge has room to swell. */
+    &:has([data-over]) {
+      height: calc(100% + 2 * var(--size-space-xs));
+      margin: calc(-1 * var(--size-space-xs));
+      padding: var(--size-space-xs);
+    }
   }
 
   /* Over the cards: those on their way out. */
@@ -327,7 +396,7 @@
   .note,
   .folder,
   .new {
-    transition: scale var(--motion-press), opacity var(--motion-hover), border-color var(--motion-hover), box-shadow var(--motion-hover);
+    transition: scale var(--motion-press), opacity var(--motion-notes-colour), border-color var(--motion-hover), box-shadow var(--motion-hover);
 
     /* Not for the box that ticks a note. */
     &:is(button, :has(.press:active)):active {
@@ -373,6 +442,10 @@
       pointer-events: none;
     }
 
+    > * {
+      transition: opacity var(--motion-notes-colour);
+    }
+
     &[data-aside]:not(:hover, :focus-within) {
       opacity: 0.4;
     }
@@ -383,9 +456,15 @@
 
     &[data-over] {
       box-shadow: inset 0 0 0 var(--size-notes-line) var(--color-accent-note);
+      scale: 1.03;
+      transition: scale var(--motion-notes-over), box-shadow var(--motion-hover);
     }
 
-    strong {
+    .digits {
+      font: inherit;
+    }
+
+    > strong {
       display: -webkit-box;
       max-width: var(--size-notes-card-title);
       overflow: hidden;
@@ -431,6 +510,11 @@
       margin-inline-start: auto;
     }
 
+    .time {
+      border-radius: var(--size-radius-full);
+      transition: background-color var(--motion-notes-colour), color var(--motion-notes-colour);
+    }
+
     .time[data-near="past"] {
       color: var(--color-status-error);
     }
@@ -439,8 +523,7 @@
       height: 100%;
       margin-inline-start: calc(-1 * var(--size-space-2xs));
       padding-inline: var(--size-space-sm);
-      border-radius: var(--size-radius-full);
-      background: var(--color-accent-note);
+      background-color: var(--color-accent-note);
       color: var(--color-background-surface);
     }
   }
@@ -450,9 +533,10 @@
     position: absolute;
     inset: 0;
     border-radius: inherit;
+    transition: background-color var(--motion-hover);
 
     &:hover {
-      background: var(--color-state-hover);
+      background-color: var(--color-state-hover);
     }
   }
 
@@ -489,25 +573,6 @@
       width: var(--size-button-icon);
       height: var(--size-button-icon);
     }
-  }
-
-  /* The tick of a note and of a colour. */
-  :is(.tick, .colours) .icon {
-    transition: scale var(--motion-pin-in);
-
-    @starting-style {
-      scale: 0;
-    }
-  }
-
-  /* What opens over a screen, and what is added to one. */
-  .menu,
-  .editor,
-  .repeat,
-  .repeat > div,
-  .field > .chips .chip,
-  .attached li {
-    animation: panel-in var(--motion-hover);
   }
 
   /* The folders. */
@@ -601,6 +666,7 @@
 
   /* A new note, and a tag. */
   .field {
+    position: relative;
     display: flex;
     min-height: 0;
     height: var(--size-notes-field);
@@ -609,6 +675,12 @@
     padding: var(--size-space-lg);
     border-radius: var(--size-radius-lg);
     background: var(--color-background-card);
+  }
+
+  /* The chips glide when one comes or goes (`useCardMoves`). */
+  .chips-stage {
+    position: relative;
+    flex: none;
   }
 
   input,
@@ -687,6 +759,7 @@
       position-anchor: --typed-tag;
       top: calc(anchor(bottom, var(--size-notes-line-height)) + var(--size-space-sm));
       left: min(anchor(left, 0px), 100% - var(--size-notes-menu-width));
+      transform-origin: 0 0;
     }
   }
 
@@ -714,8 +787,8 @@
       font: var(--text-label-medium);
       white-space: nowrap;
 
-      &:is(:hover, [aria-selected="true"]) {
-        background: var(--color-state-hover);
+      &[aria-selected="true"] {
+        background-color: var(--color-state-hover);
       }
 
       .icon {
@@ -726,11 +799,19 @@
   }
 
   .repeat {
+    position: relative;
     display: grid;
     flex: none;
     gap: var(--size-space-sm);
+    /* Out of its chip, which is below it. */
+    transform-origin: var(--from) 100%;
+
+    .week {
+      transform-origin: 50% 0;
+    }
 
     > div {
+      position: relative;
       display: flex;
       gap: var(--size-space-sm);
     }
@@ -753,12 +834,36 @@
       height: var(--size-notes-swatch);
       place-items: center;
       border-radius: var(--size-radius-full);
-      background: var(--tag);
-      color: var(--color-background-surface);
-      transition: box-shadow var(--motion-hover);
 
-      &[aria-checked="true"] {
-        box-shadow: 0 0 0 var(--size-border-focus) var(--color-background-surface), 0 0 0 calc(2 * var(--size-border-focus)) var(--tag);
+      &::before {
+        width: var(--size-notes-swatch-dot);
+        height: var(--size-notes-swatch-dot);
+        border-radius: var(--size-radius-full);
+        background: var(--tag);
+        content: "";
+      }
+
+      &::before,
+      > i {
+        grid-area: 1 / 1;
+      }
+
+      /* The ring around the chosen one. */
+      > i {
+        width: 100%;
+        height: 100%;
+        box-sizing: border-box;
+        border: var(--size-border-focus) solid var(--color-text-primary);
+        border-radius: var(--size-radius-full);
+        opacity: 0;
+        scale: 0.7;
+        transition: opacity var(--motion-notes-ring-out), scale var(--motion-notes-ring-out);
+      }
+
+      &[aria-checked="true"] > i {
+        opacity: 1;
+        scale: 1;
+        transition: opacity var(--motion-hover), scale var(--motion-notes-ring-in);
       }
     }
 
@@ -779,6 +884,7 @@
       top: 0;
       left: var(--size-button-height);
       max-height: 100%;
+      transform-origin: calc(var(--from) - var(--size-button-height)) 0;
     }
   }
 
@@ -807,6 +913,7 @@
     border-radius: var(--size-radius-lg);
     background: linear-gradient(var(--color-background-card), var(--color-background-card)) var(--color-background-surface);
     filter: var(--elevation-capsule);
+    transform-origin: var(--from) 0;
 
     .line {
       display: flex;
@@ -821,12 +928,27 @@
     }
   }
 
+  .attached-stage {
+    position: relative;
+    display: flex;
+    width: var(--size-notes-files-width);
+    min-height: 0;
+    flex: none;
+
+    /* Nothing stands beside the words then. */
+    &[data-empty] {
+      width: 0;
+      margin-inline-start: calc(-1 * var(--size-space-lg));
+    }
+  }
+
   .attached {
     display: flex;
     width: var(--size-notes-files-width);
     flex: none;
     flex-direction: column;
     gap: var(--size-space-sm);
+    margin: 0;
     padding: 0;
     overflow-y: auto;
     border-radius: var(--size-radius-md);
@@ -842,11 +964,17 @@
       gap: var(--size-space-sm);
       padding-inline: var(--size-notes-gap) var(--size-space-md);
       border-radius: var(--size-radius-md);
-      background: var(--color-background-card);
+      /* Opaque: they cross each other on their way. */
+      background: linear-gradient(var(--color-background-card), var(--color-background-card)) var(--color-background-surface);
 
       > :not(.press, .remove) {
         pointer-events: none;
       }
+    }
+
+    /* Out of the flow by then. */
+    &.gone > li {
+      width: 100%;
     }
 
     .picture {
@@ -931,6 +1059,10 @@
       }
     }
 
+    :is(small, .remove) {
+      transition: opacity var(--motion-hover), background-color var(--motion-hover);
+    }
+
     li:is(:hover, :focus-within) {
       .remove {
         opacity: 1;
@@ -951,6 +1083,7 @@
   }
 
   .options {
+    position: relative;
     display: flex;
     width: var(--size-notes-options-width);
     flex-direction: column;
@@ -969,10 +1102,6 @@
     padding-inline: var(--size-notes-gap) var(--size-space-md);
     border-radius: var(--size-radius-md);
     text-align: start;
-
-    &:is(:hover, [aria-checked="true"]) {
-      background: var(--color-background-card);
-    }
 
     > span:not(.letter) {
       display: grid;
@@ -1009,11 +1138,17 @@
       flex: none;
       border: var(--size-notes-line) solid var(--color-text-secondary);
       border-radius: var(--size-radius-full);
+      transition: border var(--motion-notes-radio);
     }
 
     &[aria-checked="true"] i {
       border: calc(2 * var(--size-border-focus)) solid var(--color-accent-note);
     }
+  }
+
+  .options .ground {
+    border-radius: var(--size-radius-md);
+    background: var(--color-background-card);
   }
 
   .side {

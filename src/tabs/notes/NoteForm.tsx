@@ -1,4 +1,5 @@
-import { useRef, useState } from "react";
+import { useRef, useState, type CSSProperties } from "react";
+import { NOTES } from "../../assets/theme/island.ts";
 import { t, useLanguage } from "../../i18n/index.ts";
 import { useNow } from "../../island/useNow.ts";
 import { readNote, typedTag } from "../../notes/sentence.ts";
@@ -7,9 +8,14 @@ import { pickFiles, saveNote } from "../../notes/store.ts";
 import { repeatText, whenText } from "../../notes/text.ts";
 import { useSettings } from "../../settings.ts";
 import { Button } from "../../ui/Button.tsx";
+import { ChipText } from "../../ui/ChipText.tsx";
 import { Icon } from "../../ui/Icon.tsx";
+import { useCardMoves } from "../../ui/useCardMoves.ts";
+import { useComes } from "../../ui/useComes.ts";
+import { useJustShown } from "../../ui/useJustShown.ts";
 import { Dot, ScreenHead } from "./parts.tsx";
 import { RepeatChoice } from "./RepeatChoice.tsx";
+import { useMarks } from "./useMarks.ts";
 
 /** A new note that is being written. Kept by the panel, so that it outlives the island closing. */
 export interface Form {
@@ -27,7 +33,8 @@ interface Props {
   onChange: (change: (form: Form) => Form) => void;
   onStaged: (staged: Staged) => void;
   onBack: () => void;
-  onSaved: () => void;
+  /** With the new note. */
+  onSaved: (id: number) => void;
 }
 
 export function NoteForm({ form, tags, onChange, onStaged, onBack, onSaved }: Props) {
@@ -36,7 +43,13 @@ export function NoteForm({ form, tags, onChange, onStaged, onBack, onSaved }: Pr
   const clock = useNow();
   const now = wallOf(clock);
   const field = useRef<HTMLTextAreaElement>(null);
-  const behind = useRef<HTMLDivElement>(null);
+  const behind = useMarks<HTMLDivElement>();
+  const isQuiet = useJustShown();
+  const [chips, gone] = useCardMoves<HTMLDivElement, HTMLDivElement>("chips", { isQuiet });
+  const list = useComes<HTMLDivElement>(NOTES.menu);
+  const choice = useComes<HTMLDivElement>(NOTES.box);
+  /** The middle of the repeat chip: its choices grow out of it. */
+  const [from, setFrom] = useState(0);
   const [caret, setCaret] = useState(form.text.length);
   /** The place of a "#" whose list was closed. */
   const [closed, setClosed] = useState<number | null>(null);
@@ -86,7 +99,7 @@ export function NoteForm({ form, tags, onChange, onStaged, onBack, onSaved }: Pr
     const id = await saveNote({ id: null, title, text, tag: read.tag ? null : form.tag, tag_name: read.tag, at, repeat, files });
     setSaving(false);
     if (id === null) setFailed(true);
-    else onSaved();
+    else onSaved(id);
   };
 
   const pieces = [];
@@ -120,7 +133,7 @@ export function NoteForm({ form, tags, onChange, onStaged, onBack, onSaved }: Pr
           {t("notes.save")}
         </Button>
       </ScreenHead>
-      <div className="field">
+      <div className="field" style={{ "--from": `${from}px` } as CSSProperties}>
         <div className="writing">
           <div ref={behind} aria-hidden>
             {pieces}
@@ -156,7 +169,7 @@ export function NoteForm({ form, tags, onChange, onStaged, onBack, onSaved }: Pr
             }}
           />
           {typing && (like.length > 0 || isNew) && (
-            <div className="menu" role="listbox" aria-label={t("notes.filters")}>
+            <div className="menu" ref={list} role="listbox" aria-label={t("notes.filters")}>
               {like.map((tag, i) => (
                 <button key={tag.id} type="button" role="option" aria-selected={i === 0} onClick={() => pick(tag)}>
                   <Dot colour={tag.colour} />
@@ -172,42 +185,57 @@ export function NoteForm({ form, tags, onChange, onStaged, onBack, onSaved }: Pr
             </div>
           )}
         </div>
-        {choosing && !typing && <RepeatChoice at={read.at} repeat={repeat} onChange={(repeat) => change({ repeat })} />}
-        <div className="chips">
-          {tagName && (
-            <span className="chip">
-              <Dot colour={known?.colour ?? freeColour(tags)} />
-              {tagName}
-            </span>
-          )}
-          {at !== null && (
-            <span className="chip">
-              <Icon name="bell" />
-              {whenText(at, now, language, hour12)}
-            </span>
-          )}
-          {at !== null && (
-            <button type="button" className="chip" aria-expanded={choosing} title={t("notes.repeat.label")} onClick={() => setChoosing(!choosing)}>
-              <Icon name="repeat" />
-              {repeat && repeatText(repeat, language)}
+        {choosing && !typing && <RepeatChoice ref={choice} at={read.at} repeat={repeat} onChange={(repeat) => change({ repeat })} />}
+        <div className="chips-stage">
+          <div className="chips" ref={chips}>
+            {tagName && (
+              <span className="chip" data-key="tag" key="tag">
+                <Dot colour={known?.colour ?? freeColour(tags)} />
+                <ChipText text={tagName} timing={NOTES.chip} alone />
+              </span>
+            )}
+            {at !== null && (
+              <span className="chip" data-key="time" key="time">
+                <Icon name="bell" />
+                <ChipText text={whenText(at, now, language, hour12)} timing={NOTES.chip} alone />
+              </span>
+            )}
+            {at !== null && (
+              <button
+                type="button"
+                className="chip"
+                data-key="repeat"
+                key="repeat"
+                aria-expanded={choosing}
+                title={t("notes.repeat.label")}
+                onClick={({ currentTarget }) => {
+                  setFrom(currentTarget.offsetLeft + currentTarget.offsetWidth / 2);
+                  setChoosing(!choosing);
+                }}
+              >
+                <Icon name="repeat" />
+                <ChipText text={repeat ? repeatText(repeat, language) : ""} timing={NOTES.chip} alone />
+              </button>
+            )}
+            {form.files.map((file) => (
+              <button
+                key={file.id}
+                type="button"
+                className="chip file"
+                data-key={file.id}
+                title={t("notes.removeFile")}
+                onClick={() => onChange((form) => ({ ...form, files: form.files.filter(({ id }) => id !== file.id) }))}
+              >
+                <span>{file.name}</span>
+                <Icon name="close" />
+              </button>
+            ))}
+            <button type="button" className="chip" data-key="add" key="add" onClick={() => void pickFiles().then(onStaged)}>
+              <Icon name="clip" />
+              {t("notes.addFile")}
             </button>
-          )}
-          {form.files.map((file) => (
-            <button
-              key={file.id}
-              type="button"
-              className="chip file"
-              title={t("notes.removeFile")}
-              onClick={() => onChange((form) => ({ ...form, files: form.files.filter(({ id }) => id !== file.id) }))}
-            >
-              <span>{file.name}</span>
-              <Icon name="close" />
-            </button>
-          ))}
-          <button type="button" className="chip" onClick={() => void pickFiles().then(onStaged)}>
-            <Icon name="clip" />
-            {t("notes.addFile")}
-          </button>
+          </div>
+          <div className="chips gone" ref={gone} inert aria-hidden />
         </div>
       </div>
     </form>

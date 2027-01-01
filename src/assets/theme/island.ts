@@ -176,11 +176,37 @@ export const TIMER = {
   lines: { ms: 220, outMs: 140 },
   choice: { ms: 420, waitMs: 200, outMs: 140, small: "0.18" },
   face: { ms: 220, outMs: 140, step: 8 },
-  ground: { ms: 220 },
+  ground: { ms: 220, curve: "--motion-timer-curve" },
   field: { ms: 280, partMs: 220, waitMs: 60, step: "16px" },
   form: { ms: 0, outMs: 140, from: { opacity: 0 } },
   ask: { ms: 140, widthMs: 220, curve: "--motion-timer-curve" },
   lap: "-40px",
+} as const;
+
+/**
+ * The Notes tab. `grow`: a card becoming the screen it opens (`useStage`), whose parts, `most` of them, come `nextMs` after each other from
+ * `step` pixels below; `shrink`: the screen going back into its card, the other cards coming after `waitMs`, and after `roomMs` making room
+ * for a new one. `folder`: each card going into the folder of its tag, `small`, and coming out of it; `swell`: the folder that is opened.
+ * `holdMs`: how long a ticked note stays where it was (`useHeld`), and `goneMs` one deleted in its own screen. `clip`: the number of files
+ * of a card. `drop`: the card that files are dropped on. `aside`: a card of another tag than the chosen one. `mark`: the ground of a word
+ * that was understood.
+ */
+export const NOTES = {
+  grow: { ms: 420, waitMs: 100, partMs: 220, nextMs: 35, most: 8, step: 8 },
+  shrink: { ms: 300, partMs: 100, waitMs: 100, fadeMs: 180, roomMs: 120 },
+  folder: { inMs: 300, fadeMs: 140, small: "0.3", nextMs: 25, oneMs: 45, waitMs: 80, swell: "1.06", swellMs: 180 },
+  holdMs: 500,
+  goneMs: 340,
+  tick: { ms: 240, waitMs: 60 },
+  digits: { ms: 300 },
+  clip: { ms: 320, outMs: 140, from: { opacity: 0, scale: "0.01" }, curve: "--motion-spring" },
+  drop: { ms: 410, dipMs: 90, dip: "0.97", over: "1.03" },
+  aside: { ms: 220, opacity: 0.4 },
+  menu: { ms: 280, fadeMs: 180, outMs: 120, from: { opacity: 0, scale: "0.92" }, curve: "--motion-notes-curve" },
+  box: { ms: 280, fadeMs: 180, outMs: 120, from: { opacity: 0, scale: "0.96" }, curve: "--motion-notes-curve" },
+  chip: { ms: 140 },
+  mark: { ms: 220 },
+  ground: { ms: 220, curve: "--motion-notes-curve" },
 } as const;
 
 /** A number running to another (`Countdown`). */

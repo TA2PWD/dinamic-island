@@ -3,6 +3,13 @@
 What was done, newest first. One heading per date, a short line for each thing done. Open work is in
 [tasks.md](tasks.md); the reasons behind larger choices are in [decisions.md](decisions.md).
 
+## 2027-01-01
+
+- The motion of the Notes tab, chosen by the user, drawn in Figma (eighteen scenes with their timings) and written ([notes.md](../tabs/notes.md#motion)). Looked at frame by frame
+  in a browser with sample notes; not tried in the installed app yet. The ring of a tag's colour is as drawn now, without a tick in it.
+- The right side of the account screen of Notes was pushed out of the window by a style of the island at the side with the same name; that one is called `side-island` now.
+- Notes with a time show in the Calendar tab from the start once an account is connected. Where the switch was off already, it stays off.
+
 ## 2026-12-31
 
 - The motion of the Timer tab, chosen by the user, drawn in Figma (eighteen scenes with their timings) and written ([timer.md](../tabs/timer.md#motion)). A settings screen, also drawn

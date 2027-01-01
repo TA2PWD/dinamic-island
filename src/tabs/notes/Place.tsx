@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { NOTES } from "../../assets/theme/island.ts";
 import { accountName, syncedText } from "../../calendar/text.ts";
 import { letterOf, serves, type Account } from "../../google/state.ts";
 import { askGoogle, useGoogle } from "../../google/store.ts";
@@ -7,6 +8,7 @@ import { useNow } from "../../island/useNow.ts";
 import { act, useNotes } from "../../notes/store.ts";
 import { useOpenTab } from "../open.ts";
 import { Button } from "../../ui/Button.tsx";
+import { Ground } from "../../ui/Ground.tsx";
 import { Icon, type IconName } from "../../ui/Icon.tsx";
 import { Swap } from "../../ui/Swap.tsx";
 import { SwitchRow } from "../../ui/Switch.tsx";
@@ -175,6 +177,7 @@ export function Place({ onBack }: { onBack: () => void }) {
       </ScreenHead>
       <div className="place">
         <div className="options" role="radiogroup" aria-label={t("notes.place.title")}>
+          <Ground timing={NOTES.ground} />
           {accounts.map((one) => (
             <Option key={one.id} sign={letterOf(one)} name={accountName(one)} detail={one.address} on={one.id === shown} onClick={() => setPicked(one.id)} />
           ))}

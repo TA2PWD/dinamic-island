@@ -142,6 +142,14 @@
   --motion-timer-kept-out: 140ms ease-out;
   --motion-timer-away: 140ms ease-out;
 
+  /* The Notes tab: its colours and grounds, a card that files are carried over and those beside it, and the ring of a chosen colour. What the code moves has its times in island.ts. */
+  --motion-notes-curve: cubic-bezier(0.2, 0, 0, 1);
+  --motion-notes-colour: 220ms ease-out;
+  --motion-notes-over: 220ms var(--motion-notes-curve);
+  --motion-notes-ring-in: 320ms var(--motion-spring);
+  --motion-notes-ring-out: 140ms ease-out;
+  --motion-notes-radio: 120ms ease-out;
+
   /* The ring while Google's page is open. */
   --motion-spin: 1s linear infinite;
 }

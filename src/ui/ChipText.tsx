@@ -5,6 +5,8 @@ interface Drawn {
   text: string;
   /** Of the whole chip, in pixels. */
   width: number;
+  /** Where the words begin in it. */
+  left: number;
   gliding: Animation | null;
 }
 
@@ -32,7 +34,7 @@ export function ChipText({ text, timing: { ms, widthMs = ms, curve: name }, alon
     const from = before?.gliding?.playState === "running" ? widthOf(chip) : before?.width;
     before?.gliding?.cancel();
     const width = widthOf(chip);
-    drawn.current = { text, width, gliding: null };
+    drawn.current = { text, width, left: element.offsetLeft, gliding: null };
     if (!before || from === undefined || isStill()) return;
 
     for (const old of chip.querySelectorAll(":scope > [inert]")) old.remove();
@@ -40,7 +42,7 @@ export function ChipText({ text, timing: { ms, widthMs = ms, curve: name }, alon
     const copy = document.createElement("span");
     copy.textContent = before.text;
     copy.inert = true;
-    copy.style.left = `${element.offsetLeft}px`;
+    copy.style.left = `${before.left}px`;
     chip.append(copy);
     const leaving = copy.animate({ opacity: [1, 0] }, { ...timing, fill: "forwards" });
     leaving.onfinish = leaving.oncancel = () => copy.remove();

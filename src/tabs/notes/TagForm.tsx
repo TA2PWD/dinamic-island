@@ -3,7 +3,6 @@ import { t, useLanguage } from "../../i18n/index.ts";
 import { COLOURS, freeColour, type Tag } from "../../notes/state.ts";
 import { act, saveTag } from "../../notes/store.ts";
 import { Button, IconButton } from "../../ui/Button.tsx";
-import { Icon } from "../../ui/Icon.tsx";
 import { ScreenHead } from "./parts.tsx";
 
 interface Props {
@@ -69,7 +68,7 @@ export function TagForm({ tag, tags, onBack }: Props) {
               title={t(`notes.colours.${one}`)}
               onClick={() => setColour(one)}
             >
-              {one === colour && <Icon name="check" />}
+              <i aria-hidden />
             </button>
           ))}
         </div>

@@ -1,12 +1,14 @@
-import { useEffect, useEffectEvent, useState } from "react";
+import { useEffect, useEffectEvent, useState, type ReactNode } from "react";
+import { NOTES } from "../../assets/theme/island.ts";
 import { useOver } from "../../dropped.ts";
 import { letterOf } from "../../google/state.ts";
 import { useGoogle } from "../../google/store.ts";
 import { t, useLanguage } from "../../i18n/index.ts";
-import { draftOf, foldersOf, sorted, type Staged, type Tag } from "../../notes/state.ts";
+import { draftOf, foldersOf, type Note, type Staged, type Tag } from "../../notes/state.ts";
 import { act, ask, saveNote, takeDropped, useNotes } from "../../notes/store.ts";
 import { useWanted } from "../../notes/wanted.ts";
 import { Button, IconButton } from "../../ui/Button.tsx";
+import { Ground } from "../../ui/Ground.tsx";
 import { Icon } from "../../ui/Icon.tsx";
 import { Locked } from "../../ui/Locked.tsx";
 import { Swap } from "../../ui/Swap.tsx";
@@ -17,6 +19,8 @@ import { OpenNote } from "./OpenNote.tsx";
 import { Dot, ScreenHead } from "./parts.tsx";
 import { Place } from "./Place.tsx";
 import { TagForm } from "./TagForm.tsx";
+import { useHeld } from "./useHeld.ts";
+import { useStage, type Scene } from "./useStage.ts";
 
 /** How long it says that a file could not be added. */
 const NOTICE_MS = 5000;
@@ -33,6 +37,18 @@ const DEPTH = { list: 0, folder: 1, place: 1, tag: 2, form: 2, note: 2 } as cons
 
 const newForm = (tag: number | null, text = ""): Form => ({ text, files: [], tag, repeat: undefined });
 
+/** The cards, the folders or the first note. */
+function Views({ shows, children }: { shows: "cards" | "folders" | "first"; children: ReactNode }) {
+  const stage = useStage({ id: shows, is: shows === "folders" ? "folders" : "cards", place: shows === "folders" ? 1 : 0 });
+  return (
+    <div className="swap" ref={stage}>
+      <div className="view" key={shows}>
+        {children}
+      </div>
+    </div>
+  );
+}
+
 export function NotesPanel() {
   useLanguage();
   const all = useNotes();
@@ -45,6 +61,9 @@ export function NotesPanel() {
   const [picked, setPicked] = useState<number | null>(null);
   const [form, setForm] = useState<Form | null>(null);
   const [refused, setRefused] = useState(0);
+  /** The note made by the form that was left last; `null`: none. */
+  const [made, setMade] = useState<number | null>(null);
+  const [shown, hold] = useHeld(notes);
   const wanted = useWanted();
   const [followed, setFollowed] = useState<typeof wanted>(null);
   if (wanted !== followed) {
@@ -63,10 +82,12 @@ export function NotesPanel() {
 
   const toList = () => setView(folder ? { is: "folder", tag: folder.tag } : { is: "list" });
   const write = (text = "") => {
+    setMade(null);
     setForm((form) => form ?? newForm(folder?.tag ?? picked, text));
     setView({ is: "form" });
   };
-  const leaveForm = () => {
+  const leaveForm = (made: number | null = null) => {
+    setMade(made);
     setForm(null);
     toList();
   };
@@ -103,6 +124,27 @@ export function NotesPanel() {
   let is = view.is;
   if ((is === "note" && !open) || (is === "form" && !form) || (view.is === "folder" && view.tag !== null && !ofFolder)) is = "list";
 
+  /** What the tab shows, for the way from one screen to the next. */
+  const scene: Scene = { id: is, is: "other", place: DEPTH[is] };
+  if (is === "list") scene.is = all.folders && (notes.length || tags.length) ? "folders" : "cards";
+  if (is === "folder" && view.is === "folder") Object.assign(scene, { id: `folder ${view.tag}`, is: "folder" });
+  if (is === "note" && open) Object.assign(scene, { id: `note ${open.id}`, is: "note", card: String(open.id) });
+  if (is === "form") Object.assign(scene, { is: "form", card: "new" });
+  // The form becomes the card of the note it made.
+  if ((is === "list" || is === "folder") && made !== null && shown.some(({ note }) => note.id === made)) scene.card = String(made);
+  const stage = useStage(scene);
+
+  const tick = (note: Note) => {
+    // The next time of a repeat is not ticked before it shows.
+    if (note.done === null && shown.some((one) => one.note.id === note.id && one.ticked)) return;
+    hold(note, note.done === null ? "ticked" : null);
+    act({ do: "tick", id: note.id, done: note.done === null });
+  };
+  const remove = (note: Note) => {
+    hold(note, "deleted");
+    act({ do: "delete", id: note.id });
+  };
+
   // Writing begins a note.
   const onKey = useEffectEvent((event: KeyboardEvent) => {
     const { key, target } = event;
@@ -128,6 +170,7 @@ export function NotesPanel() {
         <i data-on={Boolean(trouble) || undefined} />
       </button>
       <span className="views" role="radiogroup" aria-label={t("notes.account")}>
+        <Ground timing={NOTES.ground} />
         {[false, true].map((folders) => (
           <button
             key={String(folders)}
@@ -170,18 +213,18 @@ export function NotesPanel() {
         tags={tags}
         onChange={(change) => setForm((form) => form && change(form))}
         onStaged={addToForm}
-        onBack={leaveForm}
+        onBack={() => leaveForm()}
         onSaved={leaveForm}
       />
     );
   } else if (is === "note" && open) {
-    screen = <OpenNote key={open.id} note={open} tags={tags} onStaged={addTo(open.id)} onBack={toList} />;
+    screen = <OpenNote key={open.id} note={open} tags={tags} onStaged={addTo(open.id)} onTick={tick} onDelete={remove} onBack={toList} />;
   } else if (view.is === "tag") {
     screen = <TagForm tag={view.tag} tags={tags} onBack={toList} />;
   } else if (is === "place") {
     screen = <Place onBack={() => setView({ is: "list" })} />;
   } else if (view.is === "folder" && is === "folder") {
-    const own = sorted(notes.filter(({ tag }) => tag === view.tag));
+    const own = shown.filter(({ note }) => note.tag === view.tag);
     const name = (
       <span className="name">
         <Dot colour={ofFolder?.colour} />
@@ -196,12 +239,13 @@ export function NotesPanel() {
     screen = (
       <>
         <ScreenHead title={say("name", name)} onBack={back} />
-        <Cards list="folder" notes={own} tags={tags} picked={null} over={under} back={cameBack} onOpen={(id) => setView({ is: "note", id })} onNew={() => write()} />
+        <Cards list="folder" notes={own} tags={tags} picked={null} over={under} back={cameBack} onOpen={(id) => setView({ is: "note", id })} onTick={tick} onNew={() => write()} />
       </>
     );
   } else {
     const chips = (
       <span className="chips" role="group" aria-label={t("notes.filters")} onWheel={({ currentTarget, deltaY }) => (currentTarget.scrollLeft += deltaY)}>
+        <Ground timing={NOTES.ground} />
         <button type="button" className="chip" aria-pressed={filter === null} onClick={() => setPicked(null)}>
           {t("notes.all")} <b>{notes.length}</b>
         </button>
@@ -225,8 +269,7 @@ export function NotesPanel() {
       </span>
     );
     const empty = !notes.length && !tags.length;
-    const shown = sorted(notes);
-    let shows = "cards";
+    let shows: "cards" | "folders" | "first" = "cards";
     let body;
     if (empty) {
       shows = "first";
@@ -251,8 +294,20 @@ export function NotesPanel() {
         />
       );
     } else {
-      const first = filter === null ? shown : [...shown.filter(({ tag }) => tag === filter), ...shown.filter(({ tag }) => tag !== filter)];
-      body = <Cards list={`all ${filter}`} notes={first} tags={tags} picked={filter} over={under} back={cameBack} onOpen={(id) => setView({ is: "note", id })} onNew={() => write()} />;
+      const first = filter === null ? shown : [...shown.filter(({ note }) => note.tag === filter), ...shown.filter(({ note }) => note.tag !== filter)];
+      body = (
+        <Cards
+          list={`all ${filter}`}
+          notes={first}
+          tags={tags}
+          picked={filter}
+          over={under}
+          back={cameBack}
+          onOpen={(id) => setView({ is: "note", id })}
+          onTick={tick}
+          onNew={() => write()}
+        />
+      );
     }
     let head: React.ReactNode = chips;
     if (empty) head = <span />;
@@ -265,15 +320,15 @@ export function NotesPanel() {
             : say(all.folders ? "folders" : "tags", head, all.folders ? 1 : 0)}
           {right}
         </header>
-        <Swap id={shows} place={shows === "folders" ? 1 : 0}>
-          {body}
-        </Swap>
+        <Views shows={shows}>{body}</Views>
       </>
     );
   }
   return (
-    <Swap id={is === "note" && open ? `note ${open.id}` : is} place={DEPTH[is]} className="notes-tab">
-      <div className="notes">{screen}</div>
-    </Swap>
+    <div className="swap notes-tab" ref={stage}>
+      <div className="notes" key={scene.id}>
+        {screen}
+      </div>
+    </div>
   );
 }

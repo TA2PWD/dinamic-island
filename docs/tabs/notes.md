@@ -17,6 +17,8 @@ notes. The user has connected a real Google account: adding, changing and
 deleting notes here reaches the calendar and Drive, and a time changed on the phone comes back. Reminding with its
 sound, snooze and OK, moving to another account, and dropping files from File Explorer and the desktop work too.
 
+The motion was written on 2027-01-01 and looked at frame by frame in a browser with sample notes. It has not been tried in the installed app yet.
+
 ## Files
 
 | File | Role |
@@ -29,7 +31,7 @@ sound, snooze and OK, moving to another account, and dropping files from File Ex
 
 ## Figma
 
-- **Page:** Notes, `45:757`.
+- **Page:** Notes, `45:757`. **Motion:** the "Geçişler" section, `634:2510`.
 - **Tab icon:** a note; it fills when selected. See the Tab icons page (`135:1670`), number 5.
 - **Accent colour:** `color/accent/note` (`--color-accent-note` in [`dark.css`](../../src/assets/theme/themes/dark.css)).
   It marks a note whose time is near, such as "in 20 min", and the time written in a new note.
@@ -99,12 +101,26 @@ The first view.
 
 ### Motion
 
-- **The cards and the folders** glide to their new places when one comes, goes or is ticked, and with another tag
-  ([`useCardMoves`](../../src/ui/useCardMoves.ts)). A new one grows in, one that is gone shrinks away.
-- **The screens** slide: a deeper one comes from the right, going back from the left. So do the cards and the folders when the view
-  changes, the row above them, and what is said beside the places where notes can live ([`Swap`](../systems/ui.md#components)).
-- What opens over a screen, such as the tags and the time, fades in, as do added chips and files. A tick grows in.
-- A card and a folder give way a little while they are pressed.
+Chosen by the user on 2027-01-01 and drawn first: eighteen scenes with their timings, in the "Geçişler" section. In the code they are `NOTES` in `island.ts` and
+`--motion-notes-*` in `motion.css`; the slides are `SWAP` and the cards `CARDS`. What changes while the tab is hidden does not move when it is shown.
+
+- **Opening a note:** its card grows into the screen and the title flies to its new place; what is in the note comes one after the other. Going back, the screen shrinks
+  into the card. The New note card grows into the field in the same way ([`useStage`](../../src/tabs/notes/useStage.ts)).
+- **Saving a new note:** the field shrinks into the place of the new card, and the others make room.
+- **The folders:** each card goes into the folder of its tag as the folders come, and comes out of it on the way back. A folder that is opened swells, and its notes come out.
+- **The other screens** slide: a deeper one comes from the right, going back from the left.
+- **Ticking:** the box fills, the tick is drawn as a line, and the card dims. It stays where it was for half a second, so that the tick is seen, and then glides to the end
+  ([`useHeld`](../../src/tabs/notes/useHeld.ts)). A repeating note rolls to its next time then.
+- **The cards** glide to their new places when one comes, goes or is ticked, and with another tag ([`useCardMoves`](../../src/ui/useCardMoves.ts)). A new one grows in, one
+  that is gone shrinks away. Those of other tags dim.
+- **The times and the numbers of files** on the cards roll ([`Digits`](../systems/ui.md#components)). The colour of a time that is near comes softly, and an overdue one turns red.
+- **Writing a sentence:** the ground of a word that was understood opens from left to right. Its chip grows in, and the others slide aside.
+- **Lists and boxes** open from what they belong to: the tags and the time from their chips, the matching tags from the `#`, the repeats from theirs.
+- **One ground** glides to what is chosen: the tags at the top, the view, the repeat and the account ([`Ground`](../systems/ui.md#components)).
+- **Files over a card:** it swells and the rest dims. When they are dropped it dips, and the paperclip grows in or its number rolls. In an open note a new file
+  grows in, a deleted one shrinks, and the others glide.
+- **The colour of a tag:** the ring grows around the new one and shrinks around the old one.
+- **Under the pointer** the ground lights up softly; a card and a folder give way a little while they are pressed.
 - **When a locked list can be read again**, its cards grow in one after the other ([`useCameBack`](../../src/ui/useCameBack.ts)). What the row
   itself does is in [`Locked`](../systems/ui.md#components).
 - **When something is wrong with the account**, the warning dot of its button grows in, and shrinks away when it is over. On the account
@@ -119,7 +135,7 @@ are ready here.
 |---|---|
 | First connection | "Where should the notes live?" The notes live in one place, chosen here: a Google account, or this computer (then they do not show on the phone). A row adds a Google account in the browser. A side panel says what is used: a "Notes" calendar in Google Calendar for timed notes and their tags, and a "Knoll" folder in Drive for plain notes and files. It says the app cannot see the rest of Drive. A Connect button |
 | Only on this computer | The computer is chosen. The side panel says that reminders ring here and do not show on the phone. Choosing an account brings the Connect button |
-| Connected | The same choice, with when it last synced, and a switch to also show timed notes in the Calendar tab |
+| Connected | The same choice, with when it last synced, and a switch to also show timed notes in the Calendar tab. It is on from the start; one that was turned off stays off in another account |
 | Drive is full | A warning under what is used says what waits for room. No button: the connection is fine |
 | The Drive API is off | The warning says so. A button at the top right opens the API's page in the browser |
 | The permission ended | The warning says so, and that the notes go on here. A Connect again button at the top right. The same when the account did not allow what the notes need |
@@ -258,9 +274,10 @@ Drive. Where the notes live is chosen inside the tab.
 
 ## Testing
 
-- `notes.rs`: repeats, reminding, snoozing, done and deleted notes, tags, files that run, names from elsewhere, and a list that is locked or broken.
+- `notes.rs`: repeats, reminding, snoozing, done and deleted notes, tags, files that run, names from elsewhere, and a list that is locked or broken, and the switch for the Calendar tab.
 - `notes_sync.rs`: repeats and events there and back, and what happens when a note was changed here, there or in both, or Drive is full.
 - `notes.test.ts`: the sentence in both languages, order, folders, tags, how times and repeats are written.
+- `held.test.ts`: where a note stands that was just ticked or deleted.
 - `queue.test.ts`: the capsule of a note and the trace in the notch.
 - In a plain browser, `dispatchEvent(new CustomEvent("notes", { detail: { notes: […], tags: […] } }))` fills the tab. Files need
   the real app.
