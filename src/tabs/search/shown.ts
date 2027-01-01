@@ -87,11 +87,14 @@ export interface Around {
   noRates: boolean;
   brightness: number | null | undefined;
   openTab: (id: string) => void;
-  /** It is done: the field is emptied, and says so. */
-  done: (said?: string) => void;
+  /** It is done: the field is emptied, and says so. With `shows` that is seen first at what was pressed. */
+  done: (said?: string, shows?: Shows) => void;
   /** It could not be done: what was typed stays. */
   failed: (said: string) => void;
 }
+
+/** How it is seen that something is done: a tick at what was pressed, or the icon of what is opened going up once. */
+export type Shows = "tick" | "hop";
 
 const open = (run: () => void): Step => ({ text: t("search.open"), icon: { ui: "open" }, run });
 
@@ -105,7 +108,7 @@ function ofApp({ id, name, admin, last }: FoundApp, { now, language, done }: Aro
   const opened = last === null ? [] : [capital(t("search.opened", { when: dayAgo(last, now, language) }), language)];
   const doTo = (what: "open-app" | "run-as-administrator") => () => {
     act({ do: what, id });
-    done();
+    done(undefined, "hop");
   };
   return {
     key: `app ${id}`,
@@ -128,7 +131,7 @@ function ofFile({ path, name, folder, within, changed, bytes, count }: FoundFile
   const items = count === null ? null : t("search.items", { count });
   const doTo = (what: "open" | "show-in-folder") => () => {
     act({ do: what, path });
-    done();
+    done(undefined, "hop");
   };
   let tone: Tone = folder ? "warning" : "neutral";
   if (ending === "PDF") tone = "error";
@@ -168,7 +171,7 @@ function ofNote(note: Note, { now, language, hour12, tags, openTab, done }: Arou
       icon: { ui: "check" },
       run: () => {
         actOnNotes({ do: "tick", id: note.id, done: true });
-        done();
+        done(undefined, "tick");
       },
     },
     other: open(() => {
@@ -250,7 +253,7 @@ export function ofSetting(page: SettingsPage, { done }: Around): Shown {
     kind: t("search.kinds.setting"),
     main: open(() => {
       act({ do: "setting", page });
-      done();
+      done(undefined, "hop");
     }),
   };
 }
@@ -284,7 +287,7 @@ export function webOf({ typed, done }: Around): Shown {
     kind: t("search.kinds.web"),
     main: open(() => {
       act({ do: "web", text });
-      done();
+      done(undefined, "hop");
     }),
   };
 }
@@ -293,7 +296,7 @@ export function webOf({ typed, done }: Around): Shown {
 export function addNote({ typed, now, language, done, failed }: Around) {
   const { title, at, repeat, tag } = readNote(typed, now, language);
   const draft = { id: null, title: titled(title || typed.trim(), language), text: "", tag: null, tag_name: tag, at, repeat, files: [] };
-  void saveNote(draft).then((id) => (id === null ? failed(t("search.said.failed")) : done(t("search.said.note"))));
+  void saveNote(draft).then((id) => (id === null ? failed(t("search.said.failed")) : done(t("search.said.note"), "tick")));
 }
 
 /** The row that keeps a question as a note: “25 dk odak”. */
@@ -334,7 +337,7 @@ export function ofPlanned({ title: said, at, repeat, tag }: NoteRead, around: Ar
       when: whenOf(date, hours ?? null),
       reminders: hours ? [REMINDER_MINUTES] : null,
     };
-    void saveEvent(draft).then((saved) => (saved ? done(t("search.said.event")) : failed(t("search.said.failed"))));
+    void saveEvent(draft).then((saved) => (saved ? done(t("search.said.event"), "tick") : failed(t("search.said.failed"))));
   };
   const event: Shown = {
     key: "add event",
@@ -358,7 +361,7 @@ function ofResult(asked: string, answer: string, detail: string, around: Around)
     icon: { ui: "copy" },
     run: () => {
       actOnClipboard({ do: "copy", text: answer });
-      around.done(t("search.said.copied"));
+      around.done(t("search.said.copied"), "tick");
     },
   };
   const paste: Step = {
@@ -399,7 +402,7 @@ function ofTimer({ length, name, focus }: Extract<Answer, { is: "timer" }>["time
   const start = () => {
     if (rounds) actOnTimers({ do: "start-focus" });
     else actOnTimers({ do: "start", name: focus ? t("timer.modes.focus") : name, length: lasts });
-    done(t("search.said.timer"));
+    done(t("search.said.timer"), "tick");
   };
   return {
     key: "answer",
@@ -467,7 +470,8 @@ function ofCommand(command: Command, { sound, brightness, done }: Around): Shown
       icon: { ui: "check" },
       run: () => {
         run();
-        done();
+        // The question took the place of the button, and the computer is about to stop.
+        done(undefined, asksFirst(command) ? undefined : "tick");
       },
     },
     asks: asksFirst(command) ? (what as Shown["asks"]) : undefined,

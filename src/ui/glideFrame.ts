@@ -17,18 +17,20 @@ export function glideFrame(layer: HTMLElement | null, grid: HTMLElement | null, 
   const top = grid?.scrollTop ?? 0;
   // It may still be on its way to the card before.
   const old = layer.querySelector<HTMLElement>(".frame");
-  const seen = old && getComputedStyle(old).translate;
+  const look = old && getComputedStyle(old);
+  const seen = look && { translate: look.translate, width: look.width, height: look.height };
   old?.remove();
   const spot = ({ offsetLeft, offsetTop }: HTMLElement) => `${offsetLeft}px ${offsetTop - top}px`;
   const frame = document.createElement("span");
   frame.className = "frame";
-  Object.assign(frame.style, { width: `${to.offsetWidth}px`, height: `${to.offsetHeight}px` });
+  const size = ({ offsetWidth, offsetHeight }: HTMLElement) => ({ width: `${offsetWidth}px`, height: `${offsetHeight}px` });
+  Object.assign(frame.style, size(to));
   layer.append(frame);
   for (const card of [from, to]) {
     for (const animation of card.getAnimations({ subtree: true })) if (animation.id === "frame") animation.cancel();
     const unseen = pseudo ? { opacity: [0, 0] } : { outlineColor: ["transparent", "transparent"] };
     card.animate(unseen, { id: "frame", duration: ms, pseudoElement: pseudo });
   }
-  const gliding = frame.animate({ translate: [seen || spot(from), spot(to)] }, { duration: ms, easing: curve(name) });
+  const gliding = frame.animate([seen ?? { translate: spot(from), ...size(from) }, { translate: spot(to), ...size(to) }], { duration: ms, easing: curve(name) });
   gliding.onfinish = gliding.oncancel = () => frame.remove();
 }

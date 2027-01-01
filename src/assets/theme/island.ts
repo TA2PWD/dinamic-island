@@ -132,10 +132,25 @@ export const TOOLS = {
 
 /**
  * The Search tab after a letter, with `--motion-search-curve`: the rows take their new places in `rowsMs` (`useCardMoves`), those that no
- * longer fit fade in `outMs`, and new ones come after `waitMs`. `card`: the best result giving way to another (`Swap`). `digits`: a
- * digit of an answer being renewed (`Digits`).
+ * longer fit fade in `outMs`, and new ones come after `waitMs`. `card`: the best result giving way to another (`Swap`), and `ask`: to the
+ * question before shutting down and back. `digits`: a digit of an answer, or of the files read, being renewed (`Digits`). `doneMs`: how long
+ * a button says that it is done before the field is emptied. `hop`: the icon of what is opened, in pixels and with the share of the time it
+ * goes up in. `words`: the field saying something else while it is empty, from `step` pixels below. `said`: what it says beside a text.
+ * `frame`: the frame going to another app or file with the arrow keys.
  */
-export const SEARCH = { rowsMs: 160, outMs: 90, waitMs: 60, card: { ms: 100, outMs: 60, waitMs: 60 }, digits: { ms: 180 } } as const;
+export const SEARCH = {
+  rowsMs: 160,
+  outMs: 90,
+  waitMs: 60,
+  card: { ms: 100, outMs: 60, waitMs: 60 },
+  ask: { ms: 220, outMs: 120, waitMs: 80 },
+  digits: { ms: 180 },
+  doneMs: 620,
+  hop: { ms: 400, high: 6, up: 0.35 },
+  words: { ms: 180, outMs: 90, waitMs: 90, step: 8 },
+  said: { ms: 180, outMs: 90, from: { opacity: 0, translate: "0px 8px" } },
+  frame: { ms: 220, curve: "--motion-search-curve" },
+} as const;
 
 /** The cards of a grid, or the rows of a list, taking new places (`useCardMoves`); one comes from this size and leaves to it. `step`: for one whose height is not known. `nextMs`: how long after the one before it, when they come or go one by one; `roomMs`: when the others then take their places. */
 export const CARDS = { ms: 380, outMs: 140, small: "0.9", step: 88, nextMs: 45, roomMs: 200 } as const;

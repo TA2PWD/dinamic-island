@@ -147,6 +147,13 @@
   --motion-search-sink: 90ms ease-out;
   --motion-search-ground: 140ms var(--motion-search-curve);
   --motion-search-ground-fade: 140ms ease-out;
+  /* The icon of a pressed button becomes a tick. */
+  --motion-search-ticked: 100ms ease-out;
+  --motion-search-tick: 240ms var(--motion-search-curve) 40ms;
+  /* The question before shutting down: the rows beside it go dim, and its red button grows. */
+  --motion-search-dim: 180ms ease-out;
+  --motion-search-danger: 280ms var(--motion-spring) 160ms;
+  --motion-search-danger-fade: 120ms ease-out 160ms;
 
   /* The menu of the tray icon grows out of the icon and shrinks back into it, from and to this size. LEAVING in src-tauri/src/menu.rs waits for the way out. */
   --motion-menu-small: 0.92;

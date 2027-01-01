@@ -3,7 +3,7 @@ import { SEARCH } from "../../assets/theme/island.ts";
 import { t, useLanguage } from "../../i18n/index.ts";
 import { Button } from "../../ui/Button.tsx";
 import { Digits } from "../../ui/Digits.tsx";
-import { AnIcon, Tile, Title } from "./parts.tsx";
+import { AnIcon, TickIcon, Tile, Title } from "./parts.tsx";
 import type { Shown, Step } from "./shown.ts";
 
 /** How long the question is there before it can be answered with yes: the second press of a double Enter falls into it. */
@@ -14,13 +14,22 @@ const FITS = 11;
 const FITS_SMALLER = 16;
 const longness = ({ length }: string) => (length > FITS_SMALLER ? "very" : length > FITS ? "" : undefined);
 
+interface CardProps {
+  shown: Shown;
+  typed: string;
+  /** Which button was just done, and says so. */
+  ticked: "main" | "other" | undefined;
+  onPress: (other: boolean) => void;
+  isQuiet: () => boolean;
+}
+
 /** What the card of the best result says (`Top Result` in Figma). */
-export function Card({ shown, typed, onMain }: { shown: Shown; typed: string; onMain: () => void }) {
+export function Card({ shown, typed, ticked, onPress, isQuiet }: CardProps) {
   useLanguage();
   const { answer, lines, main, other } = shown;
-  const button = ({ text, icon, run }: Step, primary: boolean) => (
-    <Button primary={primary} title={primary ? undefined : t("search.withControl", { action: text })} onClick={primary ? onMain : run}>
-      {icon && <AnIcon icon={icon} />}
+  const button = ({ text, icon }: Step, primary: boolean) => (
+    <Button primary={primary} title={primary ? undefined : t("search.withControl", { action: text })} onClick={() => onPress(!primary)}>
+      {icon && <TickIcon icon={icon} ticked={ticked === (primary ? "main" : "other")} />}
       {text}
     </Button>
   );
@@ -42,7 +51,7 @@ export function Card({ shown, typed, onMain }: { shown: Shown; typed: string; on
       ) : (
         <div className="words">
           <span>{shown.title}</span>
-          <Digits text={answer} long={longness(answer)} timing={SEARCH.digits} />
+          <Digits text={answer} long={longness(answer)} timing={SEARCH.digits} isQuiet={isQuiet} />
           {detail}
         </div>
       )}

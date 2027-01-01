@@ -1,4 +1,49 @@
 /* The field, and under it the usual apps and files, or the card with the rows beside it. */
+@property --search-over {
+  inherits: false;
+  initial-value: transparent;
+  syntax: "<color>";
+}
+
+@keyframes search-sink {
+  to {
+    translate: 0 var(--size-search-rise);
+  }
+}
+
+@keyframes search-draw {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+
+  to {
+    clip-path: inset(0);
+  }
+}
+
+@keyframes search-grow {
+  from {
+    scale: 0.8;
+  }
+}
+
+@keyframes search-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes search-turn {
+  to {
+    rotate: 1turn;
+  }
+}
+
+/* The tab, or the screen that changes its shortcut. */
+.search-stage {
+  height: 100%;
+}
+
 .search-tab {
   position: relative;
   display: flex;
@@ -8,6 +53,7 @@
 
   /* `Search Field` in Figma. */
   .field {
+    position: relative;
     display: flex;
     height: var(--size-search-field);
     flex: none;
@@ -25,6 +71,7 @@
   }
 
   label {
+    position: relative;
     display: flex;
     min-width: 0;
     height: 100%;
@@ -49,10 +96,27 @@
     color: inherit;
     font: var(--text-heading-medium);
     text-overflow: ellipsis;
+  }
 
-    &::placeholder {
-      color: var(--color-text-secondary);
-      opacity: 1;
+  /* What the empty field says lies over it, so that it can move. */
+  .field-words {
+    position: absolute;
+    display: grid;
+    color: var(--color-text-secondary);
+    font: var(--text-heading-medium);
+    inset: 0 0 0 calc(var(--size-search-field-icon) + var(--size-search-field-gap));
+    pointer-events: none;
+
+    > span {
+      overflow: hidden;
+      align-self: center;
+      grid-area: 1 / 1;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    [data-typed] {
+      color: var(--color-text-primary);
     }
   }
 
@@ -77,10 +141,6 @@
 
       &[aria-pressed="true"] {
         color: var(--color-text-primary);
-      }
-
-      &:hover {
-        background-image: linear-gradient(var(--color-state-hover), var(--color-state-hover));
       }
 
       &:focus-visible {
@@ -121,6 +181,47 @@
     }
   }
 
+  /* Under the pointer the grounds light up softly. */
+  :is(.filters button, .button:not([data-primary]), .result[role="option"], .recent) {
+    background-image: linear-gradient(var(--search-over), var(--search-over));
+    transition: --search-over var(--motion-hover), color var(--motion-hover);
+
+    &:hover {
+      --search-over: var(--color-state-hover);
+    }
+  }
+
+  .button:not([data-primary]):active {
+    --search-over: var(--color-state-pressed);
+  }
+
+  /* The icon of a button or a row becomes a tick once it is done. */
+  .tick-icon {
+    display: grid;
+
+    > * {
+      grid-area: 1 / 1;
+    }
+
+    > :first-child {
+      transition: opacity var(--motion-search-ticked);
+    }
+
+    &[data-ticked] > :first-child {
+      opacity: 0;
+    }
+
+    &[data-ticked] > :last-child {
+      animation: search-draw var(--motion-search-tick) both;
+    }
+  }
+
+  /* What goes has come already. */
+  [inert] :is(.tick-icon > *, .ground, [data-danger]) {
+    transition: none !important;
+    animation: none !important;
+  }
+
   .tile {
     display: grid;
     overflow: hidden;
@@ -134,6 +235,11 @@
       height: 100%;
       object-fit: contain;
     }
+  }
+
+  /* A rate is waited for. */
+  .tile[data-waiting] svg {
+    animation: search-turn var(--motion-spin);
   }
 
   .words {
@@ -189,6 +295,21 @@
   :is(.found, .none)[inert] > * {
     animation: search-sink var(--motion-search-sink) forwards;
     transition: none;
+  }
+
+  /* Beside the question before shutting down, the rows do not count. */
+  .found:not([inert]) > .stage {
+    transition: translate var(--motion-search-rise), opacity var(--motion-search-dim);
+  }
+
+  .found[data-asks] > .stage {
+    opacity: 0.4;
+  }
+
+  [role="alertdialog"] [data-danger] {
+    animation:
+      search-grow var(--motion-search-danger) backwards,
+      search-in var(--motion-search-danger-fade) backwards;
   }
 
   /* `Top Result` in Figma. */
@@ -321,10 +442,6 @@
     padding-inline: var(--size-search-row-start) var(--size-search-row-end);
     border-radius: var(--size-radius-md);
 
-    &[role="option"]:hover {
-      background-image: linear-gradient(var(--color-state-hover), var(--color-state-hover));
-    }
-
     &[aria-selected="true"] {
       small {
         color: var(--color-text-primary);
@@ -358,12 +475,36 @@
     }
   }
 
+  /* How many files are read, within its line. */
+  :is(.result, .none) .digits {
+    display: inline-block;
+    margin: 0;
+    font: inherit;
+    vertical-align: bottom;
+  }
+
   /* Before anything is typed. */
   .usual {
+    position: relative;
     display: flex;
     flex: 1;
     flex-direction: column;
     padding-block-start: var(--size-search-apps-top);
+
+    /* The one frame on its way from an app or a file to the next. */
+    .frames {
+      position: absolute;
+      z-index: 1;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    .frame {
+      position: absolute;
+      border-radius: var(--size-radius-md);
+      inset: 0 auto auto 0;
+      outline: var(--size-border-focus) solid var(--color-border-focus);
+    }
 
     button {
       padding: 0;
@@ -410,6 +551,7 @@
       color: var(--color-text-secondary);
       font: var(--text-caption-medium);
       text-overflow: ellipsis;
+      transition: color var(--motion-hover);
       white-space: nowrap;
     }
 
@@ -428,6 +570,7 @@
 
     button {
       font: inherit;
+      transition: color var(--motion-hover);
 
       &:hover {
         color: var(--color-text-primary);
@@ -449,10 +592,6 @@
       border-radius: var(--size-radius-md);
       background-color: var(--color-background-card);
       text-align: start;
-
-      &:hover {
-        background-image: linear-gradient(var(--color-state-hover), var(--color-state-hover));
-      }
     }
 
     .tile {
@@ -496,11 +635,5 @@
   :is(.app, .best, .result) .tile:has(img) {
     border-radius: 0;
     background: none;
-  }
-}
-
-@keyframes search-sink {
-  to {
-    translate: 0 var(--size-search-rise);
   }
 }

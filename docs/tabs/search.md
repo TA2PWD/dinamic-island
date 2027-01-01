@@ -21,7 +21,7 @@ Built, with its [motion](#motion). How it was tried is under [Tried](#tried).
 | [`src-tauri/src/index.rs`](../../src-tauri/src/index.rs) | The names of the files: what is left out, reading the disk, finding, packing for the disk |
 | [`src-tauri/src/search.rs`](../../src-tauri/src/search.rs) | The apps, what was opened last and how often, the rates, the small jobs; keeps the index up to date |
 | [`src/search/`](../../src/search/) | Reading a text (`answer.ts` asks `sums.ts`, `units.ts`, `money.ts`, `timer.ts` and `commands.ts`), what fits it and in which order (`rank.ts`), the texts of times (`text.ts`) |
-| [`src/tabs/search/`](../../src/tabs/search/) | The tab. `shown.ts` makes one kind of thing out of everything found, with its texts and what Enter does; `list.ts` puts them in order; `useResults.ts` asks Rust; `Rows.tsx` and `Ground.tsx` hold what moves, and [`Digits`](../systems/ui.md#components) the answer |
+| [`src/tabs/search/`](../../src/tabs/search/) | The tab. `shown.ts` makes one kind of thing out of everything found, with its texts and what Enter does; `list.ts` puts them in order; `useResults.ts` asks Rust; `Rows.tsx`, `Ground.tsx`, `FieldWords.tsx` (what the empty field says) and `moves.ts` (the hop of an icon) hold what moves, and [`Digits`](../systems/ui.md#components) the answer |
 | [`src/assets/styles/tabs/search.css`](../../src/assets/styles/tabs/search.css) | Its styles |
 
 The notes, the copies and the events are read from where they are kept for every tab (`src/notes/`, `src/clipboard/`, `src/calendar/`), so nothing is
@@ -189,7 +189,7 @@ The shortcut is the only one: `Ctrl+Alt+F`, changed from the [empty screen](#emp
 
 ## Motion
 
-Chosen by the user on 2026-12-30 and drawn first: the scenes and their timings are in the "Geçişler" section of the page (`562:1633`).
+Chosen by the user on 2026-12-30 and 2027-01-01 and drawn first: fourteen scenes with their timings, in the "Geçişler" section of the page (`562:1633`).
 
 - **While typing**, the rows that still fit glide to their new places in 160 ms. Those that no longer fit fade out, and new ones fade in. When another
   result is the best one, the card stays and only what is in it fades, so that everything is over at once.
@@ -199,8 +199,21 @@ Chosen by the user on 2026-12-30 and drawn first: the scenes and their timings a
 - **An answer that changes** renews only the letters that are others, counted from the left: the old one leaves upwards and the new one comes from below in
   180 ms. A number that needs another size fades in as a whole.
 - A movement that is not over when the next letter is typed goes on from where it is.
+- **Something is done**, such as a copy or a note: the icon of the pressed button, or of the row, becomes a tick. After 620 ms the card sinks, the typed text
+  fades and what was done comes from below in its place. Meanwhile the list stays as it was, and a second Enter does nothing. The next letter does not wait: it
+  finds the field empty.
+- **Something is opened:** its icon goes up 6 px once and settles with the spring, in 400 ms. It is opened at once; only the field waits for the hop.
+- **The question before shutting down** slides into the card from the right while the rows beside it go dim, and the red button grows. Cancel takes it back the
+  same way.
+- **The card becomes of another kind**, such as a rate that arrives or a command that turns into a timer: only what is in it fades. While the rate is waited for, an arc turns.
+- **The shortcut screen** comes from the right and goes back there.
+- **With the arrow keys** in the empty screen one frame glides from app to app and on to the files, and takes their size on the way
+  ([`glideFrame`](../../src/ui/glideFrame.ts)).
+- **The first reading:** only the digits that change roll, in the row and under "Not found on your computer".
+- **Under the pointer** the ground of an app, a file or a filter lights up softly.
+- What changes while the tab is hidden does not move when it is shown. A tick that is still seen when the tab is left is over at once.
 
-With reduced motion everything is at its end at once. The curve is in `motion.css` (`--motion-search-*`), the times that the code needs in `island.ts`
+With reduced motion everything is at its end at once, and the field is emptied without the tick. The curve is in `motion.css` (`--motion-search-*`), the times that the code needs in `island.ts`
 (`SEARCH`, and `WORDS` for the first letter).
 
 ## Left out
@@ -217,6 +230,9 @@ By the user on 2026-12-30, in the installed app, and all of it worked:
 - The rates, the brightness, lock, sleep, restart and shut down.
 
 Every screen and the motion were compared with Figma in a browser, frame by frame.
+
+What was added to the motion on 2027-01-01 was looked at in a browser only, with made-up data: typing, pressing Enter twice and changing the tab while the tick is
+seen, and reduced motion too. Not tried in the installed app yet.
 
 By hand in a browser (`npm run dev`), its data comes with `dispatchEvent(new CustomEvent("search", { detail: … }))`, what is found on the computer with `"found"`, the
 brightness with `"brightness"`, and `new CustomEvent("shortcut", { detail: "search" })` opens the tab.

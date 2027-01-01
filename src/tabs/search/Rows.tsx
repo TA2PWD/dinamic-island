@@ -4,7 +4,7 @@ import { t, useLanguage } from "../../i18n/index.ts";
 import type { Filter } from "../../search/rank.ts";
 import { useCardMoves } from "../../ui/useCardMoves.ts";
 import { Ground } from "./Ground.tsx";
-import { AnIcon, Row } from "./parts.tsx";
+import { AnIcon, ReadingDetail, Row } from "./parts.tsx";
 import type { Shown } from "./shown.ts";
 
 interface Props {
@@ -18,21 +18,27 @@ interface Props {
   at: number;
   /** How many files are read, when the first reading is not over yet. */
   reading: string | null;
+  /** The key of the row that was just done. */
+  ticked: string | undefined;
+  onPress: (row: Shown) => void;
+  isQuiet: () => boolean;
 }
 
 const MOVES = { ms: SEARCH.rowsMs, curve: "--motion-search-curve", outMs: SEARCH.outMs, waitMs: SEARCH.waitMs } as const;
 
 /** What else fits, beside the card. Those that still fit after the next letter glide to their new places. */
-export function Rows({ id, rows, last, typed, filter, at, reading }: Props) {
+export function Rows({ id, rows, last, typed, filter, at, reading, ticked, onPress, isQuiet }: Props) {
   useLanguage();
-  const [list, gone] = useCardMoves<HTMLDivElement, HTMLDivElement>(filter, { small: "1", glide: MOVES });
+  const [list, gone] = useCardMoves<HTMLDivElement, HTMLDivElement>(filter, { small: "1", glide: MOVES, isQuiet });
 
   const found = rows.map(({ key }) => key).join();
   useLayoutEffect(() => {
     list.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "nearest" });
   }, [list, at, found]);
 
-  const row = (shown: Shown, place: number) => <Row key={shown.key} shown={shown} typed={typed} id={`${id}-${place}`} selected={place === at} />;
+  const row = (shown: Shown, place: number) => (
+    <Row key={shown.key} shown={shown} typed={typed} id={`${id}-${place}`} selected={place === at} ticked={shown.key === ticked} onPress={() => onPress(shown)} />
+  );
   const isLast = last !== undefined && at === rows.length + 1;
   return (
     <div className="stage">
@@ -46,7 +52,9 @@ export function Rows({ id, rows, last, typed, filter, at, reading }: Props) {
             </span>
             <span className="words">
               <strong>{t("search.reading")}</strong>
-              <span>{t("search.readingDetail", { count: reading })}</span>
+              <span>
+                <ReadingDetail count={reading} isQuiet={isQuiet} />
+              </span>
             </span>
             <small>{t("search.kinds.file")}</small>
           </div>
