@@ -1,13 +1,14 @@
 import { useLayoutEffect, useRef } from "react";
 import { curve, isStill } from "./motion.ts";
 
-/** How something comes and goes, in milliseconds. `from`: what it looks like before it has come and once it has gone. `fadeMs`: its opacity comes in another time. `waitMs`: how much later it comes. `curve`: of motion.css, for coming. */
+/** How something comes and goes, in milliseconds. `from`: what it looks like before it has come and once it has gone, unless it goes another way, `to`. `fadeMs`: its opacity comes in another time. `waitMs`: how much later it comes. `curve`: of motion.css, for coming. */
 export interface Comes {
   ms: number;
   fadeMs?: number;
   waitMs?: number;
   outMs: number;
   from: Keyframe;
+  to?: Keyframe;
   curve?: string;
 }
 
@@ -25,7 +26,7 @@ interface Drawn {
  * With another `key` it gives way to itself. What was there from the start does not move, and neither does what changes while `isQuiet`
  * (`useJustShown`). Something around it must be positioned.
  */
-export function useComes<Element extends HTMLElement>({ ms, fadeMs, waitMs, outMs, from, curve: name }: Comes, isQuiet?: () => boolean) {
+export function useComes<Element extends HTMLElement>({ ms, fadeMs, waitMs, outMs, from, to = from, curve: name }: Comes, isQuiet?: () => boolean) {
   const ref = useRef<Element>(null);
   const last = useRef<Drawn | null>(null);
 
@@ -51,7 +52,7 @@ export function useComes<Element extends HTMLElement>({ ms, fadeMs, waitMs, outM
       before.parent.append(copy);
       // It may not have fully come yet.
       const come = before.coming?.effect?.getComputedTiming().progress ?? 1;
-      const leaving = copy.animate([...(come < 1 && from.opacity === 0 ? [{ opacity: come, offset: 0 }] : []), { ...from, offset: 1 }], { duration: outMs, easing: "ease-out", fill: "forwards" });
+      const leaving = copy.animate([...(come < 1 && to.opacity === 0 ? [{ opacity: come, offset: 0 }] : []), { ...to, offset: 1 }], { duration: outMs, easing: "ease-out", fill: "forwards" });
       leaving.onfinish = leaving.oncancel = () => copy.remove();
     }
     const { opacity, ...shape } = from;

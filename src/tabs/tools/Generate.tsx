@@ -3,6 +3,7 @@ import { TOOLS } from "../../assets/theme/island.ts";
 import { t, useLanguage } from "../../i18n/index.ts";
 import { act, useChoices, type Choices } from "../../tools/store.ts";
 import { Button, IconButton } from "../../ui/Button.tsx";
+import { Ground } from "../../ui/Ground.tsx";
 import { curve, isStill } from "../../ui/motion.ts";
 import { ResultRow, useCopied } from "./Card.tsx";
 import { LENGTHS, password, secret, uuid4, uuid7 } from "./generate.ts";
@@ -48,6 +49,7 @@ export function Generate({ onBack }: { onBack: () => void }) {
         <div className="choices">
           <small>{t("tools.generate.length")}</small>
           <div role="group" aria-label={t("tools.generate.length")}>
+            <Ground timing={TOOLS.ground} />
             {LENGTHS.map((length) => (
               <Button key={length} aria-pressed={length === choices.length} onClick={() => choose({ length })}>
                 {length}
@@ -56,6 +58,7 @@ export function Generate({ onBack }: { onBack: () => void }) {
           </div>
           <small>{t("tools.generate.format")}</small>
           <div role="group" aria-label={t("tools.generate.format")}>
+            <Ground timing={TOOLS.ground} />
             {([true, false] as const).map((hex) => (
               <Button key={String(hex)} aria-pressed={hex === choices.hex} onClick={() => choose({ hex })}>
                 {t(hex ? "tools.generate.hex" : "tools.generate.base64")}

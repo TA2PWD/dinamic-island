@@ -27,7 +27,7 @@ Built, with its [motion](#motion). Everything drawn is built.
 | [`src/tabs/tools/pattern.ts`](../../src/tabs/tools/pattern.ts), [`pattern.worker.ts`](../../src/tabs/tools/pattern.worker.ts) | Regular expressions, and the worker that looks for the matches |
 | [`src/tabs/tools/generate.ts`](../../src/tabs/tools/generate.ts) | Ids, passwords and keys |
 | [`src/tabs/tools/`](../../src/tabs/tools/) | The screens: `ToolsPanel.tsx` decides which one is seen |
-| [`useStage.ts`](../../src/tabs/tools/useStage.ts), [`Roll.tsx`](../../src/tabs/tools/Roll.tsx), [`Scramble.tsx`](../../src/tabs/tools/Scramble.tsx), [`rings.ts`](../../src/tabs/tools/rings.ts) | The [motion](#motion): from one screen to the next, a word that changes, a value that is made, and the QR code in rings |
+| [`useStage.ts`](../../src/tabs/tools/useStage.ts), [`Roll.tsx`](../../src/tabs/tools/Roll.tsx), [`Scramble.tsx`](../../src/tabs/tools/Scramble.tsx), [`rings.ts`](../../src/tabs/tools/rings.ts), [`useFold.ts`](../../src/tabs/tools/useFold.ts), [`useMarks.ts`](../../src/tabs/tools/useMarks.ts) | The [motion](#motion): from one screen to the next, a word that changes, a value that is made, the QR code in rings, the lines of JSON that fold, and the matches that take their colour |
 | [`src/tools/store.ts`](../../src/tools/store.ts) | The choices, and what only the Rust side can do |
 | [`src-tauri/src/tools.rs`](../../src-tauri/src/tools.rs) | Keeps the choices in `tools.json`, makes the QR codes and their pictures, finds the address of the computer |
 | [`src/assets/styles/tabs/tools.css`](../../src/assets/styles/tabs/tools.css) | The styles |
@@ -199,7 +199,8 @@ Inside the tab, the Settings screen has four switches. Text and keys are not wri
 
 ## Motion
 
-Chosen by the user on 2026-12-30 from two choices each, and drawn after it was built: the scenes and their timings are in the "Geçişler" section of the page (`569:1424`).
+Chosen by the user on 2026-12-30 and 2027-01-01: fifteen scenes with their timings, in the "Geçişler" section of the page (`569:1424`). The first six were drawn after they were
+built, the others before.
 
 - **A pressed card** grows into the card of its tool in 420 ms, and its content comes after it. Clear and Back shrink it into its card again in 300 ms.
 - **A pasted text** rolls the word at the end of the field from `Ctrl V` to the type, whose width follows, and the parts of the result come from the top, one every
@@ -209,6 +210,17 @@ Chosen by the user on 2026-12-30 from two choices each, and drawn after it was b
 - **Refresh** in Generate scrambles the signs, which settle from the left in 520 ms, and turns the icon once. A copy during that time takes the finished value.
 - **The QR code** comes from the middle outwards in twelve rings.
 - **The settings** slide in and out as in the other tabs.
+- **The list of types** grows out of the label, from its top right corner, in 280 ms, and goes back there in 120 ms.
+- **Make one line** folds the lines that are seen into the place of the one line, in 260 ms; Split into lines takes them out of it again. The icon and the word of the button change with it.
+- **While a pattern is typed**, what comes into a match takes its colour softly and what falls out of it loses it, in 220 ms. Of the number of matches only the digits that change roll.
+  While the sample is typed in, its matches keep their colour. When more than 300 places change at once, they change without moving.
+- **The time now** rolls only the digits that change, every second.
+- **The password length and the key format** have one ground each, which glides to what is chosen. Only the value it is about is made anew.
+- **Saving a QR code** grows a tick in the button, which glides to the width of its new words. After 900 ms the tick becomes a folder.
+- **A remark in the field**, such as that the clipboard has no text, comes from below while the hint goes up, and goes the same way after 2.5 s.
+- **The button in the corner** changes between × and the settings icon: one shrinks and fades, the other grows.
+- **JSON that breaks or becomes right** while it is typed fades its title and its buttons.
+- **Under the pointer** the buttons, cards, rows and types light up softly in 120 ms, and the copy mark of a row fades in.
 
 A screen that leaves is a copy that nothing can press, and is gone when its movement ends. What changes while the tab is hidden does not move once it shows.
 With reduced motion nothing moves. The curves are in `motion.css` (`--motion-tools-*`), the times that the code needs in `island.ts` (`TOOLS`);
@@ -217,7 +229,7 @@ With reduced motion nothing moves. The curves are in `motion.css` (`--motion-too
 ## Testing
 
 - [`tools.test.ts`](../../src/tabs/tools/tools.test.ts): what each text is recognised as, JSON and its flaws, tokens, times, codes, ids, passwords and patterns,
-  and for the motion the mended lines, the scrambled signs and the rings of a code.
+  and for the motion the mended lines, the scrambled signs, the rings of a code, and which parts of the sample come into a match or fall out of it.
 - `tools.rs`: the squares and the picture of a code, its longest text, and the name of a saved file.
 - In a plain browser (`npm run dev`) the tab works without its QR codes, which are a placeholder there. The choices:
   `dispatchEvent(new CustomEvent("tools", { detail: { sort: true } }))`.
@@ -232,11 +244,15 @@ On 2026-12-30, in a copy of the app with data of its own, with a real mouse and 
 - A `localhost` address: the code has the address of the Wi-Fi, not that of WSL, and a server of the computer answers there.
 - A copied password and key have the marks that keep them out of the clipboard history and the cloud; an id has none, and with the setting off the password has none.
 
+What was added to the motion on 2027-01-01 was looked at in a browser only, slowed ten times and compared with Figma; also pressing fast, changing the tab, scrolled JSON and reduced
+motion. Not tried in the installed app yet.
+
 While the program that wrote on the clipboard last hangs, copying waits for it: Windows asks that program first.
 
 ### To try
 
 - Reading a QR code with a phone, and opening a `localhost` address on it.
+- The motion that was added on 2027-01-01, in the installed app.
 - The list of `Win+V` itself: the clipboard history was off on that computer.
 - A computer with a VPN that is connected.
 

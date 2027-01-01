@@ -5,6 +5,10 @@ What was done, newest first. One heading per date, a short line for each thing d
 
 ## 2027-01-01
 
+- The rest of the motion of the Tools tab, chosen by the user, drawn in Figma (nine more scenes with their timings) and written: the list of types, JSON folding into one line, the
+  matches of a pattern, the time now, the choices of Generate, saving a QR code ([tools.md](../tabs/tools.md#motion)). Looked at frame by frame in a browser; not tried in the installed
+  app yet.
+- `Digits` no longer jumps to the side for a moment when its number changes for the first time after a row with it has slid in ([ui.md](../systems/ui.md)).
 - The motion of the Claude Code tab, chosen by the user, drawn in Figma (eighteen scenes with their timings) and written ([claude-code.md](../tabs/claude-code.md#motion)). Looked at
   frame by frame in a browser with made-up sessions; not tried in the installed app yet. What it shares with the GitHub tab moved to `src/ui/` ([ui.md](../systems/ui.md)).
 - The rest of the motion of the Search tab, chosen by the user, drawn in Figma (nine more scenes with their timings) and written: what is done and opened, the question before

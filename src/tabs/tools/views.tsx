@@ -90,7 +90,7 @@ export function TimeView({ text, onPaste }: { text: string; onPaste: () => void 
   if (ms === null) return <Misfit type="time" />;
   return (
     <div className="card">
-      <Head title={dateSaid(ms, language, hour12)} note={text ? awaySaid(ms, minute) : t("tools.time.now")}>
+      <Head title={dateSaid(ms, language, hour12)} note={text ? awaySaid(ms, minute) : t("tools.time.now")} rolls={text ? undefined : {}}>
         {!text && (
           <Button primary icon="copy" onClick={onPaste}>
             {t("tools.paste")}
@@ -98,10 +98,10 @@ export function TimeView({ text, onPaste }: { text: string; onPaste: () => void 
         )}
       </Head>
       <div className="results">
-        <ResultRow name={t("tools.time.local")} value={localIso(ms)} {...copying} />
-        <ResultRow name={t("tools.time.utc")} value={utcIso(ms)} {...copying} />
-        <ResultRow name={t("tools.time.seconds")} value={String(Math.floor(ms / 1000))} {...copying} />
-        <ResultRow name={t("tools.time.milliseconds")} value={String(ms)} {...copying} />
+        <ResultRow name={t("tools.time.local")} value={localIso(ms)} rolls={!text} {...copying} />
+        <ResultRow name={t("tools.time.utc")} value={utcIso(ms)} rolls={!text} {...copying} />
+        <ResultRow name={t("tools.time.seconds")} value={String(Math.floor(ms / 1000))} rolls={!text} {...copying} />
+        <ResultRow name={t("tools.time.milliseconds")} value={String(ms)} rolls={!text} {...copying} />
       </div>
     </div>
   );

@@ -52,3 +52,37 @@ export function matchesIn({ source, flags }: Pattern, sample: string): Match[] {
   }
   return found;
 }
+
+/** The matches of a sample that has just been changed, until they are looked for again: what is before and after the change keeps its marks. */
+export function carried(matches: Match[], before: string, now: string): Match[] {
+  if (before === now) return matches;
+  const most = Math.min(before.length, now.length);
+  let start = 0;
+  while (start < most && before[start] === now[start]) start++;
+  let after = 0;
+  while (after < most - start && before[before.length - 1 - after] === now[now.length - 1 - after]) after++;
+  const end = before.length - after;
+  const by = now.length - before.length;
+  const place = (at: number) => (at >= end ? at + by : Math.min(at, start));
+  return matches.map(([from, to]): Match => [place(from), to <= start ? to : place(to)]).filter(([from, to]) => from < to);
+}
+
+/** A part of the sample that is in a match now, or was a moment ago. */
+export interface Part {
+  start: number;
+  end: number;
+  on: boolean;
+  was: boolean;
+}
+
+/** Cut wherever a match starts or ends, now or before. */
+export function partsOf(now: Match[], before: Match[]): Part[] {
+  const cuts = [...new Set([...now, ...before].flat())].sort((a, b) => a - b);
+  let [n, b] = [0, 0];
+  return cuts.slice(0, -1).flatMap((start, i) => {
+    while (now[n]?.[1] <= start) n++;
+    while (before[b]?.[1] <= start) b++;
+    const [on, was] = [now[n]?.[0] <= start, before[b]?.[0] <= start];
+    return on || was ? [{ start, end: cuts[i + 1], on, was }] : [];
+  });
+}

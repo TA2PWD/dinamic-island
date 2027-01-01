@@ -1,8 +1,12 @@
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState, type MouseEvent } from "react";
 import { t, useLanguage } from "../../i18n/index.ts";
 import { copiedText, usePartOfChoices } from "../../tools/store.ts";
+import { FACE } from "../../assets/theme/island.ts";
 import { IconButton } from "../../ui/Button.tsx";
 import { Icon, type IconName } from "../../ui/Icon.tsx";
+import { Quiet, useQuiet } from "../../ui/quiet.ts";
+import { useComes } from "../../ui/useComes.ts";
+import { useJustShown } from "../../ui/useJustShown.ts";
 import { Generate } from "./Generate.tsx";
 import { Input } from "./Input.tsx";
 import { JsonView } from "./JsonView.tsx";
@@ -44,10 +48,22 @@ interface Work {
 }
 const NOTHING: Work = { screen: "tools", text: "", asked: null, byCard: false, encode: false, entry: 0, sample: null };
 
+/** The button at the end of the field: it clears what is there, or else opens the settings. */
+function Corner({ clears, onClear, onSettings }: { clears: boolean; onClear: (event: MouseEvent<HTMLButtonElement>) => void; onSettings: () => void }) {
+  const button = useComes<HTMLButtonElement>(FACE, useQuiet());
+  // The keys keep them two buttons: a second press of the same key would open the settings.
+  return clears ? (
+    <IconButton key="clear" ref={button} icon="close" label={t("tools.clear")} onClick={onClear} />
+  ) : (
+    <IconButton key="settings" ref={button} icon="settings" label={t("tools.settings.title")} onClick={onSettings} />
+  );
+}
+
 export function ToolsPanel() {
   useLanguage();
   const [work, setWork] = useState(NOTHING);
   const [notice, setNotice] = useState<string | null>(null);
+  const isQuiet = useJustShown();
   const forgets = usePartOfChoices(({ forget }) => forget);
   const takes = usePartOfChoices(({ paste }) => paste);
   const forgetting = useRef(0);
@@ -120,7 +136,15 @@ export function ToolsPanel() {
   }
   const stage = useStage(scene);
 
-  if (screen !== "tools") return <div className="tools" ref={stage}>{screen === "generate" ? <Generate onBack={back} /> : <ToolSettings onBack={back} />}</div>;
+  if (screen !== "tools") {
+    return (
+      <Quiet value={isQuiet}>
+        <div className="tools" ref={stage}>
+          {screen === "generate" ? <Generate onBack={back} /> : <ToolSettings onBack={back} />}
+        </div>
+      </Quiet>
+    );
+  }
 
   const filled = text.trim() !== "";
   const sample = work.sample ?? t("tools.regex.ready");
@@ -148,51 +172,47 @@ export function ToolsPanel() {
 
   const asking = CARDS.find(({ opens }) => opens !== null && opens === asked);
   return (
-    <div className="tools" ref={stage}>
-      <header>
-        <Input
-          text={text}
-          type={type}
-          placeholder={asking ? t("tools.emptyFor", { name: t(`tools.cards.${asking.id}.name`) }) : t("tools.empty")}
-          notice={notice}
-          onChange={(text) => {
-            setNotice(null);
-            // Without a text and without a card, there is nothing left to be another type.
-            setWork((before) => ({ ...before, text, encode: false, asked: text || before.byCard ? before.asked : null }));
-          }}
-          onTooLong={() => tell(t("tools.tooLong"))}
-          onPick={(type: Type) => change({ asked: type, byCard: false, encode: false })}
-          onPaste={() => void paste()}
-        />
-        {inTool ? (
-          // The keys keep them two buttons: a second press of the same key would open the settings.
-          <IconButton
-            key="clear"
-            icon="close"
-            label={t("tools.clear")}
-            onClick={({ detail, currentTarget }) => {
+    <Quiet value={isQuiet}>
+      <div className="tools" ref={stage}>
+        <header>
+          <Input
+            text={text}
+            type={type}
+            placeholder={asking ? t("tools.emptyFor", { name: t(`tools.cards.${asking.id}.name`) }) : t("tools.empty")}
+            notice={notice}
+            onChange={(text) => {
+              setNotice(null);
+              // Without a text and without a card, there is nothing left to be another type.
+              setWork((before) => ({ ...before, text, encode: false, asked: text || before.byCard ? before.asked : null }));
+            }}
+            onTooLong={() => tell(t("tools.tooLong"))}
+            onPick={(type: Type) => change({ asked: type, byCard: false, encode: false })}
+            onPaste={() => void paste()}
+          />
+          <Corner
+            clears={inTool}
+            onClear={({ detail, currentTarget }) => {
               setWork(NOTHING);
               // Pressed with the keyboard, which goes on with the next text.
               if (!detail) currentTarget.closest("header")?.querySelector("textarea")?.focus();
             }}
+            onSettings={() => change({ screen: "settings" })}
           />
+        </header>
+        {inTool ? (
+          view()
         ) : (
-          <IconButton key="settings" icon="settings" label={t("tools.settings.title")} onClick={() => change({ screen: "settings" })} />
+          <div className="cards">
+            {CARDS.map(({ id, icon, opens }) => (
+              <button key={id} type="button" className="tool" data-card={id} onClick={() => (opens ? change({ asked: opens, byCard: true }) : change({ screen: "generate" }))}>
+                <Icon name={icon} />
+                <strong>{t(`tools.cards.${id}.name`)}</strong>
+                <small>{t(`tools.cards.${id}.detail`)}</small>
+              </button>
+            ))}
+          </div>
         )}
-      </header>
-      {inTool ? (
-        view()
-      ) : (
-        <div className="cards">
-          {CARDS.map(({ id, icon, opens }) => (
-            <button key={id} type="button" className="tool" data-card={id} onClick={() => (opens ? change({ asked: opens, byCard: true }) : change({ screen: "generate" }))}>
-              <Icon name={icon} />
-              <strong>{t(`tools.cards.${id}.name`)}</strong>
-              <small>{t(`tools.cards.${id}.detail`)}</small>
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
+      </div>
+    </Quiet>
   );
 }

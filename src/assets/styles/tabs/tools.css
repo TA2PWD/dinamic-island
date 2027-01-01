@@ -1,3 +1,9 @@
+@property --tools-over {
+  inherits: false;
+  initial-value: transparent;
+  syntax: "<color>";
+}
+
 @keyframes tools-tick {
   from {
     /* A little more than the tick is long, or its round cap would stay as a dot. */
@@ -79,6 +85,43 @@
     font: var(--text-heading-medium);
   }
 
+  /* Under the pointer they light up softly. */
+  .button:not([data-primary]),
+  .icon-button,
+  .switch-row,
+  .type {
+    background-image: linear-gradient(var(--tools-over), var(--tools-over));
+    transition:
+      --tools-over var(--motion-hover),
+      background-color var(--motion-tools-colour),
+      color var(--motion-tools-colour);
+
+    &:hover {
+      --tools-over: var(--color-state-hover);
+    }
+
+    &:active {
+      --tools-over: var(--color-state-pressed);
+    }
+  }
+
+  .ground {
+    position: absolute;
+    top: 0;
+    left: 0;
+    border-radius: var(--size-radius-full);
+    background: var(--color-fill-selected);
+    pointer-events: none;
+
+    ~ .button {
+      position: relative;
+
+      &[aria-pressed="true"] {
+        background-color: transparent;
+      }
+    }
+  }
+
   /* A word on its way to another one. */
   .roll {
     position: relative;
@@ -128,6 +171,7 @@
   }
 
   .field {
+    position: relative;
     display: grid;
     min-width: 0;
     flex: 1;
@@ -169,7 +213,7 @@
       visibility: hidden;
     }
 
-    &:has([data-notice]) textarea:focus {
+    &:has([data-notice]:not([inert])) textarea:focus {
       color: transparent;
     }
   }
@@ -183,17 +227,10 @@
     background-color: var(--color-fill-hover);
     color: var(--color-text-secondary);
     font: var(--text-caption-medium);
-    transition:
-      background-color var(--motion-tools-colour),
-      color var(--motion-tools-colour);
 
     [data-filled] > & {
       background-color: var(--color-status-info-soft);
       color: var(--color-text-primary);
-    }
-
-    &:hover {
-      background-image: linear-gradient(var(--color-state-hover), var(--color-state-hover));
     }
 
     &:focus-visible {
@@ -215,6 +252,8 @@
     border: var(--size-tools-types-line) solid var(--color-border-divider);
     border-radius: var(--size-radius-md);
     background: linear-gradient(var(--color-background-card), var(--color-background-card)) var(--color-background-surface);
+    /* It grows out of the label. */
+    transform-origin: 100% 0;
 
     button {
       display: flex;
@@ -227,6 +266,7 @@
       background: none;
       color: var(--color-text-primary);
       font: var(--text-label-medium);
+      transition: background-color var(--motion-hover);
 
       &:hover {
         background: var(--color-fill-hover);
@@ -261,6 +301,7 @@
     background: var(--color-background-card);
     color: var(--color-text-primary);
     text-align: start;
+    transition: background-color var(--motion-hover);
     white-space: nowrap;
 
     &:hover {
@@ -307,13 +348,23 @@
 
     strong {
       overflow: hidden;
+      position: relative;
       margin-top: var(--size-tools-title-top);
-      color: var(--tone, var(--color-text-primary));
       text-overflow: ellipsis;
       white-space: nowrap;
+
+      [data-tone] {
+        color: var(--tone);
+      }
+    }
+
+    .digits {
+      margin: 0;
+      font: inherit;
     }
 
     small {
+      position: relative;
       flex: none;
       margin-top: var(--size-tools-title-gap);
       margin-inline-start: calc(var(--size-tools-title-gap) - var(--size-tools-button-gap));
@@ -363,6 +414,7 @@
     background: none;
     color: var(--color-text-primary);
     text-align: start;
+    transition: background-color var(--motion-hover);
 
     > span {
       overflow: hidden;
@@ -383,23 +435,33 @@
       white-space: pre;
     }
 
+    .digits {
+      font: inherit;
+    }
+
     small {
       flex: none;
       padding-inline-start: var(--size-space-md);
     }
 
+    /* It takes no room until it is seen. */
     .icon {
-      display: none;
       width: var(--size-tools-icon);
       height: var(--size-tools-icon);
-      margin-inline-start: var(--size-space-sm);
+      flex: none;
+      margin-inline: 0 calc(-1 * var(--size-tools-icon));
+      opacity: 0;
+      transition:
+        margin var(--motion-hover),
+        opacity var(--motion-hover);
     }
 
     &:is(:hover, :focus-visible, [data-copied]) {
-      background: var(--color-fill-hover);
+      background-color: var(--color-fill-hover);
 
       .icon {
-        display: block;
+        margin-inline: var(--size-space-sm) 0;
+        opacity: 1;
       }
     }
 
@@ -547,7 +609,11 @@
 
     mark {
       background: none;
-      color: var(--color-accent-note);
+      color: inherit;
+
+      &[data-on] {
+        color: var(--color-accent-note);
+      }
     }
   }
 
@@ -583,6 +649,7 @@
     }
 
     small {
+      position: relative;
       white-space: pre-line;
     }
 
@@ -608,6 +675,7 @@
     }
 
     > div {
+      position: relative;
       display: flex;
       gap: var(--size-tools-choice-gap);
     }

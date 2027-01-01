@@ -6,6 +6,8 @@ interface Drawn {
   long: string | undefined;
   /** Where the line starts: one that is aligned to its end starts elsewhere with fewer letters. */
   start: number;
+  /** What `start` is counted from. An ancestor is that too while it moves, as a row that comes. */
+  from: Element | null;
   /** Of each letter: where it stands, and how it came if it has not yet. */
   places: { left: number; coming: Animation | null }[];
 }
@@ -35,8 +37,8 @@ export function Digits({ text, long, timing, fromEnd = false, isQuiet }: Props) 
     const now = inOrder([...element.querySelectorAll<HTMLElement>(":scope > :not([inert])")]);
     const before = drawn.current;
     const places: Drawn["places"] = now.map((letter) => ({ left: letter.offsetLeft, coming: null }));
-    const start = element.offsetLeft;
-    drawn.current = { text, long, start, places };
+    const [start, from] = [element.offsetLeft, element.offsetParent];
+    drawn.current = { text, long, start, from, places };
     if (!before || before.text === text || isStill()) return;
 
     for (const old of element.querySelectorAll(":scope > [inert]")) old.remove();
@@ -53,7 +55,7 @@ export function Digits({ text, long, timing, fromEnd = false, isQuiet }: Props) 
     }
     const was = inOrder([...before.text]);
     const is = inOrder([...text]);
-    const moved = before.start - start;
+    const moved = before.from === from ? before.start - start : 0;
     let delay = 0;
     for (let at = 0; at < Math.max(was.length, is.length); at++) {
       const [old, place] = [before.places[at], places[at]];

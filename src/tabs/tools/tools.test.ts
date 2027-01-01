@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { password, scrambled, secret, uuid4, uuid7 } from "./generate.ts";
 import { countOf, isJson, mend, mendedLines, readJson, textOf, writeJson } from "./json.ts";
 import { ringsOf } from "./rings.ts";
-import { matchesIn, readPattern, troubleOf } from "./pattern.ts";
+import { carried, matchesIn, partsOf, readPattern, troubleOf } from "./pattern.ts";
 import { bytesOf, claimsOf, distance, fromBase64, fromUrl, localIso, reachOf, readJwt, readTime, recognise, toBase64, toUrl, typeOf, utcIso, withAddress } from "./read.ts";
 
 const part = (value: unknown) => toBase64(JSON.stringify(value)).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
@@ -137,6 +137,25 @@ test("a pattern finds its matches, or says why it does not work", () => {
   assert.deepEqual(matchesIn(readPattern("x*"), sample), []);
   const troubles = { "[a": "bracket", "(a": "group", "a)": "close", "*a": "repeat", "a\\": "escape", "[z-a]": "range", "a{2,1}": "numbers", "/a/xyz": "flags", "a+": null };
   for (const [text, trouble] of Object.entries(troubles)) assert.equal(troubleOf(readPattern(text)), trouble, text);
+});
+
+test("the marks of a sample follow what is typed in it", () => {
+  const sample = "a deniz b deniz";
+  const marks = matchesIn(readPattern("deniz"), sample);
+  assert.deepEqual(carried(marks, sample, sample), marks);
+  assert.deepEqual(carried(marks, sample, "a deniz bb deniz"), [[2, 7], [11, 16]]);
+  assert.deepEqual(carried(marks, sample, "a deXniz b deniz"), [[2, 8], [11, 16]]);
+  assert.deepEqual(carried(marks, sample, "a  b deniz"), [[5, 10]]);
+  assert.deepEqual(carried(marks, sample, ""), []);
+});
+
+test("a sample is cut where a match starts or ends, now or before", () => {
+  assert.deepEqual(partsOf([[2, 8]], [[2, 5], [10, 12]]), [
+    { start: 2, end: 5, on: true, was: true },
+    { start: 5, end: 8, on: true, was: false },
+    { start: 10, end: 12, on: false, was: true },
+  ]);
+  assert.deepEqual(partsOf([], []), []);
 });
 
 test("a text is what the user says it is, and a card takes both kinds of encoded text", () => {

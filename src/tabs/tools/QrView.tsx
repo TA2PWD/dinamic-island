@@ -3,7 +3,9 @@ import { TOOLS } from "../../assets/theme/island.ts";
 import { t, useLanguage } from "../../i18n/index.ts";
 import { act, codeOf, copyCode, localAddress, saveCode, type Code } from "../../tools/store.ts";
 import { Button } from "../../ui/Button.tsx";
+import { Face } from "../../ui/Doing.tsx";
 import { isStill } from "../../ui/motion.ts";
+import { Words } from "../../ui/Words.tsx";
 import { Head, useCopied } from "./Card.tsx";
 import { bytesOf, isLink, LONGEST_CODE, reachOf, withAddress } from "./read.ts";
 import { ringsOf } from "./rings.ts";
@@ -53,7 +55,23 @@ function QrCode({ target, note }: { target: string; note: string }) {
   useLanguage();
   const [code, setCode] = useState<Code | null>(null);
   const [saved, setSaved] = useState<boolean | null>(null);
+  /** It was saved just now, and the button says so with a tick. */
+  const [ticks, setTicks] = useState(false);
   const { copied, copy } = useCopied();
+  useEffect(() => {
+    if (!ticks) return;
+    const timer = setTimeout(() => setTicks(false), TOOLS.savedMs);
+    return () => {
+      clearTimeout(timer);
+      setTicks(false);
+    };
+  }, [ticks]);
+
+  async function save() {
+    const done = await saveCode(target);
+    setSaved(done);
+    setTicks(done);
+  }
   useEffect(() => {
     let gone = false;
     codeOf(target)
@@ -74,17 +92,13 @@ function QrCode({ target, note }: { target: string; note: string }) {
       <div>
         <strong>{t("tools.qr.title")}</strong>
         <code title={target}>{target}</code>
-        <small role="status">{said}</small>
+        <small role="status">
+          <Words kind={said}>{said}</Words>
+        </small>
         <div className="actions">
-          {saved ? (
-            <Button icon="folder" onClick={() => act({ do: "show-saved" })}>
-              {t("tools.qr.show")}
-            </Button>
-          ) : (
-            <Button icon="save" onClick={async () => setSaved(await saveCode(target))}>
-              {t("tools.qr.save")}
-            </Button>
-          )}
+          <Button icon={<Face name={saved ? "folder" : "save"} doing={ticks ? "done" : "idle"} />} onClick={() => (saved ? act({ do: "show-saved" }) : void save())}>
+            <Roll>{t(saved ? "tools.qr.show" : "tools.qr.save")}</Roll>
+          </Button>
           <Button primary data-copied={copied.what && !copied.failed ? "" : undefined} icon={copied.what && !copied.failed ? "check" : "copy"} onClick={() => copy("code", copyCode(target))}>
             <Roll>{copied.what ? t(copied.failed ? "tools.notCopied" : "tools.copied") : t("tools.qr.copy")}</Roll>
           </Button>

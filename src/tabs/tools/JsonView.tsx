@@ -1,13 +1,17 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { TOOLS } from "../../assets/theme/island.ts";
 import { t, useLanguage } from "../../i18n/index.ts";
 import { usePartOfChoices } from "../../tools/store.ts";
 import { Button } from "../../ui/Button.tsx";
-import { CopyButton, Head, useCopied } from "./Card.tsx";
+import { Face } from "../../ui/Doing.tsx";
 import { isStill } from "../../ui/motion.ts";
+import { useQuiet } from "../../ui/quiet.ts";
+import { CopyButton, Head, useCopied } from "./Card.tsx";
 import { countOf, mend, mendedLines, readJson, textOf, writeJson, type Mark, type Written } from "./json.ts";
 import { bytesOf } from "./read.ts";
+import { Roll } from "./Roll.tsx";
 import { countSaid } from "./said.ts";
+import { useFold } from "./useFold.ts";
 
 /** As many signs of one line are drawn; all of it is copied. */
 const WIDEST = 20_000;
@@ -67,7 +71,6 @@ export function JsonView({ text, onFix }: { text: string; onFix: (text: string) 
   const [healed, setHealed] = useState<ReadonlySet<number>>();
   useEffect(() => {
     if (!healed) return;
-    if (!isStill()) for (const part of card.current!.querySelectorAll(".head > *, :scope > small")) part.animate({ opacity: [0, 1] }, { duration: TOOLS.partMs, easing: "ease-out" });
     const timer = setTimeout(() => setHealed(undefined), TOOLS.mendedMs);
     return () => {
       clearTimeout(timer);
@@ -78,6 +81,16 @@ export function JsonView({ text, onFix }: { text: string; onFix: (text: string) 
   // The lines are counted as they were written, so what is wrong is never sorted.
   const asIs = useMemo(() => writeJson(json), [json]);
   const right = asIs.marks.length === 0;
+  useFold(card, tight);
+  /** Mended, or as it is typed: what is above and below the lines is for the other case now. */
+  const isQuiet = useQuiet();
+  const wasRight = useRef(right);
+  useLayoutEffect(() => {
+    if (wasRight.current === right) return;
+    wasRight.current = right;
+    if (isStill() || isQuiet()) return;
+    for (const part of card.current!.querySelectorAll(".head > *, :scope > small")) part.animate({ opacity: [0, 1] }, { duration: TOOLS.partMs, easing: "ease-out" });
+  }, [right]);
   const mended = useMemo(() => (right ? null : mend(text)), [right, text]);
   const written = useMemo(() => (right && (sorted || tight) ? writeJson(json, { sorted, tight }) : asIs), [right, sorted, tight, json, asIs]);
 
@@ -104,8 +117,8 @@ export function JsonView({ text, onFix }: { text: string; onFix: (text: string) 
   return (
     <div className="card json" ref={card}>
       <div className="head">
-        <Button icon={tight ? "json" : "compress"} onClick={() => setTight(!tight)}>
-          {t(tight ? "tools.json.wide" : "tools.json.tight")}
+        <Button icon={<Face name={tight ? "json" : "compress"} />} onClick={() => setTight(!tight)}>
+          <Roll>{t(tight ? "tools.json.wide" : "tools.json.tight")}</Roll>
         </Button>
         <CopyButton text={() => textOf(written)} {...copying} />
       </div>

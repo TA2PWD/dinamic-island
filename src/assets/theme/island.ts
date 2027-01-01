@@ -111,6 +111,10 @@ export const SOUND_ROWS_MS = 420;
  * The Tools tab. A pressed card grows into its tool in `growMs` and the tool shrinks back in `shrinkMs`; the parts of a tool, `most`
  * of them, come `nextMs` after each other from `step` pixels below, and go in `partOutMs`. A new value settles in `settleMs`,
  * with other signs every `signMs`. The squares of a QR code come in `rings` from its middle, `ringMs` apart. A mended line is seen for `mendedMs`.
+ * `types`: the list of all types. `hint`: what the field says while it is empty, and a remark in its place. `fold`: the lines of JSON going to
+ * the place of the one line, which comes after `waitMs`; and coming out of it in `backMs`, after `backWaitMs`. `marks`: the matches of a pattern
+ * taking their colour, when no more than `most` of them change. `digits`: those of a number that changes. `ground`: behind what is chosen.
+ * `savedMs`: how long the button says that it saved a code.
  */
 export const TOOLS = {
   growMs: 420,
@@ -128,6 +132,13 @@ export const TOOLS = {
   ringMs: 34,
   squareMs: 180,
   mendedMs: 1300,
+  types: { ms: 280, fadeMs: 180, outMs: 120, from: { opacity: 0, scale: "0.92" }, curve: "--motion-tools-curve" },
+  hint: { ms: 220, waitMs: 60, outMs: 100, from: { opacity: 0, translate: "0 70%" }, to: { opacity: 0, translate: "0 -70%" } },
+  fold: { ms: 260, fadeMs: 180, waitMs: 120, oneMs: 220, oneOutMs: 100, backMs: 280, backFadeMs: 220, backWaitMs: 60 },
+  marks: { ms: 220, most: 300 },
+  digits: { ms: 300 },
+  ground: { ms: 220, curve: "--motion-tools-curve" },
+  savedMs: 900,
 } as const;
 
 /**
