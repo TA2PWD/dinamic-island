@@ -1,5 +1,6 @@
 /* A top row, and under it the cards; the two places to drop on while something is carried here. */
 .shelf-tab {
+  position: relative;
   height: 100%;
 }
 
@@ -8,6 +9,28 @@
 .shelf-tab [inert] * {
   transition: none !important;
   animation: none !important;
+}
+
+@keyframes shelf-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes shelf-rise {
+  from {
+    translate: 0 calc(var(--size-space-xs) + var(--size-space-2xs));
+  }
+}
+
+@keyframes shelf-draw {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+
+  to {
+    clip-path: inset(0);
+  }
 }
 
 .shelf {
@@ -107,6 +130,42 @@
     }
   }
 
+  /* The one frame on its way from card to card. */
+  .frame {
+    position: absolute;
+    top: 0;
+    left: 0;
+    border: var(--size-border-focus) solid var(--color-border-focus);
+    border-radius: var(--size-radius-lg);
+  }
+
+  /* The two sheets become a tick for a moment. */
+  .copy-icon {
+    position: relative;
+    display: grid;
+
+    .icon {
+      transition: opacity var(--motion-shelf-copied-back);
+
+      + .icon {
+        position: absolute;
+        inset: 0;
+        opacity: 0;
+      }
+    }
+
+    &[data-copied] .icon {
+      opacity: 0;
+      transition: opacity var(--motion-shelf-copied);
+
+      + .icon {
+        animation: shelf-draw var(--motion-shelf-copied-tick) both;
+        opacity: 1;
+        transition: none;
+      }
+    }
+  }
+
   .cards {
     display: grid;
     height: 100%;
@@ -130,10 +189,41 @@
     /* Opaque: cards cross each other on their way. */
     background: linear-gradient(var(--color-background-card), var(--color-background-card)) var(--color-background-surface);
     content-visibility: auto;
-    transition: scale var(--motion-press), opacity var(--motion-hover);
+    isolation: isolate;
+    transition:
+      translate var(--motion-shelf-back),
+      scale var(--motion-shelf-back),
+      opacity var(--motion-shelf-back-fade);
 
     &:active:not(:has(button:active)) {
       scale: 0.97;
+      transition: scale var(--motion-press);
+    }
+
+    /* As much of it as is copied; it runs full and fades once all of it is. */
+    &::before {
+      position: absolute;
+      z-index: -1;
+      inset: 0;
+      background: var(--color-status-info-soft);
+      content: "";
+      opacity: 0;
+      transform-origin: left;
+      transition:
+        scale var(--motion-shelf-fill),
+        opacity var(--motion-shelf-filled);
+    }
+
+    /* A file that was found fills from the start. */
+    &[data-missing]::before {
+      scale: 0 1;
+      transition: none;
+    }
+
+    &[data-copying]::before {
+      opacity: 0.8;
+      scale: var(--there) 1;
+      transition: scale var(--motion-shelf-fill);
     }
 
     &:hover {
@@ -167,6 +257,15 @@
       white-space: nowrap;
     }
 
+    .below {
+      width: 100%;
+
+      small {
+        display: block;
+        transition: color var(--motion-shelf-missing);
+      }
+    }
+
     strong {
       margin-top: var(--size-shelf-name-gap);
       font: var(--text-label-medium);
@@ -188,17 +287,27 @@
       }
     }
 
-    > .icon {
+    .tick {
       position: absolute;
       top: var(--size-shelf-tick-inset);
       right: var(--size-shelf-tick-inset);
-      width: var(--size-shelf-icon);
-      height: var(--size-shelf-icon);
-      transition: scale var(--motion-pin-in);
 
-      @starting-style {
-        scale: 0;
+      .icon {
+        display: block;
+        width: var(--size-shelf-icon);
+        height: var(--size-shelf-icon);
       }
+    }
+
+    /* Over the frame of a new zip, once. */
+    .flash {
+      position: absolute;
+      inset: 0;
+      border: calc(2 * var(--size-shelf-line)) solid var(--color-text-primary);
+      border-radius: inherit;
+      background: var(--color-state-hover);
+      opacity: 0;
+      pointer-events: none;
     }
 
     .actions {
@@ -211,8 +320,23 @@
       transition: opacity var(--motion-hover);
     }
 
+    /* The buttons grow in, and shrink once they are not seen. */
+    .actions button {
+      scale: 0.6;
+      transition: scale 0s var(--motion-hover);
+    }
+
     &:is(:hover, :focus-visible) .actions {
       opacity: 1;
+
+      button {
+        scale: 1;
+        transition: scale var(--motion-shelf-action);
+
+        + button {
+          transition-delay: var(--motion-shelf-action-next);
+        }
+      }
     }
 
     button {
@@ -242,15 +366,25 @@
     }
 
     :is(strong, .tile) {
-      transition: opacity var(--motion-hover);
+      transition:
+        color var(--motion-shelf-missing),
+        background-color var(--motion-shelf-missing),
+        opacity var(--motion-shelf-filled);
     }
 
     &[data-copying] :is(strong, .tile) {
       opacity: 0.6;
     }
 
+    /* Drawn a little toward the one that is held. */
     &[data-dragged] {
       opacity: 0.4;
+      scale: 0.95;
+      transition:
+        translate var(--motion-shelf-gather),
+        scale var(--motion-shelf-gather),
+        opacity var(--motion-shelf-gather-fade);
+      translate: var(--toward);
     }
   }
 
@@ -286,24 +420,78 @@
     }
   }
 
-  /* Over the cards that shrink away. */
+  .nothing > :is(.icon, strong, small) {
+    animation: shelf-rise var(--motion-shelf-empty);
+  }
+
+  /* Over the cards that shrink away; after the last of them when they all go. */
   .stage > .nothing {
     position: absolute;
     inset: 0;
-    animation: panel-in var(--motion-view-in) backwards;
+    animation: shelf-in var(--motion-shelf-empty) var(--motion-shelf-empty-wait) backwards;
+
+    > * {
+      animation-delay: var(--motion-shelf-empty-wait);
+      animation-fill-mode: backwards;
+    }
+
+    &[data-late],
+    &[data-late] > * {
+      animation-delay: var(--motion-shelf-emptied-wait);
+    }
   }
 
   .place {
+    min-width: 0;
     background: var(--color-background-card);
-    transition: background var(--motion-hover), border-color var(--motion-hover);
+    transition:
+      flex-grow var(--motion-shelf-over),
+      background var(--motion-hover),
+      border-color var(--motion-hover);
+
+    > * {
+      transition:
+        translate var(--motion-shelf-over),
+        color var(--motion-hover),
+        opacity var(--motion-shelf-aside);
+    }
+
+    &:not([data-over]) > * {
+      opacity: 0.55;
+    }
 
     &[data-over] {
       border-color: var(--color-status-info);
       background: var(--color-status-info-soft);
+      flex-grow: 1.25;
 
       .icon {
         color: var(--color-status-info);
+        translate: 0 calc(-1 * var(--size-space-xs));
       }
+
+      /* It widens as it comes. */
+      @starting-style {
+        flex-grow: 1;
+      }
+    }
+  }
+
+  /* Over the screens: the place that shrinks into a card, or the frames of the two places. */
+  &.landing {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+
+    .place,
+    .edge {
+      position: absolute;
+      overflow: hidden;
+    }
+
+    .edge {
+      border: var(--size-shelf-line) dashed var(--color-fill-hover);
+      border-radius: var(--size-radius-lg);
     }
   }
 

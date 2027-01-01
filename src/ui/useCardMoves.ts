@@ -79,7 +79,9 @@ export function useCardMoves<Cards extends HTMLElement, Gone extends HTMLElement
       const copy = place.card.cloneNode(true) as HTMLElement;
       Object.assign(copy.style, { position: "absolute", left: `${left}px`, top: `${top}px` });
       gone.current.append(copy);
-      const leaving = copy.animate({ opacity: [1, 0], scale: ["1", slide ? "1" : small] }, { duration: glide?.outMs ?? CARDS.outMs, delay: oneByOne ? went++ * CARDS.nextMs : 0, easing: "ease-out", fill: "forwards" });
+      // From how it looks: one that is dragged is small and dim already.
+      const size = Number.parseFloat(getComputedStyle(copy).scale) || 1;
+      const leaving = copy.animate({ opacity: [0], scale: [slide ? size : size * Number(small)].map(String) }, { duration: glide?.outMs ?? CARDS.outMs, delay: oneByOne ? went++ * CARDS.nextMs : 0, easing: "ease-out", fill: "forwards" });
       leaving.onfinish = leaving.oncancel = () => copy.remove();
     }
     const easing = curve("--motion-spring");

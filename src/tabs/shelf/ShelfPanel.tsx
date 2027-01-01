@@ -1,4 +1,5 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { LOCKED, SHELF, SWAP } from "../../assets/theme/island.ts";
 import { sizeText } from "../../clipboard/state.ts";
 import { useOver } from "../../dropped.ts";
 import { t, useLanguage } from "../../i18n/index.ts";
@@ -7,13 +8,20 @@ import { saveNote, takeDropped } from "../../notes/store.ts";
 import { bytesOf, shortName, zipDate, type Choices, type Refused } from "../../shelf/state.ts";
 import { act, ask, findShelved, shelveDropped, useMissing, useShelf, zipShelved } from "../../shelf/store.ts";
 import { Button, IconButton } from "../../ui/Button.tsx";
+import { Digits } from "../../ui/Digits.tsx";
 import { Icon, type IconName } from "../../ui/Icon.tsx";
 import { Locked } from "../../ui/Locked.tsx";
+import { isStill } from "../../ui/motion.ts";
 import { Swap } from "../../ui/Swap.tsx";
 import { SwitchRow } from "../../ui/Switch.tsx";
 import { useCameBack } from "../../ui/useCameBack.ts";
+import { useComes } from "../../ui/useComes.ts";
+import { useJustShown } from "../../ui/useJustShown.ts";
 import { useOpenTab } from "../open.ts";
 import { Cards } from "./Cards.tsx";
+import { CopyIcon } from "./CopyIcon.tsx";
+import { droppedOn, land, split, type Dropped } from "./moves.ts";
+import { usePassing } from "./usePassing.ts";
 
 /** How long it says that something was not taken. */
 const NOTICE_MS = 5000;
@@ -30,29 +38,26 @@ const SCREENS = { places: 0, bare: 0, list: 0, settings: 1 } as const;
 
 const NOTHING: ReadonlySet<number> = new Set();
 
-/** Nothing that lasts longer than the tab is seen: `value` goes back to `null` after a while, and with the tab. */
-function usePassing<T>(ms: number) {
-  const [value, setValue] = useState<T | null>(null);
-  useEffect(() => {
-    if (value === null) return;
-    const timer = setTimeout(() => setValue(null), ms);
-    return () => {
-      clearTimeout(timer);
-      setValue(null);
-    };
-  }, [value, ms]);
-  return [value, setValue] as const;
+interface SayProps {
+  title: string;
+  /** Of a title with a number: whether another one takes its place without moving; else only the digits that change do. */
+  isQuiet?: () => boolean;
+  detail?: string;
+  children?: ReactNode;
 }
 
-function Say({ title, detail, children }: { title: string; detail?: string; children?: ReactNode }) {
+function Say({ title, isQuiet, detail, children }: SayProps) {
   return (
     <div className="line">
-      <strong>{title}</strong>
+      {isQuiet ? <Digits text={title} timing={SHELF.digits} fromEnd isQuiet={isQuiet} /> : <strong>{title}</strong>}
       {detail && <small>{detail}</small>}
       <span className="right">{children}</span>
     </div>
   );
 }
+
+/** What the screens give way to each other on. */
+const stageOf = (screen: HTMLElement | null) => screen?.parentElement ?? null;
 
 /** One of the two places to drop on. */
 function Target({ to, icon, over }: { to: "shelf" | "note"; icon: IconName; over: boolean }) {
@@ -77,7 +82,26 @@ export function ShelfPanel() {
   const [asked, setAsked] = useState<number | null>(null);
   const [refused, setRefused] = usePassing<{ title: string; detail?: string }>(NOTICE_MS);
   const [made, setMade] = usePassing<{ id: number; count: number }>(ZIP_MS);
+  /** The cards that are put in a zip. */
+  const [zipping, setZipping] = useState(NOTHING);
+  /** All of the cards go, or come back. */
+  const [inTurn, setInTurn] = usePassing<true>(SHELF.turnMs);
+  const [copied, setCopied] = usePassing<true>(SHELF.copiedMs);
+  /** Since something was dropped on the shelf, until it is there: what was there before. */
+  const [waiting, setWaiting] = usePassing<ReadonlySet<number>>(SHELF.landWaitMs);
+  const dropped = useRef<Dropped | null>(null);
+  const root = useRef<HTMLDivElement>(null);
+  const top = useRef<HTMLElement>(null);
+  const isQuiet = useJustShown();
+  const empty = useComes<HTMLDivElement>(SHELF.empty);
   const openTab = useOpenTab();
+
+  // Once the line says what was not taken, it shakes its head.
+  useEffect(() => {
+    if (!refused || isStill()) return;
+    const line = top.current?.querySelector(":scope > .swap > :not([inert])");
+    line?.animate({ translate: LOCKED.shake.map((x) => `${x}px`) }, { duration: LOCKED.shakeMs, delay: SWAP.ms, easing: "ease-in-out" });
+  }, [refused]);
 
   // The other program may have closed the list since.
   useEffect(() => {
@@ -94,7 +118,13 @@ export function ShelfPanel() {
   const targetOf = (on: Element | null) => (on?.closest<HTMLElement>("[data-to]")?.dataset.to === "note" ? "note" : "shelf");
   const over = useOver((on) => {
     // Beside the two places, such as on the tab bar, it is for the shelf.
-    (targetOf(on) === "note" ? toNote() : shelveDropped().then(refuse)).catch(console.error);
+    if (targetOf(on) === "note") return void toNote().catch(console.error);
+    dropped.current = droppedOn(stageOf(root.current));
+    setWaiting(new Set(items.map(({ id }) => id)));
+    shelveDropped()
+      .then(refuse)
+      .catch(console.error)
+      .finally(() => setWaiting(null));
   });
 
   // Some may have left meanwhile.
@@ -110,10 +140,16 @@ export function ShelfPanel() {
   };
   const zip = async () => {
     setPicked(NOTHING);
-    const done = await zipShelved([...chosenIds], t("shelf.zip.name", { date: zipDate(new Date(), language) }));
+    setZipping(chosenIds);
+    const done = await zipShelved([...chosenIds], t("shelf.zip.name", { date: zipDate(new Date(), language) })).finally(() => setZipping(NOTHING));
     if (typeof done === "number") return setMade({ id: done, count: chosen.length });
     refuse(done);
     lookForMissing();
+  };
+
+  const allAtOnce = (action: "clear" | "undo") => {
+    setInTurn(true);
+    act({ do: action });
   };
 
   const lost = items.find(({ id }) => id === asked && missing.has(id)) ?? items.find(({ id }) => missing.has(id));
@@ -123,8 +159,8 @@ export function ShelfPanel() {
 
   let line: (typeof LINES)[number] = "count";
   let head = (
-    <Say title={t("shelf.count", { count: items.length })} detail={size(bytesOf(items))}>
-      <Button icon="bin" onClick={() => act({ do: "clear" })}>
+    <Say title={t("shelf.count", { count: items.length })} isQuiet={isQuiet} detail={size(bytesOf(items))}>
+      <Button icon="bin" onClick={() => allAtOnce("clear")}>
         {t("shelf.clear")}
       </Button>
       {settingsButton}
@@ -155,7 +191,7 @@ export function ShelfPanel() {
   if (chosen.length) {
     line = "chosen";
     head = (
-      <Say title={t("shelf.chosen", { count: chosen.length })} detail={size(bytesOf(chosen))}>
+      <Say title={t("shelf.chosen", { count: chosen.length })} isQuiet={isQuiet} detail={size(bytesOf(chosen))}>
         <Button primary icon="zip" onClick={() => void zip().catch(console.error)}>
           {t("shelf.zip.make")}
         </Button>
@@ -170,7 +206,14 @@ export function ShelfPanel() {
         <Button icon="folder" onClick={() => act({ do: "show-in-folder", id: zipped.id })}>
           {t("shelf.zip.show")}
         </Button>
-        <Button primary icon="copy" onClick={() => act({ do: "copy", id: zipped.id })}>
+        <Button
+          primary
+          onClick={() => {
+            act({ do: "copy", id: zipped.id });
+            setCopied(true);
+          }}
+        >
+          <CopyIcon copied={copied !== null} />
           {t("shelf.copy")}
         </Button>
       </Say>
@@ -180,7 +223,7 @@ export function ShelfPanel() {
     line = "left";
     head = (
       <Say title={items.length ? t("shelf.left.some", { count: left }) : t("shelf.left.all")} detail={items.length ? undefined : t("shelf.left.allDetail")}>
-        <Button primary icon="undo" onClick={() => act({ do: "undo" })}>
+        <Button primary icon="undo" onClick={() => allAtOnce("undo")}>
           {t("shelf.left.undo")}
         </Button>
       </Say>
@@ -191,14 +234,17 @@ export function ShelfPanel() {
     head = <Say title={refused.title} detail={refused.detail} />;
   }
 
+  /** What was dropped is there. */
+  const landed = waiting !== null && items.some(({ id }) => !waiting.has(id));
   let is: keyof typeof SCREENS = "list";
   let screen;
-  if (over) {
+  if (over || (waiting && !landed)) {
     is = "places";
+    const to = over ? targetOf(over) : "shelf";
     screen = (
       <div className="places">
-        <Target to="shelf" icon="shelf" over={targetOf(over) === "shelf"} />
-        <Target to="note" icon="text" over={targetOf(over) === "note"} />
+        <Target to="shelf" icon="shelf" over={to === "shelf"} />
+        <Target to="note" icon="text" over={to === "note"} />
       </div>
     );
   } else if (settings) {
@@ -229,14 +275,14 @@ export function ShelfPanel() {
   } else {
     screen = (
       <>
-        <header role="status">
+        <header role="status" ref={top}>
           <Swap id={line} place={LINES.indexOf(line)}>
             {head}
           </Swap>
         </header>
-        <Cards items={items} missing={missing} chosen={chosenIds} made={zipped?.id ?? null} back={cameBack} onChoose={choose} onGone={lookForMissing}>
+        <Cards items={items} missing={missing} chosen={chosenIds} made={zipped?.id ?? null} zipping={zipping} inTurn={cameBack || inTurn !== null} onChoose={choose} onGone={lookForMissing}>
           {!items.length && (
-            <div className="nothing">
+            <div className="nothing" ref={empty} data-late={inTurn ?? undefined}>
               <Icon name="shelf" />
               <small>{t("shelf.empty.again")}</small>
             </div>
@@ -245,9 +291,26 @@ export function ShelfPanel() {
       </>
     );
   }
+
+  const wasOn = useRef(is);
+  useLayoutEffect(() => {
+    const before = wasOn.current;
+    wasOn.current = is;
+    const stage = stageOf(root.current);
+    if (!stage || before === is) return;
+    if ((before === "bare" && is === "places") || (before === "places" && is === "bare")) split(stage, is === "bare");
+  }, [is]);
+  useLayoutEffect(() => {
+    if (!landed) return;
+    const stage = stageOf(root.current);
+    if (stage && dropped.current) land(stage, dropped.current, waiting);
+    dropped.current = null;
+    setWaiting(null);
+  }, [landed, waiting, setWaiting]);
+
   return (
     <Swap id={is} place={SCREENS[is]} className="shelf-tab">
-      <div className="shelf">{screen}</div>
+      <div className="shelf" ref={root}>{screen}</div>
     </Swap>
   );
 }

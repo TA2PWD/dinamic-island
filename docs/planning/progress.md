@@ -5,6 +5,8 @@ What was done, newest first. One heading per date, a short line for each thing d
 
 ## 2027-01-01
 
+- The motion of the Shelf tab, chosen by the user, drawn in Figma (sixteen scenes with their timings) and written ([shelf.md](../tabs/shelf.md#motion)). Looked at frame by frame
+  in a browser with sample things; not tried in the installed app yet.
 - The motion of the Clipboard tab, chosen by the user, drawn in Figma (twenty scenes with their timings) and written ([clipboard.md](../tabs/clipboard.md#motion)). Looked at frame by frame
   in a browser with sample copies; not tried in the installed app yet.
 - Copies can be kept for 3, 6 or 12 hours, 1 day or 3 days, and for 1 day at first. A longer time that was chosen before still holds until another is chosen.

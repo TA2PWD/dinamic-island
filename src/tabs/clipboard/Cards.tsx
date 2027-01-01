@@ -5,6 +5,7 @@ import { act, dragCopy } from "../../clipboard/store.ts";
 import { t, useLanguage } from "../../i18n/index.ts";
 import type { Outcome } from "../../paste.ts";
 import { Icon } from "../../ui/Icon.tsx";
+import { glideFrame } from "../../ui/glideFrame.ts";
 import { curve, isStill } from "../../ui/motion.ts";
 import { useCardMoves } from "../../ui/useCardMoves.ts";
 import { useComes } from "../../ui/useComes.ts";
@@ -184,29 +185,7 @@ export function Cards({ list, copies, missing, numbered, first, inTurn, pasted, 
     event.preventDefault();
     const from = event.target as HTMLElement;
     all[to].focus();
-    if (all.includes(from) && from !== all[to]) glideFrame(from, all[to]);
-  };
-
-  /** One frame goes from card to card; those of the cards themselves are not seen meanwhile. */
-  const glideFrame = (from: HTMLElement, to: HTMLElement) => {
-    const layer = gone.current;
-    const top = cards.current?.scrollTop ?? 0;
-    if (!layer || isStill()) return;
-    const old = layer.querySelector<HTMLElement>(".frame");
-    const seen = old && getComputedStyle(old).translate;
-    old?.remove();
-    const spot = ({ offsetLeft, offsetTop }: HTMLElement) => `${offsetLeft}px ${offsetTop - top}px`;
-    const frame = document.createElement("span");
-    frame.className = "frame";
-    Object.assign(frame.style, { width: `${to.offsetWidth}px`, height: `${to.offsetHeight}px` });
-    layer.append(frame);
-    const { ms } = CLIPBOARD.frame;
-    for (const card of [from, to]) {
-      for (const animation of card.getAnimations({ subtree: true })) if (animation.id === "frame") animation.cancel();
-      card.animate({ opacity: [0, 0] }, { id: "frame", duration: ms, pseudoElement: "::after" });
-    }
-    const gliding = frame.animate({ translate: [seen || spot(from), spot(to)] }, { duration: ms, easing: curve("--motion-clipboard-curve") });
-    gliding.onfinish = gliding.oncancel = () => frame.remove();
+    if (all.includes(from) && from !== all[to]) glideFrame(gone.current, cards.current, from, all[to], { ...CLIPBOARD.frame, pseudo: "::after" });
   };
 
   const at = copies.findIndex(({ id }) => id === preview);

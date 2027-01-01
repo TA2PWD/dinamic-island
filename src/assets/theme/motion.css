@@ -165,6 +165,26 @@
   --motion-clipboard-code: 100ms ease-out;
   --motion-clipboard-light: 600ms linear 420ms;
 
+  /* The Shelf tab: the two places to drop on, a card that is copied, one that is dragged or let go, one whose file is gone, its buttons, a copied text, and the empty shelf. What the code moves has its times in island.ts. */
+  --motion-shelf-curve: cubic-bezier(0.2, 0, 0, 1);
+  --motion-shelf-over: 260ms var(--motion-shelf-curve);
+  --motion-shelf-aside: 200ms ease-out;
+  --motion-shelf-fill: 150ms linear;
+  --motion-shelf-filled: 260ms ease-out 100ms;
+  --motion-shelf-gather: 260ms var(--motion-shelf-curve);
+  --motion-shelf-gather-fade: 200ms ease-out;
+  --motion-shelf-back: 380ms var(--motion-spring);
+  --motion-shelf-back-fade: 220ms ease-out;
+  --motion-shelf-missing: 280ms ease-out;
+  --motion-shelf-action: 280ms var(--motion-spring);
+  --motion-shelf-action-next: 30ms;
+  --motion-shelf-copied: 100ms ease-out;
+  --motion-shelf-copied-tick: 240ms var(--motion-shelf-curve) 40ms;
+  --motion-shelf-copied-back: 180ms ease-out;
+  --motion-shelf-empty: 280ms ease-out;
+  --motion-shelf-empty-wait: 120ms;
+  --motion-shelf-emptied-wait: 360ms;
+
   /* The ring while Google's page is open. */
   --motion-spin: 1s linear infinite;
 }

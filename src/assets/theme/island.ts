@@ -223,7 +223,7 @@ export const CLIPBOARD = {
   shrink: { ms: 300, partMs: 100 },
   goneMs: 260,
   field: { ms: 300, fadeMs: 180, waitMs: 80, wordsMs: 100 },
-  frame: { ms: 220 },
+  frame: { ms: 220, curve: "--motion-clipboard-curve" },
   pastedMs: 700,
   copiedMs: 620,
   name: { ms: 280, outMs: 140, step: 14, small: "0.92", pop: "0.9", popMs: 320 },
@@ -236,6 +236,28 @@ export const CLIPBOARD = {
   clearMs: 400,
   turnMs: 1500,
   ground: { ms: 220, curve: "--motion-clipboard-curve" },
+} as const;
+
+/**
+ * The Shelf tab. `land`: the place something was dropped on shrinking into its card: its words and then its blue go, and the card comes.
+ * `landWaitMs`: how long it waits for that card at most. `split`: the frame of the empty shelf becoming those of the two places, and back.
+ * `tick`: of a chosen card. `digits`: those of the number in the top line. `fill`: what a card says below its name. `zip`: copies of the
+ * cards `nextMs` after each other onto that of the zip, which comes after `waitMs` from `small`; its frame flashes `flashWaitMs` after
+ * they left. `gather`: how far chosen cards go toward the one that is dragged, in pixels. `turnMs`: how long the cards may take to go and
+ * come one by one. `copiedMs`: how long a button says that it copied. `frame`: the frame going to another card with the arrow keys.
+ */
+export const SHELF = {
+  land: { ms: 420, wordsMs: 100, blueMs: 260, blueWaitMs: 120, cardMs: 220, cardWaitMs: 160 },
+  landWaitMs: 1500,
+  split: { ms: 300, wordsMs: 220, wordsWaitMs: 120 },
+  tick: { ms: 320, fadeMs: 100, outMs: 140, from: { opacity: 0, scale: "0.01" }, curve: "--motion-spring" },
+  digits: { ms: 300 },
+  zip: { ms: 420, nextMs: 40, comeMs: 320, waitMs: 300, fadeMs: 160, small: "0.94", flashMs: 420, flashWaitMs: 400 },
+  gather: 26,
+  empty: { ms: 0, outMs: 140, from: { opacity: 0 } },
+  turnMs: 1500,
+  copiedMs: 620,
+  frame: { ms: 220, curve: "--motion-shelf-curve" },
 } as const;
 
 /** A number running to another (`Countdown`). */

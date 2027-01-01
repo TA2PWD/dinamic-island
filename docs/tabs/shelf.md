@@ -11,12 +11,13 @@ later drags it out into any window. The shelf has a copy of its own, so a file i
 
 ## Status
 
-Written, and tried by the user in the real app. Sending to the phone comes with the
+Written, and tried by the user in the real app; its motion only in a browser so far. Sending to the phone comes with the
 [Tailscale tab](tailscale.md).
 
 ## Figma
 
 - **Page:** Shelf, `131:1582`. Its Parts section has `Shelf Card` and the tab's icons.
+- **Motion:** the "Geçişler" section, `662:1164`.
 - **Tab icon:** a shelf; it fills when selected. See the Tab icons page (`135:1670`), number 22.
 
 ## Files
@@ -28,7 +29,7 @@ Written, and tried by the user in the real app. Sending to the phone comes with 
 | [`src-tauri/src/win32.rs`](../../src-tauri/src/win32.rs) | `catch_files`, `read_dragged`, `drag`, `copy_file`, `pick_one` |
 | [`src/dropped.ts`](../../src/dropped.ts) | What is carried over the island, for this tab and Notes. Shared |
 | [`src/shelf/`](../../src/shelf/) | `state.ts`: the shapes, the tiles, the name of a zip. `store.ts`: the state and the commands |
-| [`src/tabs/shelf/`](../../src/tabs/shelf/) | The screens: `ShelfPanel`, `Cards` |
+| [`src/tabs/shelf/`](../../src/tabs/shelf/) | The screens: `ShelfPanel`, `Cards`. `moves.ts`: what flies between them. `CopyIcon`, `usePassing`: small parts |
 
 ## Screens
 
@@ -66,10 +67,24 @@ The first of these that is so:
 
 ### Motion
 
+Chosen by the user on 2027-01-01 and drawn first: sixteen scenes with their timings, in the "Geçişler" section. In the code they are `SHELF` in `island.ts` and
+`--motion-shelf-*` in `motion.css`; the slides are `SWAP` and the cards `CARDS`. What changes while the tab is hidden does not move when it is shown.
+
+- **While something is carried** the target under the pointer widens and its icon rises a little; the other one narrows and dims. Over the empty shelf its dashed frame splits into those of
+  the two targets, and they join again when it is carried away (`split` in `moves.ts`).
+- **Dropped on the shelf:** the blue target shrinks into the card of the new thing, the other target fades, and the older cards glide to their new places (`land`). Until the new thing is there
+  the targets stay, for 1.5 s at most.
+- **While a file is copied** the ground of its card fills from left to right. Once all of it is there, the fill fades and the card gets its full colours.
+- **Selecting:** the white frame fades in and the tick grows; in the top line only the digits that change roll ([`Digits`](../systems/ui.md#components)).
+- **Zip:** copies of the selected cards fly onto each other in the first place and become the card of the zip, whose frame flashes once. The cards themselves stay (`flyIntoZip`).
+- **Dragging out:** the selected cards go a little toward the one that is held, shrink and dim (`gather`). Dropped elsewhere they are gone and the others glide; cancelled, they softly go back.
+- **Empty** shrinks the cards one after the other, then the dashed frame comes. Undo brings them back in turn.
+- **What does not fit:** the top line comes with its words and shakes its head once.
+- **A file that is gone** turns its card yellow softly. Once it is found the yellow fades, and the card fills again.
+- **Under the pointer** the buttons of a card grow in. After copying, the icon of the button is a tick for half a second.
+- **With the arrow keys** one frame glides from card to card ([`glideFrame`](../../src/ui/glideFrame.ts), shared with the Clipboard tab).
 - **The cards** glide, a new one grows in and one that is gone shrinks away ([`useCardMoves`](../../src/ui/useCardMoves.ts)).
-- **The two targets** and the empty shelf fade in and out, the settings come from the right, and the top line slides
-  ([`Swap`](../systems/ui.md#components)).
-- A card gives way a little while it is pressed, and the tick of a selected one grows in.
+- **The settings** come from the right, and the top line slides ([`Swap`](../systems/ui.md#components)). What the empty shelf says rises a little as it comes.
 - When a locked list can be read again, its cards grow in one after the other ([`useCameBack`](../../src/ui/useCameBack.ts)).
 
 ## What is dropped
@@ -129,6 +144,7 @@ They are kept with the shelf, not in `settings.json`.
 - `formats.rs`: the names of files that lie nowhere yet.
 - `state.test.ts`: the tiles, the sizes, the date in a zip's name, long names.
 - In a plain browser, `dispatchEvent(new CustomEvent("shelf", { detail: { items: […] } }))` fills the tab.
+  The motion was looked at there frame by frame, slowed down, with a made-up Rust side that answers to the commands and tells of `island://files`.
 
 ## Known gaps
 
