@@ -174,13 +174,35 @@ In Figma the orange and red grounds of a clone have no variable: the soft colour
 ### Not in Figma
 
 - Something that failed, or no internet, is a yellow row over the list. What was read last stays under it.
-- An empty list, the first reading and no chosen repo are a card with an icon and one line, as in the Claude Code tab.
+- An empty list, the first reading and no chosen repo have no scenes of their own. They are the `Empty Card` without a button.
 - Disconnecting asks on a screen of its own, which says what it empties, what stops and where the token is deleted from.
 
 ## Parts
 
-The tab has no components of its own. Its Parts section holds only icons: pull request, issue, mention,
-passed, broken, running, merged, comment, repo, code, pull, push, branch and star.
+The tab's own components, in the Parts section (`60:758`) on the right of its page. The scenes are built from them; the scenes of the motion have copies of their own.
+
+| Component | States |
+|---|---|
+| `GitHub Top Row` | One per list, and with a closed issue |
+| `Todo Card` | The large card of Assigned to me: review request, issue, mention, broken run |
+| `Run Tile` | The icon of a run: running, with its arc; passed; broken; stopped |
+| `Undo Button` | Full; half left; little left |
+| `Repo Card` | Changes; a command runs; behind; under the pointer; not on the computer; being cloned; did not work |
+| `Choose Repo Card` | One state |
+| `Changed File Row` | Changed; new |
+| `Command Row` | Stopped; running; each also under the pointer |
+| `Commit File Row` | Ticked; not ticked |
+| `Branch Row` | The current one; another one; under the pointer |
+| `Repo Folder Row` | In Repo folders; in Where to clone, also under the pointer |
+| `Repo Switch Row` | Chosen; not chosen; approval needed |
+| `Step Row` | Passed; broken; skipped |
+| `Sign In Option` | `gh`; browser; token |
+| `Warning Note` | Only words; with a button |
+| `Text Line` | Written; empty |
+| `Empty Card` | With a button; without one |
+
+The account button is the `Account Button` of the [Notes tab](notes.md#parts). With them are the tab's icons: pull request, issue, mention, passed, broken, running,
+merged, comment, repo, code, pull, push, branch and star.
 
 ## Data
 
