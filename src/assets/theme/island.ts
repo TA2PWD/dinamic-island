@@ -137,8 +137,8 @@ export const TOOLS = {
  */
 export const SEARCH = { rowsMs: 160, outMs: 90, waitMs: 60, card: { ms: 100, outMs: 60, waitMs: 60 }, digits: { ms: 180 } } as const;
 
-/** The cards of a grid, or the rows of a list, taking new places (`useCardMoves`); one comes from this size and leaves to it. `step`: for one whose height is not known. `nextMs`: how long after the one before it, when they come one by one. */
-export const CARDS = { ms: 380, outMs: 140, small: "0.9", step: 88, nextMs: 45 } as const;
+/** The cards of a grid, or the rows of a list, taking new places (`useCardMoves`); one comes from this size and leaves to it. `step`: for one whose height is not known. `nextMs`: how long after the one before it, when they come or go one by one; `roomMs`: when the others then take their places. */
+export const CARDS = { ms: 380, outMs: 140, small: "0.9", step: 88, nextMs: 45, roomMs: 200 } as const;
 
 /**
  * The Calendar tab. What is only there at times (`useComes`): the Today button, a dot in the month, the row at the bottom, the reminder of
@@ -207,6 +207,35 @@ export const NOTES = {
   chip: { ms: 140 },
   mark: { ms: 220 },
   ground: { ms: 220, curve: "--motion-notes-curve" },
+} as const;
+
+/**
+ * The Clipboard tab. `grow`: a card becoming its preview (`usePreview`), whose parts come `nextMs` after each other from `step` pixels
+ * below; `shrink`: the preview going back into its card. `goneMs`: how long that takes before a copy deleted in it goes. `field`: the search
+ * button becoming the field (`useSearchField`). `frame`: the white frame going to another card with the arrow keys. `pastedMs`: a card that
+ * was pasted saying so; `copiedMs`: a code of a colour that was copied. `name`: the field for the name of a pinned copy opening, and that
+ * name becoming the title of its card. `read`: the picture flying to where its text is read, the light passing over it once, and the lines,
+ * no more than `most`, `nextMs` after each other. `skip`: the pressed app lighting up, and how long after going back it joins the others.
+ * `clearMs`: how long the list is seen before all of it goes, and `turnMs` how long its cards may take to go and come one by one.
+ */
+export const CLIPBOARD = {
+  grow: { ms: 420, waitMs: 100, partMs: 220, nextMs: 35, step: 8 },
+  shrink: { ms: 300, partMs: 100 },
+  goneMs: 260,
+  field: { ms: 300, fadeMs: 180, waitMs: 80, wordsMs: 100 },
+  frame: { ms: 220 },
+  pastedMs: 700,
+  copiedMs: 620,
+  name: { ms: 280, outMs: 140, step: 14, small: "0.92", pop: "0.9", popMs: 320 },
+  pin: { ms: 320, outMs: 140, from: { opacity: 0, scale: "0.01" }, curve: "--motion-spring" },
+  read: { flyMs: 420, lightMs: 1020, lineMs: 220, nextMs: 70, most: 12, step: 8 },
+  skip: { flashMs: 380, backMs: 160, comeMs: 340 },
+  chip: { small: "0.8" },
+  dot: { ms: 380, waitMs: 120 },
+  empty: { ms: 280, outMs: 140, from: { opacity: 0, translate: "0px 6px" } },
+  clearMs: 400,
+  turnMs: 1500,
+  ground: { ms: 220, curve: "--motion-clipboard-curve" },
 } as const;
 
 /** A number running to another (`Countdown`). */

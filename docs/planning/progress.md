@@ -5,6 +5,10 @@ What was done, newest first. One heading per date, a short line for each thing d
 
 ## 2027-01-01
 
+- The motion of the Clipboard tab, chosen by the user, drawn in Figma (twenty scenes with their timings) and written ([clipboard.md](../tabs/clipboard.md#motion)). Looked at frame by frame
+  in a browser with sample copies; not tried in the installed app yet.
+- Copies can be kept for 3, 6 or 12 hours, 1 day or 3 days, and for 1 day at first. A longer time that was chosen before still holds until another is chosen.
+- The search fields of the Clipboard and Weather tabs took styles of the Search tab with the same name, which put their icon at the top in the middle; that one is called `search-tab` now.
 - The motion of the Notes tab, chosen by the user, drawn in Figma (eighteen scenes with their timings) and written ([notes.md](../tabs/notes.md#motion)). Looked at frame by frame
   in a browser with sample notes; not tried in the installed app yet. The ring of a tag's colour is as drawn now, without a tick in it.
 - The right side of the account screen of Notes was pushed out of the window by a style of the island at the side with the same name; that one is called `side-island` now.

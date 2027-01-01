@@ -12,11 +12,13 @@ user was last typing. A shortcut opens it from anywhere.
 ## Status
 
 Written, and tried by the user in the real app: recording, pasting, also with a window that runs
-as administrator in front, the shortcut and changing it, and dragging out.
+as administrator in front, the shortcut and changing it, and dragging out. The motion and the shorter keeping times came later and have only been
+looked at in a browser.
 
 ## Figma
 
 - **Page:** Clipboard, `51:757`. Its Parts section has `Clipboard Card`, `Clipboard Preview` and the tab's icons.
+- **Motion:** the "Geçişler" section, `651:2393`.
 - **Tab icon:** a clipboard; it fills when selected. See the Tab icons page (`135:1670`), number 6.
 - The screen for changing a shortcut is on the Settings page (`146:1589`).
 
@@ -31,7 +33,7 @@ as administrator in front, the shortcut and changing it, and dragging out.
 | [`src/clipboard/`](../../src/clipboard/) | `state.ts`: the shapes, filters, search, colours. `store.ts`: the state and the commands |
 | [`src/paste.ts`](../../src/paste.ts) | Pasting, from the web side. Shared |
 | [`src/shortcuts/`](../../src/shortcuts/) | A tab's own shortcut and the screen that changes it. Shared |
-| [`src/tabs/clipboard/`](../../src/tabs/clipboard/) | The screens: `ClipboardPanel`, `Cards`, `Preview`, `ImageText`, `ClipboardSettings` |
+| [`src/tabs/clipboard/`](../../src/tabs/clipboard/) | The screens: `ClipboardPanel`, `Cards`, `Preview`, `ImageText`, `ClipboardSettings`. Their motion: `usePreview`, `useSearchField`, `flight.ts` |
 
 ## What is kept
 
@@ -50,7 +52,7 @@ and one written as `#3FD9C8`, `rgb(…)` or `hsl(…)` is a colour.
 **Rules:**
 
 - The same thing copied again makes no second card: the old one moves to the front, with its pin and name.
-- At most 500 copies, without counting the pinned ones, and for 7 days unless set otherwise. Pinned copies stay.
+- At most 500 copies, without counting the pinned ones, and for 1 day unless set otherwise. Pinned copies stay.
 - A single picture file, such as a photo copied in Explorer, is an image: the card shows the picture, and pasting gives the
   file. Several files together, and a picture Windows cannot open, over 20 MB or only in the cloud, are files. At every start the
   kept files are looked at again, and those that are pictures become images.
@@ -121,11 +123,26 @@ depends on the type, then pin and delete. A pinned copy has a field for its name
 
 ### Motion
 
+Chosen by the user on 2027-01-01 and drawn first: twenty scenes with their timings, in the "Geçişler" section. In the code they are `CLIPBOARD` in `island.ts` and
+`--motion-clipboard-*` in `motion.css`; the slides are `SWAP` and the cards `CARDS`. What changes while the tab is hidden does not move when it is shown.
+
+- **The preview** grows out of its card into the half beside it, its parts coming one after the other, and shrinks back into the card. Of an image the picture grows along. To another card
+  the box stays and only what is in it fades; when that card is under the box, it glides to the other half. See `usePreview`.
+- **Pasting** makes the frame of the card flash once, and a tick stands in its corner for half a second.
+- **The search button** stretches to the left and becomes the field while the filters fade; closing it goes the same way back. See `useSearchField`.
+- **Turn into text:** the picture flies from the preview to its place, a thin line of light passes over it, and the text comes line by line. Windows is often faster than the light: the text
+  then waits until it has passed once, about a second after the press. While reading takes longer, the light goes on. See `flight.ts`.
+- **With the shortcut** the numbers grow in one after the other, and one white frame glides from card to card with the arrow keys.
 - **The cards** glide to their new places when a copy comes, goes or is pinned, and with another filter or search
-  ([`useCardMoves`](../../src/ui/useCardMoves.ts)). A new one grows in, one that is gone shrinks away.
-- **The preview** slides out of the card it belongs to and back to it ([`Swap`](../systems/ui.md#components)).
-- **The row above the cards** and the screens slide: a deeper screen comes from the right, going back from the left.
-- A card gives way a little while it is pressed, and the pin of a copy pinned just now grows in.
+  ([`useCardMoves`](../../src/ui/useCardMoves.ts)). A new one grows in, one that is gone shrinks away. A copy deleted in its preview goes once the preview is back in the card.
+- **Clear all** goes back to the cards first; those not pinned shrink one after the other, and the pinned ones glide to the front. Undo brings them back in turn.
+- **Pinning:** the pin grows in on the card, its button turns white, and the field for the name opens above the copy. A name becomes the title of the card, and the copy goes below it.
+- **A copied code of a colour:** its icon is a tick for half a second.
+- **Dragging out:** the card shrinks a little and dims, and comes back softly.
+- **One ground** glides between the filters, and between the keeping times ([`Ground`](../systems/ui.md#components)).
+- **Skipped apps:** the pressed one lights up, the screen goes back, and the app grows in beside the others. One taken off shrinks, and the others glide.
+- **The row above the cards** and the screens slide: a deeper screen comes from the right, going back from the left. The yellow dot of a row grows in after it.
+- **Under the pointer** the grounds light up softly. What an empty tab says rises a little as it comes.
 - When a locked list can be read again, its cards grow in one after the other ([`useCameBack`](../../src/ui/useCameBack.ts)).
 
 ## Settings
@@ -133,15 +150,18 @@ depends on the type, then pin and delete. A pinned copy has a field for its name
 | Setting | Choices |
 |---|---|
 | Save copies | On or off; the same as pausing |
-| Keeping time | 1 day, 7 days, 30 days or always |
+| Keeping time | 3, 6 or 12 hours, 1 day or 3 days |
 | Skipped apps | The plus lists the apps the kept copies came from; pressing a skipped one takes it off the list |
 | Shortcut | Kept in `settings.json`; see [input.md](../systems/input.md#the-shortcuts) |
 
 Clear all deletes everything but the pinned copies.
 
+Until 2027-01-01 the keeping times were 1, 7 and 30 days and always. A time chosen then still holds, so that no copies are deleted without the user knowing: it stands beside the others
+until another is chosen.
+
 ## Testing
 
-- `clipboard.rs`: kinds, colours, duplicates, limits, undo, skipped apps, sealed files, and a list that is locked or broken.
+- `clipboard.rs`: kinds, colours, duplicates, limits, undo, skipped apps, sealed files, a list that is locked or broken, and a keeping time written in days.
 - `formats.rs`: texts, files, pictures and link titles, there and back.
 - `state.test.ts`, `keys.test.ts`: filters, search, codes, arrow keys, reading a pressed shortcut.
 - In a plain browser, `dispatchEvent(new CustomEvent("clipboard", { detail: { copies: […] } }))` fills the tab, and

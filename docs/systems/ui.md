@@ -22,7 +22,7 @@ few shared components tabs build with. What the colours mean and how things shou
 | [`src/ui/Locked.tsx`](../../src/ui/Locked.tsx) | `Locked` |
 | [`src/ui/Swap.tsx`](../../src/ui/Swap.tsx) | `Swap` |
 | [`src/ui/Digits.tsx`](../../src/ui/Digits.tsx) | `Digits` |
-| [`src/ui/useCardMoves.ts`](../../src/ui/useCardMoves.ts) | `useCardMoves`: moves the cards of a grid to their new places; with `glide` in a time and curve of the list's own; with `fromNone` the first card of an empty list comes too |
+| [`src/ui/useCardMoves.ts`](../../src/ui/useCardMoves.ts) | `useCardMoves`: moves the cards of a grid to their new places; with `glide` in a time and curve of the list's own; with `fromNone` the first card of an empty list comes too; with `oneByOne` they come, and go, one after the other |
 | [`src/ui/useComes.ts`](../../src/ui/useComes.ts) | `useComes`: for something that is only there at times, such as a button: it comes when it is drawn, and a copy of it goes when it no longer is |
 | [`src/ui/useCameBack.ts`](../../src/ui/useCameBack.ts) | `useCameBack`: whether a locked list can be read since just now, so that its cards come one after the other |
 | [`src/ui/useJustShown.ts`](../../src/ui/useJustShown.ts) | `useJustShown`: whether a tab has only just come on show, so that what changed while it was hidden does not move |
@@ -82,7 +82,7 @@ tone means a line in `Tone` and a rule in `ui.css`.
 | `Swap` | None | Shows one thing at a time: when its `id` changes, the new one slides in and the old one out, by their `place`. `step` and `timing` make it only fade, one after the other. With `isQuiet` it does not move for what changed while its tab was hidden | Home, Music, Calendar, Timer, Notes, Clipboard, Shelf, Claude Code, GitHub, System, Sound, Search |
 | `Digits` | None | A number in large of which only the letters that change are renewed: the old one leaves upwards, the new one comes from below; with `fromEnd` one after the other from the right | Home, Calendar, Timer, Notes, Search |
 | `ChipText` | None | The words of a chip: others fade in as these fade out, while the chip glides to its new width | Calendar, Timer, Notes |
-| `Ground` | None | What is behind the chosen one of several buttons beside it (`aria-pressed` or `aria-checked`): it glides to another one | Timer, Notes |
+| `Ground` | None | What is behind the chosen one of several buttons beside it (`aria-pressed` or `aria-checked`): it glides to another one | Timer, Notes, Clipboard |
 | `Countdown` | None | A number that runs to another, soft where it arrives, such as what is still to be deleted | System |
 | `Icon` | The `ikon/` icons on the Foundations and components page | A small icon, drawn in the text's colour, picked by `IconName` | Notch, capsule, `ListRow` |
 | `WeatherIcon` | The `hava/` weather icons | The weather in its own colours, picked by `WeatherIconName` | Notch, Home, Weather |

@@ -32,8 +32,8 @@ export interface Copy {
 export interface Choices {
   /** New copies are kept. */
   keep: boolean;
-  /** How long; `null` for always. */
-  days: number | null;
+  /** How long; `null` for always, which can no longer be chosen. */
+  hours: number | null;
   skipped: App[];
 }
 
@@ -47,7 +47,7 @@ export interface Clipboard {
   locked: boolean;
 }
 
-export const EMPTY: Clipboard = { copies: [], choices: { keep: true, days: 7, skipped: [] }, deleted: 0, locked: false };
+export const EMPTY: Clipboard = { copies: [], choices: { keep: true, hours: 24, skipped: [] }, deleted: 0, locked: false };
 
 export type Action =
   | { do: "pin"; id: number; pinned: boolean }

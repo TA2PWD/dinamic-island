@@ -12,7 +12,7 @@ interface Place {
 }
 
 interface Ways {
-  /** The new ones come one after the other, also when there was none before; see `useCameBack`. */
+  /** The new ones come one after the other, also when there was none before; see `useCameBack`. Those that go do so too, and then the others move. */
   oneByOne?: boolean;
   /** The first card of a list that was seen empty comes too. */
   fromNone?: boolean;
@@ -72,17 +72,19 @@ export function useCardMoves<Cards extends HTMLElement, Gone extends HTMLElement
     if ((first && !oneByOne) || isStill() || isQuiet?.()) return;
 
     const canBeSeen = (top: number, card: HTMLElement) => top < grid.clientHeight && top + (card.offsetHeight || CARDS.step) > 0;
+    let went = 0;
     for (const [key, place] of before) {
       const [left, top] = seenAt(place);
       if (now.has(key) || !gone.current || !canBeSeen(top, place.card)) continue;
       const copy = place.card.cloneNode(true) as HTMLElement;
       Object.assign(copy.style, { position: "absolute", left: `${left}px`, top: `${top}px` });
       gone.current.append(copy);
-      const leaving = copy.animate({ opacity: [1, 0], scale: ["1", slide ? "1" : small] }, { duration: glide?.outMs ?? CARDS.outMs, easing: "ease-out", fill: "forwards" });
+      const leaving = copy.animate({ opacity: [1, 0], scale: ["1", slide ? "1" : small] }, { duration: glide?.outMs ?? CARDS.outMs, delay: oneByOne ? went++ * CARDS.nextMs : 0, easing: "ease-out", fill: "forwards" });
       leaving.onfinish = leaving.oncancel = () => copy.remove();
     }
     const easing = curve("--motion-spring");
-    const way = glide ? { duration: glide.ms, easing: curve(glide.curve) } : { duration: CARDS.ms, easing };
+    const room = went > 1 ? { delay: CARDS.roomMs, fill: "backwards" as const } : {};
+    const way = glide ? { duration: glide.ms, easing: curve(glide.curve) } : { duration: CARDS.ms, easing, ...room };
     const coming = glide?.waitMs === undefined ? { duration: CARDS.ms, easing } : { duration: glide.ms - glide.waitMs, easing: "ease-out" };
     const far = [...now].map(([key, { top }]) => Math.abs((before.get(key)?.top ?? top) - top));
     const farthest = glide && far.filter((by) => by === Math.max(...far)).length === 1 ? Math.max(...far) : null;

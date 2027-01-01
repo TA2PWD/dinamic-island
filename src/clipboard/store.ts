@@ -17,39 +17,44 @@ export async function dragCopy(id: number) {
 }
 
 const pictures = new Map<number, Promise<string | null>>();
+/** Those that are here already: another view of them does not wait. */
+const here = new Map<number, string | null>();
 const MOST_PICTURES = 60;
 
 function loadPicture(id: number): Promise<string | null> {
   const known = pictures.get(id);
   if (known) return known;
-  const loading = invoke<ArrayBuffer>("clipboard_picture", { id }).then((bytes) =>
-    bytes.byteLength ? URL.createObjectURL(new Blob([bytes])) : null,
-  );
+  const loading = invoke<ArrayBuffer>("clipboard_picture", { id }).then((bytes) => {
+    const url = bytes.byteLength ? URL.createObjectURL(new Blob([bytes])) : null;
+    if (pictures.has(id)) here.set(id, url);
+    return url;
+  });
   pictures.set(id, loading);
   const [oldest] = pictures.keys();
   if (pictures.size > MOST_PICTURES) {
     void pictures.get(oldest)?.then((url) => url && URL.revokeObjectURL(url));
     pictures.delete(oldest);
+    here.delete(oldest);
   }
   return loading;
 }
 
 /** The picture of a copy, read once `place` comes into view. */
 export function useCopyPicture(id: number, place: RefObject<Element | null>): string | null {
-  const [url, setUrl] = useState<string | null>(null);
+  const [url, setUrl] = useState(() => here.get(id) ?? null);
   useEffect(() => {
     if (!place.current || !isTauri()) return;
-    let here = true;
+    let still = true;
     const seeing = new IntersectionObserver(([entry]) => {
       if (!entry.isIntersecting) return;
       seeing.disconnect();
       loadPicture(id)
-        .then((url) => here && setUrl(url))
+        .then((url) => still && setUrl(url))
         .catch(console.error);
     });
     seeing.observe(place.current);
     return () => {
-      here = false;
+      still = false;
       seeing.disconnect();
     };
   }, [id, place]);

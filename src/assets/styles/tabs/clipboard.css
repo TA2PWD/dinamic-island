@@ -1,6 +1,90 @@
 /* A top row, and under it the cards with the preview over one half of them, or a screen of the tab. */
+@property --clipboard-over {
+  inherits: false;
+  initial-value: transparent;
+  syntax: "<color>";
+}
+
+.clipboard-stage {
+  position: relative;
+  height: 100%;
+}
+
 .clipboard-tab {
   height: 100%;
+}
+
+/* A copy on its way out has come already: nothing in it comes again. */
+.clipboard-tab [inert],
+.clipboard-tab [inert] * {
+  transition: none !important;
+  animation: none !important;
+}
+
+/* A picture on its way from the preview to where its text is read. */
+.flying {
+  position: absolute;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+/* The corner says so once the frame has flashed. */
+@keyframes clipboard-flash {
+  from {
+    opacity: 0;
+  }
+
+  20% {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes clipboard-number {
+  from {
+    opacity: 0;
+    scale: 0;
+  }
+
+  40% {
+    opacity: 1;
+  }
+}
+
+@keyframes clipboard-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes clipboard-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes clipboard-draw {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+
+  to {
+    clip-path: inset(0);
+  }
+}
+
+/* From above the picture to below it. */
+@keyframes clipboard-light {
+  from {
+    translate: 0 -100%;
+  }
+
+  to {
+    translate: 0 0;
+  }
 }
 
 .clipboard {
@@ -20,6 +104,7 @@
   }
 
   header {
+    position: relative;
     display: flex;
     height: var(--size-button-height);
     flex: none;
@@ -55,6 +140,65 @@
     min-width: 0;
     align-items: center;
     gap: var(--size-space-sm);
+  }
+
+  /* Over the row it takes the place of, which gives way to it; a copy of the buttons stands at the end. */
+  .searching,
+  header > .right[inert] {
+    position: absolute;
+    inset: 0;
+    inset-inline-start: auto;
+  }
+
+  .searching {
+    width: 100%;
+  }
+
+  /* The background of what is chosen (`Ground`), which lies over it. */
+  .chips,
+  .setting > div {
+    position: relative;
+  }
+
+  .ground {
+    position: absolute;
+    top: 0;
+    left: 0;
+    border-radius: var(--size-radius-full);
+    background: var(--color-fill-selected);
+    pointer-events: none;
+
+    ~ * {
+      position: relative;
+    }
+
+    ~ .button[aria-pressed="true"] {
+      background-color: transparent;
+    }
+  }
+
+  .button,
+  .icon-button,
+  .switch-row {
+    transition:
+      --clipboard-over var(--motion-hover),
+      background-color var(--motion-clipboard-colour),
+      color var(--motion-clipboard-colour),
+      opacity var(--motion-clipboard-colour);
+  }
+
+  .button:not([data-primary]),
+  .icon-button,
+  .switch-row {
+    background-image: linear-gradient(var(--clipboard-over), var(--clipboard-over));
+
+    &:hover {
+      --clipboard-over: var(--color-state-hover);
+    }
+
+    &:active {
+      --clipboard-over: var(--color-state-pressed);
+    }
   }
 
   .stage {
@@ -142,7 +286,6 @@
     position: absolute;
     inset: 0;
     display: grid;
-    animation: panel-in var(--motion-view-in) backwards;
     align-content: center;
     justify-items: center;
     gap: var(--size-space-xs);
@@ -156,6 +299,8 @@
   .copies {
     position: relative;
     height: 100%;
+    /* The cards beside the preview lie over it while it grows. */
+    isolation: isolate;
   }
 
   /* Over the cards: those on their way out, and the preview. Beside it the cards take the pointer. */
@@ -171,6 +316,15 @@
   /* As wide as in the grid it comes from. */
   .gone .copy {
     width: calc((100% - 3 * var(--size-space-sm)) / 4);
+  }
+
+  /* The one frame on its way from card to card. */
+  .frame {
+    position: absolute;
+    top: 0;
+    left: 0;
+    border: var(--size-clipboard-line) solid var(--color-text-primary);
+    border-radius: var(--size-radius-lg);
   }
 
   .cards {
@@ -198,10 +352,13 @@
     color: var(--color-text-primary);
     content-visibility: auto;
     text-align: start;
-    transition: scale var(--motion-press);
+    transition:
+      scale var(--motion-clipboard-back),
+      opacity var(--motion-clipboard-colour);
 
     &:active {
       scale: 0.97;
+      transition: scale var(--motion-press);
     }
 
     /* Over a picture too. */
@@ -214,7 +371,7 @@
       transition: border-color var(--motion-hover);
     }
 
-    &:is(:hover, :focus-visible)::after,
+    &:is(:hover, :focus-visible, [data-previewed])::after,
     .cards:not(:hover, :focus-within) &[data-first]::after {
       border-color: var(--color-text-primary);
     }
@@ -279,16 +436,15 @@
       align-items: center;
       gap: var(--size-space-xs);
 
+      .pin {
+        display: block;
+      }
+
       .icon {
+        display: block;
         width: var(--size-button-icon);
         height: var(--size-button-icon);
         margin: var(--size-space-xs);
-        transition: scale var(--motion-pin-in);
-
-        /* Pinned just now. */
-        @starting-style {
-          scale: 0;
-        }
       }
 
       b {
@@ -299,6 +455,54 @@
         border-radius: var(--size-radius-sm);
         background: var(--color-background-surface);
         font: var(--text-label-medium);
+        animation: clipboard-number var(--motion-clipboard-number) backwards;
+        animation-delay: calc(var(--motion-clipboard-number-wait) + var(--number) * var(--motion-clipboard-number-next));
+      }
+    }
+
+    .what > [inert] {
+      position: absolute;
+      top: var(--size-clipboard-card-top);
+      right: var(--size-space-md);
+      left: var(--size-space-md);
+    }
+
+    /* It was pasted just now: its frame flashes once, and a tick is drawn in the corner. */
+    .pasted {
+      position: absolute;
+      inset: 0;
+
+      &::before {
+        position: absolute;
+        inset: 0;
+        border: calc(2 * var(--size-clipboard-line)) solid var(--color-text-primary);
+        border-radius: inherit;
+        animation: clipboard-flash var(--motion-clipboard-pasted) both;
+        background: var(--color-state-hover);
+        content: "";
+      }
+
+      border-radius: inherit;
+
+      span {
+        position: absolute;
+        right: var(--size-clipboard-mark-inset);
+        bottom: var(--size-clipboard-mark-inset);
+        display: grid;
+        width: var(--size-clipboard-mark);
+        height: var(--size-clipboard-mark);
+        animation:
+          clipboard-in var(--motion-clipboard-corner-in) backwards,
+          clipboard-out var(--motion-clipboard-corner-out) forwards;
+        background: var(--color-background-surface);
+        border-radius: var(--size-radius-sm);
+        place-items: center;
+      }
+
+      .icon {
+        width: var(--size-button-icon);
+        height: var(--size-button-icon);
+        animation: clipboard-draw var(--motion-clipboard-tick) both;
       }
     }
 
@@ -347,6 +551,13 @@
     &[data-dragged] {
       opacity: 0.4;
     }
+
+    &[data-dragged] {
+      scale: 0.95;
+      transition:
+        scale var(--motion-clipboard-drag),
+        opacity var(--motion-clipboard-drag);
+    }
   }
 
   .picture {
@@ -366,21 +577,15 @@
   }
 
   .preview {
-    display: flex;
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
     width: var(--size-clipboard-preview-width);
-    height: 100%;
-    flex-direction: column;
-    gap: var(--size-space-sm);
-    padding: var(--size-clipboard-inset);
-    border: var(--size-clipboard-border) solid var(--color-border-divider);
-    border-radius: var(--size-radius-lg);
-    background: linear-gradient(var(--color-background-card), var(--color-background-card)) var(--color-background-surface);
-    /* No edge of the cards behind it shows at its corners. */
-    box-shadow: 0 0 0 var(--size-clipboard-border) var(--color-background-surface);
+    padding: calc(var(--size-clipboard-inset) + var(--size-clipboard-border));
     pointer-events: auto;
 
     &[data-side="end"] {
-      justify-self: end;
+      inset-inline: auto 0;
     }
 
     /* The copy of it on its way out. */
@@ -388,9 +593,36 @@
       pointer-events: none;
     }
 
-    > :not(footer, .name) {
+    /* Behind what is in it, and of another size while it grows out of its card. */
+    .box {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      border: var(--size-clipboard-border) solid var(--color-border-divider);
+      border-radius: var(--size-radius-lg);
+      background: linear-gradient(var(--color-background-card), var(--color-background-card)) var(--color-background-surface);
+      /* No edge of the cards behind it shows at its corners. */
+      box-shadow: 0 0 0 var(--size-clipboard-border) var(--color-background-surface);
+    }
+
+    .swap {
+      position: relative;
+      height: 100%;
+    }
+
+    .inside {
+      position: relative;
+      display: flex;
       min-height: 0;
-      flex: 1;
+      flex-direction: column;
+      gap: var(--size-space-sm);
+
+      > :not(footer, .name) {
+        min-height: 0;
+        flex: 1;
+      }
     }
 
     .picture {
@@ -399,6 +631,8 @@
 
       img {
         object-fit: contain;
+        /* It comes out of its card. */
+        animation: none;
       }
     }
 
@@ -423,6 +657,12 @@
     background: var(--color-fill-selected);
     color: var(--color-text-primary);
     font: var(--text-label-medium);
+
+    /* The copy of it on its way out. */
+    &[inert] {
+      position: absolute;
+      inset: 0 0 auto;
+    }
 
     &::placeholder {
       color: var(--color-text-secondary);
@@ -497,12 +737,16 @@
     }
 
     .plain {
+      position: relative;
       margin-inline-start: auto;
       padding: var(--size-space-xs);
       border: 0;
       border-radius: var(--size-radius-sm);
       background: none;
       color: var(--color-text-secondary);
+      transition:
+        background-color var(--motion-hover),
+        color var(--motion-hover);
 
       &:hover {
         background: var(--color-state-hover);
@@ -514,8 +758,30 @@
       }
 
       .icon {
+        display: block;
         width: var(--size-button-icon);
         height: var(--size-button-icon);
+        transition: opacity var(--motion-clipboard-code);
+
+        /* The tick over the two sheets, once the code was copied. */
+        + .icon {
+          position: absolute;
+          top: var(--size-space-xs);
+          opacity: 0;
+        }
+      }
+
+      &[data-copied] {
+        color: var(--color-text-primary);
+
+        .icon {
+          opacity: 0;
+
+          + .icon {
+            animation: clipboard-draw var(--motion-clipboard-tick) both;
+            opacity: 1;
+          }
+        }
       }
     }
   }
@@ -571,15 +837,40 @@
     grid-template-columns: 1fr 1fr;
     gap: var(--size-space-sm);
 
+    .read {
+      position: relative;
+      min-height: 0;
+    }
+
     .picture {
       background: none;
 
       img {
         object-fit: contain;
+        animation: none;
+      }
+    }
+
+    /* A thin line of light goes down the picture, with a glow above it. */
+    .light {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      overflow: hidden;
+      translate: -50% -50%;
+
+      &::after {
+        position: absolute;
+        inset: 0;
+        border-bottom: var(--size-clipboard-line) solid var(--color-status-info);
+        animation: clipboard-light var(--motion-clipboard-light) infinite backwards;
+        background: linear-gradient(transparent 60%, var(--color-status-info-soft));
+        content: "";
       }
     }
 
     > div {
+      position: relative;
       display: flex;
       min-width: 0;
       flex-direction: column;
@@ -589,14 +880,24 @@
       background: var(--color-background-card);
     }
 
-    textarea {
-      opacity: 0;
-      transition: opacity var(--motion-tab-in);
+    .says {
+      flex: none;
+    }
 
-      &:not(:read-only) {
-        opacity: 1;
+    /* The lines on their way in, where the field has them. */
+    .lines {
+      position: absolute;
+      overflow: hidden;
+      font: var(--text-body-medium);
+      overflow-wrap: break-word;
+      white-space: pre-wrap;
+
+      span {
+        display: block;
       }
+    }
 
+    textarea {
       flex: 1;
       padding: 0;
       border: 0;
@@ -648,6 +949,22 @@
 
     .button:not([aria-pressed="true"]) {
       background-color: var(--color-background-card);
+    }
+
+    /* As wide as there is room, so that the chips stay where they are while another one goes. */
+    > div:has(> .gone) {
+      flex: 1;
+
+      > :first-child {
+        display: flex;
+        min-width: 0;
+        flex: 1;
+        gap: inherit;
+
+        > :first-child {
+          margin-inline-start: auto;
+        }
+      }
     }
   }
 

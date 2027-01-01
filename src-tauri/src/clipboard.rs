@@ -19,7 +19,7 @@ use crate::files::{self, List};
 use crate::formats::{self, Format, Shapes};
 use crate::{trace, win32};
 
-const DAY: u64 = 24 * 60 * 60 * 1000;
+const HOUR: u64 = 60 * 60 * 1000;
 /// The pinned ones are not counted.
 const MOST: usize = 500;
 /// In bytes, for a picture as well as for a text with its formatting.
@@ -114,19 +114,54 @@ struct Copy {
 
 /// The tab's settings.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(default)]
+#[serde(from = "Written")]
 pub struct Choices {
     /// New copies are kept.
     keep: bool,
-    /// How long; `None` for always.
-    days: Option<u32>,
+    /// How long; `None` for always, which could be chosen before 2027-01-01.
+    hours: Option<u32>,
     /// Their copies are not kept.
     skipped: Vec<App>,
 }
 
+/// The settings as they may be written.
+#[derive(Deserialize)]
+#[serde(default)]
+struct Written {
+    keep: bool,
+    #[serde(flatten)]
+    time: Option<Time>,
+    skipped: Vec<App>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+enum Time {
+    Hours(Option<u32>),
+    /// Before 2027-01-01. What was chosen then holds until the user chooses again: a shorter time would delete copies.
+    Days(Option<u32>),
+}
+
+impl Default for Written {
+    fn default() -> Self {
+        Self { keep: true, time: None, skipped: Vec::new() }
+    }
+}
+
+impl From<Written> for Choices {
+    fn from(Written { keep, time, skipped }: Written) -> Self {
+        let hours = match time {
+            Some(Time::Hours(hours)) => hours,
+            Some(Time::Days(days)) => days.map(|days| days * 24),
+            None => Self::default().hours,
+        };
+        Self { keep, hours, skipped }
+    }
+}
+
 impl Default for Choices {
     fn default() -> Self {
-        Self { keep: true, days: Some(7), skipped: Vec::new() }
+        Self { keep: true, hours: Some(24), skipped: Vec::new() }
     }
 }
 
@@ -367,7 +402,7 @@ impl All {
 
     /// Lets go of what is too old, and of the oldest when there are too many.
     fn expire(&mut self, now: u64) {
-        let oldest = self.kept.choices.days.map_or(0, |days| now.saturating_sub(u64::from(days) * DAY));
+        let oldest = self.kept.choices.hours.map_or(0, |hours| now.saturating_sub(u64::from(hours) * HOUR));
         let mut free = 0;
         self.kept.copies.retain(|copy| {
             free += usize::from(!copy.pinned);
@@ -411,8 +446,8 @@ impl All {
         if new.choices.keep != first.keep {
             choices.keep = new.choices.keep;
         }
-        if new.choices.days != first.days {
-            choices.days = new.choices.days;
+        if new.choices.hours != first.hours {
+            choices.hours = new.choices.hours;
         }
         for app in new.choices.skipped {
             if !choices.skipped.iter().any(|known| known.exe == app.exe) {
@@ -841,11 +876,26 @@ mod tests {
     fn old_copies_go_but_not_the_pinned_ones() {
         let mut all = all(&["old", "pinned", "new"]);
         all.kept.copies[1].pinned = true;
-        all.kept.copies[0].at = 7 * DAY;
-        all.expire(7 * DAY + 5);
+        all.kept.copies[0].at = 24 * HOUR;
+        all.expire(24 * HOUR + 5);
         assert_eq!(texts(&all), ["new", "pinned"]);
-        all.act(&Action::Choose { choices: Choices { days: None, ..Choices::default() } }, 1000 * DAY);
+        all.act(&Action::Choose { choices: Choices { hours: None, ..Choices::default() } }, 1000 * HOUR);
         assert_eq!(texts(&all), ["new", "pinned"]);
+        all.act(&Action::Choose { choices: Choices { hours: Some(3), ..Choices::default() } }, 27 * HOUR);
+        assert_eq!(texts(&all), ["new", "pinned"]);
+        all.expire(27 * HOUR + 1);
+        assert_eq!(texts(&all), ["pinned"]);
+    }
+
+    #[test]
+    fn a_time_chosen_in_days_still_holds() {
+        let hours = |written: &str| serde_json::from_str::<Choices>(written).unwrap().hours;
+        assert_eq!(hours(r#"{"keep":true,"days":7,"skipped":[]}"#), Some(7 * 24));
+        assert_eq!(hours(r#"{"days":null}"#), None);
+        assert_eq!(hours(r#"{"hours":null}"#), None);
+        assert_eq!(hours("{}"), Some(24));
+        let choices = Choices { hours: Some(6), skipped: vec![app("bank.exe")], keep: false };
+        assert_eq!(serde_json::from_str::<Choices>(&serde_json::to_string(&choices).unwrap()).unwrap(), choices);
     }
 
     #[test]
@@ -970,7 +1020,7 @@ mod tests {
     fn what_was_copied_while_the_list_was_locked_joins_it() {
         let mut before = all(&["one", "two", "three"]).kept;
         (before.copies[1].pinned, before.copies[1].name) = (true, "IBAN".into());
-        before.choices = Choices { days: Some(30), skipped: vec![app("bank.exe")], ..Choices::default() };
+        before.choices = Choices { hours: Some(72), skipped: vec![app("bank.exe")], ..Choices::default() };
         let mut now = All { kept: Kept { next_id: 1000, ..Kept::default() }, ..All::default() };
         now.add(&text("secret"), Kind::Text, Some(app("bank.exe")), 10);
         now.add(&text("four"), Kind::Text, None, 11);
@@ -980,7 +1030,7 @@ mod tests {
         assert_eq!(texts(&now), ["two", "four", "three", "one"]);
         let two = &now.kept.copies[0];
         assert_eq!((two.id, two.pinned, &*two.name, now.kept.next_id), (1003, true, "IBAN", 1003));
-        assert_eq!(now.kept.choices, Choices { days: Some(30), skipped: vec![app("bank.exe"), app("chat.exe")], ..Choices::default() });
+        assert_eq!(now.kept.choices, Choices { hours: Some(72), skipped: vec![app("bank.exe"), app("chat.exe")], ..Choices::default() });
 
         // The user had turned it off.
         let mut now = all(&["one"]);

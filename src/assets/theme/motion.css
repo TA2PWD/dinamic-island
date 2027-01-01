@@ -150,6 +150,21 @@
   --motion-notes-ring-out: 140ms ease-out;
   --motion-notes-radio: 120ms ease-out;
 
+  /* The Clipboard tab: its colours, the number of each card when the shortcut opens it, a card let go, one that was pasted, a copied code, and the light over a picture that is read. What the code moves has its times in island.ts. */
+  --motion-clipboard-curve: cubic-bezier(0.2, 0, 0, 1);
+  --motion-clipboard-colour: 220ms ease-out;
+  --motion-clipboard-number: 320ms var(--motion-spring);
+  --motion-clipboard-number-wait: 300ms;
+  --motion-clipboard-number-next: 35ms;
+  --motion-clipboard-back: 380ms var(--motion-spring);
+  --motion-clipboard-drag: 140ms ease-out;
+  --motion-clipboard-pasted: 420ms ease-out;
+  --motion-clipboard-tick: 240ms var(--motion-clipboard-curve) 80ms;
+  --motion-clipboard-corner-in: 100ms ease-out 40ms;
+  --motion-clipboard-corner-out: 140ms ease-out 560ms;
+  --motion-clipboard-code: 100ms ease-out;
+  --motion-clipboard-light: 600ms linear 420ms;
+
   /* The ring while Google's page is open. */
   --motion-spin: 1s linear infinite;
 }
