@@ -13,19 +13,20 @@ This document is the plan of the tab, agreed with the user.
 
 ## Status
 
-Built. The parts:
+Built; its motion has only been seen in a browser so far. The parts:
 
 | File | Role |
 |---|---|
 | [`src-tauri/src/weather.rs`](../../src-tauri/src/weather.rs) | Keeps the places, their forecasts and the tab's choices; reads the services; tells of rain, wind and frost. The rules are plain functions with tests |
 | [`src-tauri/src/win32.rs`](../../src-tauri/src/win32.rs) | `location`, `fetch`, `follow_resume`, `open_location_settings` |
 | [`src/weather/`](../../src/weather/) | The weather on the web side, outside the tab because the notch and the capsule show it too: `state.ts` the types and what the summary sentences say, `text.ts` the words, `store.ts` `useWeather`, `act` and `searchPlaces` |
-| [`src/tabs/weather/`](../../src/tabs/weather/) | The tab: `WeatherPanel` picks the screen; `Forecasts`, `Places`, `Search` and `WeatherSettings` are the screens |
+| [`src/tabs/weather/`](../../src/tabs/weather/) | The tab: `WeatherPanel` picks the screen; `Forecasts`, `Places`, `Search` and `WeatherSettings` are the screens, and `parts` what they share. Their motion: `moves.ts` the cards, the search field and the unit, `live.ts` the icons that play, `shown.ts` when nothing moves |
 | [`styles/tabs/weather.css`](../../src/assets/styles/tabs/weather.css), [`icons/weather/`](../../src/assets/icons/weather/) | The tab's styles, and the weather icons in their own colours |
 
 ## Figma
 
 - **Page:** Weather, `112:1498`.
+- **Motion:** the "Geçişler" section, `674:1711`.
 - **Tab icon:** a sun behind a cloud; it fills when selected. See the Tab icons page (`135:1670`),
   number 18.
 - **Colours:** the chance of rain is written in blue under each hour and day.
@@ -87,6 +88,28 @@ Opened by the places button.
 | Loading | At the first start and after a place is chosen, until the first forecast comes: "Getting the weather". While the location is used, it says under it that the approximate location is sent to the weather and place-name services |
 | Failed | The first forecast could not be read and there is no old one: "The weather could not be read", that it is tried again by itself, and Try again. Without any place, Search place too |
 | Settings | See [Settings](#settings) |
+
+### Motion
+
+Chosen by the user on 2027-01-01 and drawn first: sixteen scenes with their timings, in the "Geçişler" section. In the code they are `WEATHER` in `island.ts` and
+`--motion-weather-*` in `motion.css`; the slides are `SWAP`. What changes while the tab is hidden does not move when it is shown.
+
+- **Today and 7 days:** the ground of the button glides. The hours card widens to the left into the card of the week and the now card fades; the columns come from left to right, and the
+  same the other way round. With two places the cards stay and only what they hold changes (`useHomeMoves`).
+- **A new forecast:** only the digits that change roll ([`Digits`](../systems/ui.md#components)), a large icon beside them glides along when the number gets wider, and an icon that
+  changes shrinks while the new one grows.
+- **On the hour** the column that is over fades and the others glide to the left; the ground of "Now" stays ([`useCardMoves`](../../src/ui/useCardMoves.ts)).
+- **While the weather is read** the sun sways behind the cloud. Then the large card splits into the cards of the forecast, and what they hold comes in turn. When it fails the icon shakes
+  its head once.
+- **A second place:** the search fades, the first card narrows and the new one grows from the edge. A faint light passes through it until its forecast is there.
+- **Places:** after Make primary the rows pass over each other, the tag and the blue go to the new primary place and the switch slides. A removed row fades and the note glides up.
+- **The search:** Add place and Search place stretch to the left into the field, and the field becomes the button again (`useSearchStretch`). The results rise one after the other; with
+  every letter those that stay glide and the others fade.
+- **The large icon** plays once when the tab opens and when the pointer comes over its card (`play` in `live.ts`): the rays turn, the cloud sways, the drops fall, the lightning flashes.
+- **No internet:** the warning comes from the right as Add place fades, and they change back.
+- **Another unit** is taken 300 ms after the forecasts are back, so that the temperatures are seen to roll (`useUnit`).
+- **Places and Settings** come from the right, and the forecasts come back from the left ([`Swap`](../systems/ui.md#components)).
+- **Under the pointer** the buttons of a row grow in while its temperature fades.
 
 ## Parts
 
@@ -206,6 +229,7 @@ The weather card on Home belongs to the Home tab; see [home.md](home.md).
 - `weather.test.ts`: the summary sentences, the place's own hours, temperatures, icons, names and the capsules' texts.
 - In a plain browser, set the weather from the console:
   `dispatchEvent(new CustomEvent("weather", { detail: { problem: "offline" } }))`
+  The motion was looked at there frame by frame, slowed down, with a made-up Rust side that answers to the commands.
 
 ## Known gaps
 

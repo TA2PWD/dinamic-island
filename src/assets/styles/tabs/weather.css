@@ -1,5 +1,33 @@
+/* The screens of the tab slide over each other in it; the ground of a card that moves lies under them. */
+.weather-stage {
+  position: relative;
+  height: 100%;
+  isolation: isolate;
+}
+
+.weather-tab {
+  height: 100%;
+}
+
+/* A copy on its way out has come already: nothing in it comes again. */
+.weather-tab [inert],
+.weather-tab [inert] *,
+.weather.leaving * {
+  transition: none !important;
+  animation: none !important;
+}
+
+/* What holds a card together while it takes another place. */
+.moving-ground {
+  position: absolute;
+  z-index: -1;
+  border-radius: var(--size-radius-lg);
+  background: var(--color-background-card);
+}
+
 /* A top row of buttons, and under it the cards, the rows or a message. */
 .weather {
+  position: relative;
   --size-icon-button-size: var(--size-button-height);
 
   display: flex;
@@ -15,7 +43,71 @@
     font: var(--text-caption-medium);
   }
 
+  /* Another ground is there by then, or the card stays. */
+  &.leaving {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+
+    .card:not(.now),
+    &[data-what="whole"] .card,
+    .message {
+      background: none;
+    }
+
+    &[data-what="places"] .card {
+      background: none;
+
+      h3 {
+        visibility: hidden;
+      }
+    }
+  }
+
+  /* The search button on its way to the field, and back. */
+  &.moving-field {
+    position: absolute;
+    display: block;
+    border-radius: var(--size-radius-full);
+    background: var(--color-fill-selected);
+    pointer-events: none;
+
+    .icon {
+      position: absolute;
+      inset-block: 0;
+      left: var(--size-space-md);
+      margin-block: auto;
+
+      &[data-of="button"] {
+        width: var(--size-button-icon);
+        height: var(--size-button-icon);
+        color: var(--color-text-primary);
+      }
+
+      &[data-of="field"] {
+        color: var(--color-text-secondary);
+      }
+    }
+  }
+
+  .digits {
+    display: block;
+    font: inherit;
+  }
+
+  .sky {
+    display: block;
+    transform-origin: center;
+  }
+
+  /* `play` in live.ts turns them around their middle. */
+  .weather-icon > * {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
   header {
+    position: relative;
     display: flex;
     height: var(--size-button-height);
     flex: none;
@@ -29,6 +121,23 @@
     h2 {
       padding-inline-start: var(--size-space-xs);
       font: var(--text-heading-medium);
+    }
+  }
+
+  .ground {
+    position: absolute;
+    top: 0;
+    left: 0;
+    border-radius: var(--size-radius-full);
+    background: var(--color-fill-selected);
+    pointer-events: none;
+
+    ~ .button {
+      position: relative;
+
+      &[aria-pressed="true"] {
+        background-color: transparent;
+      }
     }
   }
 
@@ -64,6 +173,7 @@
   }
 
   .card {
+    position: relative;
     display: flex;
     min-width: 0;
     flex-direction: column;
@@ -112,7 +222,7 @@
       font: var(--text-label-medium);
     }
 
-    span {
+    > span {
       flex: none;
       color: var(--color-text-secondary);
       font: var(--text-caption-medium);
@@ -120,11 +230,17 @@
   }
 
   .temperature {
+    position: relative;
     display: flex;
     align-items: center;
     gap: var(--size-space-sm);
 
-    b {
+    /* Holds the icon that goes as well, also while it glides. */
+    > :has(> .sky) {
+      position: relative;
+    }
+
+    .digits {
       font: var(--text-display-medium);
       letter-spacing: var(--text-display-medium-spacing);
     }
@@ -148,12 +264,16 @@
       font: var(--text-caption-medium);
     }
 
+    dd {
+      text-align: end;
+    }
+
     dt {
       color: var(--color-text-secondary);
     }
   }
 
-  .hours,
+  .hours > ul,
   .days {
     display: flex;
     padding: 0;
@@ -162,11 +282,31 @@
 
   /* As many as fit, the rest with the wheel. */
   .hours {
-    gap: var(--size-weather-column-gap);
+    position: relative;
     margin-inline: var(--size-space-sm);
     overflow-x: auto;
     border-radius: var(--size-radius-md);
     scrollbar-width: none;
+
+    > ul {
+      width: max-content;
+      gap: var(--size-weather-column-gap);
+    }
+
+    > .gone {
+      position: absolute;
+      inset: 0;
+    }
+
+    /* The ground of the hour we are in stays while the hours glide. */
+    &:not([data-few])::before {
+      position: absolute;
+      width: var(--size-weather-hour-width);
+      border-radius: var(--size-radius-md);
+      background: var(--color-fill-selected);
+      content: "";
+      inset-block: 0;
+    }
   }
 
   .days {
@@ -175,6 +315,7 @@
   }
 
   .column {
+    position: relative;
     display: grid;
     width: var(--size-weather-hour-width);
     flex: none;
@@ -189,7 +330,7 @@
       font: var(--text-caption-medium);
     }
 
-    strong {
+    > .digits {
       font: var(--text-label-medium);
     }
 
@@ -203,9 +344,11 @@
       height: var(--size-weather-icon);
     }
 
-    &[data-now] {
+    .days &[data-now] {
       background: var(--color-fill-selected);
+    }
 
+    &[data-now] {
       > span:first-child {
         color: var(--color-text-primary);
       }
@@ -233,9 +376,12 @@
     }
 
     .hours {
-      gap: var(--size-space-lg);
       margin-inline: 0 var(--size-space-2xs);
       overflow: visible;
+
+      > ul {
+        gap: var(--size-space-lg);
+      }
     }
 
     .hours .column {
@@ -246,6 +392,20 @@
     .waiting {
       margin-block: auto;
       text-align: center;
+    }
+
+    /* A faint light passes while its forecast is on its way. */
+    &[data-waits] {
+      overflow: hidden;
+
+      &::after {
+        position: absolute;
+        background: linear-gradient(to right, transparent 30%, var(--color-background-card), transparent 70%);
+        content: "";
+        inset: 0;
+        translate: -100%;
+        animation: weather-light var(--motion-weather-light);
+      }
     }
   }
 
@@ -258,6 +418,24 @@
     p {
       max-width: var(--size-weather-sentence-width);
       height: calc(2 * 1lh);
+    }
+  }
+
+  .list {
+    position: relative;
+    display: flex;
+    min-height: 0;
+    flex-direction: column;
+
+    /* The list may already be lower than where they lay. */
+    > .gone {
+      position: absolute;
+      overflow: visible;
+      inset: 0;
+
+      > .row {
+        width: 100%;
+      }
     }
   }
 
@@ -275,33 +453,65 @@
   .row {
     border-radius: var(--size-radius-md);
 
+    transition: background var(--motion-hover);
+
+    .tile {
+      transition:
+        background var(--motion-weather-tile),
+        color var(--motion-weather-tile);
+    }
+
+    .tag {
+      transform-origin: left center;
+    }
+
     .meta {
-      margin-inline-start: auto;
+      position: absolute;
+      right: var(--size-space-md);
       color: var(--color-text-secondary);
       font: var(--text-caption-medium);
+      transition: opacity var(--motion-hover);
     }
 
     /* Over the temperature while the pointer or the focus is on the row. */
     .actions {
-      display: none;
+      display: flex;
       gap: var(--size-space-sm);
       margin-inline: auto calc(-1 * var(--size-space-xs));
+
+      .button {
+        opacity: 0;
+        scale: 0.6;
+        transition:
+          opacity var(--motion-hover),
+          scale 0s var(--motion-hover);
+      }
     }
 
-    &:has(.actions):is(:hover, :focus-within) {
+    /* One that was removed had the pointer on it. */
+    &:has(.actions):is(:hover, :focus-within, [data-removed] > *) {
       background: var(--color-fill-hover);
 
-      .actions {
-        display: flex;
+      .button {
+        opacity: 1;
+        scale: 1;
+        transition:
+          opacity var(--motion-hover),
+          scale var(--motion-weather-action);
+
+        + .button {
+          transition-delay: var(--motion-weather-action-next);
+        }
       }
 
       .meta {
-        display: none;
+        opacity: 0;
       }
     }
   }
 
   .note {
+    position: relative;
     padding-inline: var(--size-space-sm);
 
     &[data-tone] {
@@ -336,6 +546,7 @@
   }
 
   .message {
+    position: relative;
     display: grid;
     height: 100%;
     align-content: start;
@@ -358,6 +569,17 @@
       svg {
         width: var(--size-weather-medallion-icon);
         height: var(--size-weather-medallion-icon);
+        overflow: visible;
+      }
+
+      > span {
+        display: grid;
+      }
+
+      /* The sun looks out behind the cloud now on one side, now on the other. */
+      &[data-waits] svg > :first-child {
+        transform-origin: 10px 10px;
+        animation: weather-sway var(--motion-weather-sway);
       }
     }
 
@@ -370,5 +592,21 @@
       gap: var(--size-space-lg);
       margin-top: var(--size-space-lg);
     }
+  }
+}
+
+@keyframes weather-sway {
+  from {
+    rotate: 13deg;
+  }
+
+  to {
+    rotate: -13deg;
+  }
+}
+
+@keyframes weather-light {
+  to {
+    translate: 100%;
   }
 }

@@ -1,11 +1,15 @@
-import { useEffect, useState } from "react";
+import { use, useEffect, useState } from "react";
+import { WEATHER } from "../../assets/theme/island.ts";
 import { t, useLanguage } from "../../i18n/index.ts";
 import { Button, IconButton } from "../../ui/Button.tsx";
 import { Icon } from "../../ui/Icon.tsx";
 import { ListRow } from "../../ui/ListRow.tsx";
+import { useCardMoves } from "../../ui/useCardMoves.ts";
+import { useComes } from "../../ui/useComes.ts";
 import type { Found } from "../../weather/state.ts";
 import { act, searchPlaces, useWeather } from "../../weather/store.ts";
 import { degrees, regionOf } from "../../weather/text.ts";
+import { Shown } from "./shown.ts";
 
 const SHORTEST = 2;
 /** The service is asked once the user has stopped typing for this long. */
@@ -17,7 +21,10 @@ interface Answer {
   found: Found[] | null;
 }
 
-export function Search({ onClose }: { onClose: () => void }) {
+const keyOf = ({ latitude, longitude }: Found) => `${latitude} ${longitude}`;
+
+/** `onClose` is told whether a place was added. */
+export function Search({ onClose }: { onClose: (added: boolean) => void }) {
   useLanguage();
   const { places, choices } = useWeather();
   const [text, setText] = useState("");
@@ -44,7 +51,7 @@ export function Search({ onClose }: { onClose: () => void }) {
 
   const add = (place: Found, primary: boolean) => {
     act({ do: "add", place, primary });
-    onClose();
+    onClose(true);
   };
 
   // While the next answer is on its way, the last one stays.
@@ -56,6 +63,10 @@ export function Search({ onClose }: { onClose: () => void }) {
     else if (!found.length) note = t("weather.nothingFound");
     else note = places.length > 1 ? t("weather.replaceNote") : "";
   }
+
+  const { isQuiet } = use(Shown);
+  const [rows, gone] = useCardMoves<HTMLUListElement, HTMLUListElement>("found", { oneByOne: true, fromNone: true, small: "1", slide: WEATHER.foundFrom, glide: WEATHER.found, isQuiet });
+  const hint = useComes<HTMLParagraphElement>(WEATHER.words, isQuiet);
 
   return (
     <>
@@ -75,32 +86,40 @@ export function Search({ onClose }: { onClose: () => void }) {
             }}
           />
         </label>
-        <IconButton icon="close" label={t("weather.close")} onClick={onClose} />
+        <IconButton icon="close" label={t("weather.close")} onClick={() => onClose(false)} />
       </header>
-      <ul className="places" data-found>
-        {found.map((place) => (
-          <ListRow
-            key={`${place.latitude} ${place.longitude}`}
-            icon="location"
-            tone="neutral"
-            title={place.name}
-            detail={regionOf(place)}
-          >
-            {place.temperature !== null && <span className="meta">{degrees(place.temperature, choices.fahrenheit)}</span>}
-            <span className="actions">
-              {places.length > 0 && (
-                <Button icon="star" onClick={() => add(place, true)}>
-                  {t("weather.makePrimary")}
+      <div className="list">
+        <ul className="places" data-found ref={rows}>
+          {found.map((place) => (
+            <ListRow
+              key={keyOf(place)}
+              id={keyOf(place)}
+              icon="location"
+              tone="neutral"
+              title={place.name}
+              detail={regionOf(place)}
+            >
+              {place.temperature !== null && <span className="meta">{degrees(place.temperature, choices.fahrenheit)}</span>}
+              <span className="actions">
+                {places.length > 0 && (
+                  <Button icon="star" onClick={() => add(place, true)}>
+                    {t("weather.makePrimary")}
+                  </Button>
+                )}
+                <Button primary icon="plus" onClick={() => add(place, places.length === 0)}>
+                  {t("weather.addThis")}
                 </Button>
-              )}
-              <Button primary icon="plus" onClick={() => add(place, places.length === 0)}>
-                {t("weather.addThis")}
-              </Button>
-            </span>
-          </ListRow>
-        ))}
-      </ul>
-      {note && <p className="note">{note}</p>}
+              </span>
+            </ListRow>
+          ))}
+        </ul>
+        <ul className="places gone" ref={gone} inert aria-hidden />
+      </div>
+      {note && (
+        <p className="note" key={note} ref={hint}>
+          {note}
+        </p>
+      )}
     </>
   );
 }

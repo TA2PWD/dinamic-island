@@ -185,6 +185,14 @@
   --motion-shelf-empty-wait: 120ms;
   --motion-shelf-emptied-wait: 360ms;
 
+  /* The Weather tab: the tile of a place that becomes the primary one, the buttons of a row, the sun of the icon that waits, and the light over a place whose forecast is on its way. What the code moves has its times in island.ts. */
+  --motion-weather-curve: cubic-bezier(0.2, 0, 0, 1);
+  --motion-weather-tile: 280ms ease-out;
+  --motion-weather-action: 280ms var(--motion-spring);
+  --motion-weather-action-next: 30ms;
+  --motion-weather-sway: 900ms ease-in-out -450ms infinite alternate;
+  --motion-weather-light: 1000ms ease-in-out 500ms infinite;
+
   /* The ring while Google's page is open. */
   --motion-spin: 1s linear infinite;
 }

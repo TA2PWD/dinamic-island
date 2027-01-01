@@ -18,7 +18,7 @@ interface Ways {
   fromNone?: boolean;
   /** "1" for rows, which only fade. */
   small?: string;
-  /** Where a new one slides in from, such as "-40px", when others are there already; it does not grow then, and one that goes only fades. */
+  /** Where a new one slides in from, such as "-40px", when others are there already, or with `fromNone`; it does not grow then, and one that goes only fades. */
   slide?: string;
   /**
    * For a list with a movement of its own, in which the one that goes the farthest passes over the others; with `waitMs` its new ones
@@ -47,6 +47,8 @@ export function useCardMoves<Cards extends HTMLElement, Gone extends HTMLElement
   const places = useRef(new Map<string, Place>());
   const shown = useRef(list);
   const seen = useRef(false);
+  /** How high it was: a list may be as high as its cards, and one that goes lay in the higher one. */
+  const height = useRef(0);
   /** How far the list was scrolled when the places were taken, and how far it was since. */
   const scrolled = useRef({ taken: 0, now: 0 });
 
@@ -69,9 +71,11 @@ export function useCardMoves<Cards extends HTMLElement, Gone extends HTMLElement
     places.current = now;
     const first = !before.size && !(fromNone && seen.current);
     seen.current = true;
+    const high = Math.max(height.current, grid.clientHeight);
+    height.current = grid.clientHeight;
     if ((first && !oneByOne) || isStill() || isQuiet?.()) return;
 
-    const canBeSeen = (top: number, card: HTMLElement) => top < grid.clientHeight && top + (card.offsetHeight || CARDS.step) > 0;
+    const canBeSeen = (top: number, card: HTMLElement) => top < high && top + (card.offsetHeight || CARDS.step) > 0;
     let went = 0;
     for (const [key, place] of before) {
       const [left, top] = seenAt(place);
@@ -90,6 +94,8 @@ export function useCardMoves<Cards extends HTMLElement, Gone extends HTMLElement
     const coming = glide?.waitMs === undefined ? { duration: CARDS.ms, easing } : { duration: glide.ms - glide.waitMs, easing: "ease-out" };
     const far = [...now].map(([key, { top }]) => Math.abs((before.get(key)?.top ?? top) - top));
     const farthest = glide && far.filter((by) => by === Math.max(...far)).length === 1 ? Math.max(...far) : null;
+    // Lower than it was, it would cut off those still on their way up.
+    if (high > grid.clientHeight && grid.scrollHeight <= grid.clientHeight) grid.animate({ overflow: ["visible", "visible"] }, way.duration);
     let come = 0;
     for (const [key, place] of now) {
       const { card, left, top } = place;
@@ -97,7 +103,7 @@ export function useCardMoves<Cards extends HTMLElement, Gone extends HTMLElement
       if (!old) {
         if (!canBeSeen(top, card)) continue;
         const delay = (glide?.waitMs ?? 0) + (oneByOne ? come++ * CARDS.nextMs : 0);
-        const from = slide && before.size ? { translate: [slide, "0px"] } : { scale: [small, "1"] };
+        const from = slide && (before.size || fromNone) ? { translate: [slide, "0px"] } : { scale: [small, "1"] };
         card.animate({ opacity: [0, 1], ...from }, { ...coming, delay, fill: "backwards" });
         continue;
       }
@@ -121,6 +127,7 @@ export function useCardMoves<Cards extends HTMLElement, Gone extends HTMLElement
     () => () => {
       places.current.clear();
       seen.current = false;
+      height.current = 0;
       scrolled.current = { taken: 0, now: 0 };
     },
     [],

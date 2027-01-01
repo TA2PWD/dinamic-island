@@ -260,6 +260,44 @@ export const SHELF = {
   frame: { ms: 220, curve: "--motion-shelf-curve" },
 } as const;
 
+/**
+ * The Weather tab. `ground`: behind Today or 7 days. `digits`, `icon`, `words`: what a new forecast changes, and `beside`: the large
+ * icon, when the number before it gets wider. `hours`: their columns when an hour is over (`useCardMoves`). `view`: the cards when Today
+ * gives way to 7 days and back: the old contents go in `outMs`, one ground takes the other's place in `ms`, and the new columns come
+ * after `waitMs`, each `nextMs` after the one before, from `step` pixels. `arrive`: the card that waited splits into the cards of the
+ * forecast, its corners in `cornerMs`, and what they hold comes part by part, the columns last. `second`: a place that was added: the
+ * card of the first makes room, and the new one grows from the edge. `tell`: the forecast of a place that waited. `failed`: the buttons
+ * under the message. `warning`, `add`: in the top row. `field`: the search button becoming the field and back; its icon changes in
+ * `iconMs`, on the way back after `backMs`. `places`: the rows changing places, and `small` what a removed one shrinks to. `tag`: of the
+ * primary place. `found`: the rows of the search, which rise from `foundFrom`. `unitMs`: how long after the forecasts are back their
+ * degrees take another unit. `live`: an icon that plays once: the whole, a drop that falls and the lightning, in milliseconds, and how
+ * far its parts go, in the 24 units of the icon; `openMs`: how long after the tab opened.
+ */
+export const WEATHER = {
+  ground: { ms: 220, curve: "--motion-weather-curve" },
+  digits: { ms: 300 },
+  beside: { ms: 300, waitMs: 0, curve: "--motion-weather-curve" },
+  icon: { ms: 320, fadeMs: 120, waitMs: 100, outMs: 140, from: { opacity: 0, scale: "0.5" }, curve: "--motion-spring" },
+  words: { ms: 220, waitMs: 80, outMs: 140, from: { opacity: 0 } },
+  hours: { ms: 380, outMs: 140, waitMs: 120, curve: "--motion-weather-curve" },
+  part: { ms: 300, fadeMs: 220 },
+  view: { ms: 380, outMs: 140, nowWaitMs: 160, waitMs: 100, nextMs: 30, step: 10 },
+  arrive: { ms: 420, outMs: 140, cornerMs: 160, waitMs: 160, rowMs: 25, lineMs: 220, columnsMs: 260, nextMs: 35, step: 10 },
+  second: { ms: 420, waitMs: 60, outMs: 140, partsMs: 160, nextMs: 30, titleMs: 280, saidMs: 340 },
+  tell: { waitMs: 80, nextMs: 35 },
+  failed: { ms: 320, fadeMs: 120, waitMs: 180, outMs: 140, from: { opacity: 0, scale: "0.8" }, curve: "--motion-spring" },
+  warning: { ms: 220, waitMs: 80, outMs: 140, from: { opacity: 0, translate: "16px 0px" } },
+  add: { ms: 220, waitMs: 80, outMs: 140, from: { opacity: 0 } },
+  field: { ms: 300, iconMs: 140, backMs: 160, wordsMs: 160, wordsWaitMs: 170, curve: "--motion-weather-curve" },
+  places: { ms: 400, outMs: 140, small: "0.96", curve: "--motion-weather-curve" },
+  note: { ms: 380, waitMs: 40, curve: "--motion-spring" },
+  tag: { ms: 300, fadeMs: 120, waitMs: 160, outMs: 140, from: { opacity: 0, scale: "0.6" }, curve: "--motion-spring" },
+  found: { ms: 380, outMs: 140, waitMs: 100, curve: "--motion-spring" },
+  foundFrom: "0px 8px",
+  unitMs: 300,
+  live: { ms: 1000, fallMs: 540, flashMs: 560, openMs: 300, nextMs: 90, cloud: 1.4, sun: 0.85, fall: 2.4, fog: 1.6, turn: 90, rock: -12 },
+} as const;
+
 /** A number running to another (`Countdown`). */
 export const COUNTDOWN = { ms: 900 } as const;
 
