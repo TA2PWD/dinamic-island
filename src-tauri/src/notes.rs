@@ -567,8 +567,10 @@ impl All {
     }
 
     pub fn move_in(&mut self, account: String) {
+        // Its timed notes show in the Calendar tab, unless the user turned that off at the home before.
+        let in_calendar = self.kept.home.as_ref().is_none_or(|home| home.in_calendar);
         self.leave_home();
-        self.kept.home = Some(Home { account, ..Home::default() });
+        self.kept.home = Some(Home { account, in_calendar, ..Home::default() });
         self.kept.notes.iter_mut().for_each(|note| note.unsent = true);
     }
 
@@ -1179,6 +1181,16 @@ mod tests {
         all.act(&Action::DeleteTag { id: other }, now(), 2);
         assert_eq!(all.find(note).unwrap().tag, None);
         assert_eq!(all.kept.tags.len(), 1);
+    }
+
+    #[test]
+    fn notes_show_in_the_calendar_tab_until_the_user_says_not_to() {
+        let mut all = All::default();
+        all.move_in("1".into());
+        assert!(all.kept.home.as_ref().unwrap().in_calendar);
+        all.act(&Action::InCalendar { on: false }, now(), 1);
+        all.move_in("2".into());
+        assert!(!all.kept.home.as_ref().unwrap().in_calendar);
     }
 
     #[test]

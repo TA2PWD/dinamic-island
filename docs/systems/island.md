@@ -88,7 +88,7 @@ The keyboard overrides the pointer:
 
 ### Drawing
 
-`Island.tsx` draws the island as one element, `.island`, and `SideIsland.tsx` the side island behind it (`.side`), both in `.islands`. Its size comes from `sizeOf` as the CSS variables `--w`,
+`Island.tsx` draws the island as one element, `.island`, and `SideIsland.tsx` the side island behind it (`.side-island`), both in `.islands`. Its size comes from `sizeOf` as the CSS variables `--w`,
 `--h` and `--r`, and whose shape is `data-shape`. Inside it are three layers, always present:
 
 | Layer | Content | Shows when |

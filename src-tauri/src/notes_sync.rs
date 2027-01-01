@@ -14,7 +14,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use tauri::{AppHandle, Manager};
 
-use crate::calendar::{date_of, parse_date, parse_moment};
+use crate::calendar::{self, date_of, parse_date, parse_moment};
 use crate::google::{self, Fail, Message, Service};
 use crate::notes::{self, All, Home, Keeper, Kept, Note, Problem, Repeat, weekday};
 use crate::{old_name, trace, web, win32};
@@ -790,6 +790,10 @@ fn round(app: &AppHandle, keeper: &Keeper, name: &dyn Fn() -> String) -> Result<
         let round = on(&home.account);
         round.pull().and_then(|()| round.push()).map_err(problem_of)?;
         round.set_home(|home| home.synced = Some(notes::clock()));
+        // The calendar is new to the Calendar tab, and Google does not say that it is shown.
+        if let (None, true, Some(calendar)) = (home.synced, home.in_calendar, round.home().and_then(|home| home.calendar)) {
+            app.state::<calendar::Keeper>().bring_in(app, calendar);
+        }
     }
     // Only now is everything in the new place.
     finish_former()

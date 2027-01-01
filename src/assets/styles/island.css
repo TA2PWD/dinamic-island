@@ -18,7 +18,7 @@
 }
 
 .island,
-.side {
+.side-island {
   position: relative;
   top: 0;
   width: var(--w);
@@ -70,7 +70,7 @@
 }
 
 /* The side island: the microphone is in use. It takes the shape of the island beside it, and lies behind it. */
-.side {
+.side-island {
   position: absolute;
   z-index: -1;
   left: calc(50% + var(--x));

@@ -29,7 +29,7 @@ export function SideIsland({ shape, widths, side, onPointer, onPress }: Props) {
   return (
     <button
       type="button"
-      className="side"
+      className="side-island"
       data-shape={shape}
       data-phase={phase}
       inert={phase === "going"}

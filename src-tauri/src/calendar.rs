@@ -657,6 +657,12 @@ impl Keeper {
         }
     }
 
+    /// Shows a calendar that has just been made, or found, for the notes.
+    pub fn bring_in(&self, app: &AppHandle, calendar: String) {
+        self.change(app, |all| all.own.on.insert(calendar, true));
+        self.sync();
+    }
+
     fn change<T>(&self, app: &AppHandle, change: impl FnOnce(&mut All) -> T) -> T {
         let mut all = self.all.lock().unwrap();
         let (own, read, before) = (all.own.clone(), all.read.clone(), all.shown());
