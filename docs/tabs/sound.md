@@ -22,7 +22,7 @@ Built, with its [motion](#motion). Everything drawn is built, apart from the cap
 | [`src-tauri/src/sound.rs`](../../src-tauri/src/sound.rs) | Names the devices and the apps, decides about meetings and what is told, keeps the choices in `sound.json` |
 | `Audio` in [`src-tauri/src/win32.rs`](../../src-tauri/src/win32.rs) | Reads and changes the devices and the mixer of Windows, and listens to the microphone |
 | [`src/sound/`](../../src/sound/) | The same as the web side reads it, with its rules and texts |
-| [`src/tabs/sound/`](../../src/tabs/sound/) | The screens |
+| [`src/tabs/sound/`](../../src/tabs/sound/) | The screens; `moves.ts` takes one to the next, `turn.ts` and `Volume.tsx` let a number run along with its slider |
 | [`src/assets/styles/tabs/sound.css`](../../src/assets/styles/tabs/sound.css) | Their styles |
 
 ## Figma
@@ -86,7 +86,7 @@ back to how they were, except those the user changed meanwhile. An app that is n
 
 | Screen | What shows |
 |---|---|
-| App detail | Opened by clicking an app's name. The app's volume slider; its Output (Default, Headphones, Speaker); and what it does In a meeting (Lower, Mute, Leave alone). Default and Lower are drawn selected. For an app that uses the microphone the last row is "With the microphone": Meeting or Not a meeting |
+| App detail | Opened by clicking an app's name. The app's volume slider; its Output (Default, Headphones, Speaker); and what it does In a meeting (Lower, Mute, Leave alone). Default and Lower are drawn selected. For a muted app the slider is grey, with "Off" in place of the volume. For an app that uses the microphone the last row is "With the microphone": Meeting or Not a meeting |
 | Microphone test | Before joining a meeting. The level as green bars while speaking, with Stop. "Your voice comes through well." and "Headset microphone. What you say is not recorded; only its level is measured." |
 | Headphones disconnected | The speaker starts muted and music stops. The top row says "Headphones disconnected, switched to the speaker", with Turn sound on. The output card shows the speaker as "Output, built-in" with "Off"; the microphone card shows the built-in microphone, "Not in use" |
 | No audio device | When no output device is connected. "No audio device found. It shows here when headphones or a speaker are connected." Button: Open Windows setting |
@@ -170,8 +170,19 @@ from the start, kept in `settings.json`; it is changed there until the [Settings
 
 ## Motion
 
-Chosen by the user on 2026-12-30 and drawn first: the scenes and their timings are in the "Geçişler" section of the Sound page (`538:1348`), those of the
-side island on the Closed island page (`10:202`).
+Chosen by the user on 2026-12-30 and, for the rest of the tab, on 2027-01-02, and drawn first: the sixteen scenes and their timings are in the "Geçişler"
+section of the Sound page (`538:1348`), those of the side island on the Closed island page (`10:202`).
+
+Between the screens:
+
+- **A device card opens into its list.** Its ground widens over the list in 380 ms and fades, the name flies into the row of the device in use, and the rows
+  come one after the other, 45 ms apart. Back, the ground of the list draws together into the card.
+- **The row of an app grows into its details** in 380 ms: the name flies to the title, the slider glides to its place and becomes longer with its number
+  beside it, and the options come one after the other, 40 ms apart. Back, it all goes the other way, and the ground of the row fades last.
+- **Settings and the microphone test** slide in from the right, 16 px, and back.
+- **No audio device** and **Microphone access off** come by themselves, so they do not slide: what was there fades out before they fade in.
+
+On a screen:
 
 - **In a meeting** the app that talks glides over the others to the top in 420 ms, and the others make room. The sliders and their numbers go down
   together in 600 ms, a little later. After the meeting it goes the other way round. In Figma both happen at once; in the app the row moves as soon as the
@@ -181,10 +192,18 @@ side island on the Closed island page (`10:202`).
 - **The wave of the microphone test** enters at the right and flows to the left without a break, 36 levels or about two seconds of it, and fades at both ends.
   The levels do not come evenly: `flowed` in `state.ts` keeps the pace.
 - **Texts that change**, in the top row, on the microphone card and under the wave, fade out in 90 ms before the new ones fade in.
-- **A volume the user turns** follows the hand at once.
+- **A volume the user turns** follows the hand at once. One that **changes elsewhere**, such as with the volume keys, flows to its new level in 240 ms, and the
+  number counts along.
+- **Another device in use:** in the list the tag "In use" glides to its row in 300 ms, and the two icons change colour. On its card the icon and the name fade
+  out and the new ones in, and the slider flows to the volume of the new device.
+- **Devices and apps that come and go** fade, and the others glide to their places; the note under the devices goes along. In "3 apps playing sound" only the
+  number moves.
+- **A choice in the details of an app:** the ground behind the chosen button glides to the other one in 220 ms.
+- **Under the pointer** the ground of a card or a row fades in, the knob of a slider grows, and Switch to this grows in place of the volume.
+- **What changed while the tab was hidden** does not move when it is shown.
 
 With reduced motion everything is at its end at once, and the wave moves a whole level at a time. The curves are in `motion.css` (`--motion-sound-*`), the times that the code needs in
-`island.ts` (`WORDS`, `TURN`, `SOUND_ROWS_MS`). The icons that are crossed out are `sound-switch` and `microphone-switch`.
+`island.ts` (`WORDS`, `TURN`, `SOUND`). The icons that are crossed out are `sound-switch` and `microphone-switch`.
 
 ## Tried
 
@@ -195,7 +214,8 @@ silence from programs started for the trial:
   once; one that uses the old `PlaySound` moves when it starts the next time.
 - A program that records: its capsule, the other sound going from 90 % to 30 % after 5 s, and back to 90 % when it ended.
 - Turning the microphone off and on, and the level in the microphone test.
-- Every screen, both languages, the wheel and dragging, in a browser with made-up data; on 2026-12-30 the motion too, frame by frame.
+- Every screen, both languages, the wheel and dragging, in a browser with made-up data; on 2026-12-30 the motion too, frame by frame, and on 2027-01-02 the rest of
+  it, also broken off half way, with a volume turned by hand, with the tab hidden and with reduced motion.
 
 The ignored test `the_sound_of_an_app_and_the_devices` in `win32.rs` asks the real devices the same things and puts everything back:
 `cargo test --lib the_sound_of_an_app -- --ignored`.
@@ -206,6 +226,7 @@ the speaker that starts muted.
 
 ### To try
 
+- The motion of 2027-01-02 in the installed app, with the volume keys and real devices.
 - Switching the output for everything to another device, and back.
 - Bluetooth headphones with their battery, and the warning of loud headphones.
 - A computer whose microphone is forbidden to desktop apps.

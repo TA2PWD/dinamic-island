@@ -107,8 +107,26 @@ export const WORDS = { ms: 180, outMs: 90, waitMs: 90, step: 0 } as const;
 /** The volumes going down in a meeting and up after it, with `--motion-sound-curve`. */
 export const TURN = { ms: 600, waitMs: 120 } as const;
 
-/** The rows of the Sound tab taking new places in a meeting (`useCardMoves`), with `--motion-sound-curve`. */
-export const SOUND_ROWS_MS = 420;
+/**
+ * The Sound tab. `rows`: those of the apps taking new places, also in a meeting; a new one comes once they have made room. `part`: how each
+ * part of a screen comes, and `outMs` how the screen before it goes. `grow`: the row of an app becoming its own screen, whose parts come after
+ * `waitMs`; on the way back the rest comes after `backMs`, and the ground of the row goes in `fadeMs`. `list`: the card of a device
+ * widens into the place of the devices, and its ground goes in `goneMs`, or comes in that time on the way back. `flowMs`: a volume that was
+ * changed elsewhere. `handMs`: for so long after the last turn by hand a number follows at once. `tag`: of the device in use. `ground`: behind what is
+ * chosen. `digits`: how many apps play.
+ */
+export const SOUND = {
+  outMs: 140,
+  rows: { ms: 420, curve: "--motion-sound-curve", waitMs: 100 },
+  part: { ms: 300, fadeMs: 220 },
+  grow: { ms: 380, waitMs: 160, nextMs: 40, step: "0px -8px", backMs: 100, fadeMs: 120 },
+  list: { goneMs: 320, goneWaitMs: 60, waitMs: 120, nextMs: 45 },
+  flowMs: 240,
+  handMs: 600,
+  tag: { ms: 300, curve: "--motion-sound-curve" },
+  ground: { ms: 220, curve: "--motion-sound-curve" },
+  digits: { ms: 300 },
+} as const;
 
 /**
  * The Tools tab. A pressed card grows into its tool in `growMs` and the tool shrinks back in `shrinkMs`; the parts of a tool, `most`

@@ -1,5 +1,7 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import { turnedBy } from "../../sound/state.ts";
+import { isStill } from "../../ui/motion.ts";
+import { useQuiet } from "../../ui/quiet.ts";
 import { turnWay } from "./turn.ts";
 
 const KEY_STEP = 5;
@@ -9,12 +11,12 @@ const SETTLE_MS = 400;
 interface Props {
   label: string;
   level: number;
-  /** Another level is run to softly; what the user turns follows the hand at once. */
+  /** It goes down in a meeting, or up after it. */
   turning?: boolean;
   onTurn: (level: number) => void;
 }
 
-/** A volume in percent. It is dragged, and turned with the wheel over it or with the arrow keys. */
+/** A volume in percent. It is dragged, and turned with the wheel over it or with the arrow keys. What the user turns follows the hand at once; what changed elsewhere flows to its new level. */
 export function Slider({ label, level, turning = false, onTurn }: Props) {
   const line = useRef<HTMLSpanElement>(null);
   /** What the user turned it to: under the pointer it does not wait for the answer of Windows. */
@@ -71,22 +73,23 @@ export function Slider({ label, level, turning = false, onTurn }: Props) {
     };
   }, []);
 
-  const from = useRef(level);
+  const shown = own ?? level;
   const isOwn = own !== null;
+  const seen = useRef(shown);
+  const isQuiet = useQuiet();
   useLayoutEffect(() => {
     const element = line.current;
-    if (!element || !turning || isOwn || from.current === level) {
-      from.current = level;
-      return;
-    }
-    const way = turnWay(element, { "--sound-level": [from.current / 100, level / 100] });
+    const from = seen.current;
+    seen.current = shown;
+    // On its way it is read from the style, and is not quite a whole number.
+    if (!element || isOwn || Math.abs(from - shown) < 0.5 || isStill() || isQuiet()) return;
+    const way = turnWay(element, turning, { "--sound-level": [from / 100, shown / 100] });
     return () => {
-      from.current = Number(getComputedStyle(element).getPropertyValue("--sound-level")) * 100;
+      seen.current = Number(getComputedStyle(element).getPropertyValue("--sound-level")) * 100;
       way.cancel();
     };
-  }, [level, turning, isOwn]);
+  }, [shown, turning, isOwn]);
 
-  const shown = own ?? level;
   return (
     <span
       ref={line}

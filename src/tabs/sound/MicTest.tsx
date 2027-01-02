@@ -5,6 +5,7 @@ import { currentOf, flowed, heightOf, verdictOf } from "../../sound/state.ts";
 import { act, followLevel, useSound } from "../../sound/store.ts";
 import { Button } from "../../ui/Button.tsx";
 import { isStill } from "../../ui/motion.ts";
+import { useQuiet } from "../../ui/quiet.ts";
 import { Swap } from "../../ui/Swap.tsx";
 import { Missing } from "./Missing.tsx";
 import { Top } from "./Top.tsx";
@@ -17,6 +18,7 @@ const HEARD = 60;
 export function MicTest({ onBack }: { onBack: () => void }) {
   useLanguage();
   const sound = useSound();
+  const isQuiet = useQuiet();
   const bars = useRef<HTMLDivElement>(null);
   const [verdict, setVerdict] = useState<ReturnType<typeof verdictOf>>("none");
 
@@ -69,42 +71,47 @@ export function MicTest({ onBack }: { onBack: () => void }) {
   }, []);
 
   const { trying, micOff } = sound;
-  if (trying === "forbidden" || trying === "failed") {
-    const isForbidden = trying === "forbidden";
-    return (
-      <Missing icon="microphone-off" title={t(isForbidden ? "sound.missing.forbidden" : "sound.missing.failed")} detail={t(isForbidden ? "sound.missing.forbiddenDetail" : "sound.missing.failedDetail")}>
-        <Button icon="close" onClick={onBack}>
-          {t("sound.missing.cancel")}
-        </Button>
-        <Button primary icon="open" onClick={() => act({ do: isForbidden ? "open-privacy" : "open-sound" })}>
-          {t("sound.missing.open")}
-        </Button>
-      </Missing>
-    );
-  }
+  const isRefused = trying === "forbidden" || trying === "failed";
+  const isForbidden = trying === "forbidden";
+  // It stays one screen for the tab: coming anew, it would listen anew.
   return (
-    <>
-      <Top title={t("sound.test.title")} onBack={onBack}>
-        <Button primary icon="end" onClick={onBack}>
-          {t("sound.test.stop")}
-        </Button>
-      </Top>
-      <div className="card test">
-        <div className="levels" aria-hidden>
-          <div ref={bars}>
-            {/* One more: it comes in at the right while the first goes out at the left. */}
-            {Array.from({ length: BARS + 1 }, (_, at) => (
-              <i key={at} />
-            ))}
-          </div>
-        </div>
-        <div role="status">
-          <Swap id={micOff ? "off" : verdict} place={0} timing={WORDS} step={WORDS.step}>
-            <strong>{t(`sound.test.${micOff ? "off" : verdict}`)}</strong>
-          </Swap>
-        </div>
-        <small>{t("sound.test.detail", { name: currentOf(sound, true)?.name ?? t("sound.input.title") })}</small>
+    <Swap id={isRefused ? trying : "test"} place={0} timing={WORDS} step={WORDS.step} isQuiet={isQuiet} className="sound-tab">
+      <div className="sounds">
+        {isRefused ? (
+          <Missing icon="microphone-off" title={t(isForbidden ? "sound.missing.forbidden" : "sound.missing.failed")} detail={t(isForbidden ? "sound.missing.forbiddenDetail" : "sound.missing.failedDetail")}>
+            <Button icon="close" onClick={onBack}>
+              {t("sound.missing.cancel")}
+            </Button>
+            <Button primary icon="open" onClick={() => act({ do: isForbidden ? "open-privacy" : "open-sound" })}>
+              {t("sound.missing.open")}
+            </Button>
+          </Missing>
+        ) : (
+          <>
+            <Top title={t("sound.test.title")} onBack={onBack}>
+              <Button primary icon="end" onClick={onBack}>
+                {t("sound.test.stop")}
+              </Button>
+            </Top>
+            <div className="card test">
+              <div className="levels" aria-hidden>
+                <div ref={bars}>
+                  {/* One more: it comes in at the right while the first goes out at the left. */}
+                  {Array.from({ length: BARS + 1 }, (_, at) => (
+                    <i key={at} />
+                  ))}
+                </div>
+              </div>
+              <div role="status">
+                <Swap id={micOff ? "off" : verdict} place={0} timing={WORDS} step={WORDS.step} isQuiet={isQuiet}>
+                  <strong>{t(`sound.test.${micOff ? "off" : verdict}`)}</strong>
+                </Swap>
+              </div>
+              <small>{t("sound.test.detail", { name: currentOf(sound, true)?.name ?? t("sound.input.title") })}</small>
+            </div>
+          </>
+        )}
       </div>
-    </>
+    </Swap>
   );
 }

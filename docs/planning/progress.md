@@ -3,6 +3,12 @@
 What was done, newest first. One heading per date, a short line for each thing done. Open work is in
 [tasks.md](tasks.md); the reasons behind larger choices are in [decisions.md](decisions.md).
 
+## 2027-01-02
+
+- The rest of the motion of the Sound tab, chosen by the user, drawn in Figma (twelve more scenes with their timings) and written: a device card that opens into
+  its list, an app's row that grows into its details, another device in use, a volume that changes elsewhere ([sound.md](../tabs/sound.md#motion)). A muted app is
+  grey in its details too. Looked at frame by frame in a browser with made-up data; not tried in the installed app yet.
+
 ## 2027-01-01
 
 - GitHub: Account chooses which runs are listed, Mine or All, and the events, the notch and Assigned to me follow it

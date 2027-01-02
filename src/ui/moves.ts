@@ -22,7 +22,7 @@ export function spotIn(stage: HTMLElement, element: HTMLElement): Spot {
 }
 
 /** Where it is seen in the stage just now: also in a list that was scrolled, and in the middle of a movement. */
-export function seenIn(stage: HTMLElement, element: Element): Spot {
+export function seenIn(stage: HTMLElement, element: Pick<Element, "getBoundingClientRect">): Spot {
   const [around, { left, top, width, height }] = [stage.getBoundingClientRect(), element.getBoundingClientRect()];
   return { left: left - around.left, top: top - around.top, width, height };
 }

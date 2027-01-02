@@ -560,7 +560,8 @@
   &:is(:hover, :focus-within, [inert] *[data-over]) {
     background-color: var(--color-fill-hover);
 
-    .actions {
+    /* `inert`: there is nothing to do with this row now. */
+    .actions:not([inert]) {
       position: relative;
       inset: auto;
       margin-inline-end: calc(-1 * var(--size-space-xs));
@@ -586,7 +587,7 @@
       }
     }
 
-    .meta:has(+ .actions) {
+    .meta:has(+ .actions:not([inert])) {
       position: absolute;
       inset-inline-end: var(--size-space-md);
       opacity: 0;

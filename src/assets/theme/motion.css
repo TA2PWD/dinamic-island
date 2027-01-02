@@ -104,10 +104,11 @@
   --motion-github-fill: 600ms var(--motion-github-curve);
   --motion-github-file: 220ms ease-out;
 
-  /* The Sound tab in a meeting: the rows take their new places, then the sliders go down with their numbers. Their times are in island.ts. */
+  /* The Sound tab: rows, sliders and screens on their way. What the code moves has its times in island.ts. */
   --motion-sound-curve: cubic-bezier(0.2, 0, 0, 1);
   /* What is muted turns grey, while its icon is crossed out line by line; and the other way round. */
   --motion-sound-grey: 240ms ease-out;
+  --motion-sound-tile: 280ms ease-out;
   --motion-sound-room: 240ms cubic-bezier(0.2, 0, 0, 1);
   --motion-sound-wave-out: 90ms ease-out;
   --motion-sound-wave-in: 120ms ease-out 160ms;
