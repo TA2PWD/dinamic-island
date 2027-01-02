@@ -135,6 +135,15 @@ GitHub, `github.rs`; see [github.md](../tabs/github.md#events). `thing` tells tw
 | `github-issue` | `thing`, `repo`, `number`, `title`, `mine` | An issue is assigned to the user (`mine`), or is new while all are told |
 | `github-command` | `command`, `name`, `project`, `code` | A command of a repo on the computer ended by an error, `repos.rs`. `code` is `null` when it gave none |
 
+Tailscale, `tailscale.rs`; see [tailscale.md](../tabs/tailscale.md#events):
+
+| Event | Payload | When |
+|---|---|---|
+| `tailscale-lost` | | The connection dropped by itself, while the computer is online |
+| `tailscale-exit-down` | `device` | The exit node in use does not answer |
+| `tailscale-files` | `arrival`, `name`, `count`, `bytes` | Files came with Taildrop. `arrival` and `name` are those of the last one |
+| `tailscale-key` | `device`, `tailnet`, `expires` | The key of this computer ends soon; once a day |
+
 And the music, `music.rs`; see [music.md](../tabs/music.md#events):
 
 | Event | Payload | When |
@@ -198,13 +207,17 @@ See [decision 068](../planning/decisions.md#068-what-the-user-already-sees-is-no
 | Kind | Instant | Kept when missed | Ends | Rank |
 |---|---|---|---|---|
 | `offline` | | Yes | | 0 |
+| `tailscale-lost` | | Yes | | 0.5 |
+| `tailscale-exit-down` | | Yes | | 0.7 |
 | `battery-low` | | Yes | | 1 if critical, else 4 |
 | `timer-set`, `break-began`, `round-began`, `last-minute` | | | | 2 |
 | `time-up`, `focus-over` | | Yes | | 2 |
 | `claude-permission` | | | | 1.5 |
 | `note-due` | | Yes | | 2 |
 | `event-soon` | | Yes | | 3 |
+| `tailscale-files` | | Yes | | 3.2 |
 | `claude-asks`, `claude-done`, `claude-stopped`, `github-command` | | Yes | | 3.4 |
+| `tailscale-key` | | Yes | | 3.5 |
 | `claude-full` | | Yes | | 3.6 |
 | `claude-renewed` | | Yes | `claude-full` | 3.6 |
 | `disk-full` | | Yes | | 3.8 |
@@ -236,7 +249,7 @@ See [decision 068](../planning/decisions.md#068-what-the-user-already-sees-is-no
 - **Ends:** Arriving removes that kind from the screen and the queue: coming back online takes away a
   waiting `offline` capsule.
 - **Rank:** Lower goes first. Equal ranks go in order of arrival.
-- **Important** (`isImportant`): `offline`, the timers' events, `note-due`, `event-soon`, `claude-permission`, `claude-asks`, and `battery-low` at or below `CRITICAL_BATTERY`. Only these
+- **Important** (`isImportant`): `offline`, `tailscale-lost`, `tailscale-exit-down`, the timers' events, `note-due`, `event-soon`, `claude-permission`, `claude-asks`, and `battery-low` at or below `CRITICAL_BATTERY`. Only these
   show in quiet hours.
 
 ### 4. Which one shows

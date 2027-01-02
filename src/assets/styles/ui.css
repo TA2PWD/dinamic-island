@@ -266,8 +266,27 @@
   }
 }
 
-/* `Switch` in Figma: in a row of its own, and in the menu of the tray icon. */
-:is(.switch-row, .tray-row) i {
+/* The `Switch` by itself. */
+.switch {
+  display: grid;
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: var(--size-radius-full);
+  background: none;
+
+  &:focus-visible {
+    outline: var(--size-border-focus) solid var(--color-border-focus);
+    outline-offset: var(--size-border-focus);
+  }
+
+  &:disabled {
+    opacity: 0.4;
+  }
+}
+
+/* `Switch` in Figma: in a row of its own, by itself, and in the menu of the tray icon. */
+:is(.switch-row, .switch, .tray-row) i {
   width: var(--size-switch-width);
   height: var(--size-switch-height);
   flex: none;

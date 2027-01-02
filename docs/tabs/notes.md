@@ -82,7 +82,7 @@ The first view.
 |---|---|
 | New note | Typing in the cards or a folder starts one too. Shift+Enter begins a second line, which becomes the text; Enter saves. The note is written as one sentence, such as "tomorrow at 9 oil change #car". The time and the `#` tag are picked out of the text and coloured. Under the text: the tag chip, the time chip and Add file. A Save button at the top |
 | Picking a tag | Typing `#` lists the matching tags; Enter picks the first. A name that does not exist becomes a new tag |
-| Dropping a file | Files carried onto the island open this tab when the island was left on it; else the [Shelf tab](shelf.md) opens, and its Add to a note makes a new note. Dropped on a card or into an open note, they are added to it. Dropped on empty space, they make a new note with the first file's name. A link or a text always makes a new note, or goes into the one being written |
+| Dropping a file | Files carried onto the island open this tab when the island was left on it; else the [Shelf tab](shelf.md) opens, and its [Add to a note](tailscale.md#dropping) makes a new note. Dropped on a card or into an open note, they are added to it. Dropped on empty space, they make a new note with the first file's name. A link or a text always makes a new note, or goes into the one being written |
 | New tag | A name and a row of the seven colours. The note cards and the folder take the chosen colour |
 | Editing a tag | Right-clicking a tag opens the same screen, with a delete button beside Save |
 | Repeating note | The repeat is picked out of the sentence with the time. A repeat chip shows beside the time chip |

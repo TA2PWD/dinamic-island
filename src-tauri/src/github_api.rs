@@ -591,7 +591,7 @@ fn time(value: &Value) -> Option<u64> {
     time_of(value.as_str()?)
 }
 
-fn time_of(text: &str) -> Option<u64> {
+pub fn time_of(text: &str) -> Option<u64> {
     let number = |from: usize, to: usize| text.get(from..to)?.parse::<i64>().ok();
     if !text.ends_with('Z') || text.as_bytes().get(10) != Some(&b'T') {
         return None;

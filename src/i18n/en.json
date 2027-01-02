@@ -56,6 +56,7 @@
     "shelf": "Shelf",
     "claude": "Claude Code",
     "github": "GitHub",
+    "tailscale": "Tailscale",
     "system": "System",
     "sound": "Sound",
     "tools": "Tools",
@@ -684,9 +685,11 @@
     "gone": "Its copy is gone",
     "drop": {
       "shelf": "Drop on the shelf",
-      "shelfDetail": "Drag it into another window later",
+      "shelfDetail": "You drag it out later",
       "note": "Add to a note",
-      "noteDetail": "Makes a new note"
+      "noteDetail": "Makes a new note",
+      "device": "Send to a device",
+      "deviceDetail": "The device is chosen next"
     },
     "locked": "Older items are locked",
     "empty": {
@@ -736,7 +739,8 @@
       "open": "Open the island when a file is dragged",
       "leave": "Remove from the shelf when dragged out",
       "old": "Remove items untouched for 7 days"
-    }
+    },
+    "send": "Send to a device"
   },
   "notes": {
     "new": "New note",
@@ -1959,5 +1963,245 @@
       "nightlight": "Night light settings",
       "about": "About this computer"
     }
+  },
+  "tailscale": {
+    "views": {
+      "devices": "Devices",
+      "exit": "Exit node",
+      "taildrop": "Taildrop",
+      "share": "Share"
+    },
+    "back": "Back",
+    "on": "Tailscale connection",
+    "tailnet": "Switch tailnet",
+    "noTailnet": "Tailnet",
+    "copy": "Copy",
+    "ssh": "Connect with SSH",
+    "details": "Device info",
+    "pin": "Keep on the map",
+    "unpin": "Remove from the map",
+    "state": {
+      "online": "online",
+      "offline": "offline",
+      "direct": "direct",
+      "relay": "relay",
+      "unknown": "not known",
+      "self": "this computer",
+      "ms": "{{ms}} ms",
+      "measuring": "measuring",
+      "now": "now",
+      "ago": "{{age}} ago",
+      "never": "never",
+      "down": "does not answer"
+    },
+    "facts": {
+      "ip": "IP",
+      "way": "Connection",
+      "latency": "Latency",
+      "system": "System",
+      "state": "State",
+      "address": "MagicDNS",
+      "owner": "Owner",
+      "key": "Key expires",
+      "seen": "Last seen",
+      "noKey": "never",
+      "noKeyTagged": "never, tagged device",
+      "noAddress": "none"
+    },
+    "device": {
+      "of": "{{name}} tailnet",
+      "user": "SSH user: {{user}}",
+      "noUser": "No SSH user chosen",
+      "noSsh": "No SSH on this system",
+      "ping": "Ping",
+      "renew": "Sign in again"
+    },
+    "map": {
+      "more": "All devices, {{count}} more"
+    },
+    "all": {
+      "title": "All devices",
+      "count_one": "{{count}} device, {{online}} online",
+      "count_other": "{{count}} devices, {{online}} online",
+      "search": "Search devices",
+      "none": "No device matches"
+    },
+    "exit": {
+      "use": "Use",
+      "off": "Turn off",
+      "lan": "Allow local network access while the exit node is on",
+      "none": "No exit node",
+      "noneDetail": "Once a device is made an exit node, it is chosen here",
+      "gone": "No longer an exit node"
+    },
+    "taildrop": {
+      "drop": "Drop the file here",
+      "dropDetail": "The device is chosen next",
+      "arrivals": "Arrivals are saved to the Downloads folder",
+      "none": "No file has arrived yet",
+      "noDevice": "No device to send to",
+      "noDeviceDetail": "Taildrop only works between your own devices. Sign in on the other one with the same account and it shows here.",
+      "open": "Open"
+    },
+    "send": {
+      "title": "Send {{name}}",
+      "many_one": "Send {{count}} file",
+      "many_other": "Send {{count}} files",
+      "packing": "Getting ready",
+      "broken": "Could not be read",
+      "button": "Send",
+      "cancel": "Cancel",
+      "again": "Try again",
+      "ready": "Online",
+      "going": "Sending, {{sent}} / {{size}}",
+      "sent": "Sent, {{size}}",
+      "failed": "Not sent",
+      "failedOffline": "Not sent, the connection dropped",
+      "offline": "Offline, {{seen}}",
+      "offlineOnly": "Offline",
+      "note": "Files go straight from device to device and are not uploaded anywhere."
+    },
+    "share": {
+      "add": "Share a port",
+      "port": "{{port}}, {{project}}",
+      "tailnetOnly": "{{host}}, tailnet only",
+      "open": "{{host}}, open to the internet",
+      "stop": "Stop",
+      "note": "In a company's tailnet the admin may have turned off Taildrop or Funnel. Its button is then grey and says why.",
+      "none": "No shared port",
+      "noneDetail": "Open a running port to the tailnet or the internet",
+      "cannot": "Ports cannot be shared in this tailnet",
+      "server": "The tailnet's server does not support Serve and Funnel",
+      "admin": "The admin has not turned on Serve or Funnel",
+      "again": "Try again",
+      "serve": "Serve",
+      "funnel": "Funnel"
+    },
+    "port": {
+      "title": "Share a port",
+      "port": "Port",
+      "server": "{{port}} {{name}}",
+      "other": "Another port",
+      "typed": "Port number",
+      "whom": "For",
+      "tailnet": "Tailnet",
+      "internet": "Internet, Funnel",
+      "address": "Address: {{address}}",
+      "warning": "If Funnel is chosen, the address is open to everyone",
+      "full": "No address is free, stop sharing one first",
+      "button": "Share"
+    },
+    "funnel": {
+      "title": "Open to the internet?",
+      "cancel": "Cancel",
+      "button": "Open to the internet",
+      "warning": "Everyone who knows the address reaches this port",
+      "address": "Address",
+      "command": "Command",
+      "undo": "Stop in the Share view undoes it."
+    },
+    "key": {
+      "title": "Key expiring",
+      "ends_one": "This device's key expires in {{count}} day",
+      "ends_other": "This device's key expires in {{count}} days",
+      "today": "This device's key expires today",
+      "detail": "When it does, the tailnet connection drops and the servers cannot be reached.",
+      "end": "Expires",
+      "note": "Signing in again happens in the browser. The admin may have turned off key expiry.",
+      "button": "Sign in again"
+    },
+    "user": {
+      "name": "User name",
+      "button": "Connect",
+      "note": "Opens in Windows Terminal. The password is asked there, and the island does not keep it.",
+      "wrong": "The terminal did not open. Check the user name.",
+      "command": "ssh {{user}}@{{host}}"
+    },
+    "tailnets": {
+      "title": "Tailnet",
+      "detail": "{{tailnet}}, {{account}}",
+      "current": "Current",
+      "switch": "Switch",
+      "add": "Add account, sign-in happens in the browser"
+    },
+    "account": {
+      "title": "Add account",
+      "server": "Server address, optional",
+      "example": "https://headscale.ornek.com",
+      "detail": "Left empty, Tailscale's own server is used.",
+      "note": "The current account stays, and you can go back at any time.",
+      "button": "Sign in in the browser",
+      "wrong": "The address must begin with https://"
+    },
+    "waiting": {
+      "title": "Waiting for the sign-in in the browser",
+      "detail": "Sign in on the page that opened and it goes on here",
+      "cancel": "Cancel"
+    },
+    "stopped": {
+      "title": "Tailscale is not connected",
+      "detail": "No access to the servers or the exit node",
+      "exit": "Once connected, traffic goes out through {{name}}",
+      "exitUnknown": "Once connected, traffic goes out through the exit node",
+      "plain": "Connect without the exit node",
+      "button": "Connect",
+      "busy": "Connecting"
+    },
+    "signedOut": {
+      "title": "Not signed in to Tailscale",
+      "detail": "Sign-in happens in the browser, then your devices show here",
+      "server": "Server address",
+      "button": "Sign in"
+    },
+    "unapproved": {
+      "title": "This device waits for approval",
+      "detail": "It connects once the tailnet's admin approves it"
+    },
+    "missing": {
+      "title": "Tailscale is not installed",
+      "detail": "Your devices, the exit node and Taildrop work through the Tailscale app",
+      "again": "Look again",
+      "button": "Download"
+    },
+    "closed": {
+      "title": "Tailscale is not running",
+      "detail": "Open its app and your devices show here",
+      "button": "Open"
+    },
+    "reading": {
+      "title": "Reading Tailscale",
+      "detail": "Your devices will be here in a moment"
+    },
+    "trouble": {
+      "connect": "Could not connect",
+      "disconnect": "Could not disconnect",
+      "exit": "The exit node did not change",
+      "lan": "The local network setting did not change",
+      "switch": "The tailnet did not change",
+      "sign-in": "Could not sign in",
+      "share": "The sharing did not change",
+      "ssh": "The terminal did not open",
+      "why": "{{what}}: {{said}}",
+      "close": "Close"
+    },
+    "event": {
+      "lost": "Tailscale disconnected",
+      "lostDetail": "no access to the servers",
+      "connect": "Connect",
+      "files_one": "{{count}} file arrived",
+      "files_other": "{{count}} files arrived",
+      "filesDetail": "{{size}}, Downloads",
+      "open": "Open",
+      "key_one": "Key expires in {{count}} day",
+      "key_other": "Key expires in {{count}} days",
+      "keyToday": "Key expires today",
+      "keyDetail": "{{device}}, {{tailnet}} tailnet",
+      "signIn": "Sign in",
+      "exitDown": "{{name}} does not answer",
+      "exitDetail": "internet traffic has stopped",
+      "exitOff": "Turn off",
+      "fileCame": "{{name}} arrived"
+    },
+    "sshTag": "SSH"
   }
 }

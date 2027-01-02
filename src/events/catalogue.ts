@@ -50,6 +50,14 @@ export type IslandEvent =
   | { kind: "app-hung"; app: string; name: string; seconds: number }
   /** One the user waited for answers again. */
   | { kind: "app-back"; app: string; name: string }
+  /** The connection dropped by itself. */
+  | { kind: "tailscale-lost" }
+  /** The exit node in use does not answer: nothing reaches the internet. */
+  | { kind: "tailscale-exit-down"; device: string }
+  /** Files came with Taildrop. `arrival`, `name`: of the last one. */
+  | { kind: "tailscale-files"; arrival: number; name: string; count: number; bytes: number }
+  /** The key of this computer ends soon. `expires`: in milliseconds since the Unix epoch. */
+  | { kind: "tailscale-key"; device: string; tailnet: string; expires: number }
   | { kind: "music-started"; title: string; artist: string }
   | { kind: "music-paused"; title: string }
   /** Sound goes to another device. `percent`: how loud it is; `null` while it is muted. */
@@ -127,6 +135,10 @@ export const RULES: Record<Kind, Rule> = {
   "disk-full": { seconds: 8, kept: true },
   "app-hung": { seconds: 8 },
   "app-back": { seconds: 4, ends: "app-hung" },
+  "tailscale-lost": { seconds: 15, kept: true },
+  "tailscale-exit-down": { seconds: 15, kept: true },
+  "tailscale-files": { seconds: 8, kept: true },
+  "tailscale-key": { seconds: 10, kept: true },
   "music-started": { seconds: 4, passing: true, ends: "music-paused" },
   "music-paused": { seconds: 2, passing: true, ends: "music-started" },
   "sound-output": { seconds: 3, instant: true },
@@ -144,9 +156,12 @@ export const isLasting = (event: IslandEvent) => RULES[event.kind].seconds === I
 const TIMER_KINDS = ["timer-set", "time-up", "focus-over", "break-began", "round-began", "last-minute"] as const satisfies Kind[];
 const isTimer = (event: IslandEvent) => TIMER_KINDS.some((kind) => kind === event.kind);
 
+/** Something the user counts on cannot be reached. */
+const isCutOff = ({ kind }: IslandEvent) => kind === "offline" || kind === "tailscale-lost" || kind === "tailscale-exit-down";
+
 /** Shown in quiet hours too. */
 export function isImportant(event: IslandEvent): boolean {
-  return isLasting(event) || event.kind === "claude-asks" || isTimer(event) || event.kind === "note-due" || event.kind === "event-soon" || event.kind === "offline" || (event.kind === "battery-low" && event.percent <= CRITICAL_BATTERY);
+  return isLasting(event) || isCutOff(event) || event.kind === "claude-asks" || isTimer(event) || event.kind === "note-due" || event.kind === "event-soon" || (event.kind === "battery-low" && event.percent <= CRITICAL_BATTERY);
 }
 
 /** Lower goes first. */
@@ -154,6 +169,10 @@ export function rank(event: IslandEvent): number {
   switch (event.kind) {
     case "offline":
       return 0;
+    case "tailscale-lost":
+      return 0.5;
+    case "tailscale-exit-down":
+      return 0.7;
     case "battery-low":
       return isImportant(event) ? 1 : 4;
     case "claude-permission":
@@ -169,10 +188,14 @@ export function rank(event: IslandEvent): number {
     case "event-soon":
     case "claude-asks":
       return 3;
+    case "tailscale-files":
+      return 3.2;
     case "claude-done":
     case "claude-stopped":
     case "github-command":
       return 3.4;
+    case "tailscale-key":
+      return 3.5;
     case "claude-full":
     case "claude-renewed":
       return 3.6;
@@ -241,6 +264,10 @@ export const GROUP_OF: Record<Switch, string> = {
   "github-merged": "github",
   "github-command": "github",
   "github-running": "github",
+  "tailscale-lost": "tailscale",
+  "tailscale-exit-down": "tailscale",
+  "tailscale-files": "tailscale",
+  "tailscale-key": "tailscale",
   "memory-full": "system",
   "disk-full": "system",
   "app-hung": "system",

@@ -6,7 +6,7 @@ are done; see [performance.md](performance.md) and [language.md](../systems/lang
 
 ## Tabs
 
-- [ ] The other tabs, one by one; Home, Music, Calendar, Timer, Notes, Clipboard, Shelf, Weather, System, Claude Code, GitHub, Sound, Tools and Search are done. For each: everything open is discussed with the user, its document in
+- [ ] The other tabs, one by one; Home, Music, Calendar, Timer, Notes, Clipboard, Shelf, Weather, System, Claude Code, GitHub, Sound, Tools, Search and Tailscale are done. For each: everything open is discussed with the user, its document in
   [`docs/tabs/`](../tabs/) is updated, then it is written.
 - [ ] Claude Code: use what is not tried yet in the real app (the capsule when the work is done, Start, Resume, Copy, VS Code). Draw in Figma: the
   question's capsule, the output of a command, Details on a session's row. See [claude-code.md](../tabs/claude-code.md#to-try).
@@ -14,7 +14,7 @@ are done; see [performance.md](performance.md) and [language.md](../systems/lang
   [not drawn](../tabs/github.md#not-in-figma).
 - [ ] System: use what is not tried yet ([list](../tabs/system.md#to-try)), and draw what is [not in Figma](../tabs/system.md#not-in-figma).
 - [ ] The motion of the built tabs, gone over one by one with the user: what is only in the code is drawn in Figma, what is only in Figma is written, and what
-  is in neither is talked over first. Home, Music, Calendar, Timer, Notes, Clipboard, Shelf, Weather, System, Claude Code, GitHub, Sound, Search and Tools are done. Left:
+  is in neither is talked over first. Home, Music, Calendar, Timer, Notes, Clipboard, Shelf, Weather, System, Claude Code, GitHub, Sound, Search, Tools and Tailscale are done. Left:
   changing tabs in the open island.
 - [ ] Home: its sizes as variables in Figma.
 - [ ] Calendar: when the website is up, apply to Google for one shared project
@@ -31,6 +31,7 @@ are done; see [performance.md](performance.md) and [language.md](../systems/lang
 - [ ] Sound: use what is not tried yet ([list](../tabs/sound.md#to-try)), and add its sizes as variables in Figma.
 - [ ] Tools: use what is not tried yet ([list](../tabs/tools.md#to-try)), draw what is
   [not in Figma](../tabs/tools.md#not-in-figma), and add its sizes as variables there.
+- [ ] Tailscale: use it in the real app ([list](../tabs/tailscale.md#to-try)), draw what is [not in Figma](../tabs/tailscale.md#not-in-figma), and add its sizes as variables there.
 - [ ] Search: its sizes as variables in Figma.
 - [ ] Shelf: its sizes as variables in Figma.
 - [ ] Weather: its sizes as variables in Figma.

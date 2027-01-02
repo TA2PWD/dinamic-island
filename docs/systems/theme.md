@@ -53,7 +53,7 @@ Every value is a CSS variable named after its Figma variable or style: `color/st
 | `--size-radius-*`, `--size-space-*`, `--size-border-*`, `--size-button-*`, `--size-row-*`, `--size-icon-tile-*`, `--size-icon-button-*`, `--size-switch-*`, `--size-tag-*`, `--size-timer-*`, `--size-weather-*`, `--size-system-*`, `--size-sound-*`, `--size-tools-*`, `--size-search-*`, `--size-music-*`, `--size-home-*`, `--size-calendar-*`, `--size-equaliser-*`, `--size-menu-*` | The Figma "Size" collection | `base.css` |
 | `--size-notch-*`, `--size-capsule-*`, `--size-line-*`, `--size-side-*`, `--size-panel-*`, `--size-tab-*`, `--size-tip-*`, `--size-shoulder` | The Figma "Size" collection | `island.ts` |
 | `--font-*`, `--text-*` | The Figma text styles | `base.css` |
-| `--motion-*` | The Timings sections of the Closed island, Open island, System tray, Home, Music, Calendar, Timer, Sound and Search pages | `motion.css` |
+| `--motion-*` | The Timings sections of the Closed island, Open island, System tray, Home, Music, Calendar, Timer, Sound, Search and Tailscale pages | `motion.css` |
 
 A `--motion-*` value goes after a property in `transition`, or after a name in `animation`:
 `transition: opacity var(--motion-clock-in)`.
@@ -125,6 +125,8 @@ them from its Parts section.
 
 `json`, `clock`, `convert`, `regex`, `number`, `refresh`, `save` and `compress` come from the Tools page (`125:1582`: `araç/json`, `zaman`, `çevir`, `regex`, `kimlik`, `yenile`,
 `kaydet`, `sıkıştır`), `key` and `qr` from the EAS page (`eas/anahtar`, `eas/qr`).
+
+`exit`, `laptop`, `nodes`, `phone`, `relay`, `send`, `server` and `share` come from the Parts section of the Tailscale page (`72:1058`). `nodes` is its network icon.
 
 `disk`, `pulse` and `globe` come from the System page (`102:7240`).
 

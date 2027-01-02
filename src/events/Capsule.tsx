@@ -9,6 +9,7 @@ import { act as actOnNotes } from "../notes/store.ts";
 import { useSettings } from "../settings.ts";
 import { act as actOnSound } from "../sound/store.ts";
 import { act as actOnSystem } from "../system/store.ts";
+import { act as actOnTailscale } from "../tailscale/store.ts";
 import { Left, Ring } from "../timers/Live.tsx";
 import { act } from "../timers/store.ts";
 import { Icon } from "../ui/Icon.tsx";
@@ -52,7 +53,7 @@ export const Capsule = memo(function Capsule({ told, seen, onAnswer, onButtons }
       )}
       {buttons && (
         <span className="buttons" onPointerEnter={() => onButtons(true)} onPointerLeave={() => onButtons(false)}>
-          {buttons.map(({ label, icon, tone: own, act: action, onNotes, onClaude, onGithub, toGithub, onSystem, onSound, later, join }) => (
+          {buttons.map(({ label, icon, tone: own, act: action, onNotes, onClaude, onGithub, toGithub, onSystem, onSound, onTailscale, later, join }) => (
             <button
               key={label}
               type="button"
@@ -60,7 +61,7 @@ export const Capsule = memo(function Capsule({ told, seen, onAnswer, onButtons }
               aria-label={icon && label}
               onClick={(press) => {
                 // A press anywhere else on the capsule opens the island, and so does a button that does nothing itself.
-                if (!action && !onNotes && !onClaude && !onGithub && !toGithub && !onSystem && !onSound && !later && !join) return;
+                if (!action && !onNotes && !onClaude && !onGithub && !toGithub && !onSystem && !onSound && !onTailscale && !later && !join) return;
                 press.stopPropagation();
                 if (onClaude && performance.now() - came < TOO_SOON_MS) return;
                 if (action) act(action);
@@ -70,6 +71,7 @@ export const Capsule = memo(function Capsule({ told, seen, onAnswer, onButtons }
                 if (toGithub) void send(toGithub);
                 if (onSystem) actOnSystem(onSystem);
                 if (onSound) actOnSound(onSound);
+                if (onTailscale) actOnTailscale(onTailscale);
                 if (join) actOnCalendar({ do: "join", id: join });
                 onAnswer();
               }}

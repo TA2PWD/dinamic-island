@@ -1,7 +1,7 @@
 import { CARDS, SHELF } from "../../assets/theme/island.ts";
 import { curve, isStill } from "../../ui/motion.ts";
 
-/** The two places to drop on, and the stage (`Swap`) that they and the cards give way to each other on. */
+/** The places to drop on, and the stage (`Swap`) that they and the cards give way to each other on. */
 const SHOWN = ":scope > :not([inert])";
 const LEAVING = ":scope > [inert]";
 
@@ -53,7 +53,7 @@ export function land(stage: HTMLElement, { look, spot }: Dropped, old: ReadonlyS
   }
 }
 
-/** The dashed frame of the empty shelf splits into the frames of the two places, or they join into it. */
+/** The dashed frame of the empty shelf splits into the frames of the places, or they join into it. */
 export function split(stage: HTMLElement, joins: boolean) {
   if (isStill()) return;
   const [leaving, shown] = [stage.querySelector(LEAVING), stage.querySelector(SHOWN)];

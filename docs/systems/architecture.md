@@ -55,6 +55,8 @@ with CSS. Rust does not know the island's shapes; it only knows the boxes the we
 | [`src-tauri/src/repos.rs`](../../src-tauri/src/repos.rs) | The repos on the computer, cloning, and the commands that run | [github.md](../tabs/github.md#the-computer) |
 | [`src-tauri/src/git.rs`](../../src-tauri/src/git.rs) | What is asked of `git`, and why something did not work | [github.md](../tabs/github.md#the-computer) |
 | [`src-tauri/src/scripts.rs`](../../src-tauri/src/scripts.rs) | The commands of a `package.json`, and running them | [github.md](../tabs/github.md#the-computer) |
+| [`src-tauri/src/tailscale.rs`](../../src-tauri/src/tailscale.rs) | The tailnet, what is sent and shared, and what is told of it | [tailscale.md](../tabs/tailscale.md) |
+| [`src-tauri/src/tailscale_cli.rs`](../../src-tauri/src/tailscale_cli.rs) | What is asked of the Tailscale program, and reading its answers | [tailscale.md](../tabs/tailscale.md#data) |
 | [`src-tauri/src/clipboard.rs`](../../src-tauri/src/clipboard.rs) | The copies, what is kept of them and for how long | [clipboard.md](../tabs/clipboard.md) |
 | [`src-tauri/src/shelf.rs`](../../src-tauri/src/shelf.rs) | The shelf, its copies of files and the zip | [shelf.md](../tabs/shelf.md) |
 | [`src-tauri/src/formats.rs`](../../src-tauri/src/formats.rs) | The shapes of texts, files and pictures on the clipboard | [clipboard.md](../tabs/clipboard.md) |
@@ -92,6 +94,7 @@ with CSS. Rust does not know the island's shapes; it only knows the boxes the we
 | [`src/claude/`](../../src/claude/) | Claude Code as the web side reads it | [claude-code.md](../tabs/claude-code.md) |
 | [`src/github/`](../../src/github/) | GitHub as the web side reads it | [github.md](../tabs/github.md) |
 | [`src/repos/`](../../src/repos/) | The repos on the computer as the web side reads them | [github.md](../tabs/github.md#the-computer) |
+| [`src/tailscale/`](../../src/tailscale/) | Tailscale as the web side reads it | [tailscale.md](../tabs/tailscale.md) |
 | [`src/clipboard/`](../../src/clipboard/) | The copies as the web side reads them | [clipboard.md](../tabs/clipboard.md) |
 | [`src/search/`](../../src/search/) | What a typed text means, what fits it, and what the computer finds | [search.md](../tabs/search.md) |
 | [`src/fold.ts`](../../src/fold.ts) | Comparing texts without capitals and accents, for every search | This document |
@@ -138,6 +141,8 @@ with CSS. Rust does not know the island's shapes; it only knows the boxes the we
    | Claude Code | `claude::follow` | Waits for a hook to open the pipe; each hook gets a thread of its own until it has its answer |
    | Claude Code's sessions | `claude::watch` | Reads the sessions' own files every 2 s, and every 10 s while none is open; every hour a thread of its own renews the copies of the pinned ones |
    | GitHub | `github::follow` | Reads the lists every minute and the runs that are going every 10 s, or when the user, the internet or the computer waking wakes it; rests while no account is connected |
+   | Tailscale | `tailscale::follow` | Reads the tailnet when something changes, and by itself every 5 s while its tab is seen; else seldom |
+   | Tailscale's changes | `tailscale::listen` | Waits for what `tailscale debug watch-ipn` tells; starts it again when it ends |
    | System | `system::follow` | Reads the load every second while its tab is seen, every 3 s for the notch, else every 5 s |
    | Sound | `sound::follow` | Looks every second while its tab is seen, else every 2 s, and then only at who uses the microphone; at once when Windows tells of a device or the user does something. While the microphone is tried, a thread of its own reads its level every 50 ms |
    | Clipboard | `win32::follow_clipboard` | Waits for Windows to tell of something new on the clipboard |
@@ -145,7 +150,7 @@ with CSS. Rust does not know the island's shapes; it only knows the boxes the we
    | Names of files | `search::keep_index` | Reads the disk once, then takes up what Windows tells of; one more thread per disk (`win32::follow_names`) waits for that |
    | Lock keys | `signals::follow_keys` | Looks every `KEYS_EVERY` (100 ms) |
 
-3. The web side starts in `main.tsx`: it asks for the settings, the status, the timers, the weather, the computer's load, its sound, the choices of the tools, the music, Spotify, YouTube Music, the calendar, the Google accounts and the language of Windows, then draws
+3. The web side starts in `main.tsx`: it asks for the settings, the status, the timers, the weather, the computer's load, its sound, the choices of the tools, the music, Spotify, YouTube Music, the calendar, the Google accounts, Tailscale and the language of Windows, then draws
    `App`, which draws `Island`.
 
 Only one copy of the app runs (`tauri-plugin-single-instance`). Starting it again opens the island and
@@ -203,6 +208,10 @@ The web side calls Rust through commands; Rust tells the web side through events
 | Web → Rust | `github_log`, `github_labels` | The steps and the end of the log of a broken run; the labels of a repo | A broken run is opened; New issue is shown |
 | Web → Rust | `repos` | The repo folders, the repos on the computer, what is being cloned and the commands | Before the first drawing, and again after listening to `island://repos` |
 | Web → Rust | `act_on_repos` | One `Action`, such as look, clone or stop | The user does something with the repos on the computer; `look` and `fetch` also every 30 s while repos are shown; the Rust side asks GitHub at most every 5 minutes |
+| Web → Rust | `tailscale` | The devices, the exit node, the accounts, the shares, the arrivals and what is being sent | Before the first drawing, and again after listening to `island://tailscale` |
+| Web → Rust | `act_on_tailscale` | One `Action`, such as connect or send; whether it was done | The user does something in the Tailscale tab or on its capsule; the tab comes into sight or leaves it |
+| Web → Rust | `plan_share`, `servers` | The command and the address of a share; the servers that run on this computer | Sharing a port is shown |
+| Web → Rust | `send_dropped`, `send_shelved` | Makes what was let go, or things on the shelf, ready for sending | Something is let go for a device; Send to a device on the shelf |
 | Web → Rust | `ask_repo` | The folder of a repo and one `Ask`: pull, push, commit, switch, a new branch or starting a command; why it failed, or nothing | The user asks for one |
 | Web → Rust | `repo_detail` | The changed files, the branches and the commands of a repo | Repo detail is shown, and again every 10 s |
 | Web → Rust | `command_output` | The last lines a command wrote | Its output is shown, and again every second |
@@ -245,6 +254,7 @@ The web side calls Rust through commands; Rust tells the web side through events
 | Rust → Web | `island://claude-history` | The same as the command `claude_history` | After a session was pinned, unpinned, deleted or brought back |
 | Rust → Web | `island://github` | The same as the command `github` | Whenever it changes; before the event that tells of it |
 | Rust → Web | `island://repos` | The same as the command `repos` | Whenever it changes; before the event that tells of it |
+| Rust → Web | `island://tailscale` | The same as the command `tailscale` | Whenever it changes, and while a file is sent; before the event that tells of it |
 | Rust → Web | `island://clipboard` | The same as the command `clipboard` | Whenever it changes |
 | Rust → Web | `island://search` | The same as the command `search` | Whenever it changes |
 | Rust → Web | `island://shortcut` | The name of a tab | That tab's own shortcut is pressed |
@@ -326,7 +336,7 @@ events set `pointer`, and `Ctrl+Alt+Space` toggles `keyboard`. The settings are 
 - **Rust knows boxes, not shapes.** The web side reports what it draws with `set_regions`; Rust tests the
   pointer against those boxes and nothing else. Outside the window, nothing counts as hit.
 - **Windows API calls only in `win32.rs`.** Rules live in Rust files without Windows calls, so they can
-  be tested: `geometry.rs`, `visibility.rs`, `on_top.rs`, `keyboard.rs`, `shortcuts.rs`, `settings.rs`, `batteries.rs`, `timers.rs`, `hush.rs`, `weather.rs`, `system.rs`, `apps.rs`, `space.rs`, `sound.rs`, `tools.rs`, `music.rs`, `lyrics.rs`, `playlists.rs`, `spotify.rs`, `youtube.rs`, `sign_in.rs`, `google.rs`, `calendar.rs`, `notes.rs`, `notes_sync.rs`, `clipboard.rs`, `shelf.rs`, `search.rs`, `index.rs`, `formats.rs`, `web.rs`, `tray.rs`, `menu.rs`, `losses.rs`,
+  be tested: `geometry.rs`, `visibility.rs`, `on_top.rs`, `keyboard.rs`, `shortcuts.rs`, `settings.rs`, `batteries.rs`, `timers.rs`, `hush.rs`, `weather.rs`, `system.rs`, `apps.rs`, `space.rs`, `sound.rs`, `tools.rs`, `music.rs`, `lyrics.rs`, `playlists.rs`, `spotify.rs`, `youtube.rs`, `sign_in.rs`, `google.rs`, `calendar.rs`, `notes.rs`, `notes_sync.rs`, `clipboard.rs`, `shelf.rs`, `search.rs`, `index.rs`, `formats.rs`, `web.rs`, `tailscale_cli.rs`, `tray.rs`, `menu.rs`, `losses.rs`,
   and `events` in `signals.rs`. `window.rs` ties them to Windows.
 - **The island never takes the keyboard by itself.** See [input.md](input.md).
 - **Fixed dev port.** Vite serves on port 1430, which `devUrl` in `tauri.conf.json` points to.
@@ -343,7 +353,7 @@ These exist in both halves and must change together.
 | Presence | `Presence` in `visibility.rs` | `Presence` in `shape.ts` |
 | Parts and boxes | `Part`, `Region` in `geometry.rs` | `Part`, `Region` in `shape.ts` |
 | Settings and their defaults | `Settings` in `settings.rs` | `Settings`, `DEFAULTS` in `settings.ts` |
-| Event names | `Event` in `signals.rs`, `timers.rs`, `weather.rs`, `system.rs`, `sound.rs`, `music.rs`, `claude.rs`, `github.rs` and `repos.rs`, `Told` in `calendar.rs`, `notes.rs` and `shelf.rs` | `Incoming` in `catalogue.ts` |
+| Event names | `Event` in `signals.rs`, `timers.rs`, `weather.rs`, `system.rs`, `sound.rs`, `music.rs`, `claude.rs`, `github.rs`, `repos.rs` and `tailscale.rs`, `Told` in `calendar.rs`, `notes.rs` and `shelf.rs` | `Incoming` in `catalogue.ts` |
 | Timers and what can be done with them, and their limits | `Timers`, `Action` in `timers.rs` | `Timers`, `Action` in `src/timers/state.ts` |
 | Music and its services, what can be done with them, and how many playlists show | `Music`, `Spotify`, `YouTube`, their `Action`s, `Playlist`, `Track`, `LIKED` and `SHOWN` in `music.rs`, `spotify.rs`, `youtube.rs` and `playlists.rs` | The same in `state.ts`, `spotify.ts`, `youtube.ts` and `services.ts` in `src/music/` |
 | Weather, what can be done with it, and its limits | `Weather`, `Action`, `WET_CHANCE` and the wind limits in `weather.rs` | `Weather`, `Action` and the same limits in `src/weather/state.ts` |
@@ -357,6 +367,7 @@ These exist in both halves and must change together.
 | The shelf and what can be done with it | `Shown`, `Choices`, `Action`, `Refused` in `shelf.rs` | `Shelf`, `Choices`, `Action`, `Refused` in `src/shelf/state.ts` |
 | GitHub: the account, the lists, what can be done with them, and why something failed | `Shown`, `Action`, `Ask`, `Problem` in `github.rs`, `Pull`, `Issue`, `Mention`, `Run`, `Repo`, `Broken`, `Scope`, `Fail` in `github_api.rs` | The same names, and `Github`, in `src/github/state.ts` |
 | The repos on the computer, what can be done with them, and why something failed | `Shown`, `Detail`, `Action`, `Ask` in `repos.rs`, `Change`, `Branch`, `Why` in `git.rs`, `Script` in `scripts.rs` | `Repos`, `Detail`, `Action`, `Ask`, `Change`, `Branch`, `Why`, `Script` in `src/repos/state.ts` |
+| Tailscale: the devices, what can be done with them, and why something failed | `Shown`, `Action`, `Plan` and what they hold in `tailscale.rs`, `Device`, `Account`, `Share`, `Phase`, `Way` in `tailscale_cli.rs`, `Server` in `apps.rs` | `Tailscale`, `Action` and the same names in `src/tailscale/state.ts` |
 | Copies and what can be done with them | `Shown`, `Copy`, `Choices`, `Action` in `clipboard.rs` | `Clipboard`, `Copy`, `Choices`, `Action` in `src/clipboard/state.ts` |
 | What the Search tab asks the computer | `Shown`, `App`, `Rates`, `Item`, `Results`, `Which`, `Action` in `search.rs` | `Search`, `App`, `Rates`, `Item`, `Results`, `Which`, `SearchAction` in `src/search/state.ts` |
 | How well a name fits, and letters without accents | `rank` and `fold` in `index.rs` | `rankOf` in `src/search/rank.ts`, `fold` in `src/fold.ts` |

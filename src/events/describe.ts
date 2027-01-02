@@ -10,6 +10,7 @@ import { LOUD, type Action as SoundAction } from "../sound/state.ts";
 import { ICON_OF_DEVICE } from "../sound/text.ts";
 import type { Action as SystemAction } from "../system/state.ts";
 import { frozenText, percent as percentText, room } from "../system/text.ts";
+import { daysUntil, type Action as TailscaleAction } from "../tailscale/state.ts";
 import { digits, nameOf, span } from "../timers/text.ts";
 import { wallOf, type NotesAction } from "../notes/state.ts";
 import { whenText } from "../notes/text.ts";
@@ -40,6 +41,8 @@ export interface CapsuleButton {
   onSystem?: SystemAction;
   /** What it does to a device of sound. */
   onSound?: SoundAction;
+  /** What it does in Tailscale. */
+  onTailscale?: TailscaleAction;
   /** It only puts the capsule away. */
   later?: true;
   /** The event of the calendar whose meeting it opens. */
@@ -283,6 +286,40 @@ export function describe(event: IslandEvent, hour12 = false): Description {
       };
     case "app-back":
       return { icon: "passed", tone: "success", title: t("system.event.back", { name: event.name }), detail: t("system.event.backDetail") };
+    case "tailscale-lost":
+      return {
+        icon: "nodes",
+        tone: "error",
+        title: t("tailscale.event.lost"),
+        detail: t("tailscale.event.lostDetail"),
+        buttons: [{ label: t("tailscale.event.connect"), onTailscale: { do: "connect", plain: false } }],
+      };
+    case "tailscale-exit-down":
+      return {
+        icon: "exit",
+        tone: "error",
+        title: t("tailscale.event.exitDown", { name: event.device }),
+        detail: t("tailscale.event.exitDetail"),
+        buttons: [{ label: t("tailscale.event.exitOff"), onTailscale: { do: "exit", device: null } }],
+      };
+    case "tailscale-files":
+      return {
+        icon: "send",
+        tone: "info",
+        title: event.count === 1 ? t("tailscale.event.fileCame", { name: event.name }) : t("tailscale.event.files", { count: event.count }),
+        detail: t("tailscale.event.filesDetail", { size: sizeText(event.bytes, currentLanguage()) }),
+        buttons: [{ label: t("tailscale.event.open"), onTailscale: { do: "open-arrival", id: event.arrival } }],
+      };
+    case "tailscale-key": {
+      const days = daysUntil(event.expires, Date.now());
+      return {
+        icon: "key",
+        tone: "warning",
+        title: days ? t("tailscale.event.key", { count: days }) : t("tailscale.event.keyToday"),
+        detail: t("tailscale.event.keyDetail", { device: event.device, tailnet: event.tailnet }),
+        buttons: [{ label: t("tailscale.event.signIn"), onTailscale: { do: "sign-in-again" } }],
+      };
+    }
     case "music-started":
       return { icon: "play", tone: "music", title: event.title, detail: event.artist };
     case "music-paused":

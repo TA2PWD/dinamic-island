@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { bytesOf, shortName, tileOf, zipDate, type Item } from "./state.ts";
+import { bytesOf, placesFor, shortName, tileOf, zipDate, type Item } from "./state.ts";
 
 const item = (kind: Item["kind"], name: string, bytes = 0): Item => ({ id: 1, kind, name, bytes, words: 0, from: null, copying: null });
 
@@ -30,4 +30,13 @@ test("the date of a zip has plain letters", () => {
   assert.equal(zipDate(new Date(2026, 11, 24), "tr"), "24-aralik");
   assert.equal(zipDate(new Date(2026, 7, 5), "tr"), "5-agustos");
   assert.equal(zipDate(new Date(2026, 11, 24), "en"), "december-24");
+});
+
+test("only what is used has a place to drop on", () => {
+  const without = (...off: string[]) => (tab: string) => !off.includes(tab);
+  assert.deepEqual(placesFor(without(), true), ["shelf", "note", "device"]);
+  assert.deepEqual(placesFor(without(), false), ["shelf", "note"]);
+  assert.deepEqual(placesFor(without("notes"), true), ["shelf", "device"]);
+  assert.deepEqual(placesFor(without("shelf", "tailscale"), true), ["note"]);
+  assert.deepEqual(placesFor(without("shelf", "notes", "tailscale"), true), []);
 });

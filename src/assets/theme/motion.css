@@ -208,7 +208,7 @@
   --motion-clipboard-code: 100ms ease-out;
   --motion-clipboard-light: 600ms linear 420ms;
 
-  /* The Shelf tab: the two places to drop on, a card that is copied, one that is dragged or let go, one whose file is gone, its buttons, a copied text, and the empty shelf. What the code moves has its times in island.ts. */
+  /* The Shelf tab: the places to drop on, a card that is copied, one that is dragged or let go, one whose file is gone, its buttons, a copied text, and the empty shelf. What the code moves has its times in island.ts. */
   --motion-shelf-curve: cubic-bezier(0.2, 0, 0, 1);
   --motion-shelf-over: 260ms var(--motion-shelf-curve);
   --motion-shelf-aside: 200ms ease-out;
@@ -235,6 +235,11 @@
   --motion-weather-action-next: 30ms;
   --motion-weather-sway: 900ms ease-in-out -450ms infinite alternate;
   --motion-weather-light: 1000ms ease-in-out 500ms infinite;
+
+  /* The Tailscale tab: the circle of a device and the tile of an exit node taking another colour, and the bar of a file on its way. What the code moves has its times in island.ts. */
+  --motion-tailscale-curve: cubic-bezier(0.2, 0, 0, 1);
+  --motion-tailscale-colour: 280ms ease-out;
+  --motion-tailscale-bar: 150ms linear;
 
   /* The ring while Google's page is open. */
   --motion-spin: 1s linear infinite;

@@ -5,6 +5,11 @@ What was done, newest first. One heading per date, a short line for each thing d
 
 ## 2027-01-02
 
+- The motion of the Tailscale tab, chosen by the user, drawn in Figma (ten scenes with their timings) and written ([tailscale.md](../tabs/tailscale.md#motion)). The scenes of the
+  Shelf show all three targets now. Looked at frame by frame in a browser with made-up data; not tried in the real app yet.
+- The Tailscale tab, planned with the user, drawn and written: the devices and their map, the exit node, Taildrop, Serve and Funnel, switching tailnet, and four
+  events ([tailscale.md](../tabs/tailscale.md)). What is dropped on the island can go to a device too
+  ([071](decisions.md#071-one-screen-for-what-is-dropped-with-only-the-tabs-in-use)), and so can things on the shelf. Looked at in a browser with made-up data; not tried in the real app yet.
 - The rest of the motion of the Sound tab, chosen by the user, drawn in Figma (twelve more scenes with their timings) and written: a device card that opens into
   its list, an app's row that grows into its details, another device in use, a volume that changes elsewhere ([sound.md](../tabs/sound.md#motion)). A muted app is
   grey in its details too. Looked at frame by frame in a browser with made-up data; not tried in the installed app yet.

@@ -52,6 +52,16 @@ export interface Refused {
   why: "too-large" | "no-room" | "too-many" | "failed";
 }
 
+/** Where something carried over the island can be let go. */
+export type Place = "shelf" | "note" | "device";
+
+/** The tab each place belongs to; one that is turned off has none. */
+const TAB_OF = { shelf: "shelf", note: "notes", device: "tailscale" } as const satisfies Record<Place, string>;
+const PLACES = Object.keys(TAB_OF) as Place[];
+
+/** The places to drop on. `isUsed`: whether a tab is turned on. `sends`: there is a device to send to. */
+export const placesFor = (isUsed: (tab: string) => boolean, sends: boolean): Place[] => PLACES.filter((place) => isUsed(TAB_OF[place]) && (place !== "device" || sends));
+
 const TYPES: [IconName, Tone, string][] = [
   ["box", "progress", "7z bz2 cab gz iso rar tar tgz xz zip zst"],
   ["image", "notification", "ai avif bmp fig gif heic heif ico jfif jpeg jpg png psd raw svg tif tiff webp"],

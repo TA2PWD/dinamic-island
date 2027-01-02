@@ -47,6 +47,8 @@ mod space;
 mod spotify;
 mod sound;
 mod system;
+mod tailscale;
+mod tailscale_cli;
 mod texts;
 mod timers;
 mod tools;
@@ -197,6 +199,7 @@ fn announce(
     notes.announce();
     app.state::<system::Keeper>().wake(system::Wake::Announce);
     app.state::<sound::Keeper>().wake(sound::Wake::Announce);
+    app.state::<tailscale::Keeper>().wake(tailscale::Wake::Announce);
     keeper.wake(timers::Wake::Announce);
     weather.wake(weather::Wake::Announce);
     // Fails only once the signals thread has ended, and then there is nothing to tell.
@@ -602,6 +605,42 @@ fn shelve_dropped(app: AppHandle) -> Option<NotShelved> {
     app.state::<shelf::Keeper>().take(&app, load?)
 }
 
+#[tauri::command]
+fn tailscale(keeper: State<tailscale::Keeper>) -> tailscale::Shown {
+    keeper.shown()
+}
+
+/// Whether it was done. Off the main thread: it waits for a program.
+#[tauri::command(async)]
+fn act_on_tailscale(action: tailscale::Action, app: AppHandle) -> bool {
+    app.state::<tailscale::Keeper>().act(&app, action)
+}
+
+/// What sharing a port would run.
+#[tauri::command]
+fn plan_share(port: u16, funnel: bool, keeper: State<tailscale::Keeper>) -> Option<tailscale::Plan> {
+    keeper.plan(port, funnel)
+}
+
+/// The servers that run on this computer. Off the main thread: it looks at every process.
+#[tauri::command(async)]
+fn servers() -> Vec<apps::Server> {
+    apps::servers()
+}
+
+/// What was let go over the island is for another device. Off the main thread: a folder becomes a zip first.
+#[tauri::command(async)]
+fn send_dropped(app: AppHandle) {
+    let load = app.state::<Island>().dropped.lock().unwrap().take();
+    app.state::<tailscale::Keeper>().pack(&app, |_| load);
+}
+
+/// The same for things on the shelf, which stay there.
+#[tauri::command(async)]
+fn send_shelved(ids: Vec<u32>, app: AppHandle) {
+    app.state::<tailscale::Keeper>().pack(&app, |folder| app.state::<shelf::Keeper>().load_of(&ids, folder));
+}
+
 /// The things on the shelf whose files are gone.
 #[tauri::command(async)]
 fn missing_shelved(app: AppHandle) -> Vec<u32> {
@@ -904,6 +943,7 @@ pub fn run() {
             act_on_sound,
             act_on_tools,
             act_on_system,
+            act_on_tailscale,
             act_on_timers,
             act_on_tray,
             act_on_weather,
@@ -950,6 +990,7 @@ pub fn run() {
             paste_target,
             paste_text,
             pick_files,
+            plan_share,
             quiet_while_focusing,
             rest_shortcuts,
             save_code,
@@ -960,7 +1001,10 @@ pub fn run() {
             search_places,
             repo_detail,
             repos,
+            send_dropped,
+            send_shelved,
             send_to_github,
+            servers,
             service_picture,
             set_regions,
             settings,
@@ -970,6 +1014,7 @@ pub fn run() {
             status,
             sound,
             system,
+            tailscale,
             take_dropped_files,
             take_keyboard,
             timers,
@@ -1020,6 +1065,8 @@ pub fn run() {
             app.manage(system::Keeper::new(app.path().app_local_data_dir()?, system_wake));
             let (sound_wake, sound_wakes) = mpsc::channel();
             app.manage(sound::Keeper::new(app.path().app_local_data_dir()?, sound_wake));
+            let (tailscale_wake, tailscale_wakes) = mpsc::channel();
+            app.manage(tailscale::Keeper::new(app.path().app_local_data_dir()?, tailscale_wake));
             app.manage(tools::Keeper::new(app.path().app_local_data_dir()?));
             app.manage(music::Keeper::new(app.path().app_local_data_dir()?, music_wake));
             app.manage(spotify::Keeper::new(app.path().app_local_data_dir()?));
@@ -1129,6 +1176,10 @@ pub fn run() {
             thread::spawn(move || system::follow(&measuring, &system_wakes));
             let hearing = app.clone();
             thread::spawn(move || sound::follow(&hearing, &sound_wakes));
+            let connecting = app.clone();
+            thread::spawn(move || tailscale::follow(&connecting, &tailscale_wakes));
+            let listening = app.clone();
+            thread::spawn(move || tailscale::listen(&listening));
             let searching = app.clone();
             thread::spawn(move || search::follow(&searching, &search_wakes));
             let indexing = app.clone();

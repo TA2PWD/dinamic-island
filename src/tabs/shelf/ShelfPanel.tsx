@@ -5,8 +5,10 @@ import { useOver } from "../../dropped.ts";
 import { t, useLanguage } from "../../i18n/index.ts";
 import { draftOf } from "../../notes/state.ts";
 import { saveNote, takeDropped } from "../../notes/store.ts";
-import { bytesOf, shortName, zipDate, type Choices, type Refused } from "../../shelf/state.ts";
+import { bytesOf, placesFor, shortName, zipDate, type Choices, type Place, type Refused } from "../../shelf/state.ts";
 import { act, ask, findShelved, shelveDropped, useMissing, useShelf, zipShelved } from "../../shelf/store.ts";
+import { canSend } from "../../tailscale/state.ts";
+import { sendDropped, sendShelved, usePartOfTailscale } from "../../tailscale/store.ts";
 import { Button, IconButton } from "../../ui/Button.tsx";
 import { Digits } from "../../ui/Digits.tsx";
 import { Icon, type IconName } from "../../ui/Icon.tsx";
@@ -59,12 +61,14 @@ function Say({ title, isQuiet, detail, children }: SayProps) {
 /** What the screens give way to each other on. */
 const stageOf = (screen: HTMLElement | null) => screen?.parentElement ?? null;
 
-/** One of the two places to drop on. */
-function Target({ to, icon, over }: { to: "shelf" | "note"; icon: IconName; over: boolean }) {
+const ICON_OF: Record<Place, IconName> = { shelf: "shelf", note: "text", device: "send" };
+
+/** One of the places to drop on. */
+function Target({ to, over }: { to: Place; over: boolean }) {
   useLanguage();
   return (
     <div className="place" data-to={to} data-over={over || undefined}>
-      <Icon name={icon} />
+      <Icon name={ICON_OF[to]} />
       <strong>{t(`shelf.drop.${to}`)}</strong>
       <small>{t(`shelf.drop.${to}Detail`)}</small>
     </div>
@@ -115,10 +119,20 @@ export function ShelfPanel() {
     if (draft && (await saveNote(draft)) !== null) openTab("notes");
     else setRefused({ title: staged.refused ? t("notes.refused", { count: staged.refused }) : t("notes.failed") });
   };
-  const targetOf = (on: Element | null) => (on?.closest<HTMLElement>("[data-to]")?.dataset.to === "note" ? "note" : "shelf");
+  const sends = usePartOfTailscale(canSend);
+  // Every tab is there until they can be turned off.
+  const places = placesFor(() => true, sends);
+  // Beside the places, such as on the tab bar, it is for the first one.
+  const targetOf = (on: Element | null) => places.find((place) => place === on?.closest<HTMLElement>("[data-to]")?.dataset.to) ?? places[0];
+  const toDevice = (sending: Promise<unknown>) => {
+    sending.catch(console.error);
+    openTab("tailscale");
+  };
   const over = useOver((on) => {
-    // Beside the two places, such as on the tab bar, it is for the shelf.
-    if (targetOf(on) === "note") return void toNote().catch(console.error);
+    const to = targetOf(on);
+    if (to === "note") return void toNote().catch(console.error);
+    if (to === "device") return toDevice(sendDropped());
+    if (to !== "shelf") return;
     dropped.current = droppedOn(stageOf(root.current));
     setWaiting(new Set(items.map(({ id }) => id)));
     shelveDropped()
@@ -192,6 +206,11 @@ export function ShelfPanel() {
     line = "chosen";
     head = (
       <Say title={t("shelf.chosen", { count: chosen.length })} isQuiet={isQuiet} detail={size(bytesOf(chosen))}>
+        {sends && (
+          <Button icon="send" onClick={() => (setPicked(NOTHING), toDevice(sendShelved([...chosenIds])))}>
+            {t("shelf.send")}
+          </Button>
+        )}
         <Button primary icon="zip" onClick={() => void zip().catch(console.error)}>
           {t("shelf.zip.make")}
         </Button>
@@ -243,8 +262,9 @@ export function ShelfPanel() {
     const to = over ? targetOf(over) : "shelf";
     screen = (
       <div className="places">
-        <Target to="shelf" icon="shelf" over={to === "shelf"} />
-        <Target to="note" icon="text" over={to === "note"} />
+        {places.map((place) => (
+          <Target key={place} to={place} over={to === place} />
+        ))}
       </div>
     );
   } else if (settings) {

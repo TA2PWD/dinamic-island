@@ -794,3 +794,12 @@ Decisions taken before this file existed carry the date it was written, 2026-12-
 - **Reason:** The user does not want to be told of the work of others, and a count of what waits that holds runs that are not listed would be confusing. Issues and pull requests are
   told only when they concern the user, so their choices need not narrow anything.
 - **See:** [github.md](../tabs/github.md#rules)
+
+## 071: One screen for what is dropped, with only the tabs in use
+
+- **Date:** 2027-01-02
+- **Situation:** What is carried onto the island could go on the shelf or into a note, and now also to a device by Tailscale. Later the user can turn tabs off.
+- **Decision:** One screen, the same for Shelf, Notes and Tailscale, with a target for each of them that is in use. One that is off has none, and the others take its room. An
+  island that was left on Notes or on Taildrop takes the file there, without the screen.
+- **Reason:** What is dropped goes to one of several places, not to one tab, so the choice belongs to none of them. A target of a tab that the user does not use would only be in the way.
+- **See:** [tailscale.md](../tabs/tailscale.md#dropping)

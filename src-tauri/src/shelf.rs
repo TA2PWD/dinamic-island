@@ -19,7 +19,7 @@ use zip::write::{SimpleFileOptions, ZipWriter};
 
 use crate::calendar::date_of;
 use crate::clipboard::is_link;
-use crate::files::{self, List};
+use crate::files::List;
 use crate::formats::{self, Format, Shapes};
 use crate::notes::{file_name, may_open};
 use crate::{trace, win32};
@@ -223,6 +223,11 @@ fn free_name(name: &str, is_taken: impl Fn(&str) -> bool) -> String {
     names.find(|name| !is_taken(&name.to_lowercase())).unwrap_or_default()
 }
 
+/// A file that opens an address.
+fn link_file(name: &str, address: &str) -> (String, String) {
+    (format!("{name}.url"), format!("[InternetShortcut]\r\nURL={address}\r\n"))
+}
+
 impl Item {
     fn is_file(&self) -> bool {
         matches!(self.kind, Kind::File | Kind::Folder)
@@ -232,7 +237,7 @@ impl Item {
     fn as_file(&self) -> (String, String) {
         let name = file_name(&self.name);
         match self.kind {
-            Kind::Link => (format!("{name}.url"), format!("[InternetShortcut]\r\nURL={}\r\n", self.whole)),
+            Kind::Link => link_file(&name, &self.whole),
             _ => (format!("{name}.txt"), self.whole.clone()),
         }
     }
@@ -471,6 +476,42 @@ fn write_zip(to: &Path, parts: &[(String, Part)], done: &mut dyn FnMut(u64) -> b
     }
     zip.finish()?;
     Ok(())
+}
+
+/// A place in the folder for a file of this name.
+fn free_place(folder: &Path, name: &str) -> PathBuf {
+    folder.join(free_name(name, |name| folder.join(name).exists()))
+}
+
+/// What was let go over the island as files, for a program that takes only those. What is no file yet is made in `folder`,
+/// and a folder becomes a zip there. `done` is told of each part of a zip, in bytes, and stops it with `false`.
+pub fn pack(load: Load, folder: &Path, done: &mut dyn FnMut(u64) -> bool) -> io::Result<Vec<PathBuf>> {
+    let make = |name: &str, contents: &[u8]| {
+        let path = free_place(folder, &file_name(name));
+        fs::create_dir_all(folder)?;
+        fs::write(&path, contents).map(|()| path)
+    };
+    match load {
+        Load::Files(paths) => paths
+            .into_iter()
+            .map(|path| {
+                if !fs::metadata(&path)?.is_dir() {
+                    return Ok(path);
+                }
+                let name = path.file_name().ok_or(io::ErrorKind::InvalidInput)?.to_string_lossy().into_owned();
+                let tree = Tree::read(&path).map_err(|why| io::Error::other(format!("{why:?}")))?;
+                let zip = free_place(folder, &format!("{name}.zip"));
+                fs::create_dir_all(folder)?;
+                write_zip(&zip, &[(name, Part::File(path, tree))], done).map(|()| zip)
+            })
+            .collect(),
+        Load::Made(files) => files.iter().map(|(name, contents)| make(name, contents)).collect(),
+        Load::Link { address, .. } => {
+            let (name, text) = link_file(site_of(&address), &address);
+            Ok(vec![make(&name, text.as_bytes())?])
+        }
+        Load::Text(text) => Ok(vec![make(&format!("{}.txt", title_of(&text)), text.as_bytes())?]),
+    }
 }
 
 // --- The running app ---------------------------------------------------------------------
@@ -826,19 +867,31 @@ impl Keeper {
             return Some([(Format::Text, formats::write_text(&words))].into_iter().chain(link).collect());
         }
         forget_dragged();
-        let folder = std::env::temp_dir().join(DRAGGED);
-        let mut paths: Vec<PathBuf> = Vec::new();
-        for item in &items {
+        let paths = self.as_files(&items, &std::env::temp_dir().join(DRAGGED))?;
+        Some(vec![(Format::Files, formats::write_files(&paths))])
+    }
+
+    /// Where these lie. Texts and links become files in `folder`; `None` when a file is gone.
+    fn as_files(&self, items: &[Item], folder: &Path) -> Option<Vec<PathBuf>> {
+        let path_of = |item: &Item| {
             if item.is_file() {
-                paths.push(Some(self.path_of(item)).filter(|path| path.exists())?);
-                continue;
+                return Some(self.path_of(item)).filter(|path| path.exists());
             }
             let (name, text) = item.as_file();
-            let name = free_name(&name, |name| folder.join(name).exists());
-            files::replace(&folder, &name, &text).ok()?;
-            paths.push(folder.join(name));
+            let path = free_place(folder, &name);
+            fs::create_dir_all(folder).and_then(|()| fs::write(&path, text)).ok()?;
+            Some(path)
+        };
+        items.iter().map(path_of).collect()
+    }
+
+    /// These as they would be dropped, for sending them elsewhere; `None` when one of them is gone or not there yet.
+    pub fn load_of(&self, ids: &[u32], folder: &Path) -> Option<Load> {
+        let items: Vec<Item> = self.all().kept.items.iter().filter(|item| ids.contains(&item.id)).cloned().collect();
+        if items.is_empty() || items.iter().any(|item| item.copying.is_some()) {
+            return None;
         }
-        Some(vec![(Format::Files, formats::write_files(&paths))])
+        self.as_files(&items, folder).map(Load::Files)
     }
 
     /// Another app has taken them.
@@ -882,6 +935,7 @@ pub fn tidy(app: &AppHandle) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::files;
 
     fn item(kind: Kind, name: &str, bytes: u64) -> Item {
         Item { id: 0, kind, name: name.into(), whole: String::new(), bytes, from: None, touched: 0, copying: None }
@@ -1104,5 +1158,24 @@ mod tests {
         keeper.sweep();
         assert_eq!(keeper.all().kept, kept);
         assert!(place.0.join("shelf/files/7").exists() && !place.0.join("shelf/files/8").exists());
+    }
+
+    #[test]
+    fn what_goes_to_another_program_is_files() {
+        let place = Place::new("pack");
+        let made = place.0.join("made");
+        let note = place.0.join("Raporlar/özet.txt");
+        let files = pack(Load::Files(vec![note.clone(), place.0.join("Raporlar")]), &made, &mut |_| true).unwrap();
+        assert_eq!(files, [note, made.join("Raporlar.zip")]);
+        assert!(fs::metadata(&files[1]).unwrap().len() > 0);
+        let text = pack(Load::Text("Alışveriş\nsüt".into()), &made, &mut |_| true).unwrap();
+        assert_eq!((text[0].file_name().unwrap().to_str(), fs::read_to_string(&text[0]).unwrap()), (Some("Alışveriş.txt"), "Alışveriş\nsüt".into()));
+        let link = pack(Load::Link { address: "https://www.figma.com/a".into(), title: None }, &made, &mut |_| true).unwrap();
+        assert!(link[0].ends_with("figma.com.url"));
+        // Two of one name both stay.
+        let pictures = pack(Load::Made(vec![("a/b.png".into(), vec![1]), ("a_b.png".into(), vec![2])]), &made, &mut |_| true).unwrap();
+        assert_eq!(pictures, [made.join("a_b.png"), made.join("a_b (2).png")]);
+        assert!(pack(Load::Files(vec![place.0.join("Raporlar")]), &made, &mut |_| false).is_err());
+        assert!(pack(Load::Files(vec![place.0.join("gone.txt")]), &made, &mut |_| true).is_err());
     }
 }

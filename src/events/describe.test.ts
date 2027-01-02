@@ -29,3 +29,19 @@ test("several of a kind are one capsule, without buttons", () => {
   assert.equal(hasOn(told), false);
   assert.equal(hasOn({ ...told, more: [] }), true);
 });
+
+test("the capsules of Tailscale", () => {
+  setLanguage("tr");
+  const said = (event: IslandEvent) => {
+    const { title, detail, buttons } = describeCapsule({ event, more: [] });
+    return [title, detail, buttons?.[0].onTailscale];
+  };
+  assert.deepEqual(said({ kind: "tailscale-lost" }), ["Tailscale bağlantısı koptu", "sunuculara erişim yok", { do: "connect", plain: false }]);
+  assert.deepEqual(said({ kind: "tailscale-exit-down", device: "frankfurt-exit" }), ["frankfurt-exit yanıt vermiyor", "internet trafiği durdu", { do: "exit", device: null }]);
+  const files = { kind: "tailscale-files", arrival: 4, name: "fatura.pdf", bytes: 8_808_038 } as const;
+  assert.deepEqual(said({ ...files, count: 3 }), ["3 dosya geldi", "8,4 MB, İndirilenler", { do: "open-arrival", id: 4 }]);
+  assert.equal(said({ ...files, count: 1 })[0], "fatura.pdf geldi");
+  const key = { kind: "tailscale-key", device: "deniz-pc", tailnet: "sirket" } as const;
+  assert.deepEqual(said({ ...key, expires: Date.now() + 2.5 * 86_400_000 }), ["Anahtar 3 gün sonra bitiyor", "deniz-pc, sirket tailnet", { do: "sign-in-again" }]);
+  assert.equal(said({ ...key, expires: Date.now() + 1000 })[0], "Anahtar bugün bitiyor");
+});

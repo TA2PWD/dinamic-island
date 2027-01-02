@@ -11,8 +11,8 @@ later drags it out into any window. The shelf has a copy of its own, so a file i
 
 ## Status
 
-Written, and tried by the user in the real app; its motion only in a browser so far. Sending to the phone comes with the
-[Tailscale tab](tailscale.md).
+Written, and tried by the user in the real app; its motion only in a browser so far. Sending to a device was
+added with the [Tailscale tab](tailscale.md) and was not tried yet.
 
 ## Figma
 
@@ -27,7 +27,7 @@ Written, and tried by the user in the real app; its motion only in a browser so 
 | [`src-tauri/src/shelf.rs`](../../src-tauri/src/shelf.rs) | The shelf and its rules: `Keeper`, `Action`, `Load`, the copies, the zip |
 | [`src-tauri/src/formats.rs`](../../src-tauri/src/formats.rs) | The shapes of what is dragged. Shared |
 | [`src-tauri/src/win32.rs`](../../src-tauri/src/win32.rs) | `catch_files`, `read_dragged`, `drag`, `copy_file`, `pick_one` |
-| [`src/dropped.ts`](../../src/dropped.ts) | What is carried over the island, for this tab and Notes. Shared |
+| [`src/dropped.ts`](../../src/dropped.ts) | What is carried over the island, for this tab, Notes and Tailscale. Shared |
 | [`src/shelf/`](../../src/shelf/) | `state.ts`: the shapes, the tiles, the name of a zip. `store.ts`: the state and the commands |
 | [`src/tabs/shelf/`](../../src/tabs/shelf/) | The screens: `ShelfPanel`, `Cards`. `moves.ts`: what flies between them. `CopyIcon`, `usePassing`: small parts |
 
@@ -35,10 +35,11 @@ Written, and tried by the user in the real app; its motion only in a browser so 
 
 ### Dropping
 
-- Something dragged onto the island opens it on this tab, with two targets of the same size: **Drop on the shelf** and
-  **Add to a note**, which makes a new note and opens it in Notes. The target under the pointer is lit. Beside both, such as on
-  the tab bar, it goes on the shelf.
-- When the island was left on the Notes tab, it opens there and Notes takes it; see [notes.md](notes.md).
+- Something dragged onto the island opens it on this tab, with targets of the same size: **Drop on the shelf**, **Add to a note**, which makes a new note
+  and opens it in Notes, and **Send to a device**, which opens the Tailscale tab to choose one. The target under the pointer is lit. Beside them, such as on
+  the tab bar, it goes to the first one.
+- Which targets there are is the same for the three tabs; see [tailscale.md](tailscale.md#dropping).
+- When the island was left on the Notes tab or on Taildrop, it opens there and that tab takes it; see [notes.md](notes.md).
 - With the setting off, only an island that is already open takes something.
 
 ### On the shelf
@@ -48,7 +49,7 @@ Written, and tried by the user in the real app; its motion only in a browser so 
   tells how far it is.
 - On hover: open, and remove. A text is copied to the clipboard instead of opened. Double click and Enter open too, Delete removes, the arrows move.
 - Files that can run, such as `.exe`, are not opened; their folder is shown, as in Notes.
-- Ctrl+click or Space selects; with a selection, a click is enough. The top line then has their size, Make a zip, and clear. Dragging
+- Ctrl+click or Space selects; with a selection, a click is enough. The top line then has their size, Make a zip, Send to a device while there is one, and clear. Dragging
   a selected card takes all of them.
 
 ### What the top line says
@@ -70,8 +71,8 @@ The first of these that is so:
 Chosen by the user on 2027-01-01 and drawn first: sixteen scenes with their timings, in the "Geçişler" section. In the code they are `SHELF` in `island.ts` and
 `--motion-shelf-*` in `motion.css`; the slides are `SWAP` and the cards `CARDS`. What changes while the tab is hidden does not move when it is shown.
 
-- **While something is carried** the target under the pointer widens and its icon rises a little; the other one narrows and dims. Over the empty shelf its dashed frame splits into those of
-  the two targets, and they join again when it is carried away (`split` in `moves.ts`).
+- **While something is carried** the target under the pointer widens and its icon rises a little; the others narrow and dim. Over the empty shelf its dashed frame splits into those of
+  the targets, and they join again when it is carried away (`split` in `moves.ts`).
 - **Dropped on the shelf:** the blue target shrinks into the card of the new thing, the other target fades, and the older cards glide to their new places (`land`). Until the new thing is there
   the targets stay, for 1.5 s at most.
 - **While a file is copied** the ground of its card fills from left to right. Once all of it is there, the fill fades and the card gets its full colours.
@@ -148,6 +149,5 @@ They are kept with the shelf, not in `settings.json`.
 
 ## Known gaps
 
-- Sending to the phone, which comes with the Tailscale tab.
 - Whether a dragged text or link is taken is up to the other app.
 - A drop from a program that runs as administrator is not let through by Windows.

@@ -2,6 +2,7 @@ import { wantFor } from "../claude/wanted.ts";
 import { wantFor as wantOnGithub } from "../github/wanted.ts";
 import { t, useLanguage } from "../i18n/index.ts";
 import { useSettings } from "../settings.ts";
+import { wantFor as wantOnTailscale } from "../tailscale/wanted.ts";
 import { Button } from "../ui/Button.tsx";
 import { ListRow } from "../ui/ListRow.tsx";
 import { tabOf } from "./catalogue.ts";
@@ -30,7 +31,7 @@ export function MissedPanel({ entries, now, onClear, onOpen }: Props) {
           const { icon, tone, title, detail } = describeMissed(event, hour12);
           const tab = tabOf(event);
           return (
-            <ListRow key={id} icon={icon} tone={tone} title={title} detail={detail} onClick={tab ? () => (wantFor(event), wantOnGithub(event), onOpen(tab)) : undefined}>
+            <ListRow key={id} icon={icon} tone={tone} title={title} detail={detail} onClick={tab ? () => (wantFor(event), wantOnGithub(event), wantOnTailscale(event), onOpen(tab)) : undefined}>
               <time dateTime={new Date(at).toISOString()}>{age(now.getTime() - at)}</time>
             </ListRow>
           );

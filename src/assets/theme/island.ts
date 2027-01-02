@@ -287,7 +287,7 @@ export const CLIPBOARD = {
 
 /**
  * The Shelf tab. `land`: the place something was dropped on shrinking into its card: its words and then its blue go, and the card comes.
- * `landWaitMs`: how long it waits for that card at most. `split`: the frame of the empty shelf becoming those of the two places, and back.
+ * `landWaitMs`: how long it waits for that card at most. `split`: the frame of the empty shelf becoming those of the places to drop on, and back.
  * `tick`: of a chosen card. `digits`: those of the number in the top line. `fill`: what a card says below its name. `zip`: copies of the
  * cards `nextMs` after each other onto that of the zip, which comes after `waitMs` from `small`; its frame flashes `flashWaitMs` after
  * they left. `gather`: how far chosen cards go toward the one that is dragged, in pixels. `turnMs`: how long the cards may take to go and
@@ -446,6 +446,65 @@ export const CLAUDE = {
   addedMs: 1500,
   startedMs: 400,
   copiedMs: 900,
+} as const;
+
+/**
+ * The Tailscale tab. `copiedMs`: how long a button says that it copied. `map`: the size of the map in pixels, and where the circles stand on
+ * it: this computer in the middle, and the spots around it from the nearest device on; `above`: its name is over the circle.
+ *
+ * `ground`: behind the chosen view. `digits`: those of a latency. `there`: what only some devices or files have, and what did not work (`said`).
+ * `card`: what is known of a device giving way to what is known of another. `grow`: the map opening: this computer, then every line `nextMs`
+ * after the one before it, its circle after `circleWaitMs`, and the button for the others after `moreWaitMs`. `glide`: a device going to
+ * another spot, and one that comes or goes. `ring`: around the chosen one. `dotMs`: the dot of a ping, one way. `exit`: the colour of the exit
+ * node running along its line, its circle taking it `circleWaitMs` after the change, and running back in `backMs`. `connect`: the card that
+ * said there is no connection splitting into the two cards, the three dots of its icon flying to the first circles, `dot` being their radius
+ * and `dots` their places in the 16 units of the icon; the other lines follow after `linesMs`, the top row after `headMs` and the words after
+ * `wordsMs`. `sent`: the bar of a file shrinking into its tick. `share`: a new port comes this long after its form has gone, and its address
+ * is written in `writeMs`.
+ */
+export const TAILSCALE = {
+  copiedMs: 900,
+  ground: { ms: 220, curve: "--motion-tailscale-curve" },
+  digits: { ms: 300 },
+  there: { ms: 220, outMs: 140, from: { opacity: 0 } },
+  said: { ms: 220, outMs: 140, from: { opacity: 0, translate: "0px 12px" } },
+  card: { ms: 220, outMs: 140, waitMs: 80 },
+  grow: { ownMs: 380, waitMs: 80, nextMs: 45, lineMs: 300, circleWaitMs: 180, circleMs: 380, fadeMs: 120, small: "0.4", moreWaitMs: 600, moreMs: 180 },
+  glide: { ms: 380, outMs: 140, curve: "--motion-spring" },
+  ring: { ms: 320, curve: "--motion-spring" },
+  dotMs: 420,
+  exit: { waitMs: 240, ms: 420, circleWaitMs: 600, backMs: 300 },
+  connect: {
+    waitMs: 100,
+    ms: 420,
+    cornerMs: 160,
+    flyMs: 480,
+    dot: 1.6,
+    dots: [
+      { x: 8, y: 3.8 },
+      { x: 3.6, y: 12 },
+      { x: 12.4, y: 12 },
+    ],
+    headMs: 300,
+    wordsMs: 360,
+    linesMs: 420,
+    fadeMs: 220,
+  },
+  sent: { ms: 320, tickWaitMs: 200, tickMs: 320, fadeMs: 120, small: "0.4" },
+  share: { waitMs: 160, writeWaitMs: 240, writeMs: 480 },
+  map: {
+    width: 320,
+    height: 184,
+    centre: { x: 160, y: 92 },
+    spots: [
+      { x: 72, y: 38, above: true },
+      { x: 248, y: 38, above: true },
+      { x: 44, y: 92 },
+      { x: 276, y: 92 },
+      { x: 72, y: 147 },
+      { x: 248, y: 147 },
+    ],
+  },
 } as const;
 
 /** A number running to another (`Countdown`). */

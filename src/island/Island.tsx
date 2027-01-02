@@ -19,6 +19,7 @@ import { followShortcuts, type ByShortcut } from "../shortcuts/store.ts";
 import { usePartOfSystem } from "../system/store.ts";
 import { percent } from "../system/text.ts";
 import { wantFor as wantOnSystem } from "../system/wanted.ts";
+import { wantFor as wantOnTailscale } from "../tailscale/wanted.ts";
 import { Left, Ring } from "../timers/Live.tsx";
 import { useTimers } from "../timers/store.ts";
 import { mark as traceMark, markFrame, markFrames } from "../trace.ts";
@@ -53,6 +54,7 @@ export function Island({ settings, start }: { settings: Settings; start: Status 
     wantFor(event, more.length > 0);
     wantOnGithub(event, more.length > 0);
     wantOnSystem(event);
+    wantOnTailscale(event);
     if (tab) setWanted({ tab });
   };
   // The tab on show in the open island: what happens there is not told again. Only asked as an event comes, so nothing is drawn for it.

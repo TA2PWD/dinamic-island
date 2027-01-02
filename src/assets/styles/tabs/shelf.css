@@ -1,4 +1,4 @@
-/* A top row, and under it the cards; the two places to drop on while something is carried here. */
+/* A top row, and under it the cards; the places to drop on while something is carried here. */
 .shelf-tab {
   position: relative;
   height: 100%;
@@ -477,7 +477,7 @@
     }
   }
 
-  /* Over the screens: the place that shrinks into a card, or the frames of the two places. */
+  /* Over the screens: the place that shrinks into a card, or the frames of the places. */
   &.landing {
     position: absolute;
     inset: 0;

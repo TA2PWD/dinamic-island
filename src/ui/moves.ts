@@ -82,7 +82,7 @@ export function glideGround(stage: HTMLElement, card: HTMLElement, from: Spot, {
   if (fadeMs) ground.animate({ opacity: [0, 1] }, { duration: fadeMs, easing: EASE });
   if (cut) {
     const round = "var(--size-radius-lg)";
-    ground.animate({ borderRadius: [cut === "right" ? `${round} 0 0 ${round}` : `0 ${round} ${round} 0`, round] }, { duration: cornerMs, easing: EASE });
+    ground.animate({ borderRadius: [cut === "right" ? `${round} 0 0 ${round}` : `0 ${round} ${round} 0`, round] }, { duration: cornerMs, delay: waitMs, easing: EASE, fill: "backwards" });
   }
 }
 

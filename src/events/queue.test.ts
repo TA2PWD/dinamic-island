@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Note } from "../notes/state.ts";
 import type { Timer } from "../timers/state.ts";
-import { tabOf, type Incoming, type IslandEvent } from "./catalogue.ts";
+import { isImportant, rank, tabOf, type Incoming, type IslandEvent } from "./catalogue.ts";
 import { EMPTY, MAX_WAIT_MS, answer, changeMode, clearMissed, receive, release, settle, takeBack, tick, traceOf, type EventState } from "./queue.ts";
 
 const offline: IslandEvent = { kind: "offline" };
@@ -338,4 +338,16 @@ test("an event is taken back wherever it is, once the user has gone to its windo
   const fewer = takeBack(back, 1, 20);
   assert.deepEqual([fewer.current?.event, fewer.missed.length], [{ kind: "missed", count: 1 }, 1]);
   assert.equal(shown(takeBack(fewer, 2, 30)), null);
+});
+
+test("a lost tailnet and a silent exit node are told in quiet hours, files and the key are not", () => {
+  const events: IslandEvent[] = [
+    { kind: "tailscale-key", device: "deniz-pc", tailnet: "sirket", expires: 0 },
+    { kind: "tailscale-files", arrival: 1, name: "a.pdf", count: 1, bytes: 1 },
+    { kind: "tailscale-exit-down", device: "frankfurt-exit" },
+    { kind: "tailscale-lost" },
+  ];
+  assert.deepEqual(events.map(isImportant), [false, false, true, true]);
+  assert.deepEqual(events.map(rank), [3.5, 3.2, 0.7, 0.5]);
+  assert.ok(events.every((event) => tabOf(event) === "tailscale"));
 });

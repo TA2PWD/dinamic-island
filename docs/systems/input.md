@@ -163,7 +163,7 @@ set `pointer`, and `Ctrl+Alt+Space` toggles `keyboard`. `takeKeyboard` sets `key
   before, not whatever Windows picks. Only when nobody can type there any more does another window get it.
 - **A pointer that arrives with a button held does not count.** It is dragging something, perhaps a
   window to the snap bar Windows shows at the same place; the island stays out of the way.
-  A file, a picture, a link or a text is the exception: carried onto the island it opens it, for the shelf or a note (see
+  A file, a picture, a link or a text is the exception: carried onto the island it opens it, for the shelf, a note or a device (see
   [shelf.md](../tabs/shelf.md)). A setting of the shelf turns that off.
   While something is dragged over the island, an unseen window of our own, the catcher, lies over it; Windows asks it, as any
   drop target, whether it takes them (`catch_files` in `win32.rs`, `files_over` in `lib.rs`). The web view cannot do that:

@@ -224,6 +224,28 @@ fn group(all: &[One], windows: &[AppWindow], ports: &[(u32, u16)], graphics: &Ha
     order.into_iter().map(app_of).collect()
 }
 
+/// A server someone started for a project, by the port it listens at.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct Server {
+    pub port: u16,
+    /// What it is, such as "Vite", or the program that runs it.
+    pub name: String,
+    pub project: Option<String>,
+}
+
+fn servers_of(apps: Vec<App>) -> Vec<Server> {
+    // Only those have a row of their own by their process.
+    let mut servers = apps.into_iter().filter(|app| app.id.contains('|')).filter_map(|app| Some(Server { port: app.port?, name: app.tag.unwrap_or(app.name), project: app.project })).collect::<Vec<_>>();
+    servers.sort_by_key(|server| server.port);
+    servers.dedup_by_key(|server| server.port);
+    servers
+}
+
+/// The servers that run now.
+pub fn servers() -> Vec<Server> {
+    servers_of(Reader::new().read(&HashMap::new()))
+}
+
 /// Reads the apps again and again, and remembers what it need not ask twice.
 pub struct Reader {
     programs: HashMap<(u32, u64), Program>,
@@ -342,6 +364,22 @@ mod tests {
         assert_eq!((apps[0].name.as_str(), apps[0].tag.as_deref(), apps[0].project.as_deref(), apps[0].port), ("node", Some("Metro"), Some("eas-app"), Some(8081)));
         // A port that Windows gave away by itself is nothing to tell.
         assert_eq!((apps[1].name.as_str(), apps[1].port, apps[1].processes), ("node", None, 2));
+    }
+
+    #[test]
+    fn the_servers_are_listed_by_their_ports() {
+        let server = |id: u32, project: &str| {
+            let mut server = one(id, 2, NODE, "Node.js JavaScript Runtime", 20);
+            server.program.line = Some(format!(r"node.exe C:\work\{project}\node_modules\vite\bin\vite.js"));
+            server
+        };
+        let all = [server(10, "site"), server(11, "shop"), one(12, 2, CHROME, "Google Chrome", 100)];
+        let servers = servers_of(put(&all, &[], &[(10, 5174), (11, 3000), (12, 9222)]));
+        // A program that is no server is not offered, though it listens too.
+        assert_eq!(servers.iter().map(|server| (server.port, server.name.as_str(), server.project.as_deref())).collect::<Vec<_>>(), [
+            (3000, "Vite", Some("shop")),
+            (5174, "Vite", Some("site")),
+        ]);
     }
 
     #[test]

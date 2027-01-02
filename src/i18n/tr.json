@@ -56,6 +56,7 @@
     "shelf": "Raf",
     "claude": "Claude Code",
     "github": "GitHub",
+    "tailscale": "Tailscale",
     "system": "Sistem",
     "sound": "Ses",
     "tools": "Araçlar",
@@ -684,9 +685,11 @@
     "gone": "Kopyası silinmiş",
     "drop": {
       "shelf": "Rafa bırak",
-      "shelfDetail": "Sonra başka pencereye sürüklersin",
+      "shelfDetail": "Sonra dışarı sürüklersin",
       "note": "Nota ekle",
-      "noteDetail": "Yeni bir not olur"
+      "noteDetail": "Yeni bir not olur",
+      "device": "Cihaza gönder",
+      "deviceDetail": "Sonra cihaz seçilir"
     },
     "locked": "Eski öğeler kilitli",
     "empty": {
@@ -736,7 +739,8 @@
       "open": "Dosya sürükleyince ada açılsın",
       "leave": "Sürükleyip çıkarınca raftan kaldır",
       "old": "7 gün dokunulmayanları raftan kaldır"
-    }
+    },
+    "send": "Cihaza gönder"
   },
   "notes": {
     "new": "Yeni not",
@@ -1959,5 +1963,245 @@
       "nightlight": "Gece ışığı ayarları",
       "about": "Bilgisayar hakkında"
     }
+  },
+  "tailscale": {
+    "views": {
+      "devices": "Cihazlar",
+      "exit": "Exit node",
+      "taildrop": "Taildrop",
+      "share": "Paylaş"
+    },
+    "back": "Geri",
+    "on": "Tailscale bağlantısı",
+    "tailnet": "Tailnet değiştir",
+    "noTailnet": "Tailnet",
+    "copy": "Kopyala",
+    "ssh": "SSH ile bağlan",
+    "details": "Cihaz bilgisi",
+    "pin": "Haritada tut",
+    "unpin": "Haritadan kaldır",
+    "state": {
+      "online": "çevrimiçi",
+      "offline": "çevrimdışı",
+      "direct": "doğrudan",
+      "relay": "röle",
+      "unknown": "bilinmiyor",
+      "self": "bu bilgisayar",
+      "ms": "{{ms}} ms",
+      "measuring": "ölçülüyor",
+      "now": "şimdi",
+      "ago": "{{age}} önce",
+      "never": "hiç",
+      "down": "yanıt vermiyor"
+    },
+    "facts": {
+      "ip": "IP",
+      "way": "Bağlantı",
+      "latency": "Gecikme",
+      "system": "Sistem",
+      "state": "Durum",
+      "address": "MagicDNS",
+      "owner": "Sahibi",
+      "key": "Anahtar bitişi",
+      "seen": "Son görülme",
+      "noKey": "yok",
+      "noKeyTagged": "yok, etiketli cihaz",
+      "noAddress": "yok"
+    },
+    "device": {
+      "of": "{{name}} tailnet",
+      "user": "SSH kullanıcısı: {{user}}",
+      "noUser": "SSH kullanıcısı seçilmedi",
+      "noSsh": "Bu sistemde SSH yok",
+      "ping": "Ping at",
+      "renew": "Yeniden giriş"
+    },
+    "map": {
+      "more": "Tüm cihazlar, {{count}} cihaz daha"
+    },
+    "all": {
+      "title": "Tüm cihazlar",
+      "count_one": "{{count}} cihaz, {{online}} çevrimiçi",
+      "count_other": "{{count}} cihaz, {{online}} çevrimiçi",
+      "search": "Cihaz ara",
+      "none": "Eşleşen cihaz yok"
+    },
+    "exit": {
+      "use": "Seç",
+      "off": "Kapat",
+      "lan": "Exit node açıkken yerel ağa erişime izin ver",
+      "none": "Exit node yok",
+      "noneDetail": "Bir cihazı exit node yapınca burada seçilir",
+      "gone": "Artık exit node değil"
+    },
+    "taildrop": {
+      "drop": "Dosyayı buraya bırak",
+      "dropDetail": "Sonra cihaz seçilir",
+      "arrivals": "Gelenler, İndirilenler klasörüne kaydedilir",
+      "none": "Henüz dosya gelmedi",
+      "noDevice": "Gönderilecek cihaz yok",
+      "noDeviceDetail": "Taildrop yalnızca kendi cihazların arasında çalışır. Öbür cihazına aynı hesapla giriş yapınca burada görünür.",
+      "open": "Aç"
+    },
+    "send": {
+      "title": "{{name}} gönder",
+      "many_one": "{{count}} dosya gönder",
+      "many_other": "{{count}} dosya gönder",
+      "packing": "Hazırlanıyor",
+      "broken": "Okunamadı",
+      "button": "Gönder",
+      "cancel": "İptal",
+      "again": "Yeniden dene",
+      "ready": "Çevrimiçi",
+      "going": "Gönderiliyor, {{sent}} / {{size}}",
+      "sent": "Gönderildi, {{size}}",
+      "failed": "Gönderilemedi",
+      "failedOffline": "Gönderilemedi, bağlantı koptu",
+      "offline": "Çevrimdışı, {{seen}}",
+      "offlineOnly": "Çevrimdışı",
+      "note": "Dosyalar cihazlar arasında doğrudan gider, bir siteye yüklenmez."
+    },
+    "share": {
+      "add": "Port paylaş",
+      "port": "{{port}}, {{project}}",
+      "tailnetOnly": "{{host}}, yalnızca tailnet",
+      "open": "{{host}}, internete açık",
+      "stop": "Kapat",
+      "note": "Şirket tailnet'inde yönetici Taildrop ya da Funnel'ı kapatmış olabilir. O zaman ilgili düğme gri görünür ve nedeni yazar.",
+      "none": "Paylaşılan port yok",
+      "noneDetail": "Çalışan bir portu tailnet'e ya da internete aç",
+      "cannot": "Bu tailnet'te port paylaşılamıyor",
+      "server": "Tailnet'in sunucusu Serve ve Funnel'ı desteklemiyor",
+      "admin": "Yönetici Serve ya da Funnel'ı açmamış",
+      "again": "Yeniden dene",
+      "serve": "Serve",
+      "funnel": "Funnel"
+    },
+    "port": {
+      "title": "Port paylaş",
+      "port": "Port",
+      "server": "{{port}} {{name}}",
+      "other": "Başka port",
+      "typed": "Port numarası",
+      "whom": "Kime",
+      "tailnet": "Tailnet",
+      "internet": "İnternet, Funnel",
+      "address": "Adres: {{address}}",
+      "warning": "Funnel seçilirse adres herkese açık olur",
+      "full": "Boş adres kalmadı, önce birini kapat",
+      "button": "Paylaş"
+    },
+    "funnel": {
+      "title": "İnternete açılsın mı?",
+      "cancel": "Vazgeç",
+      "button": "İnternete aç",
+      "warning": "Adresi bilen herkes bu porta ulaşır",
+      "address": "Adres",
+      "command": "Komut",
+      "undo": "Paylaş görünümündeki Kapat ile geri alınır."
+    },
+    "key": {
+      "title": "Anahtar bitiyor",
+      "ends_one": "Bu cihazın anahtarı {{count}} gün sonra bitiyor",
+      "ends_other": "Bu cihazın anahtarı {{count}} gün sonra bitiyor",
+      "today": "Bu cihazın anahtarı bugün bitiyor",
+      "detail": "Bitince tailnet bağlantısı kopar, sunuculara erişim kesilir.",
+      "end": "Bitiş",
+      "note": "Yeniden giriş tarayıcıda yapılır. Yönetici anahtar süresini kapatmış olabilir.",
+      "button": "Yeniden giriş"
+    },
+    "user": {
+      "name": "Kullanıcı adı",
+      "button": "Bağlan",
+      "note": "Windows Terminal'de açılır. Şifre orada sorulur, ada saklamaz.",
+      "wrong": "Terminal açılamadı. Kullanıcı adına bak.",
+      "command": "ssh {{user}}@{{host}}"
+    },
+    "tailnets": {
+      "title": "Tailnet",
+      "detail": "{{tailnet}}, {{account}}",
+      "current": "Seçili",
+      "switch": "Geç",
+      "add": "Hesap ekle, tarayıcıda giriş yapılır"
+    },
+    "account": {
+      "title": "Hesap ekle",
+      "server": "Sunucu adresi, isteğe bağlı",
+      "example": "https://headscale.ornek.com",
+      "detail": "Boş bırakırsan Tailscale'in kendi sunucusu kullanılır.",
+      "note": "Şimdiki hesap kalır, istediğinde geri dönersin.",
+      "button": "Tarayıcıda giriş yap",
+      "wrong": "Adres https:// ile başlamalı"
+    },
+    "waiting": {
+      "title": "Tarayıcıda giriş bekleniyor",
+      "detail": "Açılan sayfada giriş yapınca burada devam eder",
+      "cancel": "Vazgeç"
+    },
+    "stopped": {
+      "title": "Tailscale bağlı değil",
+      "detail": "Sunuculara ve exit node'a erişim yok",
+      "exit": "Bağlanınca trafik {{name}} üzerinden çıkacak",
+      "exitUnknown": "Bağlanınca trafik exit node üzerinden çıkacak",
+      "plain": "Exit node'suz bağlan",
+      "button": "Bağlan",
+      "busy": "Bağlanıyor"
+    },
+    "signedOut": {
+      "title": "Tailscale'e giriş yapılmamış",
+      "detail": "Giriş tarayıcıda yapılır, sonra cihazların burada görünür",
+      "server": "Sunucu adresi",
+      "button": "Giriş yap"
+    },
+    "unapproved": {
+      "title": "Bu cihaz onay bekliyor",
+      "detail": "Tailnet'in yöneticisi onaylayınca bağlanır"
+    },
+    "missing": {
+      "title": "Tailscale kurulu değil",
+      "detail": "Cihazların, exit node ve Taildrop Tailscale uygulamasıyla çalışır",
+      "again": "Yeniden bak",
+      "button": "İndir"
+    },
+    "closed": {
+      "title": "Tailscale çalışmıyor",
+      "detail": "Uygulamasını açınca cihazların burada görünür",
+      "button": "Aç"
+    },
+    "reading": {
+      "title": "Tailscale okunuyor",
+      "detail": "Cihazların birazdan burada"
+    },
+    "trouble": {
+      "connect": "Bağlanılamadı",
+      "disconnect": "Bağlantı kesilemedi",
+      "exit": "Exit node değişmedi",
+      "lan": "Yerel ağ ayarı değişmedi",
+      "switch": "Tailnet değişmedi",
+      "sign-in": "Giriş yapılamadı",
+      "share": "Paylaşım değişmedi",
+      "ssh": "Terminal açılamadı",
+      "why": "{{what}}: {{said}}",
+      "close": "Kapat"
+    },
+    "event": {
+      "lost": "Tailscale bağlantısı koptu",
+      "lostDetail": "sunuculara erişim yok",
+      "connect": "Bağlan",
+      "files_one": "{{count}} dosya geldi",
+      "files_other": "{{count}} dosya geldi",
+      "filesDetail": "{{size}}, İndirilenler",
+      "open": "Aç",
+      "key_one": "Anahtar {{count}} gün sonra bitiyor",
+      "key_other": "Anahtar {{count}} gün sonra bitiyor",
+      "keyToday": "Anahtar bugün bitiyor",
+      "keyDetail": "{{device}}, {{tailnet}} tailnet",
+      "signIn": "Giriş yap",
+      "exitDown": "{{name}} yanıt vermiyor",
+      "exitDetail": "internet trafiği durdu",
+      "exitOff": "Kapat",
+      "fileCame": "{{name}} geldi"
+    },
+    "sshTag": "SSH"
   }
 }

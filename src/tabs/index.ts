@@ -12,6 +12,7 @@ import { SearchPanel } from "./search/SearchPanel.tsx";
 import { ShelfPanel } from "./shelf/ShelfPanel.tsx";
 import { SoundPanel } from "./sound/SoundPanel.tsx";
 import { SystemPanel } from "./system/SystemPanel.tsx";
+import { TailscalePanel } from "./tailscale/TailscalePanel.tsx";
 import { TimerPanel } from "./timer/TimerPanel.tsx";
 import { ToolsPanel } from "./tools/ToolsPanel.tsx";
 import { WeatherPanel } from "./weather/WeatherPanel.tsx";
@@ -37,6 +38,7 @@ export const TABS: [Tab, ...Tab[]] = [
   { id: "search", title: "tabs.search", icon: "search", Panel: SearchPanel },
   { id: "shelf", title: "tabs.shelf", icon: "shelf", Panel: ShelfPanel },
   { id: "github", title: "tabs.github", icon: "github", Panel: GithubPanel },
+  { id: "tailscale", title: "tabs.tailscale", icon: "tailscale", Panel: TailscalePanel },
   { id: "claude-code", title: "tabs.claude", icon: "claude", Panel: ClaudePanel },
   { id: "system", title: "tabs.system", icon: "system", Panel: SystemPanel },
   { id: "sound", title: "tabs.sound", icon: "sound", Panel: SoundPanel },

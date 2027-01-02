@@ -398,6 +398,53 @@
   --size-sound-tile-icon: 26px;
   --size-sound-setting-gap: 7px;
 
+  /* The Tailscale tab: the map, the cards beside it, a file to send and the cards of its screens. The places on the map are in island.ts. */
+  --size-tailscale-map: 320px;
+  --size-tailscale-cards: 184px;
+  --size-tailscale-node: 84px;
+  --size-tailscale-circle: 34px;
+  --size-tailscale-circle-own: 44px;
+  --size-tailscale-circle-icon: 14px;
+  --size-tailscale-name-gap: 3px;
+  --size-tailscale-line: 1.6px;
+  --size-tailscale-ring: 1.5px;
+  --size-tailscale-dot: 3px;
+  --size-tailscale-more: 46px;
+  --size-tailscale-more-bottom: 6px;
+  --size-tailscale-inset: 14px;
+  --size-tailscale-inset-top: 11px;
+  --size-tailscale-right-gap: 9px;
+  --size-tailscale-fact-gap: 6px;
+  --size-tailscale-which: 140px;
+  --size-tailscale-which-inset: 13px;
+  --size-tailscale-switch: 42px;
+  --size-tailscale-drop: 288px;
+  --size-tailscale-drop-icon: 26px;
+  --size-tailscale-drop-gap: 14px;
+  --size-tailscale-file: 41px;
+  --size-tailscale-file-gap: 9px;
+  --size-tailscale-type: 37px;
+  --size-tailscale-type-height: 23px;
+  --size-tailscale-half: 309px;
+  --size-tailscale-half-gap: 9px;
+  --size-tailscale-facts-gap: 14px;
+  --size-tailscale-facts-name: 92px;
+  --size-tailscale-side-name: 111px;
+  --size-tailscale-tile: 44px;
+  --size-tailscale-tile-icon: 24px;
+  --size-tailscale-message: 480px;
+  --size-tailscale-tailnet: 49px;
+  --size-tailscale-tailnet-gap: 10px;
+  --size-tailscale-field: 35px;
+  --size-tailscale-search: 200px;
+  --size-tailscale-bar: 138px;
+  --size-tailscale-bar-height: 5px;
+  --size-tailscale-done: 18px;
+  --size-tailscale-choice: 81px;
+  --size-tailscale-choice-gap: 11px;
+  --size-tailscale-port: 110px;
+  --size-tailscale-row-gap: 3px;
+
   /* The Tools tab: its input and the list of types, its cards, and what a tool shows in one. */
   --size-tools-inset: 9px;
   --size-tools-icon: 18px;

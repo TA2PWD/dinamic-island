@@ -22,3 +22,12 @@ export function SwitchRow({ icon, label, note, on, onChange, disabled }: Props) 
     </button>
   );
 }
+
+/** The `Switch` of Figma by itself; `label` is read by screen readers and shown under the pointer. */
+export function Switch({ label, on, onChange, disabled }: Pick<Props, "label" | "on" | "onChange" | "disabled">) {
+  return (
+    <button type="button" role="switch" className="switch" aria-checked={on} aria-label={label} title={label} disabled={disabled} onClick={() => onChange(!on)}>
+      <i aria-hidden />
+    </button>
+  );
+}

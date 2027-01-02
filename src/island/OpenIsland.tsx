@@ -1,6 +1,9 @@
 import { Activity, memo, useCallback, useEffect, useEffectEvent, useId, useState } from "react";
 import { useComing } from "../dropped.ts";
 import { ByShortcutContext, type ByShortcut } from "../shortcuts/store.ts";
+import { canSend } from "../tailscale/state.ts";
+import { usePartOfTailscale } from "../tailscale/store.ts";
+import { takesDrops } from "../tailscale/wanted.ts";
 import { MissedPanel } from "../events/MissedPanel.tsx";
 import type { Entry } from "../events/queue.ts";
 import { TabBoundary } from "../tabs/TabBoundary.tsx";
@@ -75,8 +78,9 @@ export const OpenIsland = memo(function OpenIsland({ open, keyboard, now, wanted
     setPicked(true);
   }, []);
 
-  // What is carried here is for the shelf, unless the notes were open last.
-  useComing(() => select(selected === "notes" ? selected : "shelf"));
+  // What is carried here goes to the places to drop on, which are on the shelf's tab, unless the notes or Taildrop were open last.
+  const sends = usePartOfTailscale(canSend);
+  useComing(() => select(selected === "notes" || (selected === "tailscale" && sends && takesDrops()) ? selected : "shelf"));
 
   // Opened with the shortcut, the arrow keys work right away. A pressed text field keeps the focus. A tab with a
   // shortcut of its own may have something better to focus.

@@ -19,6 +19,7 @@ import { startSearch } from "./search/store.ts";
 import { startShelf } from "./shelf/store.ts";
 import { startSound } from "./sound/store.ts";
 import { startSystem } from "./system/store.ts";
+import { startTailscale } from "./tailscale/store.ts";
 import { startTimers } from "./timers/store.ts";
 import { startTools } from "./tools/store.ts";
 import { mark, markFrames, startTrace } from "./trace.ts";
@@ -58,6 +59,7 @@ const [settings, start, windowsLanguage] = await Promise.all([
   startSearch(),
   startSystem(),
   startSound(),
+  startTailscale(),
   startTools(),
   fonts,
 ]);
